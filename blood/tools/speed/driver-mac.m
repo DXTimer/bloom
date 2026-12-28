@@ -4,6 +4,7 @@
 #import <AppKit/AppKit.h>
 #import <CoreMedia/CoreMedia.h>
 #import <CoreVideo/CoreVideo.h>
+#import <QuartzCore/QuartzCore.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
 #include <libproc.h>
 #include <mach/mach_time.h>
@@ -90,6 +91,13 @@ static SCStreamConfiguration *looking_at(CGRect r) {
     return c;
 }
 
+// macOS now and then restarts its capture service, and a question asked at that moment is never answered.
+static bool answered(dispatch_semaphore_t done) {
+    if (!dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC))) return true;
+    fprintf(stderr, "screen: macOS did not answer within 10 seconds; start the test again\n");
+    return false;
+}
+
 static bool open_screen(void) {
     dispatch_semaphore_t done = dispatch_semaphore_create(0);
     __block SCShareableContent *content = nil;
@@ -98,12 +106,12 @@ static bool open_screen(void) {
         content = c;
         dispatch_semaphore_signal(done);
     }];
-    dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+    if (!answered(done)) return false;
     SCDisplay *display = nil;
     for (SCDisplay *d in content.displays) if (d.displayID == CGMainDisplayID()) display = d;
     if (!display) return false;
+    // Leaving other windows out here would keep macOS busy on a whole core; `backdrop` hides them instead.
     SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:display excludingWindows:@[]];
-    watch = [Watch new];
     stream = [[SCStream alloc] initWithFilter:filter configuration:looking_at(CGRectMake(0, 0, W / 2, H / 2)) delegate:nil];
     NSError *e = nil;
     if (![stream addStreamOutput:watch type:SCStreamOutputTypeScreen sampleHandlerQueue:dispatch_queue_create("frames", DISPATCH_QUEUE_SERIAL) error:&e]) return false;
@@ -113,7 +121,7 @@ static bool open_screen(void) {
         ok = !error;
         dispatch_semaphore_signal(done);
     }];
-    dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+    if (!answered(done)) return false;
     return ok;
 }
 
@@ -227,6 +235,62 @@ static bool find_window(CGRect *out) {
     return false;
 }
 
+// A plain black window behind the program and a little around it. The program's corners are round, and what moves behind
+// them would count as a redraw. It also takes a click that misses the program, so no other window can.
+static void backdrop(void) {
+    static NSWindow *w;
+    double high = CGDisplayBounds(CGMainDisplayID()).size.height; // AppKit counts from the bottom
+    NSRect r = NSInsetRect(NSMakeRect(box.origin.x, high - box.origin.y - box.size.height, box.size.width, box.size.height), -100, -100);
+    if (!w) {
+        w = [[NSWindow alloc] initWithContentRect:r styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+        w.backgroundColor = NSColor.blackColor;
+        w.hasShadow = NO;
+        w.animationBehavior = NSWindowAnimationBehaviorNone;
+    }
+    [w setFrame:r display:YES];
+    [w orderFrontRegardless];
+    [CATransaction flush];
+    [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+}
+
+// Whose window takes a click at this point, as macOS itself decides it: see-through windows over the whole screen do not count.
+static pid_t owner_at(CGPoint at) {
+    double high = CGDisplayBounds(CGMainDisplayID()).size.height;
+    NSInteger number = [NSWindow windowNumberAtPoint:NSMakePoint(at.x, high - at.y) belowWindowWithWindowNumber:0];
+    if (number <= 0) return 0;
+    NSArray *found = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow, (CGWindowID)number));
+    return [[found.firstObject objectForKey:(id)kCGWindowOwnerPID] intValue];
+}
+
+static pid_t front_app(void) {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    ProcessSerialNumber psn; // NSWorkspace only keeps up in a program with a run loop
+    pid_t p = 0;
+    if (!GetFrontProcess(&psn)) GetProcessPID(&psn, &p);
+#pragma clang diagnostic pop
+    return p;
+}
+
+// Input may only reach the program under test. NULL when it would.
+static const char *unsafe(CGPoint at) {
+    if (!child || kill(child, 0)) return "the program is not running";
+    if (front_app() != child) return "another program is in front";
+    if (owner_at(at) != child) return "another window covers the program";
+    return NULL;
+}
+
+static void refuse(const char *why) { printf("{\"error\":\"%s\"}\n", why); }
+
+static void focus(void) {
+    double end = now_ms() + 2000;
+    if (front_app() != child) [[NSRunningApplication runningApplicationWithProcessIdentifier:child] activateWithOptions:0];
+    while (front_app() != child && now_ms() < end) usleep(20000);
+    drain();
+    const char *why = unsafe(CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box)));
+    printf("{\"focused\":%s,\"why\":\"%s\"}\n", why ? "false" : "true", why ?: "");
+}
+
 static void launch(char *const argv[]) {
     posix_spawnattr_t attr;
     posix_spawn_file_actions_t quiet;
@@ -246,11 +310,25 @@ static void end_child(void) {
     child = 0;
 }
 
-static void start(char *line) {
-    char *argv[64];
+static void split(char *line, char *argv[64]) {
     int n = 0;
     for (char *t = strtok(line, " "); t && n < 63; t = strtok(NULL, " ")) argv[n++] = t;
     argv[n] = NULL;
+}
+
+// Starts a program without watching the screen, for measuring the graphics card.
+static void start_blind(char *line) {
+    char *argv[64];
+    split(line, argv);
+    launch(argv);
+    double end = now_ms() + MAX_MS;
+    while (!find_window(&box) && now_ms() < end) usleep(50000);
+    printf("{\"x\":%.0f,\"y\":%.0f}\n", box.origin.x, box.origin.y);
+}
+
+static void start(char *line) {
+    char *argv[64];
+    split(line, argv);
     // The first launch of each program only shows where its window opens.
     if (!box_known || strcmp(box_owner, argv[0])) {
         launch(argv);
@@ -269,6 +347,7 @@ static void start(char *line) {
         strlcpy(box_owner, argv[0], sizeof box_owner);
         look_at(box);
     }
+    backdrop();
     drain();
     @synchronized(watch) {
         [watch.pictures removeAllObjects];
@@ -282,7 +361,6 @@ static void start(char *line) {
         if (t < 0) break;
         [at addObject:@(t - t0)];
         if (first < 0) first = t - t0;
-        done = t - t0;
     }
     NSArray<NSData *> *pictures;
     @synchronized(watch) {
@@ -291,14 +369,28 @@ static void start(char *line) {
         [watch.pictures removeAllObjects];
     }
     NSData *final = pictures.lastObject;
+    bool same = true;
     for (NSInteger k = (NSInteger)MIN(pictures.count, at.count) - 1; k >= 0; k--) {
-        const uint32_t *a = pictures[(NSUInteger)k].bytes, *b = final.bytes;
+        const uint8_t *a = pictures[(NSUInteger)k].bytes, *b = final.bytes;
         int differ = 0;
-        for (int i = 0; i < W * H; i++) differ += a[i] != b[i];
+        // macOS tints a window slightly and colors its three buttons when it becomes active; that is not the program's picture.
+        for (int i = 0; i < W * H; i++) {
+            if (i % W < 140 && i / W < 56) continue;
+            bool off = false;
+            for (int c = 0; c < 3; c++) off |= abs(a[i * 4 + c] - b[i * 4 + c]) > 8;
+            differ += off;
+        }
         if (differ > W * H / 100) break;
         near = at[(NSUInteger)k].doubleValue;
+        if (differ) same = false;
+        if (same) done = near;
     }
     Cpu c = cpu();
+    CGRect opened;
+    if (!find_window(&opened) || !CGRectEqualToRect(opened, box)) {
+        refuse("the window did not open where it was expected");
+        return;
+    }
     printf("{\"first\":%.3f,\"near\":%.3f,\"complete\":%.3f,\"changes\":%lu,\"cpu\":%.3f}\n", first, near, done, (unsigned long)at.count, c.all);
 }
 
@@ -311,11 +403,28 @@ static void post(CGEventRef e) {
     CFRelease(e);
 }
 
+static CGPoint pointer(void) {
+    CGEventRef e = CGEventCreate(NULL);
+    CGPoint at = CGEventGetLocation(e);
+    CFRelease(e);
+    return at;
+}
+
 static void wheel(int points) { post(CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 1, -points)); }
 
 static void act(const char *what, const char *rest) {
     int x = 0, y = 0;
     char name[32] = "";
+    // Moving the pointer beside the window is the one thing that may land elsewhere.
+    CGPoint at = pointer();
+    if (!strcmp(what, "move") || !strcmp(what, "click")) {
+        if (sscanf(rest, "%d %d", &x, &y) != 2) return refuse("bad point");
+        at = point(x, y);
+    } else if (!strcmp(what, "key")) at = CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box));
+    if (strcmp(what, "move") || CGRectContainsPoint(box, at)) {
+        const char *why = unsafe(at);
+        if (why) return refuse(why);
+    }
     Cpu before = cpu();
     double t0 = now_ms();
     if (!strcmp(what, "move") && sscanf(rest, "%d %d", &x, &y) == 2) {
@@ -354,6 +463,8 @@ static void scroll_on(int n, double every, int points, int flip) {
     static double gap[STEPS * 8], all[STEPS], ui[STEPS];
     int frames = 0, gaps = 0;
     n = MIN(n, STEPS);
+    const char *why = unsafe(pointer());
+    if (why) return refuse(why);
     Cpu before = cpu();
     double t0 = now_ms(), last = -1;
     for (int i = 0; i < n; i++) {
@@ -370,6 +481,7 @@ static void scroll_on(int n, double every, int points, int flip) {
         all[i] = after.all - before.all;
         ui[i] = own(before, after);
         before = after;
+        if (i % flip == flip - 1 && (why = unsafe(pointer()))) return refuse(why);
         while (now_ms() < t0 + (i + 1) * every) {}
     }
     double span = now_ms() - t0;
@@ -396,6 +508,9 @@ static void idle(double ms) {
 }
 
 static void shot(const char *file) {
+    // Never a picture of someone's other windows.
+    const char *why = unsafe(CGPointMake(CGRectGetMidX(box), CGRectGetMidY(box)));
+    if (why) return refuse(why);
     NSData *d;
     @synchronized(watch) { d = watch.last; }
     FILE *f = d ? fopen(file, "wb") : NULL;
@@ -414,12 +529,13 @@ static void stopped(int sig) {
     _exit(128 + sig);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    bool blind = argc > 1 && !strcmp(argv[1], "--blind"); // no screen capture, which would use the graphics card itself
     signal(SIGTERM, stopped);
     @autoreleasepool {
         mach_timebase_info(&base);
         [NSApplication sharedApplication];
-        [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
+        [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
         bool see = CGPreflightScreenCaptureAccess() || CGRequestScreenCaptureAccess();
         bool touch = CGPreflightPostEventAccess() || CGRequestPostEventAccess();
         if (!see || !touch) {
@@ -427,7 +543,8 @@ int main(void) {
                     see ? "Accessibility" : touch ? "Screen & System Audio Recording" : "Screen & System Audio Recording and Accessibility");
             return 1;
         }
-        if (!open_screen()) return 1;
+        watch = [Watch new];
+        if (!blind && !open_screen()) return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0);
     static char line[8192];
@@ -437,6 +554,7 @@ int main(void) {
             char *rest = strchr(line, ' ');
             if (rest) *rest++ = 0; else rest = line + strlen(line);
             if (!strcmp(line, "spawn")) start(rest);
+            else if (!strcmp(line, "launch")) start_blind(rest);
             else if (!strcmp(line, "idle")) idle(atof(rest));
             else if (!strcmp(line, "memory")) memory();
             else if (!strcmp(line, "shot")) shot(rest);
@@ -445,11 +563,8 @@ int main(void) {
                 int n = 0, points = 1, flip = 1;
                 double every = 0;
                 if (sscanf(rest, "%d %lf %d %d", &n, &every, &points, &flip) == 4) scroll_on(n, every, points, flip);
-            } else if (!strcmp(line, "focus")) {
-                [[NSRunningApplication runningApplicationWithProcessIdentifier:child] activateWithOptions:0];
-                drain();
-                printf("{}\n");
-            } else if (!strcmp(line, "kill")) {
+            } else if (!strcmp(line, "focus")) focus();
+            else if (!strcmp(line, "kill")) {
                 end_child();
                 drain();
                 printf("{}\n");

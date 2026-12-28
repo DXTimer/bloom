@@ -29,7 +29,7 @@ fetch https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-
 PATH=$(dirname "$(find "$root/blood" -name blood -type f -perm -u+x | head -1)"):$PATH
 
 clang -fobjc-arc -O2 -Wall -Wextra "$here/driver-mac.m" -o "$root/driver" -framework AppKit -framework CoreMedia \
-  -framework CoreVideo -framework CoreGraphics -framework ScreenCaptureKit
+  -framework CoreVideo -framework CoreGraphics -framework ScreenCaptureKit -framework QuartzCore
 (cd "$repo" && pnpm run build:packages >/dev/null &&
   pnpm exec vite build --config blood/tools/speed/react/vite.config.mts --outDir "$root/app" --logLevel error)
 cp "$here/react/electron-main.cjs" "$root/app/main.cjs"

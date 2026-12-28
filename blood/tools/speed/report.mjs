@@ -155,5 +155,36 @@ table(
   })
 )
 
-const busy = rows.map((row) => row.busy)
+if (pick({ test: 'gpu' }).length) {
+  console.log('## Graphics card in use, whole Mac, %: median (middle half, max)\n')
+  table(
+    [
+      'spinner',
+      'side',
+      'with the program',
+      'just before, neither open',
+      'difference of medians, each round'
+    ],
+    [0, 1].flatMap((working) =>
+      ['A', 'B'].map((side) => {
+        const open = pick({ test: 'gpu', side, working })
+        const none = pick({ test: 'gpu', side: 'none', before: side, working })
+        const median = (values) =>
+          at(
+            values.toSorted((a, b) => a - b),
+            0.5
+          )
+        return [
+          working ? 'yes' : 'no',
+          side,
+          middle(open.flatMap((row) => row.gpu)),
+          middle(none.flatMap((row) => row.gpu)),
+          open.map((row, i) => median(row.gpu) - median(none[i].gpu)).join(', ')
+        ]
+      })
+    )
+  )
+}
+
+const busy = rows.map((row) => row.busy).filter((each) => each !== undefined)
 console.log(`Other work on the machine before each run, in cores: ${three(busy)}`)

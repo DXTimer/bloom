@@ -130,7 +130,12 @@ node blood/tools/speed/report.mjs ~/.cache/orca-speed/raw.jsonl
 
 ### On an Apple Silicon Mac
 
-**Written but never run:** there was no Mac here. The Mac driver was only checked for mistakes in the code, against stand-in headers. Expect to fix something on the first try. It needs macOS 15 or newer.
+**First run on 28 December 2026** on an M5 Pro with macOS 27: `start`, `idle`, `check` and `actions` work; `gpu` has not run there yet. It needs macOS 15 or newer.
+
+- Both sides open in the same kind of window, with macOS's opening animation off. A plain black window hides what is behind them.
+- "99%" and "complete" leave out the window's three buttons and macOS's faint tint of an active window.
+- Input is sent only while the test window is in front and uncovered; otherwise the test stops.
+- `check` tries each kind of input once. `gpu`, on its own, samples the graphics card without watching the screen.
 
 ```sh
 xcode-select --install                                  # once; also needs node and pnpm
@@ -151,7 +156,7 @@ The Mac numbers mean slightly different things, so compare A with B on the Mac, 
 | -------- | ------------------------------------ | -------------------------------------------------------------------- |
 | Memory   | PSS                                  | Activity Monitor's "Memory", including the program's graphics memory |
 | A redraw | any redraw, even of the same picture | only a changed picture                                               |
-| Wheel    | clicks; A glides, B jumps            | 120 points at once for both                                          |
+| Wheel    | clicks; A glides, B jumps            | 120 points for both; A still glides, B jumps                         |
 | CPU      | everything, drawing included         | without work the graphics card or macOS's own window drawing does    |
 
 The last row matters for the spinner: a low CPU number does not show what the graphics card is doing. Look at Activity Monitor's GPU History while it spins.

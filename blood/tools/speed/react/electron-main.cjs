@@ -12,7 +12,8 @@ app.whenReady().then(() => {
     ...(process.platform === 'linux' ? { x: 0, y: 0 } : {}),
     width: 280,
     height: 560,
-    frame: false,
+    // On a Mac the same window as Orca's own and Blood's: buttons over the page, no title bar.
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden' } : { frame: false }),
     backgroundColor: '#171717',
     webPreferences: { sandbox: true, contextIsolation: true }
   })
