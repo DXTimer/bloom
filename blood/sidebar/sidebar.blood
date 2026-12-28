@@ -44,6 +44,8 @@ pub struct State {
     pub front: str = ""
     pub layout: Layout = .Compact
     pub images: Images = Images.none()
+    /// The page turns the rings itself, on a layer over the canvas, so nothing here is drawn again for them.
+    pub page_rings: bool = false
     /// The thread list without the Search, Bots and Threads headers, as the detailed fixture shows it.
     pub list_only: bool = false
     pub bots_open: bool = false
@@ -329,13 +331,18 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
     }
 }
 
+priv fn bright_arc(s: State) -> ui.canvas.StrokeStyle {
+    let still = ui.canvas.StrokeStyle { width: 1.5, ink: hex(WORKING, 1.0) }
+    if s.page_rings { still } else { ui.canvas.StrokeStyle { drift: .Spin { rad_per_s: 6.2832 }, ..still } }
+}
+
 /// AgentWorkingSpinner.tsx over a bot's picture: `side` is the ring's outer size.
-priv fn spinner(mut v: ui.View<Msg>, side: f32) {
+priv fn spinner(mut v: ui.View<Msg>, s: State, side: f32) {
     v.canvas_styled("spin", ui.Size { w: side, h: side }, v.style(ui.Style {})) { mut c, _ =>
         let middle = ui.canvas.Pt.new(side / 2.0, side / 2.0)
         let r = side / 2.0 - 0.75
         c.arc(middle, r, 0.0, 6.2832, ui.canvas.StrokeStyle { width: 1.5, ink: over_sidebar(WORKING, 0.25) })
-        c.arc(middle, r, -2.3562, -0.7854, ui.canvas.StrokeStyle { width: 1.5, ink: hex(WORKING, 1.0), drift: .Spin { rad_per_s: 6.2832 } })
+        c.arc(middle, r, -2.3562, -0.7854, bright_arc(s))
     }
     v.decorative()
 }
@@ -357,7 +364,7 @@ priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
         v.stack_at("face", i, fixed(FACE_STEP, FACE_STEP)) { mut v =>
             v.on_click(.OpenBot(at))
             v.image("picture", ui.Size { w: FACE_STEP, h: FACE_STEP }, ui.ImageId { raw: b.picture + 1u32 })
-            if b.face_working { v.row("ring", ui.Box { pad: ui.Insets.xy(0.5, 0.5) }) { mut v => spinner(mut v, 23.0) } }
+            if b.face_working { v.row("ring", ui.Box { pad: ui.Insets.xy(0.5, 0.5) }) { mut v => spinner(mut v, s, 23.0) } }
         }
         v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
     }
@@ -377,7 +384,7 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
                 v.decorative()
             }
             if b.working {
-                v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, 10.0) }
+                v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, s, 10.0) }
             }
         }
         v.col("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
@@ -496,7 +503,7 @@ priv fn mark(mut v: ui.View<Msg>, s: State, m: Mark, look: ui.Style) {
                 let middle = ui.canvas.Pt.new(7.0, 7.0)
                 let ring = ui.canvas.StrokeStyle { width: 1.5, ink: over_sidebar(WORKING, 0.25) }
                 c.arc(middle, 5.25, 0.0, 6.2832, ring)
-                c.arc(middle, 5.25, -2.3562, -0.7854, ui.canvas.StrokeStyle { width: 1.5, ink: hex(WORKING, 1.0), drift: .Spin { rad_per_s: 6.2832 } })
+                c.arc(middle, 5.25, -2.3562, -0.7854, bright_arc(s))
             }
             v.decorative()
         }

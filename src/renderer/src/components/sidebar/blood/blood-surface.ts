@@ -11,7 +11,6 @@ type BloodExports = {
   close_surface: (surface: bigint) => number
   feed_surface: (surface: bigint, at: number, bytes: number) => number
   take_told: (surface: bigint) => bigint
-  in_motion: (surface: bigint) => number
   read_icon: (slot: number, at: number, bytes: number) => number
   step_surface: (
     surface: bigint,
@@ -101,7 +100,6 @@ export type BloodSurface = {
   step: (kind?: number, a?: number, b?: number, mods?: number) => BloodFrame
   feed: (feed: BloodFeed) => void
   told: () => BloodTold | null
-  inMotion: () => boolean
   iconSvg: (slot: number) => string
   close: () => void
 }
@@ -189,7 +187,6 @@ export async function openBloodSurface(width: number, height: number): Promise<B
       const word = e.take_told(surface)
       return word === 0n ? null : { what: Number(word >> 32n), at: Number(word & 0xffffffffn) }
     },
-    inMotion: () => e.in_motion(surface) !== 0,
     iconSvg(slot) {
       const room = 8192
       const at = e.blood_alloc(room, 16) >>> 0

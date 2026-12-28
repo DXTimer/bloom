@@ -9,6 +9,7 @@ import { useThreadListShortcuts } from '../threads/unified/use-thread-list-short
 import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from './BloodBots'
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
+import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodRows } from './use-blood-rows'
@@ -36,6 +37,7 @@ function Blood({
   view: UnifiedSidebarView
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const rings = useRef<BloodRingsHandle | null>(null)
   const pointer = useRef({ x: 0, y: 0 })
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
@@ -62,6 +64,7 @@ function Blood({
   }
   const { controls, handle } = useBloodSurface({
     canvasRef,
+    rings,
     feed,
     pictures: botRows.pictures,
     onTold
@@ -130,6 +133,7 @@ function Blood({
           )
         }}
       />
+      <BloodRings ref={rings} />
       <div ref={setMirror} className="pointer-events-none absolute inset-0 overflow-hidden">
         {controls.map((control) => (
           <button

@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { BloodFeed } from './blood-feed'
+import type { BloodRingsHandle } from './BloodRings'
 import {
   paintBloodFrame,
   readBloodControls,
+  readBloodRings,
   type BloodControl,
   type BloodPainter
 } from './blood-paint'
@@ -15,8 +17,6 @@ import {
 } from './blood-surface'
 import geminiUrl from '../../../../../shared/agent-icons/gemini.png?url'
 
-// The spinner turns in 12 steps a second, as AgentWorkingSpinner does.
-const SPIN_STEP_MS = 1000 / 12
 const ICON_SLOTS = 27
 // The one agent icon that is a picture, not a drawing; its slot is in blood/sidebar/icons.blood.
 const GEMINI_SLOT = 22
@@ -53,6 +53,7 @@ export type BloodHandle = {
 /** Runs Blood on a canvas: feeds it, paints when it asks, and hands back what was clicked. */
 export function useBloodSurface(args: {
   canvasRef: RefObject<HTMLCanvasElement | null>
+  rings: RefObject<BloodRingsHandle | null>
   feed: BloodFeed
   pictures: ReadonlyMap<number, CanvasImageSource>
   onTold: (told: BloodTold) => void
@@ -108,6 +109,7 @@ export function useBloodSurface(args: {
           const scale = window.devicePixelRatio
           const frame = opened.step(kind, a, b, mods)
           paintBloodFrame(painter, frame, width, height, scale)
+          latest.current.rings.current?.show(readBloodRings(frame))
           latestControls = readBloodControls(frame)
           const next = JSON.stringify(latestControls)
           if (next !== shown) {
@@ -127,15 +129,12 @@ export function useBloodSurface(args: {
         if (wake === null) {
           return
         }
-        if (wake === 'now' && opened.inMotion()) {
+        if (wake === 'now') {
           const frame = requestAnimationFrame(() => run())
           cancelWake = () => cancelAnimationFrame(frame)
           return
         }
-        const timer = setTimeout(
-          () => run(),
-          wake === 'now' ? SPIN_STEP_MS : Math.max(0, wake - performance.now())
-        )
+        const timer = setTimeout(() => run(), Math.max(0, wake - performance.now()))
         cancelWake = () => clearTimeout(timer)
       }
       const resize = (): void => {

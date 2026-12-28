@@ -115,20 +115,45 @@ function paintImage(
   context.drawImage(icon, ...rectAt(images, at))
 }
 
-/** The sidebar draws one kind of stroke: the spinner's arcs. */
-function paintArc({ context }: BloodPainter, frame: BloodFrame, at: number): void {
-  const { strokes } = frame
-  const ink = colorAt(strokes, at + 40)
-  if (!ink || strokes.getUint32(at + 60, true) !== 2) {
-    return
+export type BloodRing = { x: number; y: number; size: number; clip: Rect | null }
+
+/** The working rings: the page turns these over the canvas, so a turn repaints nothing. */
+export function readBloodRings({ strokes, clips, quads }: BloodFrame): BloodRing[] {
+  const rings: BloodRing[] = []
+  for (let at = 0; at < strokes.byteLength; at += 64) {
+    const [x, y, start, end] = rectAt(strokes, at)
+    // Each ring is a faint whole circle under a bright arc.
+    if (strokes.getUint32(at + 60, true) !== 2 || end - start < 6) {
+      continue
+    }
+    const size = Math.round(
+      2 * (strokes.getFloat32(at + 16, true) + strokes.getFloat32(at + 24, true))
+    )
+    const slot = strokes.getUint32(at + 48, true) * 32
+    const clip = slot + 32 <= clips.byteLength ? rectAt(clips, slot) : null
+    const band = (strokes.getUint32(at + 56, true) >> 8) & 255
+    rings.push({
+      x,
+      y,
+      size,
+      clip: clip?.some(Boolean) ? belowPinned(quads, clip, x, band) : null
+    })
   }
-  const [x, y, start, end] = rectAt(strokes, at)
-  clipToSlot(context, frame, strokes.getUint32(at + 48, true))
-  context.strokeStyle = ink
-  context.lineWidth = 2 * strokes.getFloat32(at + 24, true)
-  context.beginPath()
-  context.arc(x, y, strokes.getFloat32(at + 16, true), start, end)
-  context.stroke()
+  return rings
+}
+
+/** A pinned heading is painted over the rows; the ring's layer has to stop under it. */
+function belowPinned(quads: DataView, clip: Rect, x: number, band: number): Rect {
+  let [left, top, width, height] = clip
+  for (let at = 0; at < quads.byteLength; at += 80) {
+    const [qx, qy, qw, qh] = rectAt(quads, at)
+    const over = ((quads.getUint32(at + 36, true) >> 8) & 255) > band
+    if (over && qx <= x && qx + qw >= x && qy <= top + 1 && qy + qh > top && qh < 40) {
+      height -= qy + qh - top
+      top = qy + qh
+    }
+  }
+  return [left, top, width, Math.max(0, height)]
 }
 
 function fit(context: CanvasRenderingContext2D, text: string, width: number): string {
@@ -214,7 +239,7 @@ function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at
   )
 }
 
-/** Paints a frame band by band, as Blood orders it: shapes, pictures, strokes, then text. */
+/** Paints a frame band by band, as Blood orders it: shapes, pictures, then text; the rings are not on it. */
 export function paintBloodFrame(
   painter: BloodPainter,
   frame: BloodFrame,
@@ -223,7 +248,7 @@ export function paintBloodFrame(
   scale: number
 ): void {
   const { context } = painter
-  const { quads, images, strokes, runs } = frame
+  const { quads, images, runs } = frame
   type Item = { band: number; paint: () => void }
   const items: Item[] = []
   for (let at = 0; at < quads.byteLength; at += 80) {
@@ -233,10 +258,6 @@ export function paintBloodFrame(
   for (let at = 0; at < images.byteLength; at += 64) {
     const flags = images.getUint32(at + 60, true)
     items.push({ band: (flags >> 8) & 255, paint: () => paintImage(painter, frame, at, flags) })
-  }
-  for (let at = 0; at < strokes.byteLength; at += 64) {
-    const band = (strokes.getUint32(at + 56, true) >> 8) & 255
-    items.push({ band, paint: () => paintArc(painter, frame, at) })
   }
   for (let at = 0; at < runs.byteLength; at += 64) {
     const banded = (runs.getUint8(at + 43) & 72) === 72

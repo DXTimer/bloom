@@ -13,6 +13,7 @@ priv fn page_images() -> Images {
 pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
     let model = State.fed_by_app(height)
     model.images = page_images()
+    model.page_rings = true
     std.hot.box_new<Held>(Held { model: move model, surface: ui.web.Surface.open<Msg>(width, height, reduced) })
 }
 
@@ -27,14 +28,6 @@ pub fn feed_surface(handle: u64, data: [u8]) -> bool {
     let taken = try { s.model.feed(std.json.Cursor.new(data))? } catch { std.json.Bad { .. } => false }
     if taken { s.surface.win.invalidate() }
     taken
-}
-
-/// Whether every coming frame is needed; false when only the spinner turns, which 12 steps a second serve.
-@export("in_motion")
-pub fn in_motion(handle: u64) -> bool {
-    let .Some(s) = std.hot.try_box_take<Held>(handle) else { return false }
-    defer { std.hot.box_put<Held>(handle, move s) }
-    hurried(s.surface.win)
 }
 
 /// The SVG for image `slot + 1`, as UTF-8. Returns its length; nothing is written when `out` is too small.
