@@ -9,14 +9,16 @@ const pick = (want) =>
   rows.filter((row) => Object.entries(want).every(([key, value]) => row[key] === value))
 const at = (sorted, part) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * part))]
 const show = (value) => (value >= 100 ? value.toFixed(0) : value.toFixed(1))
+// macOS may refuse to count one thread; the driver then answers -1.
+const known = (values) => values.filter((value) => value >= 0)
 /** Median, 95th percentile and worst. */
 const three = (values) => {
-  const s = values.toSorted((a, b) => a - b)
+  const s = known(values).toSorted((a, b) => a - b)
   return s.length ? `${show(at(s, 0.5))} / ${show(at(s, 0.95))} / ${show(s.at(-1))}` : '-'
 }
 /** Median and the middle half. */
 const middle = (values) => {
-  const s = values.toSorted((a, b) => a - b)
+  const s = known(values).toSorted((a, b) => a - b)
   return s.length
     ? `${show(at(s, 0.5))} (${show(at(s, 0.25))}-${show(at(s, 0.75))}, max ${show(s.at(-1))})`
     : '-'
@@ -79,7 +81,7 @@ table(
           of((r) => r.redraws),
           of((r) => r.cpu),
           of((r) => r.ui),
-          of((r) => r.cpu - r.ui),
+          of((r) => (r.ui < 0 ? -1 : r.cpu - r.ui)),
           of((r) => r.cpu / r.redraws),
           of((r) => r.ui / r.redraws),
           `${set.length}/${pick({ test: 'action', name, side, n }).length}`

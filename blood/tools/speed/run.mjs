@@ -1,9 +1,11 @@
 // The speed test: Orca's React sidebar (A) against the Blood copy (B), and an empty page in A's engine.
 //   node blood/tools/speed/run.mjs DIR OUT.jsonl [start,actions,idle]    DIR is setup.sh's; Blood's is ~/.cache/orca-blood
-// Both run as real windows on a private virtual display, get the same input events, and are timed from outside.
-import { spawn } from 'node:child_process'
+// Both run as real windows, get the same input events, and are timed from outside. Linux uses a private virtual display.
+// macOS uses the real screen, mouse and keyboard, so leave the Mac alone; cold starts need ORCA_SPEED_PURGE=1 and a
+// recent `sudo -v`, because only root may empty its disk cache.
+import { execFileSync, spawn } from 'node:child_process'
 import { appendFileSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir, loadavg } from 'node:os'
+import { cpus, homedir, loadavg } from 'node:os'
 import { resolve } from 'node:path'
 import readline from 'node:readline'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -19,7 +21,9 @@ const SAMPLES = 30
 const display = ':78'
 const libs = `${dir}/sysroot/usr/lib/x86_64-linux-gnu`
 const bloodLibs = `${blood}/sysroot/usr/lib/x86_64-linux-gnu`
-const env = {
+const mac = process.platform === 'darwin'
+const purge = mac && process.env.ORCA_SPEED_PURGE === '1'
+const linuxEnv = {
   HOME: homedir(),
   PATH: '/usr/bin:/bin',
   LANG: 'en_US.UTF-8',
@@ -30,12 +34,19 @@ const env = {
   MESA_SHADER_CACHE_DIR: `${dir}/mesa-cache`
 }
 
+const env = mac
+  ? { HOME: homedir(), PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8', TMPDIR: process.env.TMPDIR }
+  : linuxEnv
+
 // Xvfb wants xkbcomp in /usr/bin, so it gets a private view of /usr with our files on top.
-writeFileSync(
-  `${dir}/xvfb.sh`,
-  `mount -t overlay overlay -o lowerdir=${dir}/sysroot/usr:/usr /usr && exec Xvfb ${display} -screen 0 1400x1300x24 -nolisten tcp -noreset\n`
-)
-const screen = spawn('unshare', ['-rm', 'bash', `${dir}/xvfb.sh`], { stdio: 'ignore', env })
+function virtualDisplay() {
+  writeFileSync(
+    `${dir}/xvfb.sh`,
+    `mount -t overlay overlay -o lowerdir=${dir}/sysroot/usr:/usr /usr && exec Xvfb ${display} -screen 0 1400x1300x24 -nolisten tcp -noreset\n`
+  )
+  return spawn('unshare', ['-rm', 'bash', `${dir}/xvfb.sh`], { stdio: 'ignore', env })
+}
+const screen = mac ? null : virtualDisplay()
 await sleep(1500)
 const driver = spawn(`${dir}/driver`, { env, stdio: ['pipe', 'pipe', 'inherit'] })
 const lines = readline.createInterface({ input: driver.stdout })[Symbol.asyncIterator]()
@@ -49,18 +60,23 @@ const ask = async (command) => {
 }
 const stop = () => {
   driver.kill()
-  screen.kill()
+  screen?.kill()
 }
 process.on('exit', stop)
 process.on('SIGINT', () => process.exit(1))
 process.on('SIGTERM', () => process.exit(1))
 
+const electronProgram = mac
+  ? `${dir}/electron/Electron.app/Contents/MacOS/Electron`
+  : `${dir}/electron/electron --no-sandbox --force-device-scale-factor=2`
+// The Linux font setup finds Geist by name; a Mac needs the file.
+const bloodFont = mac ? ` --fonts ${repo}/src/renderer/src/assets/fonts/Geist-Variable.woff2` : ''
 const electron = (page, query) =>
-  `${dir}/electron/electron --no-sandbox --force-device-scale-factor=2 --user-data-dir=${dir}/user-data ${dir}/app/main.cjs ${dir}/app/${page} ${query}`
+  `${electronProgram} --user-data-dir=${dir}/user-data ${dir}/app/main.cjs ${dir}/app/${page} ${query}`
 const command = {
   A: (n, working = 0) => electron('index.html', `n=${n}&working=${working}`),
   B: (n, working = 0) =>
-    `${dir}/sidebar --bench --assets ${repo}/blood/assets --threads ${n} --working ${working}`,
+    `${dir}/sidebar --bench --assets ${repo}/blood/assets --threads ${n} --working ${working}${bloodFont}`,
   empty: () => electron('empty.html', 'x=1')
 }
 const files = [
@@ -77,6 +93,10 @@ const files = [
 ].join(' ')
 
 const busyTicks = () => {
+  if (mac) {
+    const ms = cpus().map(({ times }) => times.user + times.nice + times.sys + times.irq)
+    return ms.reduce((sum, each) => sum + each, 0) / 10
+  }
   const [user, nice, system, , , irq, soft, steal] = readFileSync('/proc/stat', 'utf8')
     .split('\n')[0]
     .trim()
@@ -85,19 +105,23 @@ const busyTicks = () => {
     .map(Number)
   return user + nice + system + irq + soft + steal
 }
-/** Waits until the rest of the machine uses under half a core; answers what it used, in cores. */
+/** Waits until the rest of the machine is nearly idle; answers what it used, in cores. */
 async function quiet() {
   for (let tries = 0; ; tries++) {
     const before = busyTicks()
     await sleep(300)
     const cores = (busyTicks() - before) / 100 / 0.3
-    if (cores < 0.5 || tries > 200) {
+    if (cores < (mac ? 1 : 0.5) || tries > 200) {
       return Number(cores.toFixed(2))
     }
   }
 }
 
-function pssMb(root) {
+/** PSS on Linux; on macOS Activity Monitor's figure, which also holds the program's graphics memory. */
+async function memory(root) {
+  if (mac) {
+    return ask('memory')
+  }
   const parent = new Map()
   for (const pid of readdirSync('/proc').filter((name) => /^\d+$/.test(name))) {
     try {
@@ -134,7 +158,7 @@ async function open(side, n, working) {
 }
 
 async function starts() {
-  for (const kind of ['cold', 'warm']) {
+  for (const kind of mac && !purge ? ['warm'] : ['cold', 'warm']) {
     clearCaches()
     if (kind === 'warm') {
       for (const side of ['A', 'B', 'empty', 'A', 'B', 'empty']) {
@@ -148,7 +172,11 @@ async function starts() {
         let evicted
         if (kind === 'cold') {
           clearCaches()
-          evicted = await ask(`evict ${files}`)
+          if (mac) {
+            execFileSync('sudo', ['-n', 'purge'])
+          } else {
+            evicted = await ask(`evict ${files}`)
+          }
         }
         const { busy, start } = await open(side, n)
         await ask('kill')
@@ -170,7 +198,7 @@ async function actions() {
         const { pid } = await ask('pid')
         await ask('idle 2000')
         const row = { side, n, round, busy }
-        save({ test: 'memory', when: 'start', ...row, ...pssMb(pid) })
+        save({ test: 'memory', when: 'start', ...row, ...(await memory(pid)) })
         await ask('key F8')
         await untilStill()
         const act = async (name, command) =>
@@ -191,9 +219,9 @@ async function actions() {
         for (let i = 0; i < SAMPLES; i++) {
           await act(i % 2 ? 'unfold' : 'fold', 'click 200 296')
         }
-        // Ten threads fit without scrolling. A wheel click moves A 120 points and B 24.
+        // Ten threads fit without scrolling. On Linux a wheel click moves A 120 points and B 24; the Mac driver scrolls in points.
         if (n > 10) {
-          const ticks = side === 'A' ? 1 : 5
+          const ticks = mac ? 120 : side === 'A' ? 1 : 5
           await ask('move 300 700')
           for (let i = 0; i < SAMPLES; i++) {
             await act('wheel', `wheel ${i % 20 < 10 ? ticks : -ticks}`)
@@ -202,7 +230,7 @@ async function actions() {
         }
         await ask(OUTSIDE)
         await ask('idle 2000')
-        save({ test: 'memory', when: 'used', ...row, ...pssMb(pid) })
+        save({ test: 'memory', when: 'used', ...row, ...(await memory(pid)) })
         await ask('kill')
       }
     }
@@ -224,7 +252,7 @@ async function idles() {
       const row = { side, n, working, round, busy }
       save({ test: 'idle', ...row, ...(await ask('idle 5000')) })
       if (side === 'empty') {
-        save({ test: 'memory', when: 'start', ...row, ...pssMb(pid) })
+        save({ test: 'memory', when: 'start', ...row, ...(await memory(pid)) })
       }
       await ask('kill')
     }

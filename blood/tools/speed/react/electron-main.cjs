@@ -2,12 +2,14 @@
 const { app, BrowserWindow } = require('electron')
 const [page, query] = process.argv.slice(-2)
 // What Orca does on a machine without a graphics card (ensure-virtual-display.ts).
-app.disableHardwareAcceleration()
-app.commandLine.appendSwitch('disable-gpu')
+if (process.platform === 'linux') {
+  app.disableHardwareAcceleration()
+  app.commandLine.appendSwitch('disable-gpu')
+}
 app.whenReady().then(() => {
   const window = new BrowserWindow({
-    x: 0,
-    y: 0,
+    // On a Mac it opens in the middle, as Blood's window does.
+    ...(process.platform === 'linux' ? { x: 0, y: 0 } : {}),
     width: 280,
     height: 560,
     frame: false,
