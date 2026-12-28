@@ -208,6 +208,11 @@
       0 6px 18px rgb(30 50 90 / 8%);
   }
 
+  /* Closed, it takes its gap along. */
+  [data-studio-right] > :not([data-right-sidebar-open]):has(> [data-right-sidebar-panel-column]) {
+    margin-left: calc(-1 * var(--look-gap));
+  }
+
   /* The top bar has this button already. */
   [data-right-sidebar-panel-column] [data-keeps-focus].sidebar-toggle {
     display: none;
