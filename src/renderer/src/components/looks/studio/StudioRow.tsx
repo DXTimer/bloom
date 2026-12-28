@@ -11,6 +11,7 @@ export function StudioRow({
     <button
       type="button"
       data-workspace-board-dismiss=""
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring',
         active

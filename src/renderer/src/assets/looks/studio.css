@@ -5,6 +5,7 @@
   --studio-serif: 'Charter Black', Charter, 'Iowan Old Style', Georgia, serif;
   --studio-running: #fbe6d6;
   --studio-bar-height: 45px;
+  --workspace-top-chrome: 61px;
 
   --background: #faf8f5;
   --editor-surface: #faf8f5;
@@ -190,7 +191,7 @@
   }
 
   /* Orca's floating terminal, laid over the terminal panel's place. */
-  &[data-studio-terminal] > [data-floating-terminal-panel] {
+  &[data-studio-terminal=''] > [data-floating-terminal-panel] {
     position-anchor: --studio-terminal;
     left: anchor(left) !important;
     top: anchor(top) !important;
@@ -204,17 +205,27 @@
     overflow: clip;
   }
 
-  &[data-studio-terminal] > [data-floating-terminal-panel] > * {
+  &[data-studio-terminal=''] > [data-floating-terminal-panel] > * {
     border: 0;
     border-radius: 0;
   }
 
-  &[data-studio-terminal] > [data-floating-terminal-panel] > [data-floating-terminal-no-drag],
-  &[data-studio-terminal]
+  &[data-studio-terminal=''] > [data-floating-terminal-panel] > [data-floating-terminal-no-drag],
+  &[data-studio-terminal='']
     > [data-floating-terminal-panel]
     > *
     > [data-floating-terminal-shortcut-surface] {
     display: none;
+  }
+
+  /* No terminal panel on this page: the open terminal waits for it. */
+  &[data-studio-terminal='away'] > [data-floating-terminal-panel] {
+    display: none !important;
+  }
+
+  /* In a low window the list scrolls as a whole before Blood's part gets too small. */
+  [data-blood-sidebar] {
+    min-height: 260px;
   }
 
   [data-studio-terminal-slot] {

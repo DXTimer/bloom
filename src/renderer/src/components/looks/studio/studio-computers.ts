@@ -5,6 +5,8 @@ import {
 } from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
 import { useTranslate } from '@/i18n/use-translate'
 import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
+import { getExecutionHostIdForWorktree } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { ALL_EXECUTION_HOSTS_SCOPE } from '#shared/execution-host/execution-host'
@@ -21,7 +23,7 @@ export type StudioComputer = {
   tone: 'on' | 'waiting' | 'off'
   /** Its threads are listed. */
   listed: boolean
-  /** The open session runs here. */
+  /** The open session runs here; with none open, this computer. */
   current: boolean
   toggle: () => void
 }
@@ -39,8 +41,12 @@ export function useStudioComputers(): { computers: StudioComputer[]; showAll: ()
   const t = useTranslate()
   const { hostOptions } = useSidebarHostScopeOptions()
   const visibleIds = useAppStoreKey('visibleWorkspaceHostIds')
-  const activeHostId = useAppStoreKey('activeWorkspaceExecutionHostId')
-  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
+  const activeHostId = useAppStore((state) =>
+    state.activeWorktreeId
+      ? (state.activeWorkspaceExecutionHostId ??
+        getExecutionHostIdForWorktree(state, state.activeWorktreeId))
+      : 'local'
+  )
   const rows = pickerExecutionHosts(hostOptions)
   const checked = new Set(
     (visibleIds ? getCheckedHostRows(rows, visibleIds) : rows).map((host) => host.id)
@@ -52,7 +58,7 @@ export function useStudioComputers(): { computers: StudioComputer[]; showAll: ()
       state: getSidebarHostHealthLabel(host.health, host.blockedReason, t, host.vmState),
       tone: TONES[host.health] ?? 'off',
       listed: checked.has(host.id),
-      current: activeWorktreeId !== null && (activeHostId ?? 'local') === host.id,
+      current: host.id === activeHostId || host.aliasHostIds?.includes(activeHostId) === true,
       toggle: () => {
         const next = toggleVisibleHostRow(hostOptions, visibleIds, host)
         if (next !== undefined) {
