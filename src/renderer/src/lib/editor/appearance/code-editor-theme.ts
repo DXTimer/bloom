@@ -44,6 +44,13 @@ const BUILT_IN_COLORS: Record<ThemeBase, CodeEditorColors> = {
   }
 }
 
+// The tokens beyond the base ones that studio.css sets or that follow from them.
+const STUDIO_PAINTED = {
+  '--diff-added': 'studio',
+  '--diff-removed': 'studio',
+  '--text-link': 'studio'
+}
+
 /** A saved choice's theme; null follows the app, also for a disabled or removed plugin. */
 export function findCodeEditorTheme(
   choice: CodeEditorThemeChoice | null | undefined,
@@ -106,6 +113,8 @@ export function resolveCodeEditorTheme(input: {
   /** A painted document CSS variable, for following the app theme. */
   readDocument: (token: string) => string
   probe: ColorProbe
+  /** The Studio look recolors the app without a theme, so a following editor reads the document too. */
+  studio?: boolean
 }): CodeEditorTheme {
   const { appTheme, selected } = input
   const appBase: ThemeBase = input.dark ? 'dark' : 'light'
@@ -117,15 +126,16 @@ export function resolveCodeEditorTheme(input: {
   if (sameAsApp) {
     return {
       // Why read the document: a followed editor matches what was painted, built-ins included.
-      monaco: appTheme
-        ? derivePluginMonacoTheme({
-            base: appTheme.base,
-            read: input.readDocument,
-            painted: input.appPainted,
-            probe: input.probe,
-            tokenColors: appTheme.tokenColors
-          })
-        : null,
+      monaco:
+        appTheme || input.studio
+          ? derivePluginMonacoTheme({
+              base: appTheme?.base ?? appBase,
+              read: input.readDocument,
+              painted: appTheme ? input.appPainted : STUDIO_PAINTED,
+              probe: input.probe,
+              tokenColors: appTheme?.tokenColors
+            })
+          : null,
       override: null
     }
   }

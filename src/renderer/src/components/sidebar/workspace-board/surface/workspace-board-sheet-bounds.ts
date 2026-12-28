@@ -2,6 +2,9 @@ import { trackSidebarLiveWidth } from '../../chrome/sidebar-live-width'
 
 const MIN_DOCKED_BOARD_WIDTH = 320
 const BOARD_RIGHT_EDGE = '--workspace-board-right-edge'
+// studio.css lays the sheet exactly over the center panel with these.
+const BOARD_LEFT_EDGE = '--workspace-board-left-edge'
+const BOARD_BOTTOM_GAP = '--workspace-board-bottom-gap'
 
 /** Board sheets start at the workspace sidebar; this tracks where the center column ends. */
 export function trackWorkspaceBoardBounds(element: HTMLElement | null): (() => void) | undefined {
@@ -15,15 +18,19 @@ export function trackWorkspaceBoardBounds(element: HTMLElement | null): (() => v
     return stopTrackingSidebar
   }
 
-  let lastRightEdge: string | null = null
+  let lastEdges: string | null = null
   // Why: ResizeObserver's initial delivery runs before first paint, so no synchronous sync is needed.
   const observer = new ResizeObserver(() => {
-    const next = `${workspace.getBoundingClientRect().right}px`
-    if (next === lastRightEdge) {
+    const { left, right, bottom } = workspace.getBoundingClientRect()
+    const gap = element.ownerDocument.documentElement.clientHeight - bottom
+    const next = `${left} ${right} ${gap}`
+    if (next === lastEdges) {
       return
     }
-    lastRightEdge = next
-    element.style.setProperty(BOARD_RIGHT_EDGE, next)
+    lastEdges = next
+    element.style.setProperty(BOARD_RIGHT_EDGE, `${right}px`)
+    element.style.setProperty(BOARD_LEFT_EDGE, `${left}px`)
+    element.style.setProperty(BOARD_BOTTOM_GAP, `${gap}px`)
   })
   observer.observe(workspace)
   return () => {
