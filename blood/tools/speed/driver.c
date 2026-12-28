@@ -348,8 +348,15 @@ static int evict(const char *path, const struct stat *st, int kind, struct FTW *
     return 0;
 }
 
+// An interrupted test leaves no program behind.
+static void stopped(int sig) {
+    if (child) kill(-child, SIGKILL);
+    _exit(128 + sig);
+}
+
 int main(void) {
     int err;
+    signal(SIGTERM, stopped);
     dpy = XOpenDisplay(NULL);
     if (!dpy || !XDamageQueryExtension(dpy, &damage_event, &err)) return 1;
     root = DefaultRootWindow(dpy);

@@ -114,6 +114,7 @@ Server: 8 virtual cores of an AMD EPYC 9645, Debian 13, no graphics card, 28 Dec
 - With 10 threads the list does not scroll, so scrolling starts at 100.
 - Electron ran without its sandbox.
 - Size on disk for A includes every script Orca's build splits off, 88 MB, though the sidebar loads only about 9 MB at start. B's leaves out the 160 MB software driver.
+- Memory of the empty page was steady in the real runs (195 to 197 MB), and a separate check gave 187 to 190 MB. One later trial, while other work ran on the server, read 126 MB; I do not know why, and it is not in the results.
 - The status test switches between "failed" and "unread", which does not move the row or start a spinner.
 
 ## Run it again
@@ -124,5 +125,33 @@ blood/tools/speed/setup.sh ~/.cache/orca-speed    # no root, 1 GB
 node blood/tools/speed/run.mjs ~/.cache/orca-speed ~/.cache/orca-speed/raw.jsonl    # about an hour; leave the machine alone
 node blood/tools/speed/report.mjs ~/.cache/orca-speed/raw.jsonl
 ```
+
+### On an Apple Silicon Mac
+
+**Written but never run:** there was no Mac here. The Mac driver was only checked for mistakes in the code, against stand-in headers. Expect to fix something on the first try. It needs macOS 15 or newer.
+
+```sh
+xcode-select --install                                  # once; also needs node and pnpm
+pnpm install
+blood/tools/speed/setup-mac.sh ~/.cache/orca-speed      # Electron, Blood, both programs and the driver; no sudo
+node blood/tools/speed/run.mjs ~/.cache/orca-speed ~/.cache/orca-speed/raw-mac.jsonl
+node blood/tools/speed/report.mjs ~/.cache/orca-speed/raw-mac.jsonl
+```
+
+- It uses the real screen, mouse and keyboard for about an hour. Plug the Mac in, turn off notifications and touch nothing.
+- The first run asks for two permissions for your terminal: screen recording and accessibility. Restart the terminal after allowing them.
+- **Try it briefly first:** put `start` or `idle` after the output file to run one part.
+- Cold starts are skipped, because emptying the disk cache needs an administrator. To include them, run `sudo -v` first and put `ORCA_SPEED_PURGE=1` before `node`. If the password expires halfway, the test stops.
+
+The Mac numbers mean slightly different things, so compare A with B on the Mac, not the Mac with this server:
+
+| | Server | Mac |
+|---|---|---|
+| Memory | PSS | Activity Monitor's "Memory", including the program's graphics memory |
+| A redraw | any redraw, even of the same picture | only a changed picture |
+| Wheel | clicks; A glides, B jumps | 120 points at once for both |
+| CPU | everything, drawing included | without work the graphics card or macOS's own window drawing does |
+
+The last row matters for the spinner: a low CPU number does not show what the graphics card is doing. Look at Activity Monitor's GPU History while it spins.
 
 Raw numbers: [speed-raw.jsonl](speed-raw.jsonl), one line per measurement.
