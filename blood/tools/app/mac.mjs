@@ -2,7 +2,7 @@
 //   node blood/tools/app/mac.mjs FOLDER start [--fresh]      the app, until it is ended
 //   import { connect } from './mac.mjs'                       a page in the app that runs
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from '@stablyai/playwright-test'
 
@@ -10,6 +10,14 @@ const PORT = 9471
 const MAIN_PORT = 9472
 
 export function start(root, fresh) {
+  // The person's own copy looks the same from outside, and --fresh throws threads away.
+  const plist = join(root, 'Orca Blood Test.app/Contents/Info.plist')
+  const id = execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', plist], {
+    encoding: 'utf8'
+  }).trim()
+  if (id !== 'blood.orca.test') {
+    throw new Error(`${root} is not a test copy`)
+  }
   if (fresh) {
     for (const each of ['data', 'work']) {
       rmSync(join(root, each), { recursive: true, force: true })
@@ -105,9 +113,6 @@ export function cpuSeconds(root) {
 
 if (import.meta.main) {
   const root = resolve(process.argv[2])
-  if (!readFileSync(join(root, 'code.txt'), 'utf8')) {
-    throw new Error('not a test copy')
-  }
   const child = start(root, process.argv.includes('--fresh'))
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.on(signal, () => child.kill('SIGTERM'))

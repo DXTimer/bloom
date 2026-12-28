@@ -34,6 +34,12 @@ say "1/7 Checking this Mac"
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] || stop "it needs macOS 14 or newer."
 case $code in *" "*) stop "the checkout may not have a space in its path: $code" ;; esac
 [ -n "$test" ] || [ "$code" = "$(cd "$root" 2>/dev/null && pwd -P)/code" ] || stop "put the checkout at $root/code first (see blood/mac/README.md); this one is at $code."
+if [ -n "$test" ]; then
+  # The real copy runs from its checkout, so a test build there would change it while it is open.
+  [ ! "$code" -ef "$HOME/Applications/OrcaBlood/code" ] || stop "make a test copy from another checkout; this one belongs to the real copy."
+  # undo.sh removes the whole folder, so it may hold nothing else.
+  [ -f "$root/.made-by-orca-blood" ] || [ -z "$(ls -A "$root" 2> /dev/null)" ] || stop "$root is not empty and not a test copy; choose a new folder."
+fi
 xcode-select -p > /dev/null 2>&1 || stop "Apple's developer tools are missing. Run: xcode-select --install"
 for tool in clang git python3 curl shasum codesign plutil ditto; do
   command -v "$tool" > /dev/null || stop "missing: $tool"

@@ -5,7 +5,6 @@
 set -euo pipefail
 . "$(dirname "$0")/place.sh"
 place "$@"
-[ -z "$test" ] || shift 2
 saved=$root/before.txt
 watched=(
   .claude/settings.json .claude/settings.local.json .codex/config.toml .codex/hooks.json .gemini/settings.json
@@ -21,7 +20,7 @@ state() {
     else echo "none  $path"; fi
   done
 }
-if [ "${1:-}" = --remember ]; then
+if [ -n "$remember" ]; then
   [ -f "$saved" ] || state > "$saved"
   exit 0
 fi
