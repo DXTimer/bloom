@@ -1,0 +1,134 @@
+/// Opens the sidebar in a window, or draws one state of it to a PNG without a window:
+///   sidebar [--detailed] [--list-only] [--bots] [--select ID] [--fold N] [--fold-threads] [--done] [--more]
+///           [--hover X,Y] [--wheel DY] [--size WxH] [--assets DIR] [--fonts FILE] [--shot OUT.png]
+namespace orca
+
+struct Options {
+    w: f32 = 280.0
+    h: f32 = 560.0
+    layout: Layout = .Compact
+    list_only: bool = false
+    bots: bool = false
+    fold_threads: bool = false
+    done: bool = false
+    more: bool = false
+    front: str = ""
+    fold: Vec<u64> = []
+    hover: Option<(f32, f32)> = .None
+    wheel: f32 = 0.0
+    assets: str = "assets"
+    font: str = "Geist"
+    shot: str = ""
+}
+
+struct BadArg { what: str }
+
+priv fn number(text: str) -> f32 fails { BadArg } {
+    let v = std.num.parse_f64(text) catch { _ => fail BadArg { what: text.clone() } }
+    v.to_f32()
+}
+
+priv fn pair(text: str, sep: str) -> (f32, f32) fails { BadArg } {
+    let parts = text.split(sep)
+    if parts.len() != 2 { fail BadArg { what: text.clone() } }
+    let a = number(parts[0])?
+    let b = number(parts[1])?
+    (a, b)
+}
+
+priv fn options(args: Vec<str>) -> Options fails { BadArg } {
+    let o = Options {}
+    let i = 0
+    while i < args.len() {
+        let name = args[i]
+        i += 1
+        match name {
+            "--detailed" => { o.layout = .Detailed; continue }
+            "--list-only" => { o.list_only = true; continue }
+            "--bots" => { o.bots = true; continue }
+            "--fold-threads" => { o.fold_threads = true; continue }
+            "--done" => { o.done = true; continue }
+            "--more" => { o.more = true; continue }
+            _ => {}
+        }
+        if i >= args.len() { fail BadArg { what: name.clone() } }
+        let value = args[i]
+        i += 1
+        match name {
+            "--select" => o.front = value.clone()
+            "--fold" => o.fold.push(std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } })
+            "--hover" => o.hover = .Some(pair(value, ",")?)
+            "--wheel" => o.wheel = number(value)?
+            "--size" => {
+                let (w, h) = pair(value, "x")?
+                o.w = w
+                o.h = h
+            }
+            "--assets" => o.assets = value.clone()
+            "--fonts" => o.font = value.clone()
+            "--shot" => o.shot = value.clone()
+            _ => fail BadArg { what: name.clone() }
+        }
+    }
+    o
+}
+
+priv fn step(mut w: ui.Scene<Msg>, s: State, mut sh: ui.Window) needs { ui.WindowHost } {
+    let kind = w.step_host_with(s, mut sh, draw)
+    if !(kind is .Idle) { let _ = sh.present_offscreen(mut w, kind, w.wants_frame()) }
+}
+
+priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
+    let shot = !o.shot.is_empty()
+    let mode = if shot { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.Standard { min_w_pt: 220.0, min_h_pt: 240.0 } }
+    let sh = ui.Window.open(o.w, o.h, "Orca sidebar", .Dark, mode)
+    if !sh.is_open() { return 2 }
+    defer sh.close()
+    let faces: [u8; 3] = [REGULAR, MEDIUM, SEMIBOLD]
+    for at in 0..3u64 {
+        if !sh.font(faces[at], o.font, at.to_u8()) { std.sys.Stdio.eprintln("font ${o.font} is missing; using the system face") }
+    }
+    let s = State.new(o.layout, if o.list_only { o.h } else { o.h - 132.5 }, o.list_only)
+    s.images = Images.load(mut sh, o.assets, 2.0) catch {
+        e => {
+            std.sys.Stdio.eprintln("cannot load ${e.what}")
+            return 3
+        }
+    }
+    s.list_only = o.list_only
+    s.bots_open = o.bots
+    s.threads_open = !o.fold_threads
+    s.folds.done_open = o.done
+    if o.more { let _ = s.folds.more.insert(0) }
+    for p in o.fold { let _ = s.folds.shut.insert(p) }
+    s.front = o.front.clone()
+    s.lay_rows()
+    let w = ui.Scene.open<Msg>(1024, o.w, o.h)
+    if !shot {
+        sh.run_with(mut w, mut s, 16, draw, on)
+        return 0
+    }
+    step(mut w, s, mut sh)
+    // Real pointer events, so a hover or scroll picture went through the same routing as a user's.
+    if o.wheel != 0.0 {
+        w.input_with(mut s, .Wheel { x: o.w * 0.5, y: o.h * 0.6, dy: o.wheel }, draw, on)
+        step(mut w, s, mut sh)
+    }
+    if o.hover is .Some(at) {
+        w.input_with(mut s, .Move { x: at.0, y: at.1 }, draw, on)
+        step(mut w, s, mut sh)
+    }
+    if sh.screenshot(o.shot) { 0 } else { 4 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv } {
+        let o = options(provide { std.os.Argv } { std.os.args() }) catch {
+            e => {
+                std.sys.Stdio.eprintln("bad argument: ${e.what}")
+                return 64
+            }
+        }
+        start(o)
+    }
+}

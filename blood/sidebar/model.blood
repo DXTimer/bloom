@@ -1,0 +1,186 @@
+/// Fixture threads and the rules that turn them into rows, ported from
+/// src/renderer/src/components/sidebar/threads/unified/unified-thread-rows.ts and thread-mark.ts.
+namespace orca
+
+@derive(Copy, Eq, Show)
+pub enum Agent { Claude, Codex, Gemini }
+
+@derive(Copy, Eq, Show)
+pub enum Status { Working, NeedsYou, Finished, Failed, Closed }
+
+@derive(Copy, Eq, Show)
+pub enum Mark { Working, NeedsYou, Failed, Unread }
+
+@derive(Eq, Show)
+pub struct Thread {
+    pub id: str
+    pub title: str
+    pub project: u64
+    pub workspace: str
+    pub agent: Agent
+    pub status: Status
+    pub minutes: u64
+    pub unread: bool = false
+    pub done: bool = false
+}
+
+/// `repo` is false for a folder project, which shows a folder instead of letters.
+@derive(Eq, Show)
+pub struct Project { pub name: str, pub letters: str = "", pub fill: u32 = 0, pub ink: u32 = 0, pub letter_pt: f32 = 9.0, pub repo: bool = true }
+
+/// What a thread says about itself; one that finished and was read says nothing.
+pub fn Thread.mark(t: Thread) -> Option<Mark> {
+    match t.status {
+        .Working => .Some(.Working)
+        .NeedsYou => .Some(.NeedsYou)
+        .Failed => .Some(.Failed)
+        .Finished => if t.unread { .Some(.Unread) } else { .None }
+        .Closed => .None
+    }
+}
+
+priv fn Mark.rank(m: Mark) -> u64 {
+    match m { .NeedsYou => 0, .Failed => 1, .Working => 2, .Unread => 3 }
+}
+
+pub fn age(minutes: u64) -> str {
+    if minutes < 60 { "${minutes}m" } else if minutes < 1440 { "${minutes / 60}h" } else { "${minutes / 1440}d" }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Row {
+    /// One point above the first heading.
+    Edge
+    Gap
+    /// `hides` is the most pressing mark under a folded heading.
+    Heading { project: u64, folded: bool, hides: Option<Mark> }
+    DoneHeading { folded: bool, count: u64 }
+    Thread { at: u64 }
+    More { project: u64, open: bool }
+}
+
+@derive(Copy, Eq, Show)
+pub enum Layout { Compact, Detailed }
+
+const MAX_THREADS: u64 = 6
+
+/// Needs-you first, then newest.
+priv fn sorted(threads: Vec<Thread>, keep: Thread -> bool, smart: bool) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..threads.len() { if keep(threads[i]) { out.push(i) } }
+    out.sort_by { a, b =>
+        let first = threads[a].status == .NeedsYou
+        let second = threads[b].status == .NeedsYou
+        if smart && first != second {
+            if first { Ordering.Less } else { Ordering.Greater }
+        } else if threads[a].minutes < threads[b].minutes {
+            Ordering.Less
+        } else if threads[a].minutes > threads[b].minutes {
+            Ordering.Greater
+        } else {
+            Ordering.Equal
+        }
+    }
+    out
+}
+
+/// The first six, and past them any thread with something to say and the one in front.
+priv fn capped(threads: Vec<Thread>, order: Vec<u64>, front: str) -> Vec<u64> {
+    let kept: Vec<u64> = []
+    for i in order { if threads[i].id == front || (threads[i].mark() is .Some(_)) { kept.push(i) } }
+    for i in order {
+        if kept.len() >= MAX_THREADS { break }
+        if !kept.contains(i) { kept.push(i) }
+    }
+    // Hiding a single row saves nothing over the line that says so.
+    if order.len() - kept.len() < 2 { return order.clone() }
+    let out: Vec<u64> = []
+    for i in order { if kept.contains(i) { out.push(i) } }
+    out
+}
+
+/// Which headings are shut and which "Show more" lines are open, by project; Done opens on request.
+pub struct Folds { pub shut: Set<u64> = Set.new(), pub more: Set<u64> = Set.new(), pub done_open: bool = false }
+
+pub fn rows(projects: Vec<Project>, threads: Vec<Thread>, folds: Folds, front: str) -> Vec<Row> {
+    let out: Vec<Row> = [.Edge]
+    for p in 0..projects.len() {
+        if p > 0 { out.push(.Gap) }
+        let own = sorted(threads, { t => t.project == p && !t.done }, true)
+        let folded = folds.shut.contains(p)
+        let hides: Option<Mark> = .None
+        if folded {
+            for i in own {
+                if threads[i].mark() is .Some(m) {
+                    hides = match hides { .Some(h) if h.rank() <= m.rank() => .Some(h), _ => .Some(m) }
+                }
+            }
+        }
+        out.push(.Heading { project: p, folded, hides })
+        if folded { continue }
+        let short = capped(threads, own, front)
+        let open = folds.more.contains(p)
+        for i in (if open { own.clone() } else { short.clone() }) { out.push(.Thread(i)) }
+        if own.len() > short.len() { out.push(.More { project: p, open }) }
+    }
+    let done = sorted(threads, { t => t.done }, false)
+    if done.len() > 0 {
+        out.push(.Gap)
+        out.push(.DoneHeading { folded: !folds.done_open, count: done.len() })
+        if folds.done_open { for i in done { out.push(.Thread(i)) } }
+    }
+    // The list's own bottom padding.
+    out.push(.Gap)
+    out
+}
+
+pub fn Row.height(r: Row, threads: Vec<Thread>, layout: Layout) -> f32 {
+    match r {
+        .Edge => 1.0
+        .Gap => GAP_H
+        .Heading { .. } | .DoneHeading { .. } => HEADING_H
+        .More { .. } => MORE_H
+        .Thread(i) => {
+            if layout == .Compact { return COMPACT_H }
+            let one = if threads[i].done { NAMED_H } else { DETAILED_H }
+            if threads[i].title.len() > ONE_LINE_TITLE { one + SECOND_LINE_H } else { one }
+        }
+    }
+}
+
+/// The same threads as unified-thread-list-fixture-data.ts.
+/// `folder` puts the folder project first, as that fixture's by-project list does.
+pub fn fixture_threads(folder: bool) -> Vec<Thread> {
+    let all: Vec<Thread> = [
+        Thread { id: "runner", title: "Which runner should this use?", project: 0, workspace: "docs-refresh", agent: .Codex, status: .NeedsYou, minutes: 9 },
+        Thread { id: "totals", title: "Fix the failing totals in the checkout summary", project: 0, workspace: "checkout-flow", agent: .Claude, status: .Working, minutes: 2 },
+        Thread { id: "currency", title: "Added the currency test", project: 0, workspace: "checkout-flow", agent: .Codex, status: .Finished, minutes: 12, unread: true },
+        Thread { id: "guide", title: "Updated the guide", project: 0, workspace: "docs-refresh", agent: .Claude, status: .Finished, minutes: 26 },
+        Thread { id: "closed", title: "A closed thread from before", project: 0, workspace: "docs-refresh", agent: .Claude, status: .Closed, minutes: 30 },
+        Thread { id: "lockfile", title: "Audit the lockfile", project: 0, workspace: "main", agent: .Codex, status: .Failed, minutes: 40 },
+        Thread { id: "flags", title: "Explain the feature flags", project: 0, workspace: "main", agent: .Gemini, status: .Finished, minutes: 70 },
+        Thread { id: "sprite", title: "Move icons to a sprite", project: 0, workspace: "checkout-flow", agent: .Claude, status: .Finished, minutes: 90 },
+        Thread { id: "fuzz", title: "Fuzz the retry timer", project: 0, workspace: "checkout-flow", agent: .Claude, status: .Finished, minutes: 600 },
+        Thread { id: "oldest", title: "The oldest open thread", project: 0, workspace: "checkout-flow", agent: .Claude, status: .Finished, minutes: 900 },
+        Thread { id: "cards", title: "Retry failed card payments", project: 1, workspace: "retry-queue", agent: .Claude, status: .NeedsYou, minutes: 3 },
+        Thread { id: "spike", title: "Old checkout spike", project: 0, workspace: "checkout-flow", agent: .Claude, status: .Finished, minutes: 3000, done: true },
+        Thread { id: "cleanup", title: "Old shop cleanup", project: 1, workspace: "retry-queue", agent: .Codex, status: .Finished, minutes: 4000, done: true },
+    ]
+    if folder { for i in 0..all.len() { all[i].project += 1 } }
+    all
+}
+
+/// Letters, fills and sizes as the real RepoMark computed them for the same three projects.
+pub fn fixture_projects(folder: bool) -> Vec<Project> {
+    let out: Vec<Project> = if folder { [Project { name: "billing-docs", repo: false }] } else { [] }
+    for p in repo_projects() { out.push(p.clone()) }
+    out
+}
+
+priv fn repo_projects() -> Vec<Project> {
+    [
+        Project { name: "orca", letters: "OR", fill: 0x8b5cf6, ink: 0xd6c6fc, letter_pt: 9.0 },
+        Project { name: "storefront", letters: "ST", fill: 0x2563eb, ink: 0xb3c8f8, letter_pt: 10.24 },
+        Project { name: "a-project-with-a-really-long-name", letters: "PW", fill: 0x16a34a, ink: 0xa2dab7, letter_pt: 8.0 },
+    ]
+}
