@@ -3628,13 +3628,12 @@
       "newChatsStartInDescription": "Last workspace opens where you were. New workspace always starts with its own copy.",
       "lastWorkspace": "Last workspace",
       "blood": "Draw the thread list with Blood",
-      "bloodDescription": "A private test. Always lists threads, dark only, without bots."
+      "bloodDescription": "A private test. Always lists threads, and is dark only."
     },
     "bloodSidebarLayout": {
-      "detached": "Own window",
-      "attached": "In the Orca window",
-      "title": "Sidebar window",
-      "description": "Show the Blood sidebar in a window of its own, or inside the Orca window.",
+      "attached": "Attached",
+      "title": "Sidebar shape",
+      "description": "Floating shows the sidebar as a loose panel. Attached keeps it against the window edge.",
       "floating": "Floating"
     }
   },

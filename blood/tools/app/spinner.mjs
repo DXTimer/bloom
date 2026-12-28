@@ -1,34 +1,29 @@
-// How often the sidebar redraws inside the whole app, in both layouts: with one spinner, and with nothing moving.
-//   node blood/tools/app/spinner.mjs WORK_DIR DESK_TOOLS REDRAWS      (REDRAWS is redraws.c, built)
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+// React and Blood in one build of the whole app, with the same threads: what each costs with one spinner and with
+// nothing moving. Linux only; a server without a graphics card draws on the processor, so compare, do not quote.
+//   node blood/tools/app/spinner.mjs WORK_DIR
 import { resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { call, fill } from '../live/server.mjs'
 import { startApp, virtualScreen } from './app.mjs'
-import { childNamed, openDesk } from './desk.mjs'
 
-const [dir, tools, redraws] = process.argv.slice(2, 5).map((each) => resolve(each))
-const program = resolve(import.meta.dirname, '../../out/orca-sidebar')
+const dir = resolve(process.argv[2])
 const SECONDS = 10
+const SIDES = {
+  react: { experimentalBloodSidebar: false },
+  floating: { experimentalBloodSidebar: true, bloodSidebarLayout: 'floating' },
+  attached: { experimentalBloodSidebar: true, bloodSidebarLayout: 'attached' }
+}
 const screen = await virtualScreen(`${process.env.HOME}/.cache/orca-blood/sysroot`)
-const desk = await openDesk(tools, `${dir}-desk`)
-const cpu = (pid) => {
-  const fields = readFileSync(`/proc/${pid}/stat`, 'utf8')
-    .replace(/^.*\) /, '')
-    .split(' ')
-  return (Number(fields[11]) + Number(fields[12])) / 100
-}
-const detached = async () => {
-  const pid = childNamed(program)
-  const before = cpu(pid)
-  const count = execFileSync(redraws, [desk.windows(pid)[0], String(SECONDS * 1000)], {
-    env: { ...process.env, DISPLAY: ':97' },
-    encoding: 'utf8'
+/** All of the app's own processes together, the way Electron counts them. */
+const cost = (app) =>
+  app.evaluate(({ app }) => {
+    const all = app.getAppMetrics()
+    return {
+      cpu: all.reduce((sum, { cpu }) => sum + cpu.cumulativeCPUUsage, 0),
+      memory: all.reduce((sum, { memory }) => sum + memory.workingSetSize, 0) / 1024
+    }
   })
-  return `${Number(count) / SECONDS} redraws a second, ${(((cpu(pid) - before) / SECONDS) * 100).toFixed(1)}% of a core in its own process`
-}
-const attached = async (page) => {
+const measure = async ({ app, page }) => {
   await page.evaluate(() => {
     if (globalThis.bloodDraws !== undefined) {
       return
@@ -43,35 +38,36 @@ const attached = async (page) => {
     }
   })
   const before = await page.evaluate(() => globalThis.bloodDraws)
+  const start = await cost(app)
   await sleep(SECONDS * 1000)
-  return `${((await page.evaluate(() => globalThis.bloodDraws)) - before) / SECONDS} redraws a second`
+  const end = await cost(app)
+  const draws = (await page.evaluate(() => globalThis.bloodDraws)) - before
+  return `${(((end.cpu - start.cpu) / SECONDS) * 100).toFixed(1)}% of a core, ${Math.round(end.memory)} MB, ${draws / SECONDS} Blood redraws a second`
 }
 let run
 try {
-  for (const layout of ['detached', 'attached']) {
+  for (const [layout, settings] of Object.entries(SIDES)) {
     run = await startApp(`${dir}/${layout}`, {
       settings: {
         theme: 'dark',
         experimentalUnifiedSidebar: true,
-        experimentalBloodSidebar: true,
-        bloodSidebarLayout: layout
+        unifiedSidebarView: { workspaces: false, threadRows: 'compact' },
+        ...settings
       },
       libs: process.env.LD_LIBRARY_PATH
     })
     await sleep(4000)
     const world = await fill(`${dir}/${layout}`, run.data)
     await sleep(8000)
-    const count = () => (layout === 'detached' ? detached() : attached(run.page))
-    console.log(`${layout}, one spinner: ${await count()}`)
+    console.log(`${layout}, one spinner: ${await measure(run)}`)
     await call(run.data, 'terminal.send', { terminal: world.terminals.totals, text: 'done\r' })
     await sleep(6000)
-    console.log(`${layout}, nothing moving: ${await count()}`)
+    console.log(`${layout}, nothing moving: ${await measure(run)}`)
     await run.stop()
     run = null
   }
 } finally {
   await run?.stop()
-  desk.close()
   screen.kill()
 }
 process.exit(0)

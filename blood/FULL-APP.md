@@ -1,44 +1,71 @@
 # The Blood sidebar in the full Orca app
 
-**Yes, it can.** Orca runs with the Blood sidebar in place of the React one, in two layouts. A first private copy ran on a MacBook; this second one has only run on Linux so far. This is still the short version; the route comparison, the full table of functions, the speed measurement and the owner's decisions follow.
+**Yes, it can.** Orca runs with the Blood sidebar in place of the React one, inside its one window. This is still the short version; the route comparison, the full table of functions, the speed measurement and the owner's decisions follow.
 
-## The two layouts
+## Two shapes, one route
 
-- **Own window (the default)**: Orca starts the native Blood program as a second window beside its own and feeds it over a private socket.
-- **In the Orca window**: the same sidebar code as WebAssembly, drawn on a canvas where the React sidebar was. The native speed figures in [SPEED.md](SPEED.md) do not apply to this one: Electron's own start and memory are already paid, and Chromium draws.
+- **Floating (the default)**: a rounded panel that lies loose in the window, 8 px from the edges and the content.
+- **Attached**: the same sidebar against the edge of the window, where the React one is.
 
-Both show the rows Orca's own code works out, so the list and its order are Orca's. Settings > Appearance > Sidebar window switches between them. Settings > Experimental switches back to React.
+Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. Orca's own code works out the rows, so the list and its order are Orca's. Settings > Appearance > Sidebar shape switches between the two; Settings > Experimental switches back to React.
 
-## What happens to the window
+**The native figures in [SPEED.md](SPEED.md) do not hold for this route.** Electron's start and memory are already paid, and Chromium draws.
 
-| When                        | The sidebar                                                                                     |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| First start                 | opens left of the Orca window, which makes room; later its last place and size are used         |
-| It is closed                | Orca says so and offers "Show again"; the sidebar button and Command-B do the same              |
-| Orca quits                  | closes too                                                                                      |
-| It crashes                  | starts again; after a second crash within a minute it appears inside Orca, with "Open it again" |
-| Orca is full screen         | moves inside Orca, and back out afterwards                                                      |
-| Orca is minimised or hidden | hides and comes back with it                                                                    |
-| The bell is pressed         | makes way for Orca's activity list, until that is turned off                                    |
+| Picture                                                                                   | What runs                                                       |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| [floating.png](pictures/floating.png)                                                     | Floating, with threads and bots                                 |
+| [floating-bots-folded.png](pictures/floating-bots-folded.png)                             | The bots folded to their pictures                               |
+| [floating-no-bots.png](pictures/floating-no-bots.png)                                     | No bots yet                                                     |
+| [floating-hidden.png](pictures/floating-hidden.png)                                       | Hidden: no gap stays                                            |
+| [floating-wide.png](pictures/floating-wide.png)                                           | Made wider by its edge                                          |
+| [floating-setting.png](pictures/floating-setting.png)                                     | The setting                                                     |
+| [attached.png](pictures/attached.png)                                                     | Attached                                                        |
+| [beside-react.png](pictures/beside-react.png), [folded](pictures/beside-react-folded.png) | Blood left, React right: same threads, bots, width and settings |
+| [private-copy-open.png](pictures/private-copy-open.png)                                   | The private copy, laid out as on the Mac                        |
 
-## What was proved, and how (measured)
+All are screenshots of the running app on Linux. The threads and bots are test content, and their agents are stand-ins.
 
-All in the running app, built from this branch, on a private screen of a Linux server without a graphics card. The threads travel Orca's normal path; the agents in them are stand-ins.
+**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. Two differences show: React lists each bot's chats under it and has a search button for bots, and its bell has a blue dot.
 
-- `tools/app/prove-window.mjs`, 40 steps with a real pointer and a window manager, all pass: opening, clicking, status changes, the row, project, group and filter menus, folding, Search, New, Settings, and every row of the table above except the bell, which was tried separately. The app stayed usable after a thread was opened. The hang seen earlier came only from hidden windows, with React too.
-- `tools/app/prove.mjs`, 14 steps for the sidebar inside Orca, all pass.
-- `tools/app/spinner.mjs`, 10 seconds each: with one spinner 12 redraws a second in its own window and 11.8 inside Orca; with nothing moving 0 in both. Its own process used 13.0% of a core with the spinner and 0.1% at rest; without a graphics card the processor does all the drawing, so this says little about a Mac.
-- `tools/app/try-copy.mjs`: the private copy in a made-up home folder, with pretend `claude` and `codex` programs, every file change traced. Orca's agent hooks went into the copy's own home, and no file in the made-up home changed. `claude` there is the script from the Mac this is for, and it starts in the copy. Building again over the used copy kept its workspaces and a changed setting. The only writes elsewhere were in the copy's own folder in `/tmp`, used because the test's path is very long.
-- `mac/build.sh` ran to the end twice from a clean checkout of the bundle, with stand-ins for the Mac's own tools and the real Electron app for Mac to work on. `mac/undo.sh` removed exactly what the copy made.
+## How the bots work
 
-Pictures: `pictures/window-*.png` (own window), `pictures/full-app-*.png` (inside Orca), `pictures/private-copy-*.png`.
+Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The price is that React's work for the bots is not saved, which counts in any speed comparison.
 
-## On the MacBook
+## What was proved, and how
 
-The first version (`bdd64e9858`) was built and run there by someone else: both windows, thread states, opening by click, status within 2 seconds and folding work, and the installed Orca was unchanged. Its text was too thin; that is fixed here but not seen on the Mac yet.
+All in the running app, built from this branch, on a private screen of a Linux server without a graphics card.
 
-## Not tried on a Mac yet
+- `tools/app/prove-floating.mjs`, 22 steps, all pass: the panel's place, compact rows, bots (open, menu, rename, plus, folded faces), resizing with the status bar following, hiding and Control-B, the setting, Attached, a saved "own window" that now floats, a chosen two-line view that stays, and no empty strip when the Bots section is off.
+- `tools/app/prove.mjs`, for the threads, menus, Search, New and Done in Attached: all pass.
+- `tools/app/try-copy.mjs`: the private copy in a made-up home folder, with every file change traced. No file in that home changed. Built again over a used copy with the old window chosen, it floats, has compact rows, and keeps its workspaces and settings. The only writes elsewhere went to the copy's own folder in `/tmp`, used because the test's path is very long.
 
-Search, New, the menus, scrolling, closing the sidebar and getting it back, quitting, and going to Attached and back; the window buttons over the sidebar's top edge; whether both windows come forward together; full screen in its own Space; notifications; signing in to the agents inside the copy; and speed.
+**Not tried on a Mac yet:** the place of the three window buttons in the panel, dragging the window by it, full screen, and speed. The build script changed (one step fewer) and has not run on a Mac in this form.
 
-The Mac copy itself, with its steps, limits and what it touches: [mac/README.md](mac/README.md).
+## React and Blood in one build
+
+Both sidebars are in every build, so they can be compared with the same app and threads. `tools/app/spinner.mjs` does that on Linux. One run of 10 seconds each, all of the app's processes together:
+
+|                 | One spinner     | Nothing moving | Memory, nothing moving |
+| --------------- | --------------- | -------------- | ---------------------- |
+| React           | 22.1% of a core | 6.0%           | 758 MB                 |
+| Blood, Floating | 24.0%           | 5.8%           | 781 MB                 |
+| Blood, Attached | 22.4%           | 11.8%          | 784 MB                 |
+
+**No gain shows here.** With one run each, the differences are no larger than the noise: Floating and Attached are the same drawing, yet differ by 6 points at rest. Blood drew 11.8 times a second with a spinner and at most 0.1 times without. The script for the Mac, with safeguards for a screen in use, is still to be made.
+
+## Can Rune do this too?
+
+**Yes, according to its own source; I did not run it.** Looked at in Rune `51fd90cb4d`, the version used in the Rune trial:
+
+- **It draws in a page.** `WEB.md`: the web target renders on a canvas with WebGPU, and falls back to its own painter on the processor without it.
+- **It is made to sit inside React.** `examples/web-react-island` puts several Rune panels in an existing React page: `mount_rune_island(element, name, json)`, then `update(json)`, events back, and `unmount()`. That is the shape of what Blood does here.
+- **Its makers call it experimental.** It runs on the page's main thread, like Blood.
+- **It is larger.** Their full gallery is 25.5 MB, or 7.1 MB compressed. A sidebar needs less, but I did not measure how much. Blood's file is 0.9 MB, or 0.27 MB compressed.
+
+**What could be reused:** the rows as JSON, the numbers for clicks, the hidden bot rows, the menus, the settings, the floating panel in CSS, and the Mac copy's scripts. **What would be new:** the glue between the page and Rune, and a web build of the trial's sidebar without its live part, which uses a socket and threads that a page does not have. A Rune copy needs its own name, app ID and folders beside this one.
+
+## Left of the separate window
+
+No longer offered, built or started. The code that stays, because it costs nothing and nothing calls it: `BloodWindowSlot` and `BloodWindowHost.tsx` with its texts, `src/main/blood-sidebar`, its messages to and from the page, the `bloodSidebarInWindow` field, `blood/detached`, and `tools/app/prove-window.mjs`, which only works once the slot is put back.
+
+The Mac copy, with its steps, limits and what it touches: [mac/README.md](mac/README.md).

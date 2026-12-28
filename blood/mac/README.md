@@ -27,15 +27,18 @@ git checkout -q -B orca-blood FETCH_HEAD
 blood/mac/build.sh
 ```
 
+Coming from the first copy, with its two windows: the sidebar now floats inside the one window and its rows are one line high, unless you had chosen two lines yourself.
+
 Only the app is made again. Threads, settings, projects and sign-ins stay, because they are in `data` and `home`, which the script does not replace. Terminals and agents that kept running in the copy after quitting are ended. If git says that local changes would be overwritten, stop: something was changed by hand in `code`.
 
 ## If it stops
 
-The script says what it does in eight steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The checkout has to stay where it is, because the app runs from it.
+The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The checkout has to stay where it is, because the app runs from it.
 
 ## What to expect
 
-- **Two windows**: the sidebar on the left, Orca on the right. The sidebar is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **One window**, with the sidebar as a loose panel on the left. Settings > Appearance > Sidebar shape offers Floating and Attached. The panel is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **Bots**: the copy starts without any and shows "New bot". A bot needs an agent that is signed in inside the copy. Your bots in the installed Orca do not appear here.
 - **Without signing in** you can still try it: open a terminal in the practice project. Plain terminals are listed only after you switch on "Plain terminals" in the sidebar's filter menu, as in Orca itself.
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
 - **`claude` may start through a small script**, `~/Applications/OrcaBlood/bin/claude`. Some Macs have a `claude` that looks for the program under the home folder, and the copy has another home. The script finds the newest version in your own home each time and only reads there. It is made only when the normal `claude` does not start in the copy; the build says for each agent whether it starts.
@@ -44,11 +47,19 @@ The script says what it does in eight steps. If one fails it stops, names the st
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **The sidebar is always dark**, whatever Orca's theme is.
 
-To get the sidebar back after closing it: the sidebar button at the top left of the Orca window, or Command-B. Settings > Appearance > Sidebar window puts it inside the Orca window instead; the way back to its own window takes effect when you leave Settings.
+The sidebar button at the top left, or Command-B, hides the sidebar and brings it back. Its right edge resizes it. Settings > Experimental > Unified sidebar switches back to Orca's own sidebar.
 
 ## Not there yet
 
-Bots, hover cards, drag and drop, workspace cards, review marks, a light look, and arrow keys inside the sidebar's own window are missing, and the sidebar shows no button for them. Scrolling with a wheel jumps per step, where the React sidebar glides. Speed inside the full app has not been measured.
+The sidebar shows no button for what is missing:
+
+- **Bots**: searching them, folders, the chats of one bot (Home Chat and others) under its row, and the small marks for shared, muted and paired-server bots. Click a bot to reach its chats.
+- **Threads**: hover cards, drag and drop, workspace cards, review marks, and the blue dot on the bell.
+- **Everything**: a light look, and arrow keys inside the sidebar.
+
+Scrolling with a wheel jumps per step, where Orca's own sidebar glides. Speed has not been measured on a Mac.
+
+**Please look at these on the Mac**, because Linux cannot show them: the three window buttons should sit inside the panel, level with the sidebar button; dragging the window by the panel's top edge; and full screen.
 
 ## What it touches
 
