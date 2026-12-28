@@ -1,6 +1,6 @@
 # Orca Blood on a Mac
 
-A private copy of Orca with the Blood sidebar, next to the installed Orca. **It has never run on a Mac**: it was made on a Linux server, where everything but the Mac's own steps was tried.
+A private copy of Orca with the Blood sidebar, next to the installed Orca. The first version was built and run on a MacBook; this one has only been tried on a Linux server, with stand-ins for the Mac's own steps.
 
 ## Make it
 
@@ -16,12 +16,30 @@ blood/mac/build.sh
 open ~/Applications/OrcaBlood/"Orca Blood.app"
 ```
 
+## Update it
+
+Quit Orca Blood first; the script stops if it is still open. Then, with the new bundle:
+
+```sh
+cd ~/Applications/OrcaBlood/code
+git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca
+git checkout -q -B orca-blood FETCH_HEAD
+blood/mac/build.sh
+```
+
+Only the app is made again. Threads, settings, projects and sign-ins stay, because they are in `data` and `home`, which the script does not replace. Terminals and agents that kept running in the copy after quitting are ended. If git says that local changes would be overwritten, stop: something was changed by hand in `code`.
+
+## If it stops
+
 The script says what it does in eight steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The checkout has to stay where it is, because the app runs from it.
 
 ## What to expect
 
 - **Two windows**: the sidebar on the left, Orca on the right. The sidebar is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **Without signing in** you can still try it: open a terminal in the practice project. Plain terminals are listed only after you switch on "Plain terminals" in the sidebar's filter menu, as in Orca itself.
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
+- **`claude` may start through a small script**, `~/Applications/OrcaBlood/bin/claude`. Some Macs have a `claude` that looks for the program under the home folder, and the copy has another home. The script finds the newest version in your own home each time and only reads there. It is made only when the normal `claude` does not start in the copy; the build says for each agent whether it starts.
+- **`orca computer launch-app` says the app exited.** That is because the app's starter turns into Electron; the app runs normally.
 - **macOS may ask** whether "Orca Blood" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **The sidebar is always dark**, whatever Orca's theme is.
@@ -30,7 +48,7 @@ To get the sidebar back after closing it: the sidebar button at the top left of 
 
 ## Not there yet
 
-Bots, the project menu, hover cards, drag and drop, renaming, workspace cards, review marks, a light look, and steps with the arrow keys are missing from the sidebar, and it shows no button for them. Speed inside the full app has not been measured.
+Bots, hover cards, drag and drop, workspace cards, review marks, a light look, and arrow keys inside the sidebar's own window are missing, and the sidebar shows no button for them. Scrolling with a wheel jumps per step, where the React sidebar glides. Speed inside the full app has not been measured.
 
 ## What it touches
 

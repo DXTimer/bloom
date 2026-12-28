@@ -42,7 +42,8 @@ done
 printf 'int main(void) { return 0; }\n' | clang -x c - -o /dev/null 2> /dev/null || stop "clang does not work. Open Xcode once and accept its licence."
 free=$(df -g "$root" | awk 'NR == 2 { print $4 }')
 [ "$free" -ge 15 ] || stop "it needs 15 GB of free space for the build; there are $free GB."
-if ps -axo command= | grep -F "$root/$name.app/" | grep -vq grep; then stop "$name is open. Quit it first."; fi
+# Only the app itself is started with this flag; its terminal helper, which outlives it on purpose, is not.
+if ps -axo command= | grep -F "$root/$name.app/" | grep -F -e --use-mock-keychain | grep -vq grep; then stop "$name is open. Quit it first."; fi
 printf '   macOS %s, %s GB free, code at %s\n' "$(sw_vers -productVersion)" "$free" "$(git -C "$code" rev-parse --short HEAD)"
 
 mkdir -p "$root/tools" "$root/build-home"
@@ -95,6 +96,8 @@ mkdir -p blood/out
 say "6/8 Making $name.app"
 step="making the app"
 app=$root/$name.app
+. "$here/own-folders.sh"
+end_helpers "$root" "$name"
 rm -rf "$app"
 ditto node_modules/electron/dist/Electron.app "$app"
 plist=$app/Contents/Info.plist
@@ -113,8 +116,12 @@ quiet node --input-type=module -e "
 
 say "7/8 Giving it folders of its own"
 step="making its folders"
-. "$here/own-folders.sh"
 own_folders "$root" "$real" "$person_path"
+echo "   $(own_claude "$root" "$real" "$person_path")"
+for agent in codex gemini opencode cursor-agent copilot droid grok; do
+  theirs=$(PATH=$person_path command -v "$agent") || continue
+  if starts_in_copy "$root" "$theirs"; then echo "   $agent: starts"; else echo "   $agent: does NOT start with the copy's home folder"; fi
+done
 printf '%s\n' "$code" > "$root/code.txt"
 [ -f "$root/data/orca-data.json" ] || cp "$here/first-settings.json" "$root/data/orca-data.json"
 

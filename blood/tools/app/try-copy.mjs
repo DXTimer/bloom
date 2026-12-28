@@ -49,15 +49,14 @@ const theirs = {
   '.gitconfig': '[user]\n\tname = Test\n\temail = test@example.invalid\n'
 }
 // Pretend agents, so that Orca finds them and installs its hooks for them.
-for (const [name, version] of [
-  ['claude', '2.1.40 (Claude Code)'],
-  ['codex', 'codex-cli 0.98.0']
-]) {
-  theirs[`.local/bin/${name}`] = `#!/bin/sh\necho '${version}'\n`
-}
+theirs['.local/bin/codex'] = "#!/bin/sh\necho 'codex-cli 0.98.0'\n"
+theirs['.local/bin/claude'] = readFileSync(join(import.meta.dirname, 'mac-claude.sh'), 'utf8')
+theirs[
+  'Library/Application Support/Claude/claude-code/2.1.354/darwin-arm64/claude.app/Contents/MacOS/claude'
+] = '#!/bin/sh\necho "2.1.354 (Claude Code)"\necho "$HOME" > "$HOME/claude-ran.txt"\n'
 for (const [name, text] of Object.entries(theirs)) {
   mkdirSync(join(real, name, '..'), { recursive: true })
-  writeFileSync(join(real, name), text, { mode: name.includes('/bin/') ? 0o755 : 0o644 })
+  writeFileSync(join(real, name), text, { mode: /\/(bin|MacOS)\//.test(name) ? 0o755 : 0o644 })
 }
 const list = (path) =>
   readdirSync(path, { withFileTypes: true }).flatMap((each) => {
@@ -74,37 +73,44 @@ const list = (path) =>
 const path = `${real}/.local/bin:/usr/local/bin:/usr/bin:/bin`
 mkdirSync(root, { recursive: true })
 const before = list(real).join('\n')
-execFileSync(
-  'bash',
-  [
-    '-c',
-    '. "$1"; own_folders "$2" "$3" "$4"',
-    'x',
-    join(repo, 'blood/mac/own-folders.sh'),
-    root,
-    real,
-    path
-  ],
-  { stdio: 'inherit' }
-)
-execFileSync('cp', ['-al', join(repo, 'node_modules/electron/dist/.'), join(root, 'electron')])
-cpSync(join(repo, 'blood/mac/app'), join(root, 'electron/resources/app'), { recursive: true })
-writeFileSync(join(root, 'code.txt'), repo)
-cpSync(join(repo, 'blood/mac/first-settings.json'), join(root, 'data/orca-data.json'))
-cpSync(join(import.meta.dirname, '../live/agent.sh'), join(root, 'agent.sh'))
-execFileSync(
-  'cc',
-  [
-    '-O2',
-    '-Wall',
-    '-Wextra',
-    '-D_GNU_SOURCE',
-    join(repo, 'blood/mac/start.c'),
-    '-o',
-    join(root, 'orca-blood')
-  ],
-  { stdio: 'inherit' }
-)
+/** What build.sh does each time, with the Linux Electron. */
+function build() {
+  rmSync(join(root, 'electron'), { recursive: true, force: true })
+  execFileSync(
+    'bash',
+    [
+      '-c',
+      'set -euo pipefail; . "$1"; own_folders "$2" "$3" "$4"; own_claude "$2" "$3" "$4"',
+      'x',
+      join(repo, 'blood/mac/own-folders.sh'),
+      root,
+      real,
+      path
+    ],
+    { stdio: 'inherit' }
+  )
+  execFileSync('cp', ['-al', join(repo, 'node_modules/electron/dist/.'), join(root, 'electron')])
+  cpSync(join(repo, 'blood/mac/app'), join(root, 'electron/resources/app'), { recursive: true })
+  writeFileSync(join(root, 'code.txt'), repo)
+  if (!existsSync(join(root, 'data/orca-data.json'))) {
+    cpSync(join(repo, 'blood/mac/first-settings.json'), join(root, 'data/orca-data.json'))
+  }
+  cpSync(join(import.meta.dirname, '../live/agent.sh'), join(root, 'agent.sh'))
+  execFileSync(
+    'cc',
+    [
+      '-O2',
+      '-Wall',
+      '-Wextra',
+      '-D_GNU_SOURCE',
+      join(repo, 'blood/mac/start.c'),
+      '-o',
+      join(root, 'orca-blood')
+    ],
+    { stdio: 'inherit' }
+  )
+}
+build()
 
 const results = []
 const check = (what, ok, seen = '') => {
@@ -124,46 +130,60 @@ const screen = await virtualScreen(`${process.env.HOME}/.cache/orca-blood/sysroo
 const desk = await openDesk(tools, `${dir}/desk`)
 const trace = join(dir, 'trace')
 const log = []
-// The caller's variables point at the person's folders on purpose: none may get through.
-const app = spawn(
-  strace,
-  [
-    '-f',
-    '-qq',
-    '-s',
-    '300',
-    '-o',
-    trace,
-    '-e',
-    'trace=openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,unlink,unlinkat,rmdir,link,linkat,symlink,symlinkat,chmod,fchmodat,truncate,utimensat,bind,connect,execve,chdir',
-    join(root, 'orca-blood')
-  ],
-  {
-    cwd: real,
-    env: {
-      HOME: real,
-      CLAUDE_CONFIG_DIR: join(real, '.claude'),
-      CODEX_HOME: join(real, '.codex'),
-      XDG_CONFIG_HOME: join(real, '.config'),
-      ORCA_USER_DATA_PATH: join(real, '.config/orca'),
-      ZDOTDIR: real,
-      SHELL: '/bin/bash',
-      USER: process.env.USER,
-      LANG: 'C.UTF-8',
-      PATH: path,
-      DISPLAY: ':97',
-      ORCA_E2E_FOREGROUND: '1',
-      LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH,
-      VK_DRIVER_FILES: process.env.VK_DRIVER_FILES,
-      FONTCONFIG_FILE: process.env.FONTCONFIG_FILE
+const start = () => {
+  // The caller's variables point at the person's folders on purpose: none may get through.
+  const app = spawn(
+    strace,
+    [
+      '-f',
+      '-qq',
+      '-s',
+      '300',
+      '-A',
+      '-o',
+      trace,
+      '-e',
+      'trace=openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,unlink,unlinkat,rmdir,link,linkat,symlink,symlinkat,chmod,fchmodat,truncate,utimensat,bind,connect,execve,chdir',
+      join(root, 'orca-blood')
+    ],
+    {
+      cwd: real,
+      env: {
+        HOME: real,
+        CLAUDE_CONFIG_DIR: join(real, '.claude'),
+        CODEX_HOME: join(real, '.codex'),
+        XDG_CONFIG_HOME: join(real, '.config'),
+        ORCA_USER_DATA_PATH: join(real, '.config/orca'),
+        ZDOTDIR: real,
+        SHELL: '/bin/bash',
+        USER: process.env.USER,
+        LANG: 'C.UTF-8',
+        PATH: path,
+        DISPLAY: ':97',
+        ORCA_E2E_FOREGROUND: '1',
+        LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH,
+        VK_DRIVER_FILES: process.env.VK_DRIVER_FILES,
+        FONTCONFIG_FILE: process.env.FONTCONFIG_FILE
+      }
     }
+  )
+  app.stdout.on('data', (chunk) => log.push(chunk))
+  app.stderr.on('data', (chunk) => log.push(chunk))
+}
+/** The way a person quits: Orca ends its own children. */
+const quit = async () => {
+  const main = childNamed(join(root, 'electron/electron'))
+  if (main) {
+    process.kill(main, 'SIGTERM')
   }
-)
-app.stdout.on('data', (chunk) => log.push(chunk))
-app.stderr.on('data', (chunk) => log.push(chunk))
+  await until(() => !childNamed(program), 20_000)
+  // The tracer waits for the terminal helper too, which stays on purpose.
+  await sleep(3000)
+}
+const program = join(repo, 'blood/out/orca-sidebar')
+start()
 const data = join(root, 'data')
 try {
-  const program = join(repo, 'blood/out/orca-sidebar')
   check('it starts and opens the sidebar window', await until(() => childNamed(program), 90_000))
   check(
     'it is ready for work',
@@ -201,6 +221,20 @@ try {
     "Orca's hooks for the agents go into the copy's home",
     await until(() => existsSync(hooks) && readFileSync(hooks, 'utf8').includes('hooks'), 20_000)
   )
+  const claude = await call(data, 'terminal.create', {
+    worktree: `id:${(await call(data, 'worktree.list')).worktrees[0].id}`,
+    title: 'Claude',
+    command: 'claude'
+  })
+  const ran = join(root, 'home/claude-ran.txt')
+  check(
+    "claude starts in the copy, with the copy's home",
+    claude.terminal.handle &&
+      (await until(
+        () => existsSync(ran) && readFileSync(ran, 'utf8').trim() === `${root}/home`,
+        15_000
+      ))
+  )
   desk.shot(join(pictures, 'copy.png'))
   const row = await until(async () => {
     const place = JSON.parse(readFileSync(join(data, 'blood-sidebar-window.json'), 'utf8'))
@@ -209,17 +243,47 @@ try {
   await desk.click(row.x + 80, row.y + 162)
   await sleep(4000)
   desk.shot(join(pictures, 'copy-open.png'))
+
+  const settingsNow = async () => (await call(data, 'settings.get')).settings
+  const threads = async () =>
+    (await call(data, 'worktree.list')).worktrees
+      .map(({ id }) => id)
+      .sort()
+      .join(' ')
+  const before = await threads()
+  await call(data, 'settings.update', { compactWorktreeCards: true, prAutoRefresh: 'off' })
+  await sleep(3000)
+  const settings = JSON.stringify(await settingsNow())
+  check('a setting is changed', (await settingsNow()).prAutoRefresh === 'off')
+  await quit()
+  check('quitting ends the sidebar too', !childNamed(program))
+  const left = execFileSync('ps', ['-axo', 'command='], { encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => line.startsWith(`${root}/electron/`))
+  check(
+    'after quitting nothing looks like the open app',
+    !left.some((line) => line.includes('--use-mock-keychain')),
+    `${left.length} helper left`
+  )
+  execFileSync('bash', [
+    '-c',
+    '. "$1"; end_helpers "$2" none',
+    'x',
+    join(repo, 'blood/mac/own-folders.sh'),
+    root
+  ])
+  build()
+  start()
+  check('built again over the old one, it starts', await until(() => childNamed(program), 90_000))
+  await sleep(8000)
+  check('with the same workspaces', (await threads()) === before)
+  check('and the same settings', JSON.stringify(await settingsNow()) === settings)
+  desk.shot(join(pictures, 'copy-again.png'))
 } catch (error) {
   check('the run finished', false, error.stack)
 } finally {
   writeFileSync(join(dir, 'app.log'), log.join(''))
-  // The way a person quits: the window manager's own close key on the Orca window.
-  const main = childNamed(join(root, 'electron/electron'))
-  if (main) {
-    process.kill(main, 'SIGTERM')
-  }
-  await until(() => app.exitCode !== null, 20_000)
-  check('quitting ends the sidebar too', !childNamed(join(repo, 'blood/out/orca-sidebar')))
+  await quit()
   for (const line of execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' }).split(
     '\n'
   )) {

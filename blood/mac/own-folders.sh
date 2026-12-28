@@ -22,3 +22,66 @@ own_folders() {
     git -C "$root/home/projects/practice" -c user.name=Practice -c user.email=practice@example.invalid -c commit.gpgsign=false commit -qm Start
   fi
 }
+
+# Whether a program answers --version within 20 seconds, started the way the copy starts it.
+#   starts_in_copy ROOT PROGRAM
+starts_in_copy() {
+  local root=$1 program=$2 pid tries
+  (cd "$root/home" && exec env -i HOME="$root/home" PATH="$root/bin:$(cat "$root/path.txt")" TMPDIR="$root/tmp" SHELL="${SHELL:-/bin/sh}" \
+    USER="${USER:-}" LOGNAME="${LOGNAME:-}" LANG="${LANG:-en_US.UTF-8}" DISABLE_AUTOUPDATER=1 "$program" --version) < /dev/null > /dev/null 2>&1 &
+  pid=$!
+  for ((tries = 0; tries < 100; tries++)); do
+    kill -0 "$pid" 2> /dev/null || { wait "$pid"; return; }
+    sleep 0.2
+  done
+  kill "$pid" 2> /dev/null || true
+  wait "$pid" 2> /dev/null || true
+  return 1
+}
+
+# Claude's own start script can look for the program under $HOME, which in the copy is another folder. Then the copy
+# gets a script that looks in the person's folder, at every start because Claude replaces its version folder. It only
+# reads there: the program runs with the copy's home, so sign-ins and settings stay apart.
+#   own_claude ROOT REAL_HOME SEARCH_PATH      one line on what it found
+own_claude() {
+  local root=$1 real=$2 path=$3 theirs versions file=$1/bin/claude
+  rm -f "$file"
+  theirs=$(PATH=$path command -v claude) || { echo "claude: not installed"; return 0; }
+  if starts_in_copy "$root" "$theirs"; then echo "claude: starts"; return 0; fi
+  versions="$real/Library/Application Support/Claude/claude-code"
+  if [ -d "$versions" ]; then
+    {
+      printf '#!/bin/sh\n# Made by Orca Blood: the newest Claude on this Mac, with the home folder of the copy.\n'
+      printf 'D=%s\nHOME=%s\nexport HOME\n' "$(quoted "$versions")" "$(quoted "$root/home")"
+      cat << 'END'
+for version in $(ls -1 "$D" | grep -Ex '[0-9]+([.][0-9]+)*' | sort -Vr); do
+  for app in "$D/$version"/*/claude.app "$D/$version/claude.app"; do
+    program="$app/Contents/MacOS/claude"
+    if [ -f "$program" ] && [ -x "$program" ]; then exec "$program" "$@"; fi
+  done
+done
+echo "No Claude program found in $D" >&2
+exit 127
+END
+    } > "$file"
+    chmod 755 "$file"
+    if starts_in_copy "$root" "$file"; then echo "claude: starts, through $file"; return 0; fi
+    rm -f "$file"
+  fi
+  echo "claude: does NOT start with the copy's home folder; try: HOME='$root/home' '$theirs' --version"
+}
+
+quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+
+# Ends what still runs from the old app: the helper that keeps terminals open after quitting. Threads are kept on disk.
+#   end_helpers ROOT NAME
+end_helpers() {
+  local round pids
+  for round in TERM KILL; do
+    pids=$(ps -axo pid=,command= | awk -v app="$1/$2.app/" -v data="$1/data/" '{ pid = $1; sub(/^ *[0-9]+ +/, ""); if (index($0, app) == 1 || index($0, data) == 1) print pid }')
+    [ -n "$pids" ] || return 0
+    [ "$round" = KILL ] || echo "   ending the terminals the old copy left open"
+    kill "-$round" $pids 2> /dev/null || true
+    sleep 2
+  done
+}
