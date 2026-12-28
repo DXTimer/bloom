@@ -13,10 +13,13 @@ import {
   type BloodSurface,
   type BloodTold
 } from './blood-surface'
+import geminiUrl from '../../../../../shared/agent-icons/gemini.png?url'
 
 // The spinner turns in 12 steps a second, as AgentWorkingSpinner does.
 const SPIN_STEP_MS = 1000 / 12
 const ICON_SLOTS = 27
+// The one agent icon that is a picture, not a drawing; its slot is in blood/sidebar/icons.blood.
+const GEMINI_SLOT = 22
 const POINTS = 16
 
 async function loadIcons(surface: BloodSurface): Promise<Map<number, CanvasImageSource>> {
@@ -24,9 +27,12 @@ async function loadIcons(surface: BloodSurface): Promise<Map<number, CanvasImage
   await Promise.all(
     Array.from({ length: ICON_SLOTS }, async (_, slot) => {
       const svg = surface.iconSvg(slot)
-      if (svg) {
+      const source = svg
+        ? `data:image/svg+xml,${encodeURIComponent(svg)}`
+        : slot === GEMINI_SLOT && geminiUrl
+      if (source) {
         const image = new Image(24, 24)
-        image.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+        image.src = source
         await image.decode()
         icons.set(slot, image)
       }
