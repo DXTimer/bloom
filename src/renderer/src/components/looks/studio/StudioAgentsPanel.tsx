@@ -82,7 +82,7 @@ function AgentRow({
 
 function BotAgentRow({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element {
   const t = useTranslate()
-  const { status, down, description, line, limit, now, attentionCount } = useBotRowDetails(
+  const { status, down, description, line, limit, now, attentionCount, failed } = useBotRowDetails(
     bot,
     home
   )
@@ -101,7 +101,9 @@ function BotAgentRow({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.
           ? [usageLimitStopMeta(t, limit.stop), 'needs']
           : status === 'working'
             ? [t('sidebar.cardSlot.working', 'Working'), 'busy']
-            : [t('bots.row.idle', 'Idle'), 'quiet']
+            : failed
+              ? [t('auto.components.AgentStateDot.failed', 'Failed'), 'failed']
+              : [t('bots.row.idle', 'Idle'), 'quiet']
   return (
     <AgentRow
       picture={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}

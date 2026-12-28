@@ -126,6 +126,15 @@ function finish(text) {
 async function turn(frame) {
   write({ ...frame, isReplay: true })
   await pause(300)
+  // A bot called "Test bot" fails its turns.
+  if (/test.?bot/i.test(`${process.cwd()} ${args.join(' ')}`)) {
+    return write({
+      type: 'result',
+      subtype: 'error_during_execution',
+      is_error: true,
+      errors: ['The stand-in fails on purpose']
+    })
+  }
   if (!JSON.stringify(frame.message ?? '').includes('discount')) {
     return finish('Ready.')
   }

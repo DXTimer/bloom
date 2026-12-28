@@ -39,6 +39,7 @@ import {
   botRowLineText,
   botRowReplyingAt
 } from '../../../../../../shared/bots/sidebar/bot-row-line'
+import { agentRowDisplayDotState } from '../../../../../../shared/agent-row-dot-state'
 import { countLiveBotWorkspaces } from '../../../../../../shared/bots/sidebar/bot-sidebar-workspaces'
 import {
   useBotStatusWorkerWorkspaces,
@@ -80,6 +81,8 @@ export function useBotRowLine(
   now: number
   needsYou: boolean
   status: BotRowStatus
+  /** The turn the line tells about ended in an error. */
+  failed: boolean
 } {
   const skipHostReads = options?.skipHostReads === true
   const t = useTranslate()
@@ -233,7 +236,15 @@ export function useBotRowLine(
         pairedServerAsk,
         options?.asks ?? Number(homeStatus === 'permission')
       )
-  return { line, quietLine, attentionCount, limit, now, needsYou: hasNeedsYou, status }
+  const failed =
+    line?.kind === 'activity' &&
+    rows.some(
+      (row) =>
+        row.rowSource !== 'subagent' &&
+        row.paneKey === line.paneKey &&
+        agentRowDisplayDotState(row) === 'failed'
+    )
+  return { line, quietLine, attentionCount, limit, now, needsYou: hasNeedsYou, status, failed }
 }
 
 /** How long ago the line's activity was, shown on the row's first line. */
