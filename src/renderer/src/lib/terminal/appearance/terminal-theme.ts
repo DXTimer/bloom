@@ -15,6 +15,7 @@ import type { ITheme } from '@xterm/xterm'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { PluginTerminalThemeRegistration } from '../../../../../shared/plugins/artifacts/plugin-terminal-theme-artifact'
 import type { Translate } from '../../../i18n/use-translate'
+import { withLookTerminalGround } from '@/components/looks/look-terminal-ground'
 import { getForcedColorsPalette } from '@/hooks/theme/use-forced-colors-palette'
 import {
   FORCED_COLORS_MINIMUM_CONTRAST_RATIO,
@@ -129,7 +130,9 @@ export function resolveEffectiveTerminalAppearance(
     sourceTheme: settings.theme,
     themeName,
     dividerColor,
-    theme: forcedColors ? withForcedColors(theme, forcedColors) : theme,
+    theme: forcedColors
+      ? withForcedColors(theme, forcedColors)
+      : withLookTerminalGround(settings, { useLightVariant, themeName, theme }),
     systemPrefersDark,
     forcedColors: forcedColors !== null
   }
