@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWindowLook } from '@/components/looks/use-window-look'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -101,6 +101,11 @@ function Blood({
   const bellId = useId()
   const onKeyDown = useBloodArrowKeys({ mirror, controls, handle, names: feed.words })
 
+  const scrollRows = useCallback(
+    (y: number, by: number) => void handle.current?.scrollRows(y, by),
+    [handle]
+  )
+
   const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
     if (row) {
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
@@ -199,7 +204,15 @@ function Blood({
         ))}
       </div>
       <BloodBellMark target={bell} />
-      <BloodBots ref={bots} look={look} controls={controls} onRows={setBotRows} />
+      <BloodBots
+        ref={bots}
+        look={look}
+        controls={controls}
+        mirror={mirror}
+        names={feed.words}
+        scrollRows={scrollRows}
+        onRows={setBotRows}
+      />
       <BloodDialogs projects={projects} />
       {menu ? (
         <BloodMenu

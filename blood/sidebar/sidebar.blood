@@ -37,6 +37,8 @@ pub enum Msg {
     FoldBot(u64)
     OpenLine(u64)
     FoldLine(u64)
+    /// Opens and closes the page's own search field over the bots.
+    FindBot
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -79,7 +81,11 @@ pub struct Bots {
     pub faces: Vec<u64>
     /// There is certainly no bot yet.
     pub first: bool
+    pub find: Find
 }
+/// Searching bots: the page puts its field over the room left for it, and its results over all of the list's.
+@derive(Copy, Eq, Show)
+pub enum Find { Never, Shut, Field, Results }
 pub struct BotRow {
     pub name: str
     pub line: str
@@ -157,6 +163,7 @@ pub struct Words {
     pub bots: str = "Bots"
     pub new_bot: str = "New bot"
     pub new_bot_menu: str = "New bot"
+    pub find_bot: str = "Search bots"
 }
 
 const OVERSCAN: f32 = 400.0
@@ -232,7 +239,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .FoldBot(_) | .OpenLine(_) | .FoldLine(_) | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .FoldBot(_) | .OpenLine(_) | .FoldLine(_) | .FindBot | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -557,6 +564,21 @@ priv fn needs_badge(mut v: ui.View<Msg>, s: State, count: str) {
     }
 }
 
+/// SidebarBotsSplit.tsx keeps room for the field and a row or two.
+const FIND_FIELD: f32 = 38.0
+const FIND_LEAST: f32 = 148.0
+const FIND_LEAST_ONE: f32 = 96.0
+
+/// Filled while the field is open.
+priv fn find_button(mut v: ui.View<Msg>, s: State, open: bool) {
+    let tint = s.look.tint(s.look.foreground, SEARCH_HOVER_MIX)
+    v.row("find", ui.Box { align: .Center, justify: .Center, style: v.style(ui.Style { radius: 6.0, bg: if open { .Some(tint) } else { .None }, hover_bg: .Some(tint) }), ..fixed(24.0, 24.0) }) { mut v =>
+        v.on_click(.FindBot)
+        glyph(mut v, s, "glyph", .BotSearch)
+    }
+    name_control(mut v, s, s.words.find_bot)
+}
+
 priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
     let count = all.items.len()
     v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
@@ -566,6 +588,10 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
         if s.bots_open {
             glyph_on(mut v, s, "chevron", .Down, when_hovered(true))
             v.space()
+            if all.find != .Never {
+                find_button(mut v, s, all.find != .Shut)
+                gap(mut v, "apart", 4.0, 1.0)
+            }
             glyph_button(mut v, s, "add", s.words.new_bot_menu, .BotAdd, 24.0, .BotMenu)
         } else {
             glyph(mut v, s, "chevron", .Right)
@@ -592,7 +618,20 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
         let natural: f32 = 0.0
         for b in all.items { natural = natural + b.height }
         let most = v.vp().h * 0.4 - 32.0
-        v.scroll("bot-list", ui.Box { h: .Fixed(if natural < most { natural } else { most }), pad: ui.Insets { left: LIST_LEFT, top: 0.0, right: SCROLL_LANE, bottom: 0.0 } }) { mut v =>
+        let finding = all.find is .Field | .Results
+        if finding { natural = natural + FIND_FIELD }
+        let least = if !finding { 0.0 } else if count > 1 { FIND_LEAST } else { FIND_LEAST_ONE }
+        let room = if natural < most { natural } else { most }
+        if room < least { room = least }
+        if all.find == .Results {
+            gap(mut v, "results", 1.0, room + 4.5)
+            return
+        }
+        if finding {
+            gap(mut v, "field", 1.0, FIND_FIELD)
+            room = room - FIND_FIELD
+        }
+        v.scroll("bot-list", ui.Box { h: .Fixed(room), pad: ui.Insets { left: LIST_LEFT, top: 0.0, right: SCROLL_LANE, bottom: 0.0 } }) { mut v =>
             for i in 0..count {
                 app_bot_row(mut v, s, i, all.items[i])
                 bot_lines(mut v, s, all.items[i])

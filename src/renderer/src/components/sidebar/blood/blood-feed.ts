@@ -103,6 +103,8 @@ export type FeedBots = {
   shown: boolean
   open: boolean
   first: boolean
+  /** The search button, the field under the header, or results in the list's place. */
+  find: 'never' | 'shut' | 'field' | 'results'
   items: FeedBot[]
   /** The folded header's faces, as places in `items`. */
   faces: { at: number }[]
@@ -111,6 +113,7 @@ export const NO_FEED_BOTS: FeedBots = {
   shown: false,
   open: false,
   first: false,
+  find: 'never',
   items: [],
   faces: []
 }
@@ -137,7 +140,8 @@ export type BloodFeed = {
     | 'settings'
     | 'bots'
     | 'newBot'
-    | 'newBotMenu',
+    | 'newBotMenu'
+    | 'findBot',
     string
   >
   bots: FeedBots
@@ -228,7 +232,8 @@ export function buildBloodRows(args: {
       settings: t('auto.components.sidebar.SidebarToolbar.settings', 'Settings'),
       bots: t('bots.section.title', 'Bots'),
       newBot: t('bots.section.newBot', 'New bot'),
-      newBotMenu: t('bots.section.new', 'New bot or group')
+      newBotMenu: t('bots.section.new', 'New bot or group'),
+      findBot: t('bots.search.open', 'Search bots')
     },
     bots: NO_FEED_BOTS,
     look: args.look.colors,

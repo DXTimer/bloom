@@ -25,11 +25,11 @@ Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. O
 
 All are screenshots of the running app on Linux. The threads and bots are test content, and their agents are stand-ins.
 
-**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. One difference shows: React lists each bot's chats under it and has a search button for bots.
+**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. The chats under each bot and the search button for bots came later and are not in these pictures.
 
 ## How the bots work
 
-Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The price is that React's work for the bots is not saved, which counts in any speed comparison.
+Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The same goes for the chats and workspaces under a bot: Blood places each line where Orca's own hidden line stands. The search field and its results are Orca's, laid over the room Blood leaves for them. The price is that React's work for the bots is not saved, which counts in any speed comparison.
 
 ## What was proved, and how
 

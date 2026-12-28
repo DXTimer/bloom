@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
@@ -14,6 +15,8 @@ import {
 import { useBotGroupDelete } from '@/components/bots/groups/use-bot-group-delete'
 import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
 import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
+import { BotSidebarSearchHost } from '@/components/bots/sidebar/BotSidebarSearch'
+import { useBotSidebarSearch } from '@/components/bots/sidebar/use-bot-sidebar-search'
 import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
 import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
 import { BotGroupRow } from '@/components/bots/sidebar/rows/BotGroupRow'
@@ -46,6 +49,7 @@ import {
   readFold,
   type LinePictures
 } from './bot-lines'
+import { useBotInView } from './use-bot-in-view'
 import { botFace, botPicture, type FaceRing } from './bot-picture'
 
 export type BloodBotRows = { feed: FeedBots; pictures: ReadonlyMap<number, CanvasImageSource> }
@@ -60,12 +64,21 @@ export type BloodBotsHandle = {
 const FIRST_PICTURE = 1000
 const ORIGIN_FIELDS = ['activeView', 'activeWorkspaceKey', 'activeWorktreeId'] as const
 const nothing = (): void => {}
+const never = (): boolean => false
+/** From the bots to the Threads header, blood/sidebar/sidebar.blood. */
+const UNDER_BOTS = 21
+/** Pictures of lines that are gone are let go in one sweep. */
+const MOST_KEPT = 500
 
 type Props = {
   ref: RefObject<BloodBotsHandle | null>
   controls: readonly BloodControl[]
   /** The pictures are painted in these colors. */
   look: BloodLook
+  /** Holds the buttons that stand for what Blood draws. */
+  mirror: HTMLElement | null
+  names: { bots: string; threads: string; findBot: string }
+  scrollRows: (y: number, by: number) => void
   onRows: (rows: BloodBotRows) => void
 }
 
@@ -107,7 +120,15 @@ function readRow(entry: Element) {
 }
 
 /** Orca's own bot rows, out of sight: Blood draws what they say, and a click there is a click here. */
-function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
+function BotRows({
+  ref,
+  controls,
+  look,
+  mirror,
+  names,
+  scrollRows,
+  onRows
+}: Props): React.JSX.Element {
   const holder = useRef<HTMLDivElement>(null)
   const open = useAppStoreKey('collapsedGroups', (groups) => !groups.has(BOTS_GROUP_KEY))
   const roomId = useAppStore(selectActiveBotGroupRoomId)
@@ -132,31 +153,62 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
   const lineRows = useRef<readonly HTMLElement[]>([])
   const muted = useRef<HTMLSpanElement>(null)
 
+  const search = useBotSidebarSearch({ listRef: holder, savedEntries, onOpenBot: nothing })
+  const { focusRequest, buttonRef } = search
+  const [renameId, setRenameId] = useState<string | null>(null)
+  const find = !savedEntries.some(({ kind }) => kind === 'bot')
+    ? 'never'
+    : !search.open
+      ? 'shut'
+      : search.showingResults
+        ? 'results'
+        : 'field'
   const Bot = open ? BotSidebarEntry : BotRow
   const entryAt = (at: number): Element | undefined => holder.current?.children[at]
 
+  // `facts` is new on every render; read again only when what the faces say changed.
+  const ranked = JSON.stringify(
+    rankBotsForPreview(facts).map((fact) => [
+      botSidebarEntryKey(fact.bot),
+      botPreviewSignal(fact) ?? ''
+    ])
+  )
   const faces = useMemo(() => {
     const places = new Map(arranged.map(({ id }, at) => [id, at]))
-    return rankBotsForPreview(facts).flatMap((fact) => {
-      const at = places.get(botSidebarEntryKey(fact.bot))
-      const signal = botPreviewSignal(fact)
+    const pairs: [id: string, signal: string][] = JSON.parse(ranked)
+    return pairs.flatMap(([id, signal]) => {
+      const at = places.get(id)
       return at === undefined ? [] : [{ at, signal }]
     })
-  }, [arranged, facts])
+  }, [arranged, ranked])
+  /** What Blood has now; saying it again would start another round. */
+  const given = useRef<{
+    text: string
+    look: BloodLook | null
+    lines: Map<number, CanvasImageSource>
+    kept: LinePictures
+  }>({
+    text: '',
+    look: null,
+    lines: new Map(),
+    kept: new Map()
+  })
 
   useEffect(() => {
     const root = holder.current
     if (!root) {
       return undefined
     }
-    let sent = ''
-    let shownLines = new Map<number, CanvasImageSource>()
     let waiting = false
-    let repaint = false
-    const kept: LinePictures = new Map()
+    const last = given.current
+    let repaint = last.look !== look
+    if (repaint) {
+      last.look = look
+      last.kept.clear()
+    }
     const loaded = (): void => {
       repaint = true
-      kept.clear()
+      last.kept.clear()
       later()
     }
     const later = (): void => {
@@ -186,7 +238,7 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
         const id = FIRST_PICTURE + 2 * at
         const whole = picture && botPicture(picture, loaded)
         const face = picture && signals.has(at) && botFace(picture, ring, loaded)
-        const under = readBotLines(row, allLines.length, quiet, kept, loaded)
+        const under = readBotLines(row, allLines.length, quiet, last.kept, loaded)
         allLines.push(...under.rows)
         under.pictures.forEach(([number, drawn]) => pictures.set(number, drawn))
         if (whole) {
@@ -218,6 +270,7 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
         shown: true,
         open,
         first,
+        find,
         items,
         faces: faces.map(({ at }) => ({ at }))
       }
@@ -227,12 +280,15 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       // Lines' pictures are new objects only when they changed.
       const drawn = [...pictures].filter(([number]) => number >= FIRST_LINE_PICTURE)
       const redrawn =
-        drawn.length !== shownLines.size || drawn.some(([id, one]) => shownLines.get(id) !== one)
-      shownLines = new Map(drawn)
+        drawn.length !== last.lines.size || drawn.some(([id, one]) => last.lines.get(id) !== one)
+      last.lines = new Map(drawn)
+      if (last.kept.size > MOST_KEPT) {
+        last.kept.clear()
+      }
       const text = JSON.stringify([feed, looks])
-      if (repaint || redrawn || text !== sent) {
+      if (repaint || redrawn || text !== last.text) {
         repaint = false
-        sent = text
+        last.text = text
         onRows({ feed, pictures })
       }
     }
@@ -249,7 +305,7 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       observer.disconnect()
       root.removeEventListener('load', loaded, true)
     }
-  }, [arranged, faces, first, look, onRows, open])
+  }, [arranged, faces, find, first, look, onRows, open])
 
   const field =
     renaming &&
@@ -258,7 +314,18 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
         ? row?.kind === 'bot' && row.at === renaming.at
         : row?.kind === 'line' && row.at === renaming.line
     )
+  const renameProps = (id: string) =>
+    id === renameId
+      ? { beginRename: true, onBeginRenameConsumed: () => setRenameId(null) }
+      : undefined
   const editing = open && field ? renaming : null
+  const header = controls.find(({ name, row }) => !row && name === names.bots)
+  const under = controls.find(({ name, row }) => !row && name === names.threads)
+  const place = header &&
+    under && {
+      top: header.rect[1] + header.rect[3],
+      height: under.rect[1] - header.rect[1] - header.rect[3] - UNDER_BOTS
+    }
   const editPlace = (): React.CSSProperties | undefined => {
     const row =
       editing?.line == null ? ownRow(entryAt(editing?.at ?? -1)) : lineRows.current[editing.line]
@@ -268,12 +335,14 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
     }
     const [home, box] = [entry.getBoundingClientRect(), row.getBoundingClientRect()]
     const [x, y] = [box.x - home.x, box.y - home.y]
+    // What the list's top edge hides of the row stays hidden.
+    const cut = place && field.rect[1] <= place.top ? Math.max(0, box.height - field.rect[3]) : 0
     return {
       left: field.rect[0] - x,
-      top: field.rect[1] - y,
+      top: field.rect[1] - y - cut,
       width: field.rect[2] + x,
       // Only the row whose name changes, not what stands around it.
-      clipPath: `inset(${y}px 0 ${home.height - y - box.height}px ${x}px)`
+      clipPath: `inset(${y + cut}px 0 ${home.height - y - box.height}px ${x}px)`
     }
   }
   useLayoutEffect(() => {
@@ -286,6 +355,26 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       input?.select()
     }
   }, [editing, open, renaming])
+
+  const buttonOf = useCallback(
+    (control: BloodControl | undefined): HTMLButtonElement | null =>
+      (control && mirror?.querySelector(`[data-blood-control="${control.id}"]`)) ?? null,
+    [mirror]
+  )
+  useLayoutEffect(() => {
+    buttonRef.current = buttonOf(controls.find(({ name, row }) => !row && name === names.findBot))
+  }, [buttonOf, buttonRef, controls, names.findBot])
+
+  useBotInView({
+    pick: focusRequest,
+    renaming: field ? null : renaming,
+    controls,
+    top: search.open ? undefined : place?.top,
+    arranged,
+    holder,
+    scrollRows,
+    buttonOf
+  })
 
   const surfaceOf = (at: number): HTMLElement | null => ownRow(entryAt(at))
   useImperativeHandle(ref, () => ({
@@ -313,7 +402,11 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
     },
     answer: ({ what, at }) => {
       if (what === BLOOD_TOLD.toggleBots) {
-        appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+        if (!search.endForFold()) {
+          appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+        }
+      } else if (what === BLOOD_TOLD.findBot) {
+        search.toggleOpen()
       } else if (what === BLOOD_TOLD.openBot) {
         surfaceOf(at)?.click()
       } else if (what === BLOOD_TOLD.foldBot) {
@@ -358,6 +451,7 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
                 asks={permissions.get(botRefKey(entry.bot))?.length ?? 0}
                 isActive={activeId === folderWorkspaceKey(entry.home.id)}
                 onOpen={nothing}
+                {...renameProps(entry.id)}
               />
             ) : (
               <BotGroupRow
@@ -368,11 +462,40 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
                 onOpen={nothing}
                 onManageMembers={() => setEditingGroup(entry.group)}
                 onDelete={() => void deleteGroup(entry.group)}
+                {...renameProps(entry.id)}
               />
             )}
           </div>
         ))}
         <span ref={muted} className="invisible text-muted-foreground" />
+      </div>
+      <div
+        className={cn(
+          'absolute inset-x-0 z-10 flex flex-col',
+          !search.open && 'invisible',
+          !search.showingResults && 'pointer-events-none *:pointer-events-auto'
+        )}
+        style={
+          place && { top: place.top, height: search.showingResults ? place.height : undefined }
+        }
+      >
+        <BotSidebarSearchHost
+          search={search}
+          isDragArmed={never}
+          panel={{
+            entries: arranged,
+            allEntries: savedEntries,
+            bots: allBots,
+            onRenameEntry: (id) => {
+              // Not `cancel`, which would give the search button the focus the name needs.
+              search.toggleOpen()
+              setRenameId(id)
+            },
+            onManageGroupMembers: setEditingGroup
+          }}
+        >
+          {null}
+        </BotSidebarSearchHost>
       </div>
       {creation.dialog ? <LazyBotCreationDialog {...creation.dialog} onOpened={nothing} /> : null}
       {editingGroup ? (

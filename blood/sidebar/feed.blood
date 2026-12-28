@@ -41,6 +41,7 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .FoldBot(at) => (24, at)
         .OpenLine(at) => (25, at)
         .FoldLine(at) => (26, at)
+        .FindBot => (28, 0)
         _ => (15, 0)
     }
 }
@@ -154,7 +155,7 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
         let at = f.f64_or("at", 0.0)?.to_u64()
         if at < items.len() { faces.push(at) }
     }
-    Bots { items: move items, faces: move faces, first: c.bool_or("first", false)? }
+    Bots { items: move items, faces: move faces, first: c.bool_or("first", false)?, find: match c.str_or("find", "")? { "shut" => .Shut, "field" => .Field, "results" => .Results, _ => .Never } }
 }
 
 priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
@@ -201,7 +202,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         more: w.str_or("more", "")?, fewer: w.str_or("fewer", "")?, needs_you: w.str_or("needsYou", "")?, failed: w.str_or("failed", "")?
         compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
-        bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?
+        bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?, find_bot: w.str_or("findBot", "")?
     }
     s.look = look
     s.look.see_through = !s.own_window
