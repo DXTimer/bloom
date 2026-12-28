@@ -14,6 +14,9 @@ pub enum Msg {
     ToggleBots
     ToggleThreads
     Scroll { dy: f32, view: f32 }
+    /// The speed test's keys.
+    FlipStatus
+    MoreAll
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -32,6 +35,7 @@ pub struct State {
     pub rows: Vec<Row> = []
     pub list: ui.VList
     pub view: f32
+    pub bench: bool = false
 }
 
 const OVERSCAN: f32 = 400.0
@@ -80,6 +84,14 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             if !all { for p in 0..s.projects.len() { let _ = s.folds.shut.insert(p) } }
         }
         .More(p) => flip(mut s.folds.more, p)
+        .FlipStatus => {
+            // Project 0's second thread, which starts out failed.
+            let at = s.projects.len()
+            let failed = s.threads[at].status == .Failed
+            s.threads[at].status = if failed { .Finished } else { .Failed }
+            s.threads[at].unread = failed
+        }
+        .MoreAll => for p in 0..s.projects.len() { let _ = s.folds.more.insert(p) }
         .ToggleBots => s.bots_open = !s.bots_open
         .ToggleThreads => s.threads_open = !s.threads_open
         .Scroll { dy, view } => {
@@ -521,5 +533,9 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             threads_header(mut v, s)
         }
         if s.threads_open { thread_list(mut v, s) }
+    }
+    if s.bench {
+        v.key(.F { n: 9u8 }, ui.Mods {}, .FlipStatus)
+        v.key(.F { n: 8u8 }, ui.Mods {}, .MoreAll)
     }
 }

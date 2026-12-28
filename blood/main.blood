@@ -1,6 +1,9 @@
 /// Opens the sidebar in a window, or draws one state of it to a PNG without a window:
 ///   sidebar [--detailed] [--list-only] [--bots] [--select ID] [--fold N] [--fold-threads] [--done] [--more]
 ///           [--hover X,Y] [--wheel DY] [--size WxH] [--assets DIR] [--fonts FILE] [--shot OUT.png]
+///           [--threads N] [--working K] [--bench]
+/// --threads replaces the sample data with N made-up threads, K of them working. --bench adds the speed test's
+/// keys: F9 changes one thread's status, F8 opens every "Show more".
 namespace orca
 
 struct Options {
@@ -19,6 +22,9 @@ struct Options {
     assets: str = "assets"
     font: str = "Geist"
     shot: str = ""
+    threads: u64 = 0
+    working: u64 = 0
+    bench: bool = false
 }
 
 struct BadArg { what: str }
@@ -49,6 +55,7 @@ priv fn options(args: Vec<str>) -> Options fails { BadArg } {
             "--fold-threads" => { o.fold_threads = true; continue }
             "--done" => { o.done = true; continue }
             "--more" => { o.more = true; continue }
+            "--bench" => { o.bench = true; continue }
             _ => {}
         }
         if i >= args.len() { fail BadArg { what: name.clone() } }
@@ -67,6 +74,8 @@ priv fn options(args: Vec<str>) -> Options fails { BadArg } {
             "--assets" => o.assets = value.clone()
             "--fonts" => o.font = value.clone()
             "--shot" => o.shot = value.clone()
+            "--threads" => o.threads = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
+            "--working" => o.working = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
             _ => fail BadArg { what: name.clone() }
         }
     }
@@ -99,7 +108,12 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
     s.bots_open = o.bots
     s.threads_open = !o.fold_threads
     s.folds.done_open = o.done
-    if o.more { let _ = s.folds.more.insert(0) }
+    if o.threads > 0 {
+        s.threads = made_threads(o.threads, o.working)
+        s.projects = made_projects(o.threads)
+    }
+    s.bench = o.bench
+    if o.more { for p in 0..s.projects.len() { let _ = s.folds.more.insert(p) } }
     for p in o.fold { let _ = s.folds.shut.insert(p) }
     s.front = o.front.clone()
     s.lay_rows()

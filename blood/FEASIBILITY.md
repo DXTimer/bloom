@@ -42,7 +42,7 @@ The tests compare seven compact rows, the search box and one detailed card with 
 - **Thin lines.** Icon strokes look slightly heavier.
 - **Scrollbar.** Blood draws it; the headless browser hides it in the original picture.
 
-Not checked: a real window with mouse and keyboard (the virtual display would not start without system keyboard files), light mode, macOS and Windows. Clicks, hover and scrolling were tested by sending events through Blood's own input handling.
+Not checked: light mode, macOS and Windows. Clicks, hover and scrolling were first tested by sending events through Blood's own input handling. The later speed test also ran it as a real window on a virtual display with mouse and keyboard events; see [SPEED.md](SPEED.md).
 
 Each group of values names its source in [`sidebar/theme.blood`](sidebar/theme.blood) and [`sidebar/sidebar.blood`](sidebar/sidebar.blood).
 
@@ -125,6 +125,7 @@ On this server I also met smaller problems: there is no code formatter yet, and 
 ```sh
 blood/tools/setup-linux.sh ~/.cache/orca-blood && . ~/.cache/orca-blood/env.sh   # no root, 1.2 GB
 cd blood
+blood pkg fetch                                         # the locked packages; blood check fails without them
 blood check && blood test
 blood build orca.main -o ~/.cache/orca-blood/sidebar
 ~/.cache/orca-blood/sidebar --shot out.png              # a picture; every option is listed in main.blood

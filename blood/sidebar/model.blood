@@ -184,3 +184,44 @@ priv fn repo_projects() -> Vec<Project> {
         Project { name: "a-project-with-a-really-long-name", letters: "PW", fill: 0x16a34a, ink: 0xa2dab7, letter_pt: 8.0 },
     ]
 }
+
+const TITLES: [str; 11] = ["Which runner should this use?", "Fix the failing totals in the checkout summary", "Added the currency test", "Updated the guide", "A closed thread from before", "Audit the lockfile", "Explain the feature flags", "Move icons to a sprite", "Fuzz the retry timer", "Retry failed card payments", "Old checkout spike"]
+
+fn made_project_count(n: u64) -> u64 { if n <= 10 { 2 } else if n <= 100 { 5 } else if n <= 1000 { 20 } else { 50 } }
+
+/// Threads for the speed test, the same as makeData() in blood/tools/speed/react/data.ts. Change both together.
+pub fn made_threads(n: u64, working: u64) -> Vec<Thread> {
+    let count = made_project_count(n)
+    let out: Vec<Thread> = []
+    for i in 0..n {
+        let k = (i % count + i / count) % 10
+        let done = i % 12 == 11 && k != 4
+        out.push(Thread {
+            id: "t$i"
+            title: "${TITLES[i % 11]} $i"
+            project: i % count
+            workspace: "workspace-${i / count % 5}"
+            agent: match i % 3 { 0 => .Claude, 1 => .Codex, _ => .Gemini }
+            status: if k == 4 { .Closed } else if i < working { .Working } else if k == 0 { .NeedsYou } else if k == 1 { .Failed } else { .Finished }
+            minutes: 1 + i * 3
+            unread: i >= working && (k == 2 || k == 3) && !done
+            done
+        })
+    }
+    out
+}
+
+priv fn letter(at: u64) -> str {
+    let all = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    let one = all[at..at + 1]
+    "$one"
+}
+
+pub fn made_projects(n: u64) -> Vec<Project> {
+    let looks = repo_projects()
+    let out: Vec<Project> = []
+    for p in 0..made_project_count(n) {
+        out.push(Project { name: "project-$p", letters: "${letter(p / 26)}${letter(p % 26)}", fill: looks[p % 3].fill, ink: looks[p % 3].ink, letter_pt: 9.0 })
+    }
+    out
+}

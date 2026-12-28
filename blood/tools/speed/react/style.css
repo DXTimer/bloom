@@ -1,0 +1,3 @@
+@import '../../../../src/renderer/src/assets/main.css';
+/* Tailwind looks for class names below Vite's root, which is this folder. */
+@source '../../../../src/renderer/src';
