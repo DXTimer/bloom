@@ -15,10 +15,12 @@ import {
 } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { chromium } from '@stablyai/playwright-test'
 import { call, fill } from '../live/server.mjs'
 import { virtualScreen } from './app.mjs'
 import { childNamed, openDesk } from './desk.mjs'
 
+const PORT = 9397
 const [dir, pictures, tools, strace] = process.argv.slice(2, 6).map((each) => resolve(each))
 const repo = resolve(import.meta.dirname, '../../..')
 const real = join(dir, 'person')
@@ -144,7 +146,8 @@ const start = () => {
       trace,
       '-e',
       'trace=openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,unlink,unlinkat,rmdir,link,linkat,symlink,symlinkat,chmod,fchmodat,truncate,utimensat,bind,connect,execve,chdir',
-      join(root, 'orca-blood')
+      join(root, 'orca-blood'),
+      `--remote-debugging-port=${PORT}`
     ],
     {
       cwd: real,
@@ -176,15 +179,41 @@ const quit = async () => {
   if (main) {
     process.kill(main, 'SIGTERM')
   }
-  await until(() => !childNamed(program), 20_000)
+  await until(() => !childNamed(join(root, 'electron/electron')), 20_000)
   // The tracer waits for the terminal helper too, which stays on purpose.
   await sleep(3000)
 }
-const program = join(repo, 'blood/out/orca-sidebar')
+/** The Blood sidebar in the copy's own window. */
+const sidebar = async () => {
+  const browser = await until(
+    () => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`).catch(() => null),
+    90_000
+  )
+  const page = await until(
+    () =>
+      browser
+        .contexts()
+        .flatMap((each) => each.pages())
+        .find((each) => each.url().includes('index.html')),
+    60_000
+  )
+  const panel = page.locator('[data-blood-sidebar]')
+  await panel.waitFor({ timeout: 60_000 })
+  return { page, panel, pages: () => browser.contexts().flatMap((each) => each.pages()).length }
+}
+const floats = async ({ page, panel, pages }) => {
+  const at = await panel.boundingBox()
+  const float = await page.locator('[data-sidebar-floats]').count()
+  return at.x >= 8 && float === 1 && pages() === 1 && !childNamed(native)
+}
+const native = join(repo, 'blood/out/orca-sidebar')
+const rows = ({ panel }) =>
+  panel.locator('[data-thread-target]').evaluateAll((all) => all.map((each) => each.clientHeight))
 start()
 const data = join(root, 'data')
 try {
-  check('it starts and opens the sidebar window', await until(() => childNamed(program), 90_000))
+  let shown = await sidebar()
+  check('it starts with the sidebar floating in its one window', await floats(shown))
   check(
     'it is ready for work',
     await until(() => existsSync(join(data, 'orca-runtime.json')), 30_000)
@@ -236,11 +265,9 @@ try {
       ))
   )
   desk.shot(join(pictures, 'copy.png'))
-  const row = await until(async () => {
-    const place = JSON.parse(readFileSync(join(data, 'blood-sidebar-window.json'), 'utf8'))
-    return place
-  }, 5000)
-  await desk.click(row.x + 80, row.y + 162)
+  const heights = await rows(shown)
+  check('its rows are compact', heights.length > 0 && heights.every((each) => each < 32), heights)
+  await shown.panel.locator('[data-thread-target]').first().dispatchEvent('click')
   await sleep(4000)
   desk.shot(join(pictures, 'copy-open.png'))
 
@@ -256,7 +283,11 @@ try {
   const settings = JSON.stringify(await settingsNow())
   check('a setting is changed', (await settingsNow()).prAutoRefresh === 'off')
   await quit()
-  check('quitting ends the sidebar too', !childNamed(program))
+  // As the first copies left it: a window of its own chosen, and no choice about the rows.
+  const file = join(data, 'orca-data.json')
+  const saved = JSON.parse(readFileSync(file, 'utf8'))
+  saved.settings.bloodSidebarLayout = 'detached'
+  writeFileSync(file, JSON.stringify(saved))
   const left = execFileSync('ps', ['-axo', 'command='], { encoding: 'utf8' })
     .split('\n')
     .filter((line) => line.startsWith(`${root}/electron/`))
@@ -274,10 +305,16 @@ try {
   ])
   build()
   start()
-  check('built again over the old one, it starts', await until(() => childNamed(program), 90_000))
+  shown = await sidebar()
+  check('built again over the old one, it starts', true)
   await sleep(8000)
   check('with the same workspaces', (await threads()) === before)
-  check('and the same settings', JSON.stringify(await settingsNow()) === settings)
+  const kept = { ...(await settingsNow()), bloodSidebarLayout: undefined }
+  const were = { ...JSON.parse(settings), bloodSidebarLayout: undefined }
+  check('and the same settings', JSON.stringify(kept) === JSON.stringify(were))
+  check('a saved window of its own now floats', await floats(shown))
+  const again = await rows(shown)
+  check('and the rows are compact', again.length > 0 && again.every((each) => each < 32), again)
   desk.shot(join(pictures, 'copy-again.png'))
 } catch (error) {
   check('the run finished', false, error.stack)

@@ -5,7 +5,6 @@ import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { call, fill, THREADS } from '../live/server.mjs'
 import { startApp, virtualScreen } from './app.mjs'
-import { childNamed } from './desk.mjs'
 
 const [dir, pictures] = process.argv.slice(2, 4).map((each) => resolve(each))
 mkdirSync(pictures, { recursive: true })
@@ -177,14 +176,11 @@ try {
 
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
   await page.getByText('Appearance', { exact: true }).first().click()
-  await page.getByText('Own window', { exact: true }).first().click()
+  await page.getByRole('radio', { name: 'Floating', exact: true }).click()
   await page.keyboard.press('Escape')
-  await sleep(3000)
-  check(
-    'Settings moves it to its own window, once Settings is left',
-    childNamed(resolve(import.meta.dirname, '../../out/orca-sidebar')) &&
-      (await blood.count()) === 0
-  )
+  await sleep(1500)
+  const floating = await blood.boundingBox()
+  check('Settings makes it float', floating?.x > 0 && floating.y > 0, JSON.stringify(floating))
 } catch (error) {
   check('the run finished', false, error.stack)
   await run?.page.screenshot({ path: join(dir, 'failed.png') }).catch(() => {})

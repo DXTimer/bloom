@@ -10,7 +10,6 @@ name="Orca Blood"
 node_version=24.24.0
 node_sha=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
 pnpm_version=12.18.0
-blood_sha=d480f13c805a11a829297fd5dcc9cb0cef71fbcbbacae87725dd3edaabdbe566
 
 here=$(cd "$(dirname "$0")" && pwd -P)
 code=$(cd "$here/../.." && pwd -P)
@@ -29,7 +28,7 @@ explain() {
 trap explain EXIT
 quiet() { "$@" >> "$log" 2>&1; }
 
-say "1/8 Checking this Mac"
+say "1/7 Checking this Mac"
 [ "$(uname -sm)" = "Darwin arm64" ] || stop "this is for a Mac with an Apple chip."
 [ "$(id -u)" != 0 ] || stop "run it as yourself, not with sudo."
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] || stop "it needs macOS 14 or newer."
@@ -62,7 +61,7 @@ fetch() { # url sha256 file
   echo "$2  $3" | shasum -a 256 -c - > /dev/null 2>&1 || { rm -f "$3"; stop "wrong checksum for $1; nothing of it was used."; }
 }
 
-say "2/8 Fetching Node $node_version, pnpm $pnpm_version and Blood 0.0.25 into $root/tools"
+say "2/7 Fetching Node $node_version and pnpm $pnpm_version into $root/tools"
 step="fetching the tools"
 tar=node-v$node_version-darwin-arm64
 fetch "https://nodejs.org/dist/v$node_version/$tar.tar.gz" "$node_sha" "$root/tools/$tar.tar.gz"
@@ -71,29 +70,21 @@ export PATH=$root/tools/$tar/bin:/usr/bin:/bin:/usr/sbin:/sbin
 [ -x "$root/tools/pnpm/node_modules/.bin/pnpm" ] || quiet npm install --prefix "$root/tools/pnpm" --no-fund --no-audit "pnpm@$pnpm_version"
 export PATH=$root/tools/pnpm/node_modules/.bin:$PATH
 [ "$(cd "$root/tools" && pnpm --version)" = "$pnpm_version" ] || stop "pnpm $pnpm_version does not start; see $log."
-fetch https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-macos-arm64.tar.gz "$blood_sha" "$root/tools/blood.tar.gz"
-[ -d "$root/tools/blood" ] || { mkdir "$root/tools/blood" && tar -xzf "$root/tools/blood.tar.gz" -C "$root/tools/blood"; }
-blood_bin=$(dirname "$(find "$root/tools/blood" -name blood -type f -perm -u+x | head -1)")
 
-say "3/8 Installing Orca's packages (the longest step; it downloads a lot)"
+say "3/7 Installing Orca's packages (the longest step; it downloads a lot)"
 step="installing the packages"
 cd "$code"
 quiet pnpm install --frozen-lockfile
 quiet node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
 [ -d node_modules/electron/dist/Electron.app ] || stop "Electron was not downloaded; see $log."
 
-say "4/8 Building Orca"
+say "4/7 Building Orca; the Blood sidebar in it is ready-made"
 step="building Orca"
 quiet node config/scripts/workspace-package-build/build-workspace-packages.mjs
 quiet node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
+ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
 
-say "5/8 Building the Blood sidebar"
-step="building the Blood sidebar"
-mkdir -p blood/out
-(cd blood && export PATH=$blood_bin:$PATH && quiet blood pkg fetch && quiet blood build orca.main --release -o out/orca-sidebar)
-[ -x blood/out/orca-sidebar ] || stop "the sidebar was not built; see $log."
-
-say "6/8 Making $name.app"
+say "5/7 Making $name.app"
 step="making the app"
 app=$root/$name.app
 . "$here/own-folders.sh"
@@ -114,7 +105,7 @@ quiet node --input-type=module -e "
   import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
   buildDevSwiftCliHelpers(process.argv[1])" "$app/Contents/MacOS" || echo "   (left out: Orca's small keyboard helpers; the app works without them)"
 
-say "7/8 Giving it folders of its own"
+say "6/7 Giving it folders of its own"
 step="making its folders"
 own_folders "$root" "$real" "$person_path"
 echo "   $(own_claude "$root" "$real" "$person_path")"
@@ -125,7 +116,7 @@ done
 printf '%s\n' "$code" > "$root/code.txt"
 [ -f "$root/data/orca-data.json" ] || cp "$here/first-settings.json" "$root/data/orca-data.json"
 
-say "8/8 Signing it for this Mac"
+say "7/7 Signing it for this Mac"
 step="signing the app"
 quiet xattr -cr "$app"
 for program in "$app/Contents/MacOS"/*; do
