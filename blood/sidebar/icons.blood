@@ -134,6 +134,15 @@ priv fn Drawing.document(d: Drawing) -> str {
     "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" $paint>${d.body}</svg>"
 }
 
+/// The SVG behind an icon slot, for a host that draws icons itself; empty for a slot that is a photo.
+pub fn icon_svg(slot: u64) -> str {
+    let all = drawings()
+    if slot < all.len() { return all[slot].document() }
+    if slot != Icon.Terminal.slot() { return "" }
+    let d = Drawing { body: TERMINAL.clone(), stroke: "2", rgb: MUTED, alpha: 1.0 }
+    d.document()
+}
+
 pub struct Images { pub ids: Vec<ui.ImageId> }
 
 /// No pictures, for tests that have no window.

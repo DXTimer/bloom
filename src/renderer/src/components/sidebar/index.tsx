@@ -20,6 +20,7 @@ import { WorktreeListGate } from './worktree-list/listing/WorktreeListGate'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
+import { BloodSidebarSlot } from './blood/BloodSidebarSlot'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -319,7 +320,9 @@ function Sidebar({
                       onProjectsCollapseTargetChange={setCollapseTarget}
                     />
                   ) : (
-                    <>
+                    <BloodSidebarSlot
+                      enabled={rowsMounted && !hiddenByRailPage && sidebarBody !== 'agents'}
+                    >
                       {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
                         <SidebarNav
                           searchAccessory={
@@ -337,7 +340,7 @@ function Sidebar({
                       {sections.order.map((section) =>
                         rowsMounted || section === 'threads' ? sectionContent[section] : null
                       )}
-                    </>
+                    </BloodSidebarSlot>
                   )}
                 </SidebarContentViewport>
               </SidebarSectionDragArea>

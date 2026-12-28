@@ -20,13 +20,16 @@ pub struct Thread {
     pub agent: Agent
     pub status: Status
     pub minutes: u64
+    /// The age as the app wrote it, in its own language; otherwise `minutes` says it.
+    pub time: str = ""
     pub unread: bool = false
     pub done: bool = false
 }
 
-/// `repo` is false for a folder project, which shows a folder instead of letters.
+/// `repo` is false for a folder project, which shows a folder instead of letters. `name_w` is the name's width where
+/// Blood cannot measure text itself.
 @derive(Eq, Show)
-pub struct Project { pub name: str, pub letters: str = "", pub fill: u32 = 0, pub ink: u32 = 0, pub letter_pt: f32 = 9.0, pub repo: bool = true }
+pub struct Project { pub name: str, pub letters: str = "", pub fill: u32 = 0, pub ink: u32 = 0, pub letter_pt: f32 = 9.0, pub repo: bool = true, pub name_w: f32 = 0.0 }
 
 /// What a thread says about itself; one that finished and was read says nothing.
 pub fn Thread.mark(t: Thread) -> Option<Mark> {
@@ -42,6 +45,8 @@ pub fn Thread.mark(t: Thread) -> Option<Mark> {
 priv fn Mark.rank(m: Mark) -> u64 {
     match m { .NeedsYou => 0, .Failed => 1, .Working => 2, .Unread => 3 }
 }
+
+pub fn Thread.age(t: Thread) -> str { if t.time.is_empty() { age(t.minutes) } else { t.time.clone() } }
 
 pub fn age(minutes: u64) -> str {
     if minutes < 60 { "${minutes}m" } else if minutes < 1440 { "${minutes / 60}h" } else { "${minutes / 1440}d" }

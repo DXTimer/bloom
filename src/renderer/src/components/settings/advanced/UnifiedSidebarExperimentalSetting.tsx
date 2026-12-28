@@ -17,6 +17,7 @@ export function UnifiedSidebarExperimentalSetting({
   const t = useTranslate()
   const entry = getExperimentalSearchEntry(t).unifiedSidebar
   const view = unifiedSidebarView(settings)
+  const bloodTitle = t('settings.unifiedSidebar.blood', 'Draw the thread list with Blood')
   const startsIn = t('settings.unifiedSidebar.newChatsStartIn', 'New chats start in')
   return (
     <SearchableSetting
@@ -39,6 +40,26 @@ export function UnifiedSidebarExperimentalSetting({
           }
         />
       </div>
+      {view ? (
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 shrink space-y-0.5">
+            <Label>{bloodTitle}</Label>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'settings.unifiedSidebar.bloodDescription',
+                'A private test. Always lists threads, dark only, without bots.'
+              )}
+            </p>
+          </div>
+          <Switch
+            aria-label={bloodTitle}
+            checked={settings.experimentalBloodSidebar === true}
+            onCheckedChange={(checked) =>
+              void updateSettings({ experimentalBloodSidebar: checked })
+            }
+          />
+        </div>
+      ) : null}
       {view ? (
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 shrink space-y-0.5">

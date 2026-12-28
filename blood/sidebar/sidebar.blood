@@ -17,6 +17,13 @@ pub enum Msg {
     /// The speed test's keys.
     FlipStatus
     MoreAll
+    /// Buttons that open something outside the sidebar; only the Orca app answers them.
+    Search
+    New
+    Filter
+    Bell
+    ProjectMenu(u64)
+    ProjectNew(u64)
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -38,6 +45,28 @@ pub struct State {
     pub bench: bool = false
     /// Threads come from a server: no sample bots, and no Done, which only changes this copy.
     pub live: bool = false
+    /// Inside the Orca app: rows and names come from the app, and every click goes back to it (web/surface.blood).
+    pub fed: bool = false
+    pub words: Words = Words {}
+    pub told: Vec<Msg> = []
+}
+
+/// The sidebar's own words, so the app can hand over translated ones.
+@derive(Eq, Show)
+pub struct Words {
+    pub search: str = "Search"
+    pub threads: str = "Threads"
+    pub done: str = "Done"
+    pub more: str = "Show more"
+    pub fewer: str = "Show fewer"
+    pub needs_you: str = "Needs you"
+    pub failed: str = "Failed"
+    pub compose: str = "New"
+    pub options: str = "Filter threads"
+    pub bell: str = "Activity"
+    pub fold_all: str = "Collapse all"
+    pub mark_done: str = "Mark as done"
+    pub mark_undone: str = "Mark as not done"
 }
 
 const OVERSCAN: f32 = 400.0
@@ -57,7 +86,7 @@ pub fn State.new(layout: Layout, view: f32, folder: bool = false) -> State {
 /// Rebuilds the rows after a change, keeping the scroll offset.
 pub fn State.lay_rows(mut s: State) {
     let at = s.list.offset()
-    s.rows = rows(s.projects, s.threads, s.folds, s.front)
+    if !s.fed { s.rows = rows(s.projects, s.threads, s.folds, s.front) }
     let heights = [ui.engine.units(r.height(s.threads, s.layout)) for r in s.rows]
     let heads = [(r is .Heading { .. }) || (r is .DoneHeading { .. }) for r in s.rows]
     s.list = ui.VList.from(s.rows.len() + 1, 0, heights, heads, s.view, OVERSCAN)
@@ -69,6 +98,10 @@ priv fn flip(mut set: Set<u64>, at: u64) {
 }
 
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    if s.fed && !(msg is .Scroll { .. }) {
+        s.told.push(msg)
+        return cmds
+    }
     match msg {
         .Open(at) => {
             s.front = s.threads[at].id.clone()
@@ -104,7 +137,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -138,12 +171,17 @@ priv fn when_hovered(on: bool) -> ui.Style {
 }
 
 /// What a row shows at rest gives way to the done button, which live threads do not have.
-priv fn resting(s: State) -> ui.Style { if s.live { ui.Style {} } else { when_hovered(false) } }
+priv fn resting(s: State) -> ui.Style { if s.live && !s.fed { ui.Style {} } else { when_hovered(false) } }
 
 priv fn glyph_on(mut v: ui.View<Msg>, s: State, key: str, icon: Icon, look: ui.Style) {
     let st = v.style(look)
     v.image_styled(key, ui.Size { w: icon.size(), h: icon.size() }, s.images.get(icon), st)
     v.decorative()
+}
+
+/// Click labels do not reach a web page, so there the name travels as the control's value.
+priv fn name_control(mut v: ui.View<Msg>, s: State, name: str) {
+    if s.fed { v.describe(0u8, name) } else { v.describe_click_label(name) }
 }
 
 /// A 24 or 20 point button with a glyph in the middle and the sidebar's hover fill.
@@ -153,7 +191,7 @@ priv fn glyph_button(mut v: ui.View<Msg>, s: State, key: str, name: str, icon: I
         v.on_click(msg)
         glyph(mut v, s, "glyph", icon)
     }
-    v.describe_click_label(name)
+    name_control(mut v, s, name)
 }
 
 // ---- top: Search and New, Bots, the Threads header
@@ -166,12 +204,12 @@ priv fn search_row(mut v: ui.View<Msg>, s: State) {
             hover_bg: .Some(over_sidebar(FOREGROUND, SEARCH_HOVER_MIX))
         })
         v.row("search", ui.Box { h: .Fill, align: .Center, gap: 8.0, pad: ui.Insets.xy(8.0, 0.0), style: look }) { mut v =>
-            v.on_click(.Elsewhere)
+            v.on_click(.Search)
             glyph(mut v, s, "glyph", .Search)
             let label = ui.Color.over_srgb(over_sidebar(FOREGROUND, SEARCH_MIX), hex(FOREGROUND, 1.0), 0.6)
-            words(mut v, "label", "Search", .Fill, ui.Style { color: .Some(label), font: ui.Font.sized(13.0, MEDIUM) })
+            words(mut v, "label", s.words.search, .Fill, ui.Style { color: .Some(label), font: ui.Font.sized(13.0, MEDIUM) })
         }
-        glyph_button(mut v, s, "new", "New", .Pen, 24.0, .Elsewhere)
+        glyph_button(mut v, s, "new", s.words.compose, .Pen, 24.0, .New)
     }
 }
 
@@ -244,12 +282,12 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
 priv fn threads_header(mut v: ui.View<Msg>, s: State) {
     v.row("threads", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleThreads)
-        section_label(mut v, "Threads")
+        section_label(mut v, s.words.threads)
         gap(mut v, "before", 2.0, 1.0)
         if !s.threads_open {
             glyph(mut v, s, "chevron", .Right)
             v.space()
-            glyph_button(mut v, s, "bell", "Activity", .Bell, 24.0, .Elsewhere)
+            glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
             return
         }
         glyph_on(mut v, s, "chevron", .Down, when_hovered(true))
@@ -259,11 +297,11 @@ priv fn threads_header(mut v: ui.View<Msg>, s: State) {
             v.on_click(.FoldAll)
             glyph(mut v, s, "glyph", .FoldAll)
         }
-        v.describe_click_label("Collapse all")
+        name_control(mut v, s, s.words.fold_all)
         v.space()
-        glyph_button(mut v, s, "filter", "Filter threads", .Filter, 24.0, .Elsewhere)
+        glyph_button(mut v, s, "filter", s.words.options, .Filter, 24.0, .Filter)
         gap(mut v, "apart", 2.0, 1.0)
-        glyph_button(mut v, s, "bell", "Activity", .Bell, 24.0, .Elsewhere)
+        glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
     }
 }
 
@@ -306,8 +344,8 @@ priv fn mark(mut v: ui.View<Msg>, s: State, m: Mark, look: ui.Style) {
 }
 
 /// Measured with the drawing font, so the chevron follows the name and a long name is cut.
-priv fn name_width(mut v: ui.View<Msg>, name: str, most: f32) -> ui.Sizing {
-    let natural = v.measure_text(name, ui.Font.sized(13.0, SEMIBOLD)) + 0.5
+priv fn name_width(mut v: ui.View<Msg>, p: Project, most: f32) -> ui.Sizing {
+    let natural = (if p.name_w > 0.0 { p.name_w } else { v.measure_text(p.name, ui.Font.sized(13.0, SEMIBOLD)) }) + 0.5
     .Fixed(if natural > most { most } else { natural })
 }
 
@@ -320,7 +358,7 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                 v.on_click(.Fold(project))
                 chip(mut v, s, p)
                 gap(mut v, "lead", ROW_GAP, 1.0)
-                let width = name_width(mut v, p.name, v.vp().w - 70.0)
+                let width = name_width(mut v, p, v.vp().w - 70.0)
                 words(mut v, "name", p.name, width, ink(FOREGROUND, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
                 glyph(mut v, s, "chevron", if folded { .Right } else { .Down })
@@ -330,9 +368,9 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                         v.row("hidden", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { left: 0.0, top: 0.0, right: 6.0, bottom: 0.0 } }) { mut v => mark(mut v, s, m, when_hovered(false)) }
                     }
                     let shown = v.style(when_hovered(true))
-                    v.row("actions", ui.Box { align: .Center, gap: 2.0, style: shown, ..fixed(46.0, 20.0) }) { mut v =>
-                        glyph_button(mut v, s, "menu", "${p.name} actions", .Dots, 22.0, .Elsewhere)
-                        glyph_button(mut v, s, "new", "New thread in ${p.name}", .Plus, 22.0, .Elsewhere)
+                    v.row("actions", ui.Box { align: .Center, justify: .End, gap: 2.0, style: shown, ..fixed(46.0, 20.0) }) { mut v =>
+                        if !s.fed { glyph_button(mut v, s, "menu", "${p.name} actions", .Dots, 22.0, .ProjectMenu(project)) }
+                        glyph_button(mut v, s, "new", "New thread in ${p.name}", .Plus, 22.0, .ProjectNew(project))
                     }
                 }
                 gap(mut v, "edge", 4.0, 1.0)
@@ -341,7 +379,7 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                 v.on_click(.FoldDone)
                 v.row("chip", ui.Box { align: .Center, justify: .Center, ..fixed(16.0, 16.0) }) { mut v => glyph(mut v, s, "glyph", .DoneGroup) }
                 gap(mut v, "lead", ROW_GAP, 1.0)
-                words(mut v, "name", "Done", .Hug, ink(FOREGROUND, 1.0, 13.0, SEMIBOLD))
+                words(mut v, "name", s.words.done, .Hug, ink(FOREGROUND, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
                 glyph(mut v, s, "chevron", if folded { .Right } else { .Down })
                 v.space()
@@ -374,13 +412,14 @@ priv fn row_fill(mut v: ui.View<Msg>, selected: bool, radius: f32) -> ui.StyleId
 }
 
 priv fn done_button(mut v: ui.View<Msg>, s: State, at: u64, w: f32) {
-    if s.live { return }
+    let t = s.threads[at]
+    if s.live && !s.fed || s.fed && t.status is .Working | .NeedsYou { return }
     let shown = v.style(when_hovered(true))
     v.row("done", ui.Box { align: .Center, justify: .End, style: shown, ..fixed(w, 20.0) }) { mut v =>
         v.on_click(.FlipDone(at))
         glyph(mut v, s, "glyph", if s.threads[at].done { .Undo } else { .Check })
     }
-    v.describe_click_label(if s.threads[at].done { "Mark as not done" } else { "Mark as done" })
+    name_control(mut v, s, if s.threads[at].done { s.words.mark_undone } else { s.words.mark_done })
 }
 
 priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
@@ -399,13 +438,13 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
                 match t.mark() {
                     .Some(m) => mark(mut v, s, m, resting(s))
-                    .None => words(mut v, "time", age(t.minutes), .Hug, ui.Style { opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 0.85, 10.0, REGULAR) })
+                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 0.85, 10.0, REGULAR) })
                 }
             }
             done_button(mut v, s, at, 24.0)
         }
     }
-    v.describe(if selected { ui.SELECTED } else { 0u8 }, "")
+    v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.fed { "#$at" } else { "" })
 }
 
 /// Right end of a detailed card's last line: the state in words, or the time, then the agent.
@@ -415,12 +454,12 @@ priv fn detailed_state(mut v: ui.View<Msg>, s: State, t: Thread) {
         .Some(m) => {
             mark(mut v, s, m, hide)
             match m {
-                .NeedsYou => words(mut v, "word", "Needs you", .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(QUESTION_TEXT, 1.0, 12.0, MEDIUM) })
-                .Failed => words(mut v, "word", "Failed", .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(DESTRUCTIVE, 1.0, 12.0, MEDIUM) })
+                .NeedsYou => words(mut v, "word", s.words.needs_you, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(QUESTION_TEXT, 1.0, 12.0, MEDIUM) })
+                .Failed => words(mut v, "word", s.words.failed, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(DESTRUCTIVE, 1.0, 12.0, MEDIUM) })
                 _ => {}
             }
         }
-        .None => if !t.done { words(mut v, "time", age(t.minutes), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 1.0, 12.0, REGULAR) }) }
+        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 1.0, 12.0, REGULAR) }) }
     }
 }
 
@@ -438,7 +477,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                     words(mut v, "name", s.projects[t.project].name, .Fill, quiet)
                     v.stack("corner", fixed(24.0, 16.0)) { mut v =>
                         v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
-                            words(mut v, "time", age(t.minutes), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..quiet })
+                            words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..quiet })
                         }
                         done_button(mut v, s, at, 24.0)
                     }
@@ -462,7 +501,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                 glyph(mut v, s, "agent", agent_icon(t.agent))
             }
         }
-        v.describe(if selected { ui.SELECTED } else { 0u8 }, "")
+        v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.fed { "#$at" } else { "" })
     }
 }
 
@@ -471,7 +510,7 @@ priv fn more_row(mut v: ui.View<Msg>, s: State, project: u64, open: bool) {
     let left = if detailed { 20.0 } else { 32.0 }
     v.row("more", ui.Box { h: .Fixed(MORE_H), align: .Center, gap: 4.0, pad: ui.Insets { left, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.More(project))
-        words(mut v, "label", if open { "Show fewer" } else { "Show more" }, .Hug, ink(MUTED, 1.0, if detailed { 12.0 } else { 11.0 }, REGULAR))
+        words(mut v, "label", if open { s.words.fewer } else { s.words.more }, .Hug, ink(MUTED, 1.0, if detailed { 12.0 } else { 11.0 }, REGULAR))
         glyph(mut v, s, "chevron", if open { .MoreDown } else { .MoreRight })
     }
 }
@@ -531,7 +570,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
             gap(mut v, "a", 1.0, 8.0)
             search_row(mut v, s)
             gap(mut v, "b", 1.0, 12.0)
-            if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
+            if s.fed { gap(mut v, "no-bots", 1.0, 0.0) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
             gap(mut v, "c", 1.0, 8.0)
             let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
             v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
