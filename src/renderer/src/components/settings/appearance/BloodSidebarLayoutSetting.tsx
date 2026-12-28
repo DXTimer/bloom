@@ -45,10 +45,6 @@ export function BloodSidebarLayoutSetting({
                 label: t('settings.bloodSidebarLayout.floating', 'Floating')
               },
               {
-                value: 'frosted-islands',
-                label: t('settings.bloodSidebarLayout.frostedIslands', 'Frosted Islands')
-              },
-              {
                 value: 'studio',
                 label: t('settings.bloodSidebarLayout.studio', 'Studio')
               }

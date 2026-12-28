@@ -8,7 +8,7 @@ import {
 } from '#shared/terminal-themes/terminal-theme-defaults'
 
 // xterm needs a plain color; the same as --background in assets/looks/studio.css.
-const GROUND = { studio: { light: '#faf8f5', dark: '#23201d' }, 'frosted-islands': null } as const
+const GROUND = { studio: { light: '#faf8f5', dark: '#23201d' } } as const
 
 /** Orca's default terminal takes the look's panel color; a picked theme or background stays. */
 export function withLookTerminalGround(
@@ -28,7 +28,7 @@ export function withLookTerminalGround(
   const look = isMainWindow() ? windowLook(settings as GlobalSettings) : null
   // One dark theme for both modes stays dark in a light window.
   const slot = useLightVariant ? 'light' : 'dark'
-  const ground = look && mode === slot ? GROUND[look]?.[slot] : null
+  const ground = look && mode === slot ? GROUND[look][slot] : null
   const [normal, overrides] =
     slot === 'light'
       ? [DEFAULT_TERMINAL_THEME_LIGHT, settings.terminalColorOverridesLight]

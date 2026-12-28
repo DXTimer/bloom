@@ -3633,9 +3633,8 @@
     "bloodSidebarLayout": {
       "attached": "Attached",
       "title": "Window look",
-      "description": "Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Frosted Islands and Studio change the whole window.",
+      "description": "Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Studio changes the whole window.",
       "floating": "Floating",
-      "frostedIslands": "Frosted Islands",
       "studio": "Studio"
     }
   },

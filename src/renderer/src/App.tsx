@@ -1,5 +1,4 @@
 import { FLOATING_SIDEBAR_GAP } from '@/components/app-rail/app-rail-layout'
-import { FROSTED_WINDOW_BUTTON_INSET } from '@/components/looks/frosted-islands/frosted-metrics'
 import { STUDIO_WINDOW_BUTTON_INSET } from '@/components/looks/studio/studio-metrics'
 import { syncWindowButtonInset } from '@/app-shell/chrome/ui-zoom'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
@@ -153,11 +152,9 @@ function App(): React.JSX.Element {
 
   const buttonInset = layout.studio
     ? STUDIO_WINDOW_BUTTON_INSET
-    : layout.frosted
-      ? FROSTED_WINDOW_BUTTON_INSET
-      : layout.sidebarFloats
-        ? FLOATING_SIDEBAR_GAP
-        : 0
+    : layout.sidebarFloats
+      ? FLOATING_SIDEBAR_GAP
+      : 0
   useLayoutEffect(() => syncWindowButtonInset(buttonInset), [buttonInset])
 
   const { cancelReturnFocusFrame } = floatingWorkspace
@@ -176,8 +173,8 @@ function App(): React.JSX.Element {
       ref={setAppRootNode}
       className="app-layout"
       data-main-settings={layout.activeView === 'settings' && isMainWindow() ? '' : undefined}
-      data-sidebar-floats={layout.sidebarFloats && !layout.looseChrome ? '' : undefined}
-      data-look-panels={layout.looseChrome ? '' : undefined}
+      data-sidebar-floats={layout.sidebarFloats && !layout.studio ? '' : undefined}
+      data-look-panels={layout.studio ? '' : undefined}
       data-landing={layout.showLanding || undefined}
       data-frame-tinted={frameTint ? '' : undefined}
       data-linux-tiling-window-mode={tilingWindowMode || undefined}

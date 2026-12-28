@@ -23,12 +23,11 @@ export const getBloodSidebarLayoutEntry = createLocalizedCatalog((): SettingsSea
   title: translate('settings.bloodSidebarLayout.title', 'Window look'),
   description: translate(
     'settings.bloodSidebarLayout.description',
-    'Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Frosted Islands and Studio change the whole window.'
+    'Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Studio changes the whole window.'
   ),
   keywords: searchKeywords([
     ['settings.bloodSidebarLayout.attached', 'Attached'],
     ['settings.bloodSidebarLayout.floating', 'Floating'],
-    ['settings.bloodSidebarLayout.frostedIslands', 'Frosted Islands'],
     ['settings.bloodSidebarLayout.studio', 'Studio']
   ])
 }))
