@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWindowLook } from '@/components/looks/use-window-look'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -8,6 +8,7 @@ import {
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
+import { BloodBellMark } from './BloodBellMark'
 import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from './BloodBots'
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
@@ -15,6 +16,7 @@ import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import { useBloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
+import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
 import { useBloodSurface } from './use-blood-surface'
 
@@ -94,11 +96,16 @@ function Blood({
     return () => canvas?.removeEventListener('wheel', onWheel)
   }, [handle])
 
+  const [bell, setBell] = useState<HTMLSpanElement | null>(null)
+  const bellId = useId()
+  const onKeyDown = useBloodArrowKeys({ mirror, controls, handle, names: feed.words })
+
   const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
     if (row) {
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
+  const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
   const nameOf = ({ name, row: subject }: BloodControl): string => {
     if (!subject) {
       return name
@@ -148,12 +155,18 @@ function Blood({
         }}
       />
       <BloodRings ref={rings} />
-      <div ref={setMirror} className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div
+        ref={setMirror}
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        onKeyDown={onKeyDown}
+      >
         {controls.map((control) => (
           <button
             key={control.id}
             type="button"
+            data-blood-control={control.id}
             aria-label={nameOf(control)}
+            aria-describedby={isBell(control) ? bellId : undefined}
             aria-current={control.selected || undefined}
             data-thread-target={control.row?.kind === 'thread' ? '' : undefined}
             className="absolute rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
@@ -173,9 +186,14 @@ function Blood({
               const { left, bottom } = event.currentTarget.getBoundingClientRect()
               openRowMenu(control.row, left + 24, bottom)
             }}
-          />
+          >
+            {isBell(control) ? (
+              <span ref={setBell} id={bellId} className="absolute inset-0" />
+            ) : null}
+          </button>
         ))}
       </div>
+      <BloodBellMark target={bell} />
       <BloodBots ref={bots} look={look} controls={controls} onRows={setBotRows} />
       <BloodDialogs projects={projects} />
       {menu ? (

@@ -25,7 +25,7 @@ Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. O
 
 All are screenshots of the running app on Linux. The threads and bots are test content, and their agents are stand-ins.
 
-**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. Two differences show: React lists each bot's chats under it and has a search button for bots, and its bell has a blue dot.
+**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. One difference shows: React lists each bot's chats under it and has a search button for bots.
 
 ## How the bots work
 

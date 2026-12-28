@@ -45,6 +45,9 @@ export type BloodHandle = {
   send: (kind: number, clientX: number, clientY: number) => void
   leave: () => void
   scroll: (event: WheelEvent) => void
+  /** Scrolls the list at that height, and gives the buttons as they are then. */
+  scrollRows: (y: number, by: number) => readonly BloodControl[]
+  controls: () => readonly BloodControl[]
   press: (control: BloodControl) => void
   /** The row a point is on. */
   hit: (clientX: number, clientY: number) => BloodControl | undefined
@@ -172,6 +175,14 @@ export function useBloodSurface(args: {
             Math.round(-deltaY * step * POINTS)
           )
         },
+        scrollRows: (y, by) => {
+          const { width } = canvas.getBoundingClientRect()
+          run(BLOOD_EVENT.move, Math.round((width / 2) * POINTS), Math.round(y * POINTS))
+          run(BLOOD_EVENT.scroll, 0, Math.round(-by * POINTS))
+          run(BLOOD_EVENT.move, -POINTS, -POINTS)
+          return latestControls
+        },
+        controls: () => latestControls,
         press: ({ press: [low, high] }) => run(BLOOD_EVENT.access, low, high, BLOOD_ACCESS_PRESS),
         hit: (clientX, clientY) => {
           const [x, y] = at(clientX, clientY)
