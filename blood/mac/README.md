@@ -60,7 +60,7 @@ Up and Down step through the sidebar once something in it has the focus, and Ent
 The sidebar shows no button for what is missing:
 
 - **Bots**: folders, the options menu and Collapse all in the header, the small marks for shared, muted and paired-server bots, and the button with three dots on a chat; a right-click on the chat opens the same menu.
-- **Threads**: hover cards, drag and drop, workspace cards and review marks.
+- **Threads**: drag and drop and workspace cards.
 
 Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A working thread costs about 6% of a core on an M5 Pro; see FULL-APP.md.
 

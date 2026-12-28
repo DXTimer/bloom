@@ -63,6 +63,7 @@ priv fn read_thread(t: std.json.Cursor) -> Thread fails { std.json.Bad } {
         time: t.str_or("time", "")?
         unread: mark == .Some(.Unread) || t.bool_or("unread", false)?
         done: t.bool_or("done", false)?
+        review: t.f64_or("review", 0.0)?.to_u32()
     }
 }
 

@@ -798,6 +798,10 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
         v.row("words", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: if s.on_page() { 0.0 } else { 3.0 } } }) { mut v =>
             words(mut v, "title", t.title, .Fill, s.look.ink(title_ink(s.look, t, selected), 1.0, 13.0, REGULAR))
         }
+        if t.review > 0u32 {
+            v.image("review", ui.Size { w: 14.0, h: 14.0 }, ui.ImageId { raw: t.review })
+            v.decorative()
+        }
         glyph(mut v, s, "agent", agent_icon(t.agent))
         v.stack("corner", fixed(24.0, 20.0)) { mut v =>
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
@@ -863,6 +867,10 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                     }
                 }
                 gap(mut v, "apart", 0.0, 1.0)
+                if t.review > 0u32 {
+                    v.image("review", ui.Size { w: 14.0, h: 14.0 }, ui.ImageId { raw: t.review })
+                    v.decorative()
+                }
                 glyph(mut v, s, "agent", agent_icon(t.agent))
             }
         }

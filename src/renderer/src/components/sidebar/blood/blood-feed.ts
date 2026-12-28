@@ -7,6 +7,7 @@ import {
   resolveRepoMarkAppearances
 } from '#shared/repository/appearance/repo-mark-appearance'
 import type { BloodColors, BloodLook } from './blood-look'
+import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { Repo } from '#shared/repository/repo-types'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../threads/thread-record'
@@ -31,6 +32,8 @@ type FeedThread = {
   time: string
   closed: boolean
   done: boolean
+  /** Painter's number for a pull-request mark; 0 is none. */
+  review: number
 }
 type FeedProject = {
   name: string
@@ -156,6 +159,7 @@ export type BloodRows = {
   feed: BloodFeed
   threads: readonly (SidebarThread | null)[]
   headers: readonly ThreadListHeader[]
+  reviewIds: readonly number[]
 }
 
 /** A stopped, silent or unconfirmed turn has no mark of its own in Blood yet. */
@@ -202,11 +206,13 @@ export function buildBloodRows(args: {
   look: BloodLook
   t: Translate
   measureName: (name: string) => number
+  reviews: ReviewCaches
 }): BloodRows {
   const { rows, repos, view, now, locale, t } = args
   const looks = resolveRepoMarkAppearances(repos)
   const threads: (SidebarThread | null)[] = []
   const headers: ThreadListHeader[] = []
+  const reviewIds = new Set<number>()
   const feed: BloodFeed = {
     threads: [],
     // Threads above any heading belong to the first.
@@ -264,13 +270,18 @@ export function buildBloodRows(args: {
           unread: false,
           time: '',
           closed: false,
-          done: false
+          done: false,
+          review: 0
         },
         null
       )
     } else if (row.kind === 'thread') {
       const { thread } = row
       const workspace = thread.worktree.displayName?.trim() || thread.worktree.branch
+      const review = view.reviews ? resolveBloodReviewId(thread, args.reviews, args.look, t) : 0
+      if (review > 0) {
+        reviewIds.add(review)
+      }
       addThread(
         {
           id: row.key,
@@ -282,7 +293,8 @@ export function buildBloodRows(args: {
           unread: thread.unread === true,
           time: view.timestamp ? formatUiShortTimeAgo(thread.latestTimestamp, locale, now) : '',
           closed: thread.saved !== undefined,
-          done: row.archived
+          done: row.archived,
+          review
         },
         thread
       )
@@ -325,5 +337,5 @@ export function buildBloodRows(args: {
     }
   }
   feed.rows.push({ kind: 'gap' })
-  return { feed, threads, headers }
+  return { feed, threads, headers, reviewIds: [...reviewIds] }
 }

@@ -10,11 +10,13 @@ import {
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
 import { BloodBellMark } from './BloodBellMark'
 import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from './BloodBots'
+import { BloodCards, type BloodCardsHandle } from './BloodCards'
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import { useBloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
+import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
@@ -51,7 +53,16 @@ function Blood({
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
   const bots = useRef<BloodBotsHandle | null>(null)
   const [botRows, setBotRows] = useState<BloodBotRows>(NO_BOT_ROWS)
-  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view, look)
+  const cards = useRef<BloodCardsHandle | null>(null)
+  const {
+    shown,
+    steppable,
+    frontKey,
+    answer,
+    menuOf,
+    projects,
+    cards: subjects
+  } = useBloodRows(actions, view, look)
   useThreadListShortcuts({
     scroller: mirror,
     threads: steppable,
@@ -71,6 +82,9 @@ function Blood({
   }, [shown, botRows, studio, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
+    if (subject) {
+      cards.current?.dismiss()
+    }
     setMenu(subject && { ...subject, x, y })
     return subject !== null
   }
@@ -79,18 +93,29 @@ function Blood({
       answer(told)
     }
   }
+  const reviewPictures = useBloodReviewPictures(shown.reviewIds)
+  const pictures = useMemo(() => {
+    if (reviewPictures.size === 0) {
+      return botRows.pictures
+    }
+    const merged = new Map(botRows.pictures)
+    reviewPictures.forEach((image, id) => merged.set(id, image))
+    return merged
+  }, [botRows.pictures, reviewPictures])
   const { controls, handle } = useBloodSurface({
     canvasRef,
     rings,
     feed,
-    pictures: botRows.pictures,
+    pictures,
     onTold
   })
+  useBloodVisibleReviews(view.reviews, controls, shown.threads)
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
     const onWheel = (event: WheelEvent): void => {
       event.preventDefault()
+      cards.current?.dismiss()
       handle.current?.scroll(event)
     }
     canvas?.addEventListener('wheel', onWheel, { passive: false })
@@ -139,11 +164,17 @@ function Blood({
         ref={canvasRef}
         aria-hidden
         className="absolute inset-0 size-full"
-        onPointerMove={(event) =>
+        onPointerMove={(event) => {
           handle.current?.send(BLOOD_EVENT.move, event.clientX, event.clientY)
-        }
-        onPointerLeave={() => handle.current?.leave()}
+          const row = handle.current?.bare(event.clientX, event.clientY)
+          cards.current?.over(row ?? null, event)
+        }}
+        onPointerLeave={(event) => {
+          handle.current?.leave()
+          cards.current?.over(null, event)
+        }}
         onPointerDown={(event) => {
+          cards.current?.dismiss()
           pointer.current = { x: event.clientX, y: event.clientY }
           if (event.button === 0) {
             event.currentTarget.setPointerCapture(event.pointerId)
@@ -186,6 +217,13 @@ function Blood({
               width: control.rect[2],
               height: control.rect[3]
             }}
+            onFocus={({ currentTarget }) => {
+              if (currentTarget.matches(':focus-visible')) {
+                const { x, y } = currentTarget.getBoundingClientRect()
+                cards.current?.over(control, { clientX: x, clientY: y, buttons: 0 })
+              }
+            }}
+            onBlur={() => cards.current?.over(null, { clientX: 0, clientY: 0, buttons: 0 })}
             onClick={(event) => {
               const { left, bottom } = event.currentTarget.getBoundingClientRect()
               pointer.current = { x: left, y: bottom }
@@ -203,6 +241,13 @@ function Blood({
           </button>
         ))}
       </div>
+      <BloodCards
+        ref={cards}
+        {...subjects}
+        ids={shown.feed.threads}
+        controls={controls}
+        botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
+      />
       <BloodBellMark target={bell} />
       <BloodBots
         ref={bots}

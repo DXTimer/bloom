@@ -24,6 +24,8 @@ pub struct Thread {
     pub time: str = ""
     pub unread: bool = false
     pub done: bool = false
+    /// The painter's number for a pull-request mark; 0 is none.
+    pub review: u32 = 0
 }
 
 /// `repo` is false for a folder project, which shows a folder instead of letters. `name_w` is the name's width where

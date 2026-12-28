@@ -57,6 +57,8 @@ export const NO_BOT_ROWS: BloodBotRows = { feed: NO_FEED_BOTS, pictures: new Map
 
 export type BloodBotsHandle = {
   menuOf: (told: BloodTold) => BloodMenuSubject | null
+  /** Puts Orca's own row where Blood drew it, and gives what opens its card. */
+  cardTrigger: (control: BloodControl) => Element | null
   /** Whether the click was for a bot. */
   answer: (told: BloodTold) => boolean
 }
@@ -377,7 +379,29 @@ function BotRows({
   })
 
   const surfaceOf = (at: number): HTMLElement | null => ownRow(entryAt(at))
+  const moved = useRef<HTMLElement | null>(null)
   useImperativeHandle(ref, () => ({
+    cardTrigger: ({ row: said, rect }) => {
+      const row =
+        said?.kind === 'bot'
+          ? surfaceOf(said.at)
+          : said?.kind === 'line'
+            ? lineRows.current[said.at]
+            : null
+      if (!row) {
+        return null
+      }
+      const entry = [...(holder.current?.children ?? [])].find((each) => each.contains(row))
+      if (!(entry instanceof HTMLElement) || entryAt(editing?.at ?? -1) === entry) {
+        return null
+      }
+      moved.current?.style.removeProperty('top')
+      moved.current = entry
+      const down = row.getBoundingClientRect().y - entry.getBoundingClientRect().y
+      entry.style.top = `${rect[1] - down}px`
+      const trigger = '[data-slot="hover-card-trigger"]'
+      return row.matches(trigger) ? row : (row.querySelector(trigger) ?? row.closest(trigger))
+    },
     menuOf: ({ what, at }) => {
       const row =
         what === BLOOD_TOLD.botMenu

@@ -4,13 +4,13 @@ import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { openHeaderCreateComposer } from '@/lib/workspace/creation/header-create-workspace-target'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreKey, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import { PROJECTS_SECTION_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import type { SidebarThread } from '../threads/thread-record'
 import { isThreadRunning } from '../threads/unified/thread-archive-rule'
-import { ARCHIVED_GROUP_KEY } from '../threads/unified/unified-thread-rows'
+import { ARCHIVED_GROUP_KEY, type ThreadListRow } from '../threads/unified/unified-thread-rows'
 import type { UnifiedThreadActions } from '../threads/unified/unified-threads-store'
 import { useListedThreads } from '../threads/unified/use-listed-threads'
 import { useThreadListCollapse } from '../threads/unified/use-thread-list-collapse'
@@ -33,6 +33,10 @@ function measureName(name: string): number {
   return measuring.measureText(name).width
 }
 
+const EMPTY_HOSTED_REVIEWS: ReturnType<typeof useAppStore.getState>['hostedReviewCache'] = {}
+const EMPTY_PRS: ReturnType<typeof useAppStore.getState>['prCache'] = {}
+const identity = <T>(value: T): T => value
+
 const threadRuns = ({ paneKey }: SidebarThread): boolean =>
   isThreadRunning(useAppStore.getState().agentStatusByPaneKey.projection, paneKey)
 
@@ -50,6 +54,10 @@ export function useBloodRows(
   /** The menu a click asks for, if it asks for one. */
   menuOf: (told: BloodTold) => BloodMenuSubject | null
   projects: BloodProjectTools
+  /** What the hover cards tell about. */
+  cards: Pick<ReturnType<typeof useListedThreads>, 'repoOf' | 'namesHomeHosts'> & {
+    rows: readonly ThreadListRow[]
+  }
 } {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -62,11 +70,31 @@ export function useBloodRows(
     'collapsedGroups',
     (groups) => !groups.has(PROJECTS_SECTION_GROUP_KEY)
   )
+  const hostedReviewCache = useAppStoreKeyWhen(
+    view.reviews,
+    'hostedReviewCache',
+    identity,
+    EMPTY_HOSTED_REVIEWS
+  )
+  const prCache = useAppStoreKeyWhen(view.reviews, 'prCache', identity, EMPTY_PRS)
   // New text only when a minute passes, so an idle sidebar stays asleep.
   const now = useNowSnapshot(30_000, (time) => Math.floor(time / 60_000) * 60_000)
   const shown = useMemo(
-    () => buildBloodRows({ rows, repos, view, open, frontKey, now, locale, look, t, measureName }),
-    [rows, repos, view, open, frontKey, now, locale, look, t]
+    () =>
+      buildBloodRows({
+        rows,
+        repos,
+        view,
+        open,
+        frontKey,
+        now,
+        locale,
+        look,
+        t,
+        measureName,
+        reviews: { hostedReviewCache, prCache }
+      }),
+    [rows, repos, view, open, frontKey, now, locale, look, t, hostedReviewCache, prCache]
   )
   const steppable = useMemo(
     () =>
@@ -144,5 +172,14 @@ export function useBloodRows(
         return null
     }
   }
-  return { shown, steppable, frontKey, answer, menuOf, projects }
+  const { repoOf, namesHomeHosts } = list
+  return {
+    shown,
+    steppable,
+    frontKey,
+    answer,
+    menuOf,
+    projects,
+    cards: { rows, repoOf, namesHomeHosts }
+  }
 }

@@ -1,0 +1,198 @@
+import {
+  useCallback,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type RefObject
+} from 'react'
+import type { Worktree } from '#shared/worktree/types'
+import type { Repo } from '#shared/repository/repo-types'
+import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
+import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
+import type { ThreadListRow } from '../threads/unified/unified-thread-rows'
+import { WorkspaceRowHoverCard } from '../threads/unified/WorkspaceRowHoverCard'
+import type { BloodControl } from './blood-paint'
+
+type Point = { clientX: number; clientY: number; buttons: number }
+type Row = Extract<ThreadListRow, { kind: 'thread' | 'workspace' }>
+
+export type BloodCardsHandle = {
+  /** The pointer is on this row, or on none. */
+  over: (control: BloodControl | null, point: Point) => void
+  /** Closes the card at once, as a click or a scroll does. */
+  dismiss: () => void
+}
+
+/** Orca's cards open by the pointer on their trigger, which here lies unseen where Blood drew the row. */
+function point(trigger: Element, type: string, at?: Point): void {
+  trigger.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...at }))
+}
+
+/** Orca's own hover cards for the rows Blood draws. */
+export function BloodCards({
+  ref,
+  rows,
+  ids,
+  repoOf,
+  namesHomeHosts,
+  controls,
+  botTrigger
+}: {
+  ref: RefObject<BloodCardsHandle | null>
+  rows: readonly ThreadListRow[]
+  /** The key of each thread row, by its place in the feed. */
+  ids: readonly { id: string }[]
+  repoOf: (worktree: Worktree) => Repo | undefined
+  namesHomeHosts: boolean
+  controls: readonly BloodControl[]
+  /** Puts the hidden row of a bot, or of a line under it, where Blood drew it. */
+  botTrigger: (control: BloodControl) => Element | null
+}): React.JSX.Element {
+  // The one before stays a moment, so the pointer can cross a row on its way to the card.
+  const [shown, setShown] = useState<readonly string[]>([])
+  const now = useRef<{ key: string; trigger: Element | null; at: Point } | null>(null)
+
+  useImperativeHandle(ref, () => ({
+    over: (control, at) => {
+      const row = control?.row
+      const id = row?.kind === 'thread' ? ids[row.at]?.id : undefined
+      const key = id ?? (row && row.kind !== 'project' ? `${row.kind}:${row.at}` : null)
+      const last = now.current
+      if (last && last.key === key) {
+        last.at = at
+        if (last.trigger) {
+          point(last.trigger, 'pointermove', at)
+        }
+        return
+      }
+      if (last?.trigger) {
+        point(last.trigger, 'pointerout')
+      }
+      now.current = null
+      if (!control || key === null) {
+        return
+      }
+      if (id !== undefined) {
+        now.current = { key, trigger: null, at }
+        setShown((old) => [...old.filter((one) => one !== id).slice(-1), id])
+        // Back on a row that is still there; a new one reports itself.
+        const there = triggers.current.get(id)
+        if (there) {
+          enter(id, there)
+        }
+        return
+      }
+      const trigger = botTrigger(control)
+      now.current = { key, trigger, at }
+      if (trigger) {
+        point(trigger, 'pointerover', at)
+        point(trigger, 'pointermove', at)
+      }
+    },
+    dismiss: () => {
+      const trigger = now.current?.trigger
+      if (trigger) {
+        point(trigger, 'pointerdown')
+        point(trigger, 'pointerout')
+      }
+      now.current = null
+      setShown((old) => (old.length > 0 ? [] : old))
+    }
+  }))
+
+  const triggers = useRef(new Map<string, Element>())
+  const enter = useCallback((id: string, trigger: Element): void => {
+    const row = now.current
+    if (row?.key === id && row.trigger !== trigger) {
+      row.trigger = trigger
+      point(trigger, 'pointerover', row.at)
+      point(trigger, 'pointermove', row.at)
+    }
+  }, [])
+  const onTrigger = useCallback(
+    (id: string, trigger: Element): (() => void) => {
+      triggers.current.set(id, trigger)
+      enter(id, trigger)
+      return () => {
+        triggers.current.delete(id)
+      }
+    },
+    [enter]
+  )
+
+  return (
+    <div className="pointer-events-none invisible absolute inset-0 overflow-hidden">
+      {shown.map((id) => {
+        const row = rows.find(
+          (each): each is Row =>
+            each.key === id && (each.kind === 'thread' || each.kind === 'workspace')
+        )
+        const control = controls.find(
+          (each) => each.row?.kind === 'thread' && ids[each.row.at]?.id === id
+        )
+        if (!row || !control) {
+          return null
+        }
+        const [left, top, width, height] = control.rect
+        const trigger = (
+          <Trigger
+            id={id}
+            onTrigger={onTrigger}
+            className="absolute"
+            style={{ left, top, width, height }}
+          />
+        )
+        return row.kind === 'thread' ? (
+          <ThreadCard key={id} row={row} namesHomeHosts={namesHomeHosts}>
+            {trigger}
+          </ThreadCard>
+        ) : (
+          <WorkspaceRowHoverCard key={id} worktree={row.worktree} repo={repoOf(row.worktree)}>
+            {trigger}
+          </WorkspaceRowHoverCard>
+        )
+      })}
+    </div>
+  )
+}
+
+function ThreadCard({
+  row: { thread, archived },
+  namesHomeHosts,
+  children
+}: {
+  row: Extract<Row, { kind: 'thread' }>
+  namesHomeHosts: boolean
+  children: React.ReactElement
+}): React.JSX.Element {
+  const facts = useThreadRowFacts(thread, archived, namesHomeHosts)
+  return (
+    <ThreadHoverCard thread={thread} facts={facts} suppressed={false}>
+      {children}
+    </ThreadHoverCard>
+  )
+}
+
+/** Says when it is there, for the pointer is on its row by then. */
+function Trigger({
+  id,
+  onTrigger,
+  ref,
+  ...props
+}: ComponentProps<'div'> & {
+  id: string
+  onTrigger: (id: string, trigger: Element) => () => void
+}): React.JSX.Element {
+  const holder = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const trigger = holder.current?.parentElement
+    return trigger ? onTrigger(id, trigger) : undefined
+  }, [id, onTrigger])
+  return (
+    <div ref={ref} {...props}>
+      <span ref={holder} />
+    </div>
+  )
+}

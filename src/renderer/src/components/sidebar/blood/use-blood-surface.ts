@@ -51,6 +51,8 @@ export type BloodHandle = {
   press: (control: BloodControl) => void
   /** The row a point is on. */
   hit: (clientX: number, clientY: number) => BloodControl | undefined
+  /** The same, but nothing on a button in that row. */
+  bare: (clientX: number, clientY: number) => BloodControl | null
 }
 
 /** Runs Blood on a canvas: feeds it, paints when it asks, and hands back what was clicked. */
@@ -163,6 +165,13 @@ export function useBloodSurface(args: {
         const [x, y] = at(clientX, clientY)
         run(kind, Math.round(x * POINTS), Math.round(y * POINTS))
       }
+      const under = (clientX: number, clientY: number): readonly BloodControl[] => {
+        const [x, y] = at(clientX, clientY)
+        return latestControls.filter(
+          ({ rect: [left, top, width, height] }) =>
+            x >= left && x < left + width && y >= top && y < top + height
+        )
+      }
       handle.current = {
         send,
         leave: () => run(BLOOD_EVENT.move, -POINTS, -POINTS),
@@ -184,12 +193,13 @@ export function useBloodSurface(args: {
         },
         controls: () => latestControls,
         press: ({ press: [low, high] }) => run(BLOOD_EVENT.access, low, high, BLOOD_ACCESS_PRESS),
-        hit: (clientX, clientY) => {
-          const [x, y] = at(clientX, clientY)
-          return latestControls.findLast(
-            ({ row, rect: [left, top, width, height] }) =>
-              row !== null && x >= left && x < left + width && y >= top && y < top + height
-          )
+        hit: (clientX, clientY) => under(clientX, clientY).findLast(({ row }) => row !== null),
+        bare: (clientX, clientY) => {
+          const all = under(clientX, clientY)
+          const row = all.findLast((control) => control.row !== null)
+          return row && all.every((control) => control.row || control.rect[2] >= row.rect[2])
+            ? row
+            : null
         }
       }
       refeed.current = () => {
