@@ -1,3 +1,4 @@
+import { FLOATING_SIDEBAR_GAP } from '@/components/app-rail/app-rail-layout'
 import { memo, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { Button } from '@/components/ui/button'
@@ -115,7 +116,10 @@ export function RightSidebarLoadingFallback({
   onResizingChange,
   onRetry
 }: {
-  layout: Pick<AppChromeLayout, 'appRailWidth' | 'showSidebar' | 'sidebarOpen' | 'sidebarWidth'>
+  layout: Pick<
+    AppChromeLayout,
+    'appRailWidth' | 'sidebarFloats' | 'showSidebar' | 'sidebarOpen' | 'sidebarWidth'
+  >
   onResizingChange?: (resizing: boolean) => void
   onRetry?: () => void
 }): React.JSX.Element {
@@ -142,7 +146,9 @@ export function RightSidebarLoadingFallback({
   const toggleRightSidebar = appStoreActions.toggleRightSidebar
   const activityBarWidth = selectRightSidebarActivityBarWidth({ activityBarPosition })
   const leftColumnWidth =
-    layout.appRailWidth + (layout.showSidebar && layout.sidebarOpen ? layout.sidebarWidth : 0)
+    layout.appRailWidth +
+    (layout.showSidebar && layout.sidebarOpen ? layout.sidebarWidth : 0) +
+    (layout.sidebarFloats ? 2 * FLOATING_SIDEBAR_GAP : 0)
   const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : null
   const reservedWidth = activityBarWidth + leftColumnWidth
   const maxWidth = computeMaxRightSidebarPanelWidth(viewportWidth, reservedWidth)
@@ -255,7 +261,12 @@ export function RightSidebarLazyHost({
 }: {
   layout: Pick<
     AppChromeLayout,
-    'appRailWidth' | 'showSidebar' | 'sidebarOpen' | 'sidebarWidth' | 'rightSidebarOpen'
+    | 'appRailWidth'
+    | 'showSidebar'
+    | 'sidebarOpen'
+    | 'sidebarFloats'
+    | 'sidebarWidth'
+    | 'rightSidebarOpen'
   >
   children: React.ReactNode
 }): React.JSX.Element | null {

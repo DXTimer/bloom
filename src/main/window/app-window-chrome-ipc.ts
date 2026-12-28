@@ -45,11 +45,18 @@ export function ensureAppWindowChromeIpcInstalled(): void {
 
   ipcMain.on(
     'ui:sync-window-chrome',
-    (event, zoomFactor: number, colors?: TitleBarOverlayColors) => {
+    (event, zoomFactor: number, colors?: TitleBarOverlayColors, buttonInset?: number) => {
       const entry = fullSenderWindow(event)
       if (entry) {
         const validColors = colors && typeof colors === 'object' ? colors : undefined
-        syncWindowChrome(entry.window, zoomFactor, validColors)
+        syncWindowChrome(
+          entry.window,
+          zoomFactor,
+          validColors,
+          typeof buttonInset === 'number' && buttonInset >= 0 && buttonInset <= 40
+            ? buttonInset
+            : undefined
+        )
       }
     }
   )

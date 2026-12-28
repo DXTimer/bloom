@@ -3634,7 +3634,8 @@
       "detached": "Own window",
       "attached": "In the Orca window",
       "title": "Sidebar window",
-      "description": "Show the Blood sidebar in a window of its own, or inside the Orca window."
+      "description": "Show the Blood sidebar in a window of its own, or inside the Orca window.",
+      "floating": "Floating"
     }
   },
   "menu": {

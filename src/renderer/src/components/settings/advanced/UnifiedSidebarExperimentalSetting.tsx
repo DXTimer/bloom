@@ -47,7 +47,7 @@ export function UnifiedSidebarExperimentalSetting({
             <p className="text-xs text-muted-foreground">
               {t(
                 'settings.unifiedSidebar.bloodDescription',
-                'A private test. Always lists threads, dark only, without bots.'
+                'A private test. Always lists threads, and is dark only.'
               )}
             </p>
           </div>

@@ -1,3 +1,4 @@
+import { trackSidebarLiveWidth } from '@/components/sidebar/chrome/sidebar-live-width'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
@@ -112,6 +113,7 @@ export function StatusBarSurface({
   return (
     <div
       data-orca-status-bar=""
+      ref={trackSidebarLiveWidth}
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
       // bg-shell-frame: the bar continues the shell frame below the pane card, with or without the rail (AppWorkspaceShell).
       className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"

@@ -103,14 +103,19 @@ export const TRAFFIC_LIGHT_X = 16
 export const MIN_WIDTH = 600
 export const MIN_HEIGHT = 400
 
-type WindowChromeState = TitleBarOverlayColors & { zoomFactor: number; dark: boolean }
+type WindowChromeState = TitleBarOverlayColors & {
+  zoomFactor: number
+  dark: boolean
+  /** How far a loose sidebar panel moves the Mac buttons in, in CSS pixels. */
+  buttonInset: number
+}
 const windowChromeStates = new WeakMap<BrowserWindow, WindowChromeState>()
 const titleBarOverlayWindows = new WeakSet<BrowserWindow>()
 
-function trafficLightPosition(zoomFactor: number): Electron.Point {
+function trafficLightPosition(zoomFactor: number, inset: number): Electron.Point {
   return {
-    x: TRAFFIC_LIGHT_X,
-    y: Math.round(TITLEBAR_CSS_CENTER * zoomFactor - TRAFFIC_LIGHT_RADIUS)
+    x: Math.round(TRAFFIC_LIGHT_X + inset * zoomFactor),
+    y: Math.round((TITLEBAR_CSS_CENTER + inset) * zoomFactor - TRAFFIC_LIGHT_RADIUS)
   }
 }
 
@@ -118,7 +123,8 @@ function trafficLightPosition(zoomFactor: number): Electron.Point {
 export function syncWindowChrome(
   win: BrowserWindow,
   reportedZoomFactor: number,
-  colors?: TitleBarOverlayColors
+  colors?: TitleBarOverlayColors,
+  reportedInset?: number
 ): void {
   if (win.isDestroyed() || !Number.isFinite(reportedZoomFactor) || reportedZoomFactor <= 0) {
     return
@@ -129,6 +135,7 @@ export function syncWindowChrome(
   const previous = windowChromeStates.get(win)
   // A palette update can carry a zoom sampled before dom-ready restored this window.
   const zoomFactor = colors && previous ? previous.zoomFactor : reportedZoomFactor
+  const buttonInset = reportedInset ?? previous?.buttonInset ?? 0
   const dark = nativeTheme.shouldUseDarkColors
   // A zoom-only sync keeps the painted colors. An explicit empty palette clears them.
   const { color, symbolColor } = colors ?? previous ?? {}
@@ -138,7 +145,7 @@ export function syncWindowChrome(
     previous.color === color &&
     previous.symbolColor === symbolColor
   if (process.platform === 'darwin') {
-    const position = trafficLightPosition(zoomFactor)
+    const position = trafficLightPosition(zoomFactor, buttonInset)
     const current = unchanged ? win.getWindowButtonPosition() : null
     if (current?.x === position.x && current.y === position.y) {
       return
@@ -149,7 +156,7 @@ export function syncWindowChrome(
       win.on('leave-full-screen', () => {
         const state = windowChromeStates.get(win)
         if (state && !win.isDestroyed()) {
-          win.setWindowButtonPosition(trafficLightPosition(state.zoomFactor))
+          win.setWindowButtonPosition(trafficLightPosition(state.zoomFactor, state.buttonInset))
         }
       })
     }
@@ -159,7 +166,7 @@ export function syncWindowChrome(
     }
     win.setTitleBarOverlay(titleBarOverlayOptions(dark, zoomFactor, { color, symbolColor }))
   }
-  windowChromeStates.set(win, { zoomFactor, dark, color, symbolColor })
+  windowChromeStates.set(win, { zoomFactor, dark, color, symbolColor, buttonInset })
 }
 
 /** Repaint the overlay buttons when the app theme flips, keeping the current zoom height. */

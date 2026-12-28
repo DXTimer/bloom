@@ -1,3 +1,8 @@
+import {
+  bloodSidebarLayout,
+  drawsSidebarInBlood,
+  type BloodSidebarLayout
+} from '#shared/settings/blood-sidebar-layout'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { SettingsRow, SettingsSegmentedControl } from '../form-controls/SettingsFormControls'
@@ -15,7 +20,7 @@ export function BloodSidebarLayoutSetting({
   forceVisible?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (!settings.experimentalUnifiedSidebar || !settings.experimentalBloodSidebar) {
+  if (!drawsSidebarInBlood(settings)) {
     return null
   }
   const entry = getBloodSidebarLayoutEntry()
@@ -25,19 +30,19 @@ export function BloodSidebarLayoutSetting({
         label={entry.title}
         description={entry.description}
         control={
-          <SettingsSegmentedControl<'detached' | 'attached'>
+          <SettingsSegmentedControl<BloodSidebarLayout>
             size="sm"
-            value={settings.bloodSidebarLayout ?? 'detached'}
-            onChange={(bloodSidebarLayout) => void updateSettings({ bloodSidebarLayout })}
+            value={bloodSidebarLayout(settings)}
+            onChange={(layout) => void updateSettings({ bloodSidebarLayout: layout })}
             ariaLabel={entry.title}
             options={[
               {
-                value: 'detached',
-                label: t('settings.bloodSidebarLayout.detached', 'Own window')
+                value: 'floating',
+                label: t('settings.bloodSidebarLayout.floating', 'Floating')
               },
               {
                 value: 'attached',
-                label: t('settings.bloodSidebarLayout.attached', 'In the Orca window')
+                label: t('settings.bloodSidebarLayout.attached', 'Attached')
               }
             ]}
           />

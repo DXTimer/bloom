@@ -20,7 +20,7 @@ import { WorktreeListGate } from './worktree-list/listing/WorktreeListGate'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
-import { BloodSidebarSlot, BloodWindowSlot } from './blood/BloodSidebarSlot'
+import { BloodSidebarSlot } from './blood/BloodSidebarSlot'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -268,7 +268,6 @@ function Sidebar({
   return (
     <TooltipProvider>
       <UnifiedThreads enabled={!setScoped} onOpen={closeWorkspaceBoard} />
-      <BloodWindowSlot enabled={!setScoped && sidebarBody !== 'agents'} />
       {/* Why: the handle lives outside the clipped sidebar so its outer half isn't cut off. */}
       <div className="relative flex min-h-0 flex-shrink-0 scrollbar-sleek-parent">
         <div

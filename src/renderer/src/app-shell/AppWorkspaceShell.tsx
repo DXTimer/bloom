@@ -263,7 +263,7 @@ export function AppWorkspaceShell(props: {
               {titlebarMainStrip}
             </div>
           ) : null}
-          <div className="flex flex-row flex-1 min-h-0 overflow-hidden">
+          <div data-app-columns="" className="flex flex-row flex-1 min-h-0 overflow-hidden">
             <AppShellLeftColumn
               layout={layout}
               titlebarLeftControls={titlebarLeftControls}

@@ -48,6 +48,7 @@ export function unifiedSidebarView(settings: ViewSettings): UnifiedSidebarView |
   return settings?.experimentalUnifiedSidebar === true
     ? {
         ...DEFAULT_UNIFIED_SIDEBAR_VIEW,
+        ...(settings.experimentalBloodSidebar ? { threadRows: 'compact' } : {}),
         ...settings.unifiedSidebarView,
         // Blood draws threads only.
         ...(settings.experimentalBloodSidebar ? { workspaces: false } : {})

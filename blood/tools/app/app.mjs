@@ -27,7 +27,8 @@ export async function startApp(
     screen = ':97',
     keep = false,
     visible = screen === ':97',
-    more = {}
+    more = {},
+    scale = 1
   }
 ) {
   const data = join(dir, 'data')
@@ -82,6 +83,7 @@ export async function startApp(
       '--disable-gpu-sandbox',
       '--disable-dev-shm-usage',
       '--in-process-gpu',
+      `--force-device-scale-factor=${scale}`,
       repo
     ],
     env,
@@ -116,14 +118,14 @@ export async function startApp(
 }
 
 /** Xvfb looks for xkbcomp in /usr/bin, so it gets a private view of /usr with the sysroot on top. */
-export async function virtualScreen(sysroot, screen = ':97') {
+export async function virtualScreen(sysroot, screen = ':97', size = '1600x1000') {
   const child = spawn(
     'unshare',
     [
       '-rm',
       'bash',
       '-c',
-      `mount -t overlay overlay -o lowerdir=${sysroot}/usr:/usr /usr && exec Xvfb ${screen} -screen 0 1600x1000x24 -nolisten tcp -noreset`
+      `mount -t overlay overlay -o lowerdir=${sysroot}/usr:/usr /usr && exec Xvfb ${screen} -screen 0 ${size}x24 -nolisten tcp -noreset`
     ],
     {
       stdio: 'ignore',

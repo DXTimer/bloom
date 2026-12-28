@@ -25,7 +25,11 @@ import { useLiveDashboardSnapshot } from './snapshot/useLiveDashboardSnapshot'
 import { useAgentDashboardTelemetry } from './board/use-agent-dashboard-telemetry'
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveSidebarDrawerLeftEdge } from '@/components/sidebar/chrome/sidebar-drawer-left-edge'
-import { selectAppRailWidth, selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
+import {
+  selectAppRailWidth,
+  selectSidebarFloats,
+  selectWorkspaceListOpen
+} from '@/components/app-rail/app-rail-layout'
 import { appStoreActions } from '@/store/actions'
 
 // Nested interactive overlays own Escape before the companion sheet; exclude the sheet’s own role=dialog marker.
@@ -190,10 +194,12 @@ export function AgentDashboardDrawer({
   }, [close, open])
 
   const railWidth = useAppStore(selectAppRailWidth)
+  const floats = useAppStore(selectSidebarFloats)
   const { left: drawerLeft, leftCss: drawerLeftCss } = resolveSidebarDrawerLeftEdge({
     sidebarOpen,
     sidebarWidth,
-    railWidth
+    railWidth,
+    floats
   })
   // Reserve the same status-row space as App so the portal cannot cover its controls.
   const drawerBottom = `${statusBarVisible ? STATUS_BAR_RESERVE_HEIGHT : 0}px`

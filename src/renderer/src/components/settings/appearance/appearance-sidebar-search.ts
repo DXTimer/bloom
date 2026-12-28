@@ -20,14 +20,14 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
 }))
 
 export const getBloodSidebarLayoutEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('settings.bloodSidebarLayout.title', 'Sidebar window'),
+  title: translate('settings.bloodSidebarLayout.title', 'Sidebar shape'),
   description: translate(
     'settings.bloodSidebarLayout.description',
-    'Show the Blood sidebar in a window of its own, or inside the Orca window.'
+    'Floating shows the sidebar as a loose panel. Attached keeps it against the window edge.'
   ),
   keywords: searchKeywords([
-    ['settings.bloodSidebarLayout.detached', 'Own window'],
-    ['settings.bloodSidebarLayout.attached', 'In the Orca window']
+    ['settings.bloodSidebarLayout.floating', 'Floating'],
+    ['settings.bloodSidebarLayout.attached', 'Attached']
   ])
 }))
 

@@ -1,4 +1,5 @@
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { floatsBloodSidebar } from '../../../../shared/settings/blood-sidebar-layout'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
@@ -12,7 +13,14 @@ export const WORKSPACE_LIST_REGION_ID = 'workspace-list-region'
 
 // Every field is required so a reader that lists its store keys cannot leave one out.
 type AppRailOnState = {
-  settings: Pick<GlobalSettings, 'experimentalAppRail' | 'appRailAutoHide'> | null
+  settings: Pick<
+    GlobalSettings,
+    | 'experimentalAppRail'
+    | 'appRailAutoHide'
+    | 'experimentalUnifiedSidebar'
+    | 'experimentalBloodSidebar'
+    | 'bloodSidebarLayout'
+  > | null
   appRailIntroStage: AppRailIntroStage | null
 }
 type AppRailLayoutState = AppRailOnState & Pick<UISlice, 'appRailPreview'>
@@ -74,11 +82,30 @@ export function selectWorkspaceListOpen(
   )
 }
 
+/** Space around the floating sidebar; main.css has the same number as --floating-sidebar-gap. */
+export const FLOATING_SIDEBAR_GAP = 8
+
+/** The sidebar shows as a loose panel: Blood draws it so, and it is open on this page. */
+export function selectSidebarFloats(
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen' | 'bloodSidebarInWindow'>
+): boolean {
+  return (
+    isMainWindow() &&
+    floatsBloodSidebar(state.settings) &&
+    showsWorkspaceSidebarForView(state.activeView) &&
+    selectWorkspaceListOpen(state)
+  )
+}
+
 /** Width the rail and the workspace list take from the window together. */
 export function selectLeftColumnWidth(
   state: AppRailPageState &
     Pick<UISlice, 'appRailPreview' | 'sidebarOpen' | 'sidebarWidth' | 'bloodSidebarInWindow'>
 ): number {
   const listShown = showsWorkspaceSidebarForView(state.activeView) && selectWorkspaceListOpen(state)
-  return selectAppRailWidth(state) + (listShown ? state.sidebarWidth : 0)
+  return (
+    selectAppRailWidth(state) +
+    (listShown ? state.sidebarWidth : 0) +
+    (selectSidebarFloats(state) ? 2 * FLOATING_SIDEBAR_GAP : 0)
+  )
 }

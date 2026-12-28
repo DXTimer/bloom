@@ -35,3 +35,10 @@ export function applyUIZoom(level: number): void {
 export function syncZoomCSSVar(): void {
   syncRootCssNumber(UI_ZOOM_FACTOR_CSS_VAR, getUIZoomFactor(), 1)
 }
+
+/** Moves the Mac window buttons with the header they stand in, `inset` CSS pixels in from the corner. */
+export function syncWindowButtonInset(inset: number): void {
+  if (hasNativeWindowChrome) {
+    window.api.ui.syncWindowChrome(getUIZoomFactor(), undefined, inset)
+  }
+}

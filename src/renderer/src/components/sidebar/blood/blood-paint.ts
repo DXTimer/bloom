@@ -187,6 +187,8 @@ function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at
   context.fillStyle = `rgb(${red} ${green} ${blue} / ${alpha / 255})`
   context.font = `${FACE_WEIGHT[runs.getUint8(at + 42)] ?? 400} ${size}px ${fontFamily}`
   context.letterSpacing = LETTER_SPACING
+  // Places letters between pixels, as the page's own text is; else each one jumps to a whole pixel.
+  context.textRendering = 'geometricPrecision'
   context.textBaseline = 'middle'
   const words = decoder.decode(
     new Uint8Array(

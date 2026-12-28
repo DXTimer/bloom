@@ -20,6 +20,7 @@ import {
   selectAppRailVisible,
   selectAppRailWidth,
   selectRailPageHidesWorkspaceList,
+  selectSidebarFloats,
   showsWorkspaceSidebarForView
 } from '../../components/app-rail/app-rail-layout'
 import {
@@ -42,6 +43,7 @@ export function useAppChromeLayout() {
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
   const bloodInWindow = useAppStoreKey('bloodSidebarInWindow')
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage && !bloodInWindow
+  const sidebarFloats = useAppStore(selectSidebarFloats)
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
@@ -139,7 +141,7 @@ export function useAppChromeLayout() {
   // Fit terminals before paint in the width-change frame to avoid transient wrong sizes.
   useLayoutEffect(() => {
     window.dispatchEvent(new CustomEvent(SYNC_FIT_PANES_EVENT))
-  }, [sidebarOpen, rightSidebarOpen, appRailWidth])
+  }, [sidebarOpen, rightSidebarOpen, appRailWidth, sidebarFloats])
 
   const titlebarLeftControlsRef = useRef<HTMLDivElement | null>(null)
   const [collapsedSidebarHeaderWidth, setCollapsedSidebarHeaderWidth] = useState(0)
@@ -210,6 +212,7 @@ export function useAppChromeLayout() {
       showTitlebarExpandButton,
       // Whether the list shows (the saved state, except collapsed on a rail page).
       sidebarOpen,
+      sidebarFloats,
       // The user's saved choice and width; rail pages size the titlebar's left segment from them.
       savedSidebarOpen,
       sidebarWidth,
@@ -247,6 +250,7 @@ export function useAppChromeLayout() {
       showSidebar,
       showTitlebarAppName,
       showTitlebarExpandButton,
+      sidebarFloats,
       sidebarOpen,
       sidebarWidth,
       stackedSidebarOpen,

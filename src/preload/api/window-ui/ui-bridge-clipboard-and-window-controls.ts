@@ -185,8 +185,14 @@ export const uiClipboardAndWindowControlsApi = {
   getZoomLevel: (): number => webFrame.getZoomLevel(),
   setZoomLevel: (level: number): void => webFrame.setZoomLevel(level),
   hasNativeTitleBarOverlay: process.argv.includes('--orca-title-bar-overlay'),
-  syncWindowChrome: (zoomFactor: number, colors?: TitleBarOverlayColors): void => {
-    if (colors !== undefined) {
+  syncWindowChrome: (
+    zoomFactor: number,
+    colors?: TitleBarOverlayColors,
+    buttonInset?: number
+  ): void => {
+    if (buttonInset !== undefined) {
+      ipcRenderer.send('ui:sync-window-chrome', zoomFactor, colors, buttonInset)
+    } else if (colors !== undefined) {
       ipcRenderer.send('ui:sync-window-chrome', zoomFactor, colors)
     } else {
       ipcRenderer.send('ui:sync-window-chrome', zoomFactor)
