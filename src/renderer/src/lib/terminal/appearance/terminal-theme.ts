@@ -132,7 +132,7 @@ export function resolveEffectiveTerminalAppearance(
     dividerColor,
     theme: forcedColors
       ? withForcedColors(theme, forcedColors)
-      : withLookTerminalGround(settings, { useLightVariant, themeName, theme }),
+      : withLookTerminalGround(settings, { mode, useLightVariant, themeName, theme }),
     systemPrefersDark,
     forcedColors: forcedColors !== null
   }
