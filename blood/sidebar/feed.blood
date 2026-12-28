@@ -164,6 +164,7 @@ priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
         sidebar: c.f64_or("sidebar", 0.0)?.to_u32()
         foreground: c.f64_or("foreground", 0.0)?.to_u32()
         title: c.f64_or("title", 0.0)?.to_u32()
+        picked: c.f64_or("picked", 0.0)?.to_u32()
         settled: c.f64_or("settled", 0.0)?.to_u32()
         muted: c.f64_or("muted", 0.0)?.to_u32()
         destructive: c.f64_or("destructive", 0.0)?.to_u32()

@@ -15,6 +15,8 @@ pub struct Look {
     pub sidebar: u32 = 0x2a2a2aff
     pub foreground: u32 = 0xf0f0f0ff
     pub title: u32 = 0xf0f0f0ff
+    /// The title of the selected row.
+    pub picked: u32 = 0xf0f0f0ff
     pub settled: u32 = 0xbdbdbdff
     pub muted: u32 = 0xacacacff
     pub destructive: u32 = 0xff6568ff
