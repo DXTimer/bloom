@@ -3,7 +3,7 @@
 namespace orca
 
 @derive(Copy, Eq, Show)
-pub enum Agent { Claude, Codex, Gemini }
+pub enum Agent { Claude, Codex, Gemini, Other }
 
 @derive(Copy, Eq, Show)
 pub enum Status { Working, NeedsYou, Finished, Failed, Closed }

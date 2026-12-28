@@ -1,0 +1,416 @@
+/// The live app: the sidebar filled from a server, and one of its terminals next to it.
+namespace orca
+
+pub const SIDE_W: f32 = 280.0
+const EDGE_W: f32 = 1.0
+const HEAD_H: f32 = 36.0
+const CELL_PT: f32 = 13.0
+/// This client's name for the terminal's size; the server keeps one size per client.
+const CLIENT: str = "orca-blood"
+
+@derive(std.Json, Copy)
+struct None {}
+
+@derive(std.Json)
+struct Client { id: str, type: str }
+
+@derive(std.Json, Copy)
+struct Grid { cols: u64, rows: u64 }
+
+@derive(std.Json)
+struct Watch { terminal: str, client: Client, viewport: Grid }
+
+@derive(std.Json)
+struct Size { terminal: str, client: Client, viewport: Grid, claim: bool }
+
+@derive(std.Json)
+struct Typed { terminal: str, text: str, client: Client }
+
+/// What the terminal itself answers to a program's question; it must not count as a person typing.
+@derive(std.Json)
+struct Reply { terminal: str, text: str, client: Client, inputKind: str }
+
+priv fn me() -> Client { Client { id: CLIENT.clone(), type: "desktop" } }
+
+struct Queued { text: str, reply: bool }
+
+pub struct Desk {
+    pub side: State
+    pub pane: ui.terminal.PaneState
+    pub census: Census = Census {}
+    /// The tab on show and its terminal.
+    pub shown: str = ""
+    pub terminal: str = ""
+    pub note: str = "Connecting to Orca"
+    pub w: f32
+    pub h: f32
+    server: Option<Server> = .None
+    dir: str
+    tabs: Line = Line {}
+    chats: Line = Line {}
+    news: Line = Line {}
+    places: Line = Line {}
+    homes: Line = Line {}
+    screen: Line = Line {}
+    typing: Line = Line {}
+    sizing: Line = Line {}
+    queue: Vec<Queued> = []
+    /// The newest size not sent yet.
+    want: Option<Grid> = .None
+    stale_names: bool = false
+    /// Workspaces already asked for once, so an unknown one does not ask forever.
+    asked: Set<str> = Set.new()
+    retry_ns: u64 = 0
+    drawn_minute: u64 = 0
+    ptr_x: f32 = 0.0
+    ptr_y: f32 = 0.0
+    dragging: bool = false
+    tracker: ui.terminal.InputTracker
+}
+
+pub fn Desk.new(side: State, metrics: ui.terminal.CellMetrics, w: f32, h: f32, dir: str) -> Desk {
+    let pane = ui.terminal.PaneState.new(24, 80, .Dark)
+    pane.set_metrics(metrics, CELL_PT)
+    let d = Desk { side: side.clone(), pane: move pane, w, h, dir: dir.clone(), tracker: ui.terminal.InputTracker.new() }
+    d.side.live = true
+    d.side.threads = []
+    d.side.projects = []
+    d.side.lay_rows()
+    d
+}
+
+priv fn now_ms() -> u64 needs { std.sys.Clock } { (std.sys.Clock.wall().ns / 1000000).to_u64() }
+
+/// Opens the streams that keep the thread list current.
+pub fn Desk.connect(mut d: Desk, sh: ui.Window) needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Clock, ui.WindowHost } {
+    d.retry_ns = std.sys.Clock.now() + 2000000000
+    // Read again each time: a restarted server has another socket and token.
+    let s = Server.find(d.dir) catch {
+        WireError { what } => {
+            d.note = what.clone()
+            return
+        }
+    }
+    d.tabs.close()
+    d.chats.close()
+    d.news.close()
+    d.tabs = Line.ask(s, sh, "session.tabs.subscribeAll", None {}, true)
+    if !d.tabs.open {
+        d.note = "Orca is not answering; trying again"
+        return
+    }
+    d.chats = Line.ask(s, sh, "agentSession.subscribeStatus", None {}, true)
+    d.news = Line.ask(s, sh, "runtime.clientEvents.subscribe", None {}, true)
+    d.server = .Some(move s)
+    d.stale_names = true
+    d.note = "Reading threads"
+}
+
+/// Rebuilds the rows from the census, keeping folds, scroll and selection.
+priv fn Desk.refresh(mut d: Desk) needs { std.sys.Clock } {
+    let now = now_ms()
+    d.drawn_minute = now / 60000
+    let (projects, threads) = d.census.threads(now, d.shown)
+    d.side.projects = move projects
+    d.side.threads = move threads
+    d.side.front = d.shown.clone()
+    d.side.lay_rows()
+}
+
+/// Shows another terminal. Closing the old stream gives its size back to whoever else shows it.
+pub fn Desk.show(mut d: Desk, sh: ui.Window, id: str, terminal: str) needs { std.sys.Unix, std.sys.Net, std.sys.Clock, ui.WindowHost } {
+    d.shown = id.clone()
+    d.census.read(id)
+    if terminal == d.terminal && d.screen.open { return }
+    d.screen.close()
+    d.queue.clear()
+    d.terminal = terminal.clone()
+    let size = d.pane.term.size()
+    let fresh = ui.terminal.PaneState.new(size.rows, size.cols, .Dark)
+    fresh.set_metrics(d.pane.metrics, CELL_PT)
+    d.pane = move fresh
+    d.pane.dirty = true
+    d.fit(std.sys.Clock.now())
+    let grid = d.pane.metrics.grid_for(d.w - SIDE_W - EDGE_W, d.h - HEAD_H)
+    if terminal.is_empty() {
+        d.note = "This thread is a chat, so it has no terminal"
+        return
+    }
+    let .Some(s) = d.server else { return }
+    d.note = "Opening the terminal"
+    d.screen = Line.ask(s, sh, "terminal.subscribe", Watch { terminal: terminal.clone(), client: me(), viewport: Grid { cols: grid.cols, rows: grid.rows } }, true)
+}
+
+/// Tells the pane its room; it works out the grid and asks for a resize when that changes.
+pub fn Desk.fit(mut d: Desk, now: u64) {
+    let actions: Vec<ui.terminal.PaneAction> = []
+    d.pane.handle_input(.Resize { width_pt: d.w - SIDE_W - EDGE_W, height_pt: d.h - HEAD_H }, now, mut actions)
+    d.queue_all(actions, false)
+}
+
+/// Turns what the terminal wants into messages. Links, bells and titles have no home in this app yet.
+priv fn Desk.queue_all(mut d: Desk, actions: Vec<ui.terminal.PaneAction>, reply: bool) {
+    for a in actions {
+        match a {
+            .SendBytes(b) => {
+                let text = b.clone().into_str_lossy()
+                let n = d.queue.len()
+                if n > 0 && d.queue[n - 1].reply == reply { d.queue[n - 1].text.push(text) } else { d.queue.push(Queued { text, reply }) }
+            }
+            .ResizePty { size, .. } => d.want = .Some(Grid { cols: size.cols, rows: size.rows })
+            _ => {}
+        }
+    }
+}
+
+/// Each request waits for the one before it: the server runs requests at the same time, and keys must not swap places.
+priv fn Desk.send_queued(mut d: Desk, sh: ui.Window) needs { std.sys.Unix, std.sys.Net, ui.WindowHost } {
+    if d.terminal.is_empty() { return }
+    let .Some(s) = d.server else { return }
+    if !d.typing.open && !d.queue.is_empty() {
+        let q = d.queue.remove(0) catch { std.NotFound { .. } => return }
+        d.typing.close()
+        d.typing = if q.reply {
+            Line.ask(s, sh, "terminal.send", Reply { terminal: d.terminal.clone(), text: q.text.clone(), client: me(), inputKind: "query-reply" }, false)
+        } else {
+            Line.ask(s, sh, "terminal.send", Typed { terminal: d.terminal.clone(), text: q.text.clone(), client: me() }, false)
+        }
+    }
+    if !d.sizing.open && d.screen.open {
+        if d.want is .Some(g) {
+            d.sizing.close()
+            d.sizing = Line.ask(s, sh, "terminal.updateViewport", Size { terminal: d.terminal.clone(), client: me(), viewport: g, claim: true }, false)
+            d.want = .None
+        }
+    }
+}
+
+priv fn Desk.screen_event(mut d: Desk, e: std.json.Cursor, now: u64) fails { std.json.Bad } {
+    let actions: Vec<ui.terminal.PaneAction> = []
+    match e.str_or("type", "")? {
+        "scrollback" => {
+            // A snapshot replays old questions a program asked; answering them now would type into the shell.
+            d.pane.feed(b"\x1bc", now, mut actions)
+            let text = e.str_or("serialized", "")?
+            if text.is_empty() {
+                let lines = e.field("lines")?
+                while lines.next_elem()? is .Some(l) { text.push("${l.as_str()?}\r\n") }
+            }
+            d.pane.feed(std.bytes.of_str(text), now, mut actions)
+            d.note = "Live"
+        }
+        "data" => {
+            let text = e.str_or("chunk", "")?
+            d.pane.feed(std.bytes.of_str(text), now, mut actions)
+            d.queue_all(actions, true)
+        }
+        "fit-override-changed" => {
+            let phone = e.str_or("mode", "")? == "mobile-fit"
+            d.note = if phone { "Live, sized for a phone" } else { "Live" }
+        }
+        "end" => d.note = "This terminal has ended"
+        _ => {}
+    }
+}
+
+/// Takes in everything the server sent. True when something on screen may have changed.
+pub fn Desk.listen(mut d: Desk, sh: ui.Window) -> bool needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Clock, ui.WindowHost } {
+    let now = std.sys.Clock.now()
+    let rows = false
+    let changed = false
+    for line in d.tabs.read() {
+        match answer(line) {
+            .Good(e) => if d.census.tabs_event(e) { rows = true }
+            .Refused { message, .. } => d.note = "Orca refused the thread list: $message"
+            .Nothing => {}
+        }
+    }
+    for line in d.chats.read() { if answer(line) is .Good(e) && d.census.chats_event(e) { rows = true } }
+    for line in d.news.read() {
+        if answer(line) is .Good(e) {
+            let kind = e.str_or("type", "") ?? ""
+            if kind == "reposChanged" || kind == "worktreesChanged" || kind == "worktreeRowsChanged" || kind == "workspaceMetadataSet" { d.stale_names = true }
+        }
+    }
+    for line in d.places.read() {
+        if answer(line) is .Good(r) && d.census.places_answer(r) { rows = true }
+        d.places.close()
+    }
+    for line in d.homes.read() {
+        if answer(line) is .Good(r) && d.census.homes_answer(r) { rows = true }
+        d.homes.close()
+    }
+    for line in d.screen.read() {
+        changed = true
+        match answer(line) {
+            .Good(e) => d.screen_event(e, now) catch { std.json.Bad { .. } => d.note = "Orca sent something this version cannot read" }
+            .Refused { message, .. } => d.note = "Orca refused this terminal: $message"
+            .Nothing => {}
+        }
+    }
+    for line in d.typing.read() {
+        if answer(line) is .Refused { message, .. } {
+            d.note = "Not typed: $message"
+            changed = true
+        }
+        d.typing.close()
+    }
+    for _ in d.sizing.read() { d.sizing.close() }
+    for id in d.census.nameless() { if d.asked.insert(id.clone()) { d.stale_names = true } }
+    if d.stale_names && !d.places.open && !d.homes.open {
+        if d.server is .Some(s) {
+            d.places.close()
+            d.homes.close()
+            d.places = Line.ask(s, sh, "worktree.list", None {}, false)
+            d.homes = Line.ask(s, sh, "repo.list", None {}, false)
+            d.stale_names = false
+        }
+    }
+    if !d.tabs.open && now >= d.retry_ns {
+        d.connect(sh)
+        d.screen.close()
+        d.terminal = ""
+        changed = true
+    }
+    if d.census.loaded && d.terminal.is_empty() && d.tabs.open {
+        let next = if d.shown.is_empty() { d.census.first_terminal() } else { Option.Some((d.shown.clone(), d.census.terminal_of(d.shown))) }
+        if next is .Some(t) && !t.1.is_empty() { d.show(sh, t.0, t.1) }
+    }
+    d.send_queued(sh)
+    if rows || now_ms() / 60000 != d.drawn_minute { d.refresh() }
+    rows || changed
+}
+
+/// The sidebar's own messages, plus opening a thread's terminal.
+priv fn desk_on(mut d: Desk, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Open(at) => {
+            d.shown = d.side.threads[at].id.clone()
+            on(mut d.side, .Open(at), move cmds)
+        }
+        _ => on(mut d.side, move msg, move cmds)
+    }
+}
+
+/// Sends pointer events to the half they fall on, and keys to the terminal.
+pub fn Desk.host_event(mut d: Desk, mut w: ui.Scene<Msg>, mut sh: ui.Window, ev: ui.engine.HostEvent, now: u64) -> bool needs { ui.WindowHost, std.sys.Unix, std.sys.Net, std.sys.Clock } {
+    if ev.kind == ui.engine.EV_QUIT { return false }
+    if ev.kind == ui.engine.EV_RESIZE {
+        d.w = ev.a.to_f32() / 16.0
+        d.h = ev.b.to_f32() / 16.0
+        d.side.view = side_view(d.h, d.side.list_only)
+        d.side.lay_rows()
+        d.fit(now)
+        return sh.route_event_with(ev, mut w, mut d, desk_draw, desk_on)
+    }
+    let pointer = ev.kind == ui.engine.EV_MOVE || ev.kind == ui.engine.EV_DOWN || ev.kind == ui.engine.EV_UP
+    if pointer {
+        d.ptr_x = ev.a.to_f32() / 16.0
+        d.ptr_y = ev.b.to_f32() / 16.0
+    }
+    let left = SIDE_W + EDGE_W
+    let inside = d.ptr_x >= left && d.ptr_y >= HEAD_H
+    let scroll = ev.kind == ui.engine.EV_SCROLL
+    let alive = true
+    if (pointer || scroll) && !d.dragging && (!inside || ev.kind == ui.engine.EV_MOVE) {
+        let was = d.shown.clone()
+        alive = sh.route_event_with(ev, mut w, mut d, desk_draw, desk_on)
+        if d.shown != was {
+            let id = d.shown.clone()
+            let terminal = d.census.terminal_of(id)
+            d.show(sh, id, terminal)
+            d.refresh()
+        }
+        if !inside { return alive }
+    }
+    if ev.kind == ui.engine.EV_DOWN { d.dragging = true }
+    if ev.kind == ui.engine.EV_UP { d.dragging = false }
+    let own = if pointer { ui.engine.HostEvent { a: ev.a - (left * 16.0).to_i32(), b: ev.b - (HEAD_H * 16.0).to_i32(), t_ns: now, ..ev } } else { ui.engine.HostEvent { t_ns: now, ..ev } }
+    let context = ui.terminal.InputContext { overlay_open: !(d.pane.overlay is ui.terminal.Overlay.None), has_selection: d.pane.selection is .Some(_) }
+    let size = d.pane.term.size()
+    let input = ui.terminal.translate_host_event(own, d.pane.metrics, size, d.ptr_x - left, d.ptr_y - HEAD_H, context, composed(sh, ev.kind), mut d.tracker)
+    if input is .Some(i) { d.take(mut sh, i, now) }
+    alive
+}
+
+/// The text an input method just made, for languages and dead keys that need more than one key.
+priv fn composed(sh: ui.Window, kind: u32) -> str needs { ui.WindowHost } {
+    if kind != ui.engine.EV_PREEDIT && kind != ui.engine.EV_COMMIT { return "" }
+    let room = std.buf.filled<u8>(4096, 0u8)
+    let n = {
+        let into: [u8] = std.buf.slice_u8_mut(mut room, 0, 4096)
+        if kind == ui.engine.EV_PREEDIT { sh.ime_preedit(mut into) } else { sh.ime_commit(mut into) }
+    }
+    let out = std.bytes.Bytes.with_capacity(n)
+    for i in 0..n { out.push_byte(room.get(i)) }
+    out.into_str_lossy()
+}
+
+priv fn Desk.take(mut d: Desk, mut sh: ui.Window, input: ui.terminal.PaneInput, now: u64) needs { ui.WindowHost } {
+    let actions: Vec<ui.terminal.PaneAction> = []
+    d.pane.handle_input(input, now, mut actions)
+    let paste = false
+    for a in actions {
+        match a {
+            .CopyText(text) => { let _ = sh.clipboard_write(text) }
+            .RequestPaste => paste = true
+            _ => {}
+        }
+    }
+    d.queue_all(actions, false)
+    if paste {
+        if sh.clipboard_read() is .Some(text) {
+            let more: Vec<ui.terminal.PaneAction> = []
+            d.pane.handle_input(.Paste(text), now, mut more)
+            d.queue_all(more, false)
+        }
+    }
+}
+
+/// The terminal's own clock: cursor blink, held output, and a resize once the window rests.
+pub fn Desk.tick(mut d: Desk, now: u64) {
+    let actions: Vec<ui.terminal.PaneAction> = []
+    d.pane.tick(now, mut actions)
+    d.queue_all(actions, false)
+}
+
+pub fn side_view(h: f32, list_only: bool) -> f32 { if list_only { h } else { h - 132.5 } }
+
+pub fn desk_draw(d: Desk, mut v: ui.View<Msg>) {
+    let back = v.style(ui.Style { bg: .Some(hex(0x171717, 1.0)) })
+    v.row("desk", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
+        v.col("side", ui.Box { w: .Fixed(SIDE_W), h: .Fill }) { mut v => draw(d.side, mut v) }
+        let edge = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+        v.rect("edge", ui.Box { w: .Fixed(EDGE_W), h: .Fill, style: edge })
+        v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+            v.row("head", ui.Box { h: .Fixed(HEAD_H), align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+                words(mut v, "title", d.title(), .Fill, ink(FOREGROUND, 1.0, 13.0, MEDIUM))
+                words(mut v, "note", d.note, .Hug, ink(MUTED, 1.0, 12.0, REGULAR))
+            }
+            v.stack("terminal", ui.Box { w: .Fill, h: .Fill }) { mut v => ui.terminal.view_pane(d.pane, mut v) }
+        }
+    }
+}
+
+priv fn Desk.title(d: Desk) -> str {
+    for t in d.side.threads { if t.id == d.shown { return t.title.clone() } }
+    if d.shown.is_empty() { "No terminal open" } else { "Terminal" }
+}
+
+/// Everything readable on the terminal's screen, for the proof script and tests.
+pub fn Desk.screen_text(d: Desk) -> str {
+    let out = ""
+    for r in 0..d.pane.term.size().rows { out.push("${d.pane.term.row_text(r)}\n") }
+    out
+}
+
+pub fn Desk.close(mut d: Desk) needs { std.sys.Net, ui.WindowHost } {
+    d.tabs.close()
+    d.chats.close()
+    d.news.close()
+    d.places.close()
+    d.homes.close()
+    d.screen.close()
+    d.typing.close()
+    d.sizing.close()
+}

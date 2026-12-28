@@ -1,0 +1,138 @@
+/// The live app's loop, and a script that drives it through the same events a person's keys and pointer make.
+/// Script lines: wait TEXT (on the terminal), note TEXT, thread TITLE = MARK, gone TITLE, open TITLE, type TEXT,
+/// enter, size WxH, rest MS, shot FILE. Any other line is only printed, as a cue for whoever watches.
+namespace orca
+
+const FONT_STEP: f32 = 1.12
+const PATIENCE_NS: u64 = 30000000000
+
+/// The grid's cell, measured with the font that draws it.
+priv fn cell(sh: ui.Window, scale: f32) -> ui.terminal.CellMetrics needs { ui.WindowHost } {
+    let base = ui.terminal.CellMetrics.default_mono()
+    let ten = sh.measure_text("MMMMMMMMMM", CELL_PT, ui.FACE_MONO, "")
+    let cell_w = if ten >= 20.0 { ten / 10.0 } else { base.cell_w }
+    match sh.font_metrics(CELL_PT, ui.FACE_MONO) {
+        .Some(f) if f.valid() && f.line_h() >= 8.0 => ui.terminal.CellMetrics { cell_w, cell_h: f.line_h() * FONT_STEP, ascent: f.ascent, descent: f.descent, scale_factor: scale, ..base }
+        _ => ui.terminal.CellMetrics { cell_w, scale_factor: scale, ..base }
+    }
+}
+
+priv fn mark_name(m: Option<Mark>) -> str {
+    match m { .Some(.Working) => "working", .Some(.NeedsYou) => "needs-you", .Some(.Failed) => "failed", .Some(.Unread) => "unread", .None => "quiet" }
+}
+
+priv struct Script { lines: Vec<str>, at: u64 = 0, since: u64 = 0, failed: bool = false }
+
+/// The rest of a line after its first word.
+priv fn tail_of(line: str) -> str { 
+    let at = line.find(" ") catch { std.NotFound { .. } => return "" }
+    line[at + 1..].clone()
+ }
+
+/// Runs one line. False while a wait is still waiting.
+priv fn Script.step(mut s: Script, mut d: Desk, scene: ui.Scene<Msg>, mut sh: ui.Window, now: u64) -> bool needs { ui.WindowHost, std.sys.Stdio } {
+    let line = s.lines[s.at].clone()
+    let word = line.split(" ")[0].clone()
+    let rest = tail_of(line)
+    match word {
+        "wait" => d.screen_text().contains(rest)
+        "note" => d.note.contains(rest)
+        "thread" => {
+            let parts = rest.split(" = ")
+            parts.len() == 2 && d.side.threads.any({ t => t.title == parts[0] && mark_name(t.mark()) == parts[1] })
+        }
+        "gone" => !d.side.threads.any({ t => t.title == rest })
+        "type" => {
+            for c in rest.chars() { let _ = sh.post_event(ui.engine.EV_TEXT, 0, 0, c.to_i32()) }
+            true
+        }
+        "enter" => {
+            let _ = sh.post_event(ui.engine.EV_KEY, 0, ui.engine.HOST_KEY_ENTER, 0)
+            true
+        }
+        "size" => {
+            let (w, h) = pair(rest, "x") catch { BadArg { .. } => (d.w, d.h) }
+            sh.set_logical_size(w.to_u32(), h.to_u32())
+            let _ = sh.post_event(ui.engine.EV_RESIZE, 0, (w * 16.0).to_i32(), (h * 16.0).to_i32())
+            true
+        }
+        "open" => {
+            for i in 0..d.side.rows.len() {
+                if !(d.side.rows[i] is .Thread(at) && d.side.threads[at].title == rest) { continue }
+                let card = ui.key("desk").child("side").child("sidebar").child("body").child("rows").child("row").index(i).child("card")
+                if scene.rect_of(card) is .Some(r) {
+                    for kind in [ui.engine.EV_MOVE, ui.engine.EV_DOWN, ui.engine.EV_UP] { let _ = sh.post_event(kind, 0, ((r.x + 60.0) * 16.0).to_i32(), ((r.y + 14.0) * 16.0).to_i32()) }
+                    return true
+                }
+            }
+            false
+        }
+        "rest" => now - s.since > (std.num.parse_u64(rest) ?? 0) * 1000000
+        "shot" => {
+            let ok = sh.screenshot(rest)
+            if !ok { std.sys.Stdio.eprintln("no picture at $rest") }
+            ok
+        }
+        _ => true
+    }
+}
+
+pub fn run_live(mut sh: ui.Window, side: State, dir: str, w: f32, h: f32, script: Vec<str>, headless: bool) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Clock, std.sys.Stdio } {
+    let scale = if sh.window_display() is .Some(m) && !headless { m.scale } else { 2.0 }
+    let d = Desk.new(side, cell(sh, scale), w, h, dir)
+    let scene = ui.Scene.open<Msg>(4096, w, h)
+    let steps = Script { lines: script.clone(), since: std.sys.Clock.now() }
+    let room: [ui.engine.HostEvent; 64] = [ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }; 64]
+    // A posted event also moves a headless window off its built-in demo input.
+    let _ = sh.post_event(ui.engine.EV_FOCUS, 0, 0, 0)
+    d.fit(std.sys.Clock.now())
+    d.connect(sh)
+    let draw_now = true
+    let code: u8 = 0
+    while sh.is_open() {
+        let now = std.sys.Clock.now()
+        let wait: u64 = if draw_now || scene.wants_frame() || steps.at < steps.lines.len() { 8 } else {
+            match d.pane.next_tick_deadline_ns(now) {
+                .Some(t) => if t <= now { 0 } else if t - now > 500000000 { 500 } else { (t - now) / 1000000 + 1 }
+                .None => 500
+            }
+        }
+        let n = sh.poll_window(wait, mut room, mut scene, ui.OutlineText {})
+        let alive = true
+        for i in 0..n { if !d.host_event(mut scene, mut sh, room[i], std.sys.Clock.now()) { alive = false } }
+        if !alive { break }
+        if n > 0 { draw_now = true }
+        if d.listen(sh) { draw_now = true }
+        d.tick(std.sys.Clock.now())
+        if d.pane.has_pending_media_sync() { d.pane.sync_gpu_media(mut sh) }
+        if d.pane.dirty { draw_now = true }
+        if draw_now { scene.invalidate() }
+        if draw_now || scene.wants_frame() {
+            let changed = draw_now
+            d.pane.dirty = false
+            draw_now = false
+            let kind = scene.step_host_with(d, mut sh, desk_draw)
+            if !(kind is .Idle) {
+                let _ = if headless { sh.present_offscreen(mut scene, kind, scene.wants_frame()) } else { sh.present(mut scene, kind, scene.wants_frame()) }
+            }
+            // A picture must show the change just drawn; a spinner alone always wants a next frame, so it cannot hold steps up.
+            if changed { continue }
+        }
+        if steps.at < steps.lines.len() {
+            let at = std.sys.Clock.now()
+            if steps.step(mut d, scene, mut sh, at) {
+                std.sys.Stdio.eprintln("${(at - steps.since) / 1000000} ms: ${steps.lines[steps.at]}")
+                steps.at += 1
+                steps.since = at
+            } else if at - steps.since > PATIENCE_NS {
+                std.sys.Stdio.eprintln("gave up on: ${steps.lines[steps.at]}\n${d.note}\n${d.screen_text()}")
+                code = 5
+                break
+            }
+        } else if steps.lines.len() > 0 {
+            break
+        }
+    }
+    d.close()
+    code
+}

@@ -1,0 +1,322 @@
+/// What a server says about its threads, and the sidebar's rows made from it. Nothing here touches a socket.
+/// Rules follow sidebar/threads/sidebar-threads.ts and unified/thread-mark.ts: a thread is a terminal with an
+/// agent in it, or a chat; its state comes from the agent's own reports.
+namespace orca
+
+@derive(Eq, Show)
+pub struct LiveTab {
+    pub id: str
+    /// The handle `terminal.subscribe` takes; empty for a chat and for a terminal that is still starting.
+    pub terminal: str = ""
+    /// The chat's session; empty for a terminal.
+    pub session: str = ""
+    pub title: str
+    pub agent: str = ""
+    pub status: Status = .Finished
+    pub since_ms: u64 = 0
+}
+
+@derive(Eq, Show)
+struct Chat { title: str, agent: str, status: Status, since_ms: u64 }
+
+@derive(Eq, Show)
+struct Place { name: str, repo: str, archived: bool }
+
+@derive(Eq, Show)
+struct Home { id: str, name: str, badge: str, folder: bool, added: u64 }
+
+/// Tabs by workspace, chats by session, and the names behind them.
+pub struct Census {
+    priv tabs: Map<str, Vec<LiveTab>> = Map.new()
+    priv chats: Map<str, Chat> = Map.new()
+    priv places: Map<str, Place> = Map.new()
+    priv homes: Vec<Home> = []
+    /// Which threads were working when last seen, and which finished since without being opened.
+    priv busy: Set<str> = Set.new()
+    priv unread: Set<str> = Set.new()
+    pub loaded: bool = false
+}
+
+/// The fallback order of a terminal tab's name in tab-title-resolution.ts, without the names only a window knows.
+priv fn tab_title(t: std.json.Cursor) -> str fails { std.json.Bad } {
+    for key in ["customTitle", "quickCommandLabel", "generatedTitle", "title"] {
+        if t.opt_str(key)? is .Some(text) && !text.trim().is_empty() { return text }
+    }
+    ""
+}
+
+/// A turn cut short by anything but the user counts as a failure, as in activity-thread-presentation.ts.
+priv fn went_wrong(outcome: str) -> bool { outcome == "failure" || outcome == "interruption" }
+
+/// `state` is the agent's own report; how its turn ended decides between finished and failed.
+priv fn terminal_status(s: std.json.Cursor) -> Status fails { std.json.Bad } {
+    match s.str_or("state", "")? {
+        "working" => .Working
+        "blocked" | "waiting" => .NeedsYou
+        _ => {
+            if s.opt_field("mainAgent")? is .Some(m) && went_wrong(m.str_or("outcome", "")?) { .Failed } else { .Finished }
+        }
+    }
+}
+
+priv fn read_tab(t: std.json.Cursor) -> Option<LiveTab> fails { std.json.Bad } {
+    let kind = t.str_or("type", "")?
+    let id = t.str_or("id", "")?
+    if kind == "agent-session" {
+        return .Some(LiveTab { id, session: t.str_or("sessionId", "")?, title: t.str_or("title", "")?, agent: t.str_or("agent", "")? })
+    }
+    if kind != "terminal" { return .None }
+    let tab = LiveTab { id, terminal: t.str_or("terminal", "")?, title: tab_title(t)?, agent: t.str_or("launchAgent", "")? }
+    if t.opt_field("agentStatus")? is .Some(s) {
+        if s.kind()? is .Object {
+            tab.status = terminal_status(s)?
+            tab.since_ms = s.f64_or("stateStartedAt", 0.0)?.to_u64()
+            let agent = s.str_or("agentType", "")?
+            if !agent.is_empty() && agent != "unknown" { tab.agent = agent }
+        }
+    }
+    .Some(move tab)
+}
+
+priv fn Census.workspace(mut c: Census, w: std.json.Cursor) fails { std.json.Bad } {
+    let id = w.field("worktree")?.as_str()?
+    if w.bool_or("removed", false)? {
+        let _ = c.tabs.remove(id)
+        return
+    }
+    let list = w.field("tabs")?
+    let out: Vec<LiveTab> = []
+    while list.next_elem()? is .Some(t) { if read_tab(t)? is .Some(tab) { out.push(move tab) } }
+    c.tabs.insert(move id, move out)
+}
+
+/// One event of `session.tabs.subscribeAll`.
+pub fn Census.tabs_event(mut c: Census, e: std.json.Cursor) -> bool {
+    try {
+        match e.str_or("type", "")? {
+            "snapshots" => {
+                c.tabs.clear()
+                let all = e.field("snapshots")?
+                while all.next_elem()? is .Some(w) { c.workspace(w)? }
+                c.loaded = true
+                true
+            }
+            "updated" => {
+                c.workspace(e)?
+                true
+            }
+            _ => false
+        }
+    } catch { std.json.Bad { .. } => false }
+}
+
+priv fn Census.chat(mut c: Census, s: std.json.Cursor) fails { std.json.Bad } {
+    let status: Status = match s.str_or("status", "")? {
+        "working" => .Working
+        "attention" => .NeedsYou
+        _ => if went_wrong(s.str_or("turnOutcome", "")?) { .Failed } else if s.bool_or("awaitsAnswer", false)? { .NeedsYou } else { .Finished }
+    }
+    let name = s.str_or("conversationName", "")?
+    let title = if name.is_empty() { s.str_or("latestPrompt", "")? } else { name }
+    let since = s.f64_or("statusStartedAt", s.f64_or("updatedAt", 0.0)?)?.to_u64()
+    c.chats.insert(s.field("sessionId")?.as_str()?, Chat { title, agent: s.str_or("agent", "")?, status, since_ms: since })
+}
+
+/// One event of `agentSession.subscribeStatus`.
+pub fn Census.chats_event(mut c: Census, e: std.json.Cursor) -> bool {
+    try {
+        match e.str_or("type", "")? {
+            "snapshot" => {
+                c.chats.clear()
+                let all = e.field("sessions")?
+                while all.next_elem()? is .Some(s) { c.chat(s)? }
+                true
+            }
+            "status" => {
+                c.chat(e.field("session")?)?
+                true
+            }
+            "removed" => {
+                let gone = e.field("sessionIds")?
+                while gone.next_elem()? is .Some(id) { let _ = c.chats.remove(id.as_str()?) }
+                true
+            }
+            _ => false
+        }
+    } catch { std.json.Bad { .. } => false }
+}
+
+/// The answer of `worktree.list`: what each workspace is called and which project it belongs to.
+pub fn Census.places_answer(mut c: Census, r: std.json.Cursor) -> bool {
+    try {
+        let all = r.field("worktrees")?
+        c.places.clear()
+        while all.next_elem()? is .Some(w) {
+            c.places.insert(w.field("id")?.as_str()?, Place { name: w.str_or("displayName", "")?, repo: w.str_or("repoId", "")?, archived: w.bool_or("isArchived", false)? })
+        }
+        true
+    } catch { std.json.Bad { .. } => false }
+}
+
+/// The answer of `repo.list`.
+pub fn Census.homes_answer(mut c: Census, r: std.json.Cursor) -> bool {
+    try {
+        let all = r.field("repos")?
+        c.homes.clear()
+        while all.next_elem()? is .Some(p) {
+            c.homes.push(Home {
+                id: p.field("id")?.as_str()?
+                name: p.str_or("displayName", "")?
+                badge: p.str_or("badgeColor", "")?
+                folder: p.str_or("kind", "")? == "folder"
+                added: p.f64_or("addedAt", 0.0)?.to_u64()
+            })
+        }
+        true
+    } catch { std.json.Bad { .. } => false }
+}
+
+/// Workspaces that have tabs but no name yet, so the names have to be read again.
+pub fn Census.nameless(c: Census) -> Vec<str> {
+    let out: Vec<str> = []
+    for id in c.tabs.keys_view() { if !c.places.contains(id) { out.push(id.clone()) } }
+    out
+}
+
+pub fn Census.read(mut c: Census, id: str) { let _ = c.unread.remove(id) }
+
+/// A thread that stops working while another is open is news, as in the window.
+priv fn Census.notice(mut c: Census, id: str, status: Status, front: str) {
+    if status == .Working {
+        let _ = c.busy.insert(id.clone())
+        let _ = c.unread.remove(id)
+    } else if c.busy.contains(id) {
+        let _ = c.busy.remove(id)
+        if id != front { let _ = c.unread.insert(id.clone()) }
+    }
+}
+
+priv fn agent_of(name: str) -> Agent {
+    if name.starts_with("claude") { .Claude } else if name == "codex" { .Codex } else if name == "gemini" { .Gemini } else { .Other }
+}
+
+// shared/repository/appearance/repo-badge-color.ts AUTO_REPO_COLORS; neutral means "pick one for me".
+const AUTO: [u32; 7] = [0x8b5cf6, 0xec4899, 0xef4444, 0xf97316, 0xeab308, 0x22c55e, 0x14b8a6]
+const NEUTRAL: u32 = 0x737373
+
+priv fn badge(text: str) -> u32 {
+    if text.len() != 7 { return NEUTRAL }
+    let out: u32 = 0
+    for i in 1..7u64 {
+        let b = text.byte(i)
+        let digit: u8 = if b >= '0' && b <= '9' { b - '0' } else if b >= 'a' && b <= 'f' { b - 'a' + 10 } else if b >= 'A' && b <= 'F' { b - 'A' + 10 } else { return NEUTRAL }
+        out = out * 16 + digit.to_u32()
+    }
+    out
+}
+
+/// Two thirds of the way to white, which is what the window's letters measured.
+priv fn paler(rgb: u32) -> u32 {
+    let out: u32 = 0
+    for shift in [16u32, 8, 0] {
+        let v = (rgb >> shift) & 255
+        out = (out << 8) | (v + (255 - v) * 13 / 20)
+    }
+    out
+}
+
+/// Initials of the first two words, else the first two letters: the common case of repo-monogram.ts.
+pub fn letters_of(name: str) -> str {
+    let words: Vec<str> = []
+    let one = ""
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        let plain = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9')
+        if plain {
+            let up: u8 = if b >= 'a' && b <= 'z' { b - 32 } else { b }
+            one.push(std.text.from_scalar(up.to_u32()))
+        } else if !one.is_empty() {
+            words.push(one.clone())
+            one = ""
+        }
+    }
+    if !one.is_empty() { words.push(move one) }
+    let kept: Vec<str> = []
+    for w in words { if w != "A" && w != "THE" && w != "OF" && w != "AN" && w != "AND" { kept.push(w.clone()) } }
+    if kept.is_empty() { return "?" }
+    if kept.len() == 1 {
+        let w = kept[0]
+        return w[0..(if w.len() < 2 { w.len() } else { 2 })].clone()
+    }
+    "${kept[0][0..1]}${kept[1][0..1]}"
+}
+
+/// The sidebar's projects and threads as the server has them now. Tabs without an agent are not threads.
+pub fn Census.threads(mut c: Census, now_ms: u64, front: str) -> (Vec<Project>, Vec<Thread>) {
+    let projects: Vec<Project> = []
+    let slot: Map<str, u64> = Map.new()
+    let auto = 0
+    for h in c.homes {
+        let named = badge(h.badge)
+        let fill = if named == NEUTRAL { AUTO[auto % 7] } else { named }
+        if named == NEUTRAL { auto += 1 }
+        slot.insert(h.id.clone(), projects.len())
+        projects.push(Project { name: h.name.clone(), letters: letters_of(h.name), fill, ink: paler(fill), letter_pt: 9.0, repo: !h.folder })
+    }
+    let out: Vec<Thread> = []
+    let places = c.tabs.keys()
+    for w in places {
+        // A folder workspace or the floating one is in no project list, but its threads are real.
+        let place = c.places.lookup(w) ?? Place { name: "", repo: "", archived: false }
+        if place.archived { continue }
+        let project = slot.lookup(place.repo) ?? (slot.lookup("") ?? projects.len())
+        for tab in c.tabs.lookup(w) ?? [] {
+            let t = tab.clone()
+            if !t.session.is_empty() {
+                if c.chats.lookup(t.session) is .Some(chat) {
+                    t.status = chat.status
+                    t.since_ms = chat.since_ms
+                    if t.title.trim().is_empty() { t.title = chat.title.clone() }
+                }
+            } else if t.agent.is_empty() {
+                continue
+            }
+            if project == projects.len() {
+                slot.insert("", project)
+                projects.push(Project { name: "Other", repo: false })
+            }
+            c.notice(t.id, t.status, front)
+            let ago = if t.since_ms == 0 || t.since_ms > now_ms { 0 } else { (now_ms - t.since_ms) / 60000 }
+            out.push(Thread {
+                id: t.id.clone()
+                title: if t.title.trim().is_empty() { "New thread" } else { t.title.clone() }
+                project
+                workspace: place.name.clone()
+                agent: agent_of(t.agent)
+                status: t.status
+                minutes: ago
+                unread: c.unread.contains(t.id)
+            })
+        }
+    }
+    (move projects, move out)
+}
+
+/// The terminal behind a thread; empty for a chat, which has none.
+pub fn Census.terminal_of(c: Census, id: str) -> str {
+    for list in c.tabs.values_view() { for t in list { if t.id == id { return t.terminal.clone() } } }
+    ""
+}
+
+/// What to show before anyone picks: the first thread with a terminal, else any terminal at all.
+pub fn Census.first_terminal(c: Census) -> Option<(str, str)> {
+    let any: Option<(str, str)> = .None
+    for list in c.tabs.values_view() {
+        for t in list {
+            if t.terminal.is_empty() { continue }
+            if !t.agent.is_empty() { return .Some((t.id.clone(), t.terminal.clone())) }
+            if any is .None { any = .Some((t.id.clone(), t.terminal.clone())) }
+        }
+    }
+    any
+}

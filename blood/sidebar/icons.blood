@@ -30,6 +30,7 @@ pub enum Icon {
     BotDisk
     BotTriage
     BotRelease
+    Terminal
 }
 
 /// Where an icon sits in `Images.ids`.
@@ -61,6 +62,7 @@ pub fn Icon.slot(i: Icon) -> u64 {
         .BotDisk => 23
         .BotTriage => 24
         .BotRelease => 25
+        .Terminal => 26
     }
 }
 
@@ -71,10 +73,13 @@ pub fn Icon.size(i: Icon) -> f32 {
         .Pen | .Filter | .Bell | .Dots | .Codex | .Claude | .Question | .Check | .Alert | .Undo | .BotSearch => 14.0
         .Down | .Right | .Plus | .DoneGroup | .Folder | .Moon | .BotAdd => 12.0
         .FoldAll | .MoreRight | .MoreDown => 10.0
-        .Gemini => 14.0
+        .Gemini | .Terminal => 14.0
         .BotDisk | .BotTriage | .BotRelease => 32.0
     }
 }
+
+// lucide SquareTerminal, for an agent without a mark of its own here
+const TERMINAL: str = "<path d=\"m7 11 2-2-2-2\"/><path d=\"M11 13h4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>"
 
 priv struct Drawing { body: str, stroke: str, rgb: u32, alpha: f32 }
 
@@ -147,6 +152,12 @@ priv fn picture(mut sh: ui.Window, path: str, px: u32) -> ui.ImageId needs { ui.
     sh.upload_image(small.pixels, px.to_u64(), px.to_u64())
 }
 
+priv fn drawn(mut sh: ui.Window, body: str, px: u64) -> ui.ImageId needs { ui.WindowHost } fails { ArtError } {
+    let d = Drawing { body: body.clone(), stroke: "2", rgb: MUTED, alpha: 1.0 }
+    let art = svg.render(std.bytes.of_str(d.document()), px, px) catch { _ => fail ArtError { what: "terminal icon" } }
+    sh.upload_image(art.pixels, px, px)
+}
+
 /// Rasterizes every icon at `scale` and hands them to the GPU.
 pub fn Images.load(mut sh: ui.Window, assets: str, scale: f32) -> Images needs { ui.WindowHost, std.sys.Fs } fails { ArtError } {
     let out: Vec<ui.ImageId> = []
@@ -162,5 +173,6 @@ pub fn Images.load(mut sh: ui.Window, assets: str, scale: f32) -> Images needs {
     out.push(picture(mut sh, "$assets/D1.webp", 64)?)
     out.push(picture(mut sh, "$assets/K2.webp", 64)?)
     out.push(picture(mut sh, "$assets/H1.webp", 64)?)
+    out.push(drawn(mut sh, TERMINAL, 28)?)
     Images { ids: move out }
 }

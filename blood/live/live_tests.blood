@@ -1,0 +1,106 @@
+/// The live thread list against messages in the shape Orca sends them, and lines cut anywhere by the socket.
+namespace orca
+
+const NAMES: str = r#"{"worktrees":[{"id":"r1::/w","displayName":"checkout","repoId":"r1","isArchived":false},{"id":"r1::/old","displayName":"old","repoId":"r1","isArchived":true}]}"#
+const REPOS: str = r##"{"repos":[{"id":"r1","displayName":"store-front","badgeColor":"#2563eb","addedAt":1}]}"##
+
+priv fn say(mut c: Census, text: str) -> bool { c.tabs_event(std.json.Cursor.new(std.bytes.of_str(text))) }
+
+priv fn agent(state: str, tail: str = "") -> str {
+    "{\"type\":\"updated\",\"worktree\":\"r1::/w\",\"tabs\":[{\"type\":\"terminal\",\"id\":\"t1\",\"title\":\"zsh\",\"customTitle\":\"Fix the totals\",\"terminal\":\"term_1\",\"launchAgent\":\"codex\",\"agentStatus\":{\"state\":\"$state\",\"agentType\":\"codex\",\"stateStartedAt\":60000$tail}},{\"type\":\"terminal\",\"id\":\"t2\",\"title\":\"zsh\",\"terminal\":\"term_2\"}]}"
+}
+
+priv fn census() -> Census {
+    let c = Census {}
+    let _ = c.places_answer(std.json.Cursor.new(std.bytes.of_str(NAMES)))
+    let _ = c.homes_answer(std.json.Cursor.new(std.bytes.of_str(REPOS)))
+    c
+}
+
+test "a terminal with an agent is a thread, a bare shell is not" {
+    let c = census()
+    assert say(mut c, agent("working"))
+    let (projects, threads) = c.threads(180000, "")
+    assert projects.len() == 1 && projects[0].name == "store-front" && projects[0].letters == "SF" && projects[0].fill == 0x2563eb
+    assert threads == [Thread { id: "t1", title: "Fix the totals", project: 0, workspace: "checkout", agent: .Codex, status: .Working, minutes: 2 }]
+}
+
+test "every state the agent reports reaches the row, and a finish elsewhere is news until opened" {
+    let c = census()
+    let _ = say(mut c, agent("waiting"))
+    assert c.threads(60000, "").1[0].mark() == .Some(.NeedsYou)
+    let _ = say(mut c, agent("working"))
+    let _ = c.threads(60000, "")
+    let _ = say(mut c, agent("done"))
+    assert c.threads(60000, "").1[0].mark() == .Some(.Unread)
+    c.read("t1")
+    assert c.threads(60000, "").1[0].mark() == .None
+    let _ = say(mut c, agent("done", ",\"mainAgent\":{\"outcome\":\"failure\"}"))
+    assert c.threads(60000, "").1[0].mark() == .Some(.Failed)
+}
+
+test "a finish in the open thread is not news" {
+    let c = census()
+    let _ = say(mut c, agent("working"))
+    let _ = c.threads(60000, "t1")
+    let _ = say(mut c, agent("done"))
+    assert c.threads(60000, "t1").1[0].mark() == .None
+}
+
+test "a chat takes its state and name from its own feed, and archived or closed workspaces leave" {
+    let c = census()
+    let _ = say(mut c, r#"{"type":"snapshots","snapshots":[{"worktree":"r1::/w","tabs":[{"type":"agent-session","id":"c1","title":"","sessionId":"s1","agent":"claude"}]},{"worktree":"r1::/old","tabs":[{"type":"agent-session","id":"c2","title":"Old","sessionId":"s2","agent":"claude"}]}]}"#)
+    assert c.chats_event(std.json.Cursor.new(b"{\"type\":\"status\",\"session\":{\"sessionId\":\"s1\",\"agent\":\"claude\",\"status\":\"attention\",\"latestPrompt\":\"Ship it\",\"updatedAt\":1}}"))
+    let threads = c.threads(1, "").1
+    assert threads.len() == 1 && threads[0].title == "Ship it" && threads[0].agent == .Claude && threads[0].status == .NeedsYou
+    assert c.terminal_of("c1") == ""
+    let _ = say(mut c, r#"{"type":"updated","worktree":"r1::/w","tabs":[],"removed":true}"#)
+    assert c.threads(1, "").1.len() == 0
+}
+
+test "a workspace without a project still shows its threads" {
+    let c = Census {}
+    let _ = say(mut c, agent("working"))
+    assert c.nameless() == ["r1::/w"]
+    let (projects, threads) = c.threads(60000, "")
+    assert projects[threads[0].project].name == "Other"
+}
+
+test "a message this version does not know changes nothing" {
+    let c = census()
+    let _ = say(mut c, agent("working"))
+    assert !say(mut c, r#"{"type":"later-invention"}"#)
+    assert !say(mut c, r#"{"type":"updated","tabs":[]}"#)
+    assert c.threads(60000, "").1.len() == 1
+}
+
+test "lines come out whole however the socket cuts them" {
+    let whole = "{\"ok\":true,\"result\":{\"chunk\":\"é\"}}\n{\"_keepalive\":true}\n"
+    let bytes = std.bytes.of_str(whole)
+    for cut in 1..bytes.len() {
+        let l = Lines {}
+        l.held.push_bytes(bytes.view_of()[0..cut])
+        let got = l.take()
+        l.held.push_bytes(bytes.view_of()[cut..])
+        for one in l.take() { got.push(one.clone()) }
+        assert got.len() == 2
+        assert answer(got[0]) is .Good(r) && (r.str_or("chunk", "") ?? "") == "é"
+        assert answer(got[1]) is .Nothing
+    }
+}
+
+test "a refusal keeps Orca's own words" {
+    let line = std.bytes.Bytes.from_vec(std.bytes.of_str("{\"id\":\"a\",\"ok\":false,\"error\":{\"code\":\"unauthorized\",\"message\":\"Invalid token\"}}"))
+    assert answer(line) is .Refused { code, message } && code == "unauthorized" && message == "Invalid token"
+}
+
+test "the socket is found by its kind, wherever it stands in the list" {
+    let s = Server.read(b"{\"runtimeId\":\"r\",\"authToken\":\"t\",\"transports\":[{\"kind\":\"websocket\",\"endpoint\":\"ws://x\"},{\"kind\":\"unix\",\"endpoint\":\"/tmp/o.sock\"}]}")?
+    assert s.socket == "/tmp/o.sock" && s.token == "t" && s.id == "r"
+}
+
+test "letters follow the window's rule for ordinary names" {
+    assert letters_of("orca") == "OR"
+    assert letters_of("a-project-with-a-really-long-name") == "PW"
+    assert letters_of("storefront") == "ST"
+}

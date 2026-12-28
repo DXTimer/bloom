@@ -2,12 +2,15 @@
 ///   sidebar [--detailed] [--list-only] [--bots] [--select ID] [--fold N] [--fold-threads] [--done] [--more]
 ///           [--hover X,Y] [--wheel DY] [--size WxH] [--assets DIR] [--fonts FILE] [--shot OUT.png]
 ///           [--threads N] [--working K] [--bench]
+///           [--live DATA_DIR [--script FILE]]
+/// Without --live every thread is sample data. --live shows the threads and a terminal of the Orca server that
+/// keeps its data in DATA_DIR; --script drives that without a window (see live/run.blood).
 /// --threads replaces the sample data with N made-up threads, K of them working. --bench adds the speed test's
 /// keys: F9 changes one thread's status, F8 opens every "Show more".
 namespace orca
 
 struct Options {
-    w: f32 = 280.0
+    w: f32 = 0.0
     h: f32 = 560.0
     layout: Layout = .Compact
     list_only: bool = false
@@ -25,6 +28,8 @@ struct Options {
     threads: u64 = 0
     working: u64 = 0
     bench: bool = false
+    live: str = ""
+    script: str = ""
 }
 
 struct BadArg { what: str }
@@ -75,10 +80,13 @@ priv fn options(args: Vec<str>) -> Options fails { BadArg } {
             "--fonts" => o.font = value.clone()
             "--shot" => o.shot = value.clone()
             "--threads" => o.threads = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
+            "--live" => o.live = value.clone()
+            "--script" => o.script = value.clone()
             "--working" => o.working = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
             _ => fail BadArg { what: name.clone() }
         }
     }
+    if o.w == 0.0 { o.w = if o.live.is_empty() { 280.0 } else { 1000.0 } }
     o
 }
 
@@ -87,10 +95,20 @@ priv fn step(mut w: ui.Scene<Msg>, s: State, mut sh: ui.Window) needs { ui.Windo
     if !(kind is .Idle) { let _ = sh.present_offscreen(mut w, kind, w.wants_frame()) }
 }
 
-priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio } {
-    let shot = !o.shot.is_empty()
+priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio, std.sys.Unix, std.sys.Net, std.sys.Clock } {
+    let script: Vec<str> = []
+    if !o.script.is_empty() {
+        let text = std.sys.Fs.read_text(o.script) catch {
+            _ => {
+                std.sys.Stdio.eprintln("cannot read ${o.script}")
+                return 64
+            }
+        }
+        for line in text.split("\n") { if !line.trim().is_empty() { script.push(line.trim()) } }
+    }
+    let shot = !o.shot.is_empty() || !o.script.is_empty()
     let mode = if shot { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.Standard { min_w_pt: 220.0, min_h_pt: 240.0 } }
-    let sh = ui.Window.open(o.w, o.h, "Orca sidebar", .Dark, mode)
+    let sh = ui.Window.open(o.w, o.h, if o.live.is_empty() { "Orca sidebar (sample data)" } else { "Orca" }, .Dark, mode)
     if !sh.is_open() { return 2 }
     defer sh.close()
     let faces: [u8; 3] = [REGULAR, MEDIUM, SEMIBOLD]
@@ -108,6 +126,7 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
     s.bots_open = o.bots
     s.threads_open = !o.fold_threads
     s.folds.done_open = o.done
+    if !o.live.is_empty() { return run_live(mut sh, s, o.live, o.w, o.h, script, shot) }
     if o.threads > 0 {
         s.threads = made_threads(o.threads, o.working)
         s.projects = made_projects(o.threads)
@@ -136,7 +155,7 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv } {
+    provide { ui.WindowHost, std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv, std.sys.Unix.Live, std.sys.Net.Live, std.sys.Clock.Live } {
         let o = options(provide { std.os.Argv } { std.os.args() }) catch {
             e => {
                 std.sys.Stdio.eprintln("bad argument: ${e.what}")

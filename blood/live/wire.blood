@@ -1,0 +1,168 @@
+/// A native client's side of Orca's private local socket: one JSON line per message, never blocking the window.
+/// The protocol is described in LOCAL-STREAMING.md.
+namespace orca
+
+pub struct WireError { pub what: str }
+
+/// Where a server listens and what proves this user may call it.
+pub struct Server { pub socket: str, pub token: str, pub id: str }
+
+@derive(std.Json)
+struct Ask<P> { id: str, authToken: str, method: str, params: P, stream: bool }
+
+/// Reads `orca-runtime.json`, which only the user who runs the server can open.
+pub fn Server.find(dir: str) -> Server needs { std.sys.Fs } fails { WireError } {
+    let bytes = std.sys.Fs.read("$dir/orca-runtime.json") catch { _ => fail WireError { what: "$dir has no orca-runtime.json; is that server running?" } }
+    Server.read(bytes)?
+}
+
+pub fn Server.read(bytes: [u8]) -> Server fails { WireError } {
+    let c = std.json.Cursor.new(bytes)
+    try {
+        let at = c.field("transports")?
+        while at.next_elem()? is .Some(t) {
+            if t.str_or("kind", "")? != "unix" { continue }
+            return Server { socket: t.field("endpoint")?.as_str()?, token: c.field("authToken")?.as_str()?, id: c.field("runtimeId")?.as_str()? }
+        }
+        fail WireError { what: "the server has no Unix socket" }
+    } catch {
+        std.json.Bad { .. } => fail WireError { what: "orca-runtime.json has an unexpected shape" }
+        WireError { what } => fail WireError { what: what.clone() }
+    }
+}
+
+/// Splits what a socket delivers into whole lines; a line may arrive in many pieces.
+pub struct Lines { priv held: std.bytes.Bytes = std.bytes.Bytes.new(), priv looked: u64 = 0 }
+
+/// Moves every finished line out of the buffer.
+pub fn Lines.take(mut l: Lines) -> Vec<std.bytes.Bytes> {
+    let out: Vec<std.bytes.Bytes> = []
+    let from = 0
+    let at = l.looked
+    let n = l.held.len()
+    while at < n {
+        let end = std.bytes.find_byte(l.held.view_of(), at, n, '\n')
+        if end == n { break }
+        let one = std.bytes.Bytes.with_capacity(end - from)
+        one.push_bytes(l.held.view_range(from, end))
+        out.push(move one)
+        from = end + 1
+        at = from
+    }
+    l.held.consume(from)
+    l.looked = l.held.len()
+    out
+}
+
+const MOST_PER_TURN: u64 = 4194304
+
+/// One request and its answers. A stream keeps answering until either side closes it.
+pub struct Line {
+    pub open: bool = false
+    /// Raw, because a linear `Fd` cannot live inside the app's state.
+    priv fd: i32 = -1
+    priv wake: Option<ui.FdWake> = .None
+    priv unsent: std.bytes.Bytes = std.bytes.Bytes.new()
+    priv sent: u64 = 0
+    priv lines: Lines = Lines {}
+}
+
+/// Connects and asks. `stream` asks the server to keep answering on this connection.
+pub fn Line.ask<P: std.Json>(s: Server, sh: ui.Window, method: str, move params: P, stream: bool) -> Line needs { std.sys.Unix, std.sys.Net, ui.WindowHost } {
+    let l = Line {}
+    let text = std.json.encode(Ask { id: method.clone(), authToken: s.token.clone(), method: method.clone(), params: move params, stream })
+    l.unsent.push_str(text)
+    l.unsent.push_byte('\n')
+    try {
+        let fd = std.sys.Unix.connect(s.socket)?
+        let ready = try std.sys.Net.set_nonblocking(fd, true)
+        l.wake = sh.watch_fd(fd.borrow().raw_fd())
+        l.fd = std.os.into_raw(move fd)
+        l.open = ready is .Ok(_)
+    } catch { std.sys.IoError { .. } => return l }
+    l.push()
+    l
+}
+
+/// Sends what is left of the request. A full socket is tried again on the next turn.
+priv fn Line.push(mut l: Line) needs { std.sys.Net } {
+    if !l.open { return }
+    let fd = std.os.from_raw(l.fd)
+    while l.sent < l.unsent.len() {
+        let went = try std.sys.Net.send_from(fd, l.unsent, l.sent)
+        match went {
+            .Ok(n) => l.sent += n
+            .Err(e) => {
+                if !(e.kind is std.sys.IoKind.WouldBlock) { l.open = false }
+                break
+            }
+        }
+    }
+    let _ = std.os.into_raw(move fd)
+    if l.sent == l.unsent.len() && l.sent > 0 {
+        l.unsent.clear()
+        l.sent = 0
+    }
+}
+
+/// Everything that arrived since the last call, as whole lines. `open` turns false when the server hung up.
+pub fn Line.read(mut l: Line) -> Vec<std.bytes.Bytes> needs { std.sys.Net, ui.WindowHost } {
+    if !l.open { return [] }
+    l.push()
+    let fd = std.os.from_raw(l.fd)
+    let got = 0
+    // A flood is taken in turns, so keys and drawing keep their place.
+    while got < MOST_PER_TURN {
+        match (try std.sys.Net.recv_upto(fd, mut l.lines.held, 262144)) {
+            .Ok(n) => {
+                if n == 0 {
+                    l.open = false
+                    break
+                }
+                got += n
+            }
+            .Err(e) => {
+                if !(e.kind is std.sys.IoKind.WouldBlock) { l.open = false }
+                break
+            }
+        }
+    }
+    let _ = std.os.into_raw(move fd)
+    if l.wake is .Some(w) { let _ = w.rearm() }
+    l.lines.take()
+}
+
+/// Closing is how a client ends a stream; the server then lets go of everything behind it.
+pub fn Line.close(mut l: Line) needs { std.sys.Net, ui.WindowHost } {
+    l.open = false
+    if l.wake is .Some(w) {
+        let watch = move w
+        watch.close()
+        l.wake = .None
+    }
+    if l.fd >= 0 { std.sys.Net.close_quiet(std.os.from_raw(l.fd)) }
+    l.fd = -1
+}
+
+/// What one answer line says.
+pub enum Answer {
+    /// The event or result, still inside its line.
+    Good(std.json.Cursor)
+    Refused { code: str, message: str }
+    /// A keepalive, or a line this client does not know.
+    Nothing
+}
+
+pub fn answer(line: std.bytes.Bytes) -> Answer from { line } {
+    let c = std.json.Cursor.new(line)
+    try {
+        match c.opt_bool("ok")? {
+            .Some(true) => match c.opt_field("result")? { .Some(r) => .Good(r), .None => .Nothing }
+            .Some(false) => {
+                let e = c.field("error")?
+                .Refused { code: e.str_or("code", "")?, message: e.str_or("message", "")? }
+            }
+            .None => .Nothing
+        }
+    } catch { std.json.Bad { .. } => .Nothing }
+}
