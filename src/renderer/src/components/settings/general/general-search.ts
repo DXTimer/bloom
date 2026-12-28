@@ -183,6 +183,8 @@ export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
   }
 ])
 
+const updatesOff = (): boolean => window.api?.updater?.off === true
+
 type GeneralUpdateSearchOptions = {
   includeAutomaticUpdates?: boolean
   includeUpdateDelay?: boolean
@@ -192,6 +194,9 @@ type GeneralUpdateSearchOptions = {
 export function getGeneralUpdateSearchEntries(
   options: GeneralUpdateSearchOptions = {}
 ): SettingsSearchEntry[] {
+  if (updatesOff()) {
+    return []
+  }
   const includeAutomaticUpdates = options.includeAutomaticUpdates ?? !isWebClientLocation()
   const includeUpdateDelay = options.includeUpdateDelay ?? true
   const includeRemoteServerUpdates = options.includeRemoteServerUpdates === true
@@ -227,7 +232,8 @@ export function getGeneralPaneSearchEntries(
       ? [getSettingsFileSearchEntry()]
       : []),
     ...getGeneralUpdateSearchEntries(options),
-    ...getGeneralSupportSearchEntries()
+    // Its button stands in the Updates group.
+    ...(updatesOff() ? [] : getGeneralSupportSearchEntries())
   ]
 }
 
@@ -253,7 +259,7 @@ export const getGeneralDestinationSearchEntries = createLocalizedCatalog(() => [
   ...(['folder', 'worktrees', 'open-in', 'editor'] as const).map((page) => ({
     title: getGeneralSubPageTitle(page, translate)
   })),
-  ...getGeneralUpdatesHeadingSearchEntries()
+  ...(updatesOff() ? [] : getGeneralUpdatesHeadingSearchEntries())
 ])
 
 /** The card's own name and its old About name; a match on these shows every update row. */
