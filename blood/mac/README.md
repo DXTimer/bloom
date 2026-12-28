@@ -1,0 +1,63 @@
+# Orca Blood on a Mac
+
+A private copy of Orca with the Blood sidebar, next to the installed Orca. **It has never run on a Mac**: it was made on a Linux server, where everything but the Mac's own steps was tried.
+
+## Make it
+
+It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 GB of free space and an internet connection. No sudo. `orca-blood.bundle` is the file with this branch.
+
+```sh
+mkdir -p ~/Applications/OrcaBlood/code && cd ~/Applications/OrcaBlood/code
+git init -q
+git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c
+git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
+git checkout -q orca-blood
+blood/mac/build.sh
+open ~/Applications/OrcaBlood/"Orca Blood.app"
+```
+
+The script says what it does in eight steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The checkout has to stay where it is, because the app runs from it.
+
+## What to expect
+
+- **Two windows**: the sidebar on the left, Orca on the right. The sidebar is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
+- **macOS may ask** whether "Orca Blood" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
+- **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
+- **The sidebar is always dark**, whatever Orca's theme is.
+
+To get the sidebar back after closing it: the sidebar button at the top left of the Orca window, or Command-B. Settings > Appearance > Sidebar window puts it inside the Orca window instead.
+
+## What it touches
+
+| Thing            | Installed Orca                             | Orca Blood                                                              |
+| ---------------- | ------------------------------------------ | ----------------------------------------------------------------------- |
+| App              | `/Applications/Orca.app`                   | `~/Applications/OrcaBlood/Orca Blood.app`                               |
+| App ID           | `com.stablyai.orca`                        | `blood.orca.private`                                                    |
+| Data             | `~/Library/Application Support/orca`       | `~/Applications/OrcaBlood/data`                                         |
+| Home folder      | yours, with the agents' settings and hooks | `~/Applications/OrcaBlood/home`                                         |
+| Keychain         | yours                                      | none: a stand-in answers "not found"                                    |
+| Links            | `orca://`                                  | `orca-blood://` is registered, but nothing answers it yet               |
+| Port for a phone | 6768                                       | 6769                                                                    |
+| `orca` command   | `/usr/local/bin/orca`                      | none; if you ask for it in Settings, it goes into the copy's own folder |
+| Updates          | on                                         | off, for the app and for the agents                                     |
+| Usage data       | your choice                                | off                                                                     |
+
+Left over, because macOS or Orca decides:
+
+- macOS keeps a few small files named after the app in `~/Library` (Preferences, Caches, Saved Application State). `undo.sh` removes them.
+- Orca uses `/tmp/orca-claude-agent-teams` for Claude's agent teams. The installed Orca uses the same folder, with separate names inside.
+- `ssh` always uses your own `~/.ssh`, and may add a host to `known_hosts` when you connect to one.
+- Your `~/.gitconfig` is read, never written.
+- A project of your own that you add gets branches and worktrees from the copy, like from any Orca. Use the practice project or a separate clone.
+- An agent does what you ask it, also outside the copy's folder.
+
+`blood/mac/check.sh` compares 21 settings files in your home folder with how they were before the first build.
+
+## Remove it
+
+```sh
+~/Applications/OrcaBlood/code/blood/mac/undo.sh
+```
+
+It asks first, then ends the copy's programs and removes `~/Applications/OrcaBlood` and the files named after the app. Work that is only in the copy goes with it.

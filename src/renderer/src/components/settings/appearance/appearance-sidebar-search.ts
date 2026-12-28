@@ -19,6 +19,18 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
   ])
 }))
 
+export const getBloodSidebarLayoutEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('settings.bloodSidebarLayout.title', 'Sidebar window'),
+  description: translate(
+    'settings.bloodSidebarLayout.description',
+    'Show the Blood sidebar in a window of its own, or inside the Orca window.'
+  ),
+  keywords: searchKeywords([
+    ['settings.bloodSidebarLayout.detached', 'Own window'],
+    ['settings.bloodSidebarLayout.attached', 'In the Orca window']
+  ])
+}))
+
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(
     'auto.components.settings.appearance.search.leftSidebarAppearance.0a5d3677f0',
@@ -158,5 +170,6 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ])
   },
   getSidebarSectionsEntry(),
+  getBloodSidebarLayoutEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])

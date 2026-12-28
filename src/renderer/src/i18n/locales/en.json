@@ -449,6 +449,14 @@
       "rows": "Rows",
       "plainTerminals": "Plain terminals",
       "show": "Show"
+    },
+    "blood": {
+      "closed": "Sidebar window closed",
+      "closedHint": "The sidebar button at the top left brings it back.",
+      "showAgain": "Show again",
+      "failed": "The sidebar window stopped",
+      "failedHint": "The sidebar is back in this window.",
+      "openAgain": "Open it again"
     }
   },
   "app": {
@@ -3618,7 +3626,15 @@
     "unifiedSidebar": {
       "newChatsStartIn": "New chats start in",
       "newChatsStartInDescription": "Last workspace opens where you were. New workspace always starts with its own copy.",
-      "lastWorkspace": "Last workspace"
+      "lastWorkspace": "Last workspace",
+      "blood": "Draw the thread list with Blood",
+      "bloodDescription": "A private test. Always lists threads, dark only, without bots."
+    },
+    "bloodSidebarLayout": {
+      "detached": "Own window",
+      "attached": "In the Orca window",
+      "title": "Sidebar window",
+      "description": "Show the Blood sidebar in a window of its own, or inside the Orca window."
     }
   },
   "menu": {
@@ -9582,7 +9598,8 @@
         "SidebarToolbar": {
           "87d0064026": "Workspace board moved to the bottom bar",
           "a30e34eb5c": "Close workspace board",
-          "49f62c5665": "Workspace board"
+          "49f62c5665": "Workspace board",
+          "settings": "Settings"
         },
         "SidebarWorkspaceFilterSection": {
           "c3fa13dc2e": "Hide default branch",

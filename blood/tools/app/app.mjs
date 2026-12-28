@@ -44,8 +44,14 @@ export async function startApp(
       join(data, 'orca-data.json'),
       JSON.stringify({
         ...base,
-        settings: { ...base.settings, telemetry: { optedIn: false }, ...settings },
-        ui: { ...base.ui, sidebarSectionsIntro: 'dismissed', ...ui }
+        settings: {
+          ...base.settings,
+          telemetry: { optedIn: false },
+          sidebarSectionsIntro: 'dismissed',
+          agentCliUpdateMode: 'off',
+          ...settings
+        },
+        ui: { ...base.ui, ...ui }
       })
     )
   }

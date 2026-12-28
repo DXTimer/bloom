@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
@@ -60,7 +60,10 @@ export function TabGroupHeaderStrip({
   hoveredTabInsertion
 }: TabGroupHeaderStripProps): React.JSX.Element {
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
-  const sidebarOpen = useAppStoreKey('sidebarOpen')
+  const sidebarOpen = useAppStoreFields(
+    ['sidebarOpen', 'bloodSidebarInWindow'],
+    (state) => state.sidebarOpen && !state.bloodSidebarInWindow
+  )
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
