@@ -113,7 +113,7 @@ pub fn run(dir: str) needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Cloc
     let _ = call(r, "terminal.close", move Terminal { terminal: handle })?
     if !seen { fail bad("the shell's answer never came back") }
     say("send, then read   the shell answered from-blood-42 after $took ms")
-    // Live output needs a stream; the local socket only streams browser.screencast.
+    // This asks once and closes; LOCAL-STREAMING.md describes live output.
     let live = try call(r, "terminal.subscribe", move Terminal { terminal: "none" })
     say("terminal.subscribe ${match live { .Ok(_) => "accepted", .Err(e) => e.what.clone() }}")
 }

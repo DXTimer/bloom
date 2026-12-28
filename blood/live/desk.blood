@@ -282,7 +282,7 @@ pub fn Desk.listen(mut d: Desk, sh: ui.Window) -> bool needs { std.sys.Fs, std.s
 }
 
 /// The sidebar's own messages, plus opening a thread's terminal.
-priv fn desk_on(mut d: Desk, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+fn desk_on(mut d: Desk, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
         .Open(at) => {
             d.shown = d.side.threads[at].id.clone()

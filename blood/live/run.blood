@@ -88,36 +88,37 @@ pub fn run_live(mut sh: ui.Window, side: State, dir: str, w: f32, h: f32, script
     d.fit(std.sys.Clock.now())
     d.connect(sh)
     let draw_now = true
+    let pace = Pace {}
     let code: u8 = 0
     while sh.is_open() {
         let now = std.sys.Clock.now()
-        let wait: u64 = if draw_now || scene.wants_frame() || steps.at < steps.lines.len() { 8 } else {
+        let most: u64 = if draw_now || steps.at < steps.lines.len() { 8 } else {
             match d.pane.next_tick_deadline_ns(now) {
-                .Some(t) => if t <= now { 0 } else if t - now > 500000000 { 500 } else { (t - now) / 1000000 + 1 }
-                .None => 500
+                .Some(t) => ms_until(t, now)
+                .None => REST_MS
             }
         }
-        let n = sh.poll_window(wait, mut room, mut scene, ui.OutlineText {})
+        let n = sh.poll_window(pace.wait_ms(scene, sh, now, most), mut room, mut scene, ui.OutlineText {})
         let alive = true
-        for i in 0..n { if !d.host_event(mut scene, mut sh, room[i], std.sys.Clock.now()) { alive = false } }
+        for i in 0..n {
+            if !d.host_event(mut scene, mut sh, room[i], std.sys.Clock.now()) { alive = false }
+            // A tick or a passing pointer changes nothing by itself; what it does change asks for its own frame.
+            if room[i].kind != ui.engine.EV_TICK && room[i].kind != ui.engine.EV_MOVE { draw_now = true }
+        }
         if !alive { break }
-        if n > 0 { draw_now = true }
+        if pace.tick(scene, std.sys.Clock.now()) is .Some(t) { let _ = sh.route_event_with(t, mut scene, mut d, desk_draw, desk_on) }
         if d.listen(sh) { draw_now = true }
         d.tick(std.sys.Clock.now())
         if d.pane.has_pending_media_sync() { d.pane.sync_gpu_media(mut sh) }
         if d.pane.dirty { draw_now = true }
+        let changed = draw_now
         if draw_now { scene.invalidate() }
-        if draw_now || scene.wants_frame() {
-            let changed = draw_now
-            d.pane.dirty = false
-            draw_now = false
-            let kind = scene.step_host_with(d, mut sh, desk_draw)
-            if !(kind is .Idle) {
-                let _ = if headless { sh.present_offscreen(mut scene, kind, scene.wants_frame()) } else { sh.present(mut scene, kind, scene.wants_frame()) }
-            }
-            // A picture must show the change just drawn; a spinner alone always wants a next frame, so it cannot hold steps up.
-            if changed { continue }
-        }
+        d.pane.dirty = false
+        draw_now = false
+        let kind = scene.step_host_with(d, mut sh, desk_draw)
+        pace.show(mut sh, mut scene, kind, headless)
+        // A picture must show the change just drawn.
+        if changed { continue }
         if steps.at < steps.lines.len() {
             let at = std.sys.Clock.now()
             if steps.step(mut d, scene, mut sh, at) {

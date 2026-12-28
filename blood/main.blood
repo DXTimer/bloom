@@ -138,7 +138,7 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
     s.lay_rows()
     let w = ui.Scene.open<Msg>(1024, o.w, o.h)
     if !shot {
-        sh.run_with(mut w, mut s, 16, draw, on)
+        run_sample(mut sh, mut w, mut s)
         return 0
     }
     step(mut w, s, mut sh)

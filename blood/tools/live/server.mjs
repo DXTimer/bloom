@@ -70,22 +70,44 @@ export async function startServer(dir, port) {
   writeFileSync(join(home, '.bashrc'), "PS1='test$ '\n")
   cpSync(join(import.meta.dirname, 'agent.sh'), join(dir, 'agent.sh'))
   const log = []
-  // Nothing from the caller's environment: a real Orca on this machine leaves its own variables there.
-  const child = spawn(join(orcad, 'orcad'), ['--port', String(port), '--json'], {
-    cwd: dir,
-    env: {
-      HOME: home,
-      ORCA_USER_DATA: data,
-      ORCA_BACKGROUND_LAUNCH: '1',
-      PATH: '/usr/local/bin:/usr/bin:/bin',
-      SHELL: '/bin/bash',
-      LANG: 'C.UTF-8',
-      TERM: 'xterm-256color'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
-  })
-  child.stdout.on('data', (chunk) => log.push(chunk))
-  child.stderr.on('data', (chunk) => log.push(chunk))
+  let child
+  const launch = async () => {
+    log.length = 0
+    // Nothing from the caller's environment: a real Orca on this machine leaves its own variables there.
+    child = spawn(join(orcad, 'orcad'), ['--port', String(port), '--json'], {
+      cwd: dir,
+      env: {
+        HOME: home,
+        ORCA_USER_DATA: data,
+        ORCA_BACKGROUND_LAUNCH: '1',
+        PATH: '/usr/local/bin:/usr/bin:/bin',
+        SHELL: '/bin/bash',
+        LANG: 'C.UTF-8',
+        TERM: 'xterm-256color'
+      },
+      stdio: ['ignore', 'pipe', 'pipe']
+    })
+    child.stdout.on('data', (chunk) => log.push(chunk))
+    child.stderr.on('data', (chunk) => log.push(chunk))
+    await until(
+      'the server',
+      () => {
+        if (child.exitCode !== null) {
+          throw new Error('the server stopped')
+        }
+        return Buffer.concat(log).includes('orca_server_ready')
+      },
+      120_000
+    )
+  }
+  const quit = async () => {
+    child.kill('SIGTERM')
+    await until(
+      'the server to stop',
+      () => child.exitCode !== null || child.signalCode !== null,
+      20_000
+    ).catch(() => child.kill('SIGKILL'))
+  }
   // Terminals outlive an Orca server on purpose, so the helpers holding them are ended by name.
   const sweep = () => {
     for (const line of execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' }).split(
@@ -97,30 +119,16 @@ export async function startServer(dir, port) {
     }
   }
   const stop = async () => {
-    child.kill('SIGTERM')
-    await until(
-      'the server to stop',
-      () => child.exitCode !== null || child.signalCode !== null,
-      20_000
-    ).catch(() => child.kill('SIGKILL'))
+    await quit()
     sweep()
   }
   try {
-    await until(
-      'the server',
-      () => {
-        if (child.exitCode !== null) {
-          throw new Error('the server stopped')
-        }
-        return Buffer.concat(log).includes('orca_server_ready')
-      },
-      120_000
-    )
+    await launch()
   } catch (error) {
     await stop()
     throw new Error(`${error.message}\n${Buffer.concat(log)}`)
   }
-  return { data, stop, log: () => Buffer.concat(log).toString() }
+  return { data, stop, restart: () => quit().then(launch) }
 }
 
 function gitRepo(path) {

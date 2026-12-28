@@ -1,0 +1,66 @@
+/// When the window wakes and redraws. Blood's own loop wakes 60 times a second and counts a spinner as motion that
+/// needs every frame of the screen; here the app sleeps until an event, and a spinner alone gets 12 steps a second.
+namespace orca
+
+/// AgentWorkingSpinner.tsx turns once a second in 12 steps.
+const SPIN_STEP_NS: u64 = 83333333
+/// Blood never waits longer than this itself.
+pub const REST_MS: u64 = 2000
+
+@derive(Copy)
+pub struct Pace {
+    priv stepped_ns: u64 = 0
+    /// Whether the window last asked the screen for a tick on every frame.
+    priv armed: bool = false
+}
+
+/// Motion that needs every frame: a scroll that settles, a fade, a frame already asked for.
+fn hurried(w: ui.Scene<Msg>) -> bool {
+    !(w.pending is ui.engine.FrameKind.Idle) || w.motion.busy(w.shown_ns) || w.eph.scroll_busy(w.shown_ns) || (w.wants_frame() && !spinning(w))
+}
+
+fn spinning(w: ui.Scene<Msg>) -> bool { w.slab.v.decl.drifting() }
+
+/// The start of the step that `now` falls in, so each step turns the spinner by exactly a twelfth.
+fn spin_step(now: u64) -> u64 { now / SPIN_STEP_NS * SPIN_STEP_NS }
+
+fn ms_until(at: u64, now: u64) -> u64 { if at <= now { 0 } else { (at - now + 999999) / 1000000 } }
+
+/// How long the window may sleep, at most `most` ms.
+pub fn Pace.wait_ms(p: Pace, w: ui.Scene<Msg>, sh: ui.Window, now: u64, most: u64) -> u64 {
+    let wait = if sh.has_pending_submit() || hurried(w) { 8 } else if spinning(w) { ms_until(spin_step(now) + SPIN_STEP_NS, now) } else { REST_MS }
+    if wait < most { wait } else { most }
+}
+
+/// The tick that moves the spinner on, once per step.
+pub fn Pace.tick(mut p: Pace, w: ui.Scene<Msg>, now: u64) -> Option<ui.engine.HostEvent> {
+    let at = spin_step(now)
+    if !spinning(w) || at == p.stepped_ns { return .None }
+    p.stepped_ns = at
+    .Some(ui.engine.HostEvent { kind: ui.engine.EV_TICK, mods: 0, a: 0, b: 0, t_ns: at })
+}
+
+/// Shows a finished step. A spinner alone must not arm the screen's own ticks, and the last motion has to disarm them.
+pub fn Pace.show(mut p: Pace, mut sh: ui.Window, mut w: ui.Scene<Msg>, kind: ui.engine.FrameKind, headless: bool) needs { ui.WindowHost } {
+    let active = hurried(w)
+    let drawn = !(kind is ui.engine.FrameKind.Idle)
+    if headless {
+        if drawn { let _ = sh.present_offscreen(mut w, kind, false) }
+        return
+    }
+    if drawn || sh.has_pending_submit() || (p.armed && !active) { let _ = sh.present(mut w, kind, active) }
+    p.armed = active
+}
+
+/// The sidebar alone in a window, on sample data.
+pub fn run_sample(mut sh: ui.Window, mut w: ui.Scene<Msg>, mut s: State) needs { ui.WindowHost, std.sys.Clock } {
+    let pace = Pace {}
+    let room: [ui.engine.HostEvent; 64] = [ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }; 64]
+    while sh.is_open() {
+        let kind = w.step_host_with(s, mut sh, draw)
+        pace.show(mut sh, mut w, kind, false)
+        let n = sh.poll_window(pace.wait_ms(w, sh, std.sys.Clock.now(), REST_MS), mut room, mut w, ui.OutlineText {})
+        for i in 0..n { if !sh.route_event_with(room[i], mut w, mut s, draw, on) { return } }
+        if pace.tick(w, std.sys.Clock.now()) is .Some(t) { let _ = sh.route_event_with(t, mut w, mut s, draw, on) }
+    }
+}

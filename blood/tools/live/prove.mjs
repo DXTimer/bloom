@@ -37,7 +37,13 @@ const script = [
   shot('live-resized.png'),
   'cue thread closes',
   'gone Added while you watch',
-  shot('live-closed.png')
+  shot('live-closed.png'),
+  'cue server restarts',
+  'note not answering',
+  'note Live',
+  "type printf 'still here: %s\\n' $((40+3))",
+  'enter',
+  'wait still here: 43'
 ]
 
 mkdirSync(pictures, { recursive: true })
@@ -71,7 +77,8 @@ try {
     },
     'cue output arrives': () => say('guide', "echo 'printed by someone else'"),
     'cue thread closes': () =>
-      call(server.data, 'terminal.close', { terminal: world.terminals.extra })
+      call(server.data, 'terminal.close', { terminal: world.terminals.extra }),
+    'cue server restarts': () => server.restart()
   }
   child.stderr.setEncoding('utf8').on('data', (text) => {
     process.stdout.write(text)

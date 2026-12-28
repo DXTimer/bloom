@@ -73,17 +73,18 @@ const electronProgram = mac
 const bloodFont = mac ? ` --fonts ${repo}/src/renderer/src/assets/fonts/Geist-Variable.woff2` : ''
 const electron = (page, query) =>
   `${electronProgram} --user-data-dir=${dir}/user-data ${dir}/app/main.cjs ${dir}/app/${page} ${query}`
+const sidebar = process.env.ORCA_SPEED_SIDEBAR ?? `${dir}/sidebar`
 const command = {
   A: (n, working = 0) => electron('index.html', `n=${n}&working=${working}`),
   B: (n, working = 0) =>
-    `${dir}/sidebar --bench --assets ${repo}/blood/assets --threads ${n} --working ${working}${bloodFont}`,
+    `${sidebar} --bench --assets ${repo}/blood/assets --threads ${n} --working ${working}${bloodFont}`,
   empty: () => electron('empty.html', 'x=1')
 }
 const files = [
   `${dir}/electron`,
   `${dir}/app`,
   libs,
-  `${dir}/sidebar`,
+  sidebar,
   `${repo}/blood/assets`,
   `${repo}/src/renderer/src/assets/fonts`,
   bloodLibs,
@@ -146,7 +147,9 @@ const clearCaches = () => {
     rmSync(`${dir}/${name}`, { recursive: true, force: true })
   }
 }
-const sides = (round) => (round % 2 ? ['B', 'A'] : ['A', 'B'])
+// ORCA_SPEED_SIDES=B measures the Blood copy alone, without Electron; ORCA_SPEED_SIDEBAR picks another build of it.
+const SIDES = (process.env.ORCA_SPEED_SIDES ?? 'A,B').split(',')
+const sides = (round) => (round % 2 ? SIDES.toReversed() : SIDES)
 const OUTSIDE = 'move 700 1200'
 
 async function open(side, n, working) {
@@ -243,7 +246,7 @@ async function idles() {
       ...[100, 5000].flatMap((n) =>
         [0, 1].flatMap((w) => sides(round).map((side) => [side, n, w]))
       ),
-      ['empty', 0, 0]
+      ...(SIDES.includes('A') ? [['empty', 0, 0]] : [])
     ]
     for (const [side, n, working] of jobs) {
       const { busy } = await open(side, n, working)
