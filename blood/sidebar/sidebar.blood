@@ -225,7 +225,12 @@ priv fn when_hovered(on: bool) -> ui.Style {
 }
 
 /// What a row shows at rest gives way to the done button, which live threads do not have.
-priv fn resting(s: State) -> ui.Style { if s.live && !s.fed { ui.Style {} } else { when_hovered(false) } }
+priv fn resting(s: State, t: Thread) -> ui.Style { if can_finish(s, t) { when_hovered(false) } else { ui.Style {} } }
+
+/// A thread that works or asks has no done button, so its state stays under the pointer.
+priv fn can_finish(s: State, t: Thread) -> bool {
+    !(s.live && !s.fed || s.fed && t.status is .Working | .NeedsYou)
+}
 
 priv fn glyph_on(mut v: ui.View<Msg>, s: State, key: str, icon: Icon, look: ui.Style) {
     let st = v.style(look)
@@ -584,7 +589,7 @@ priv fn row_fill(mut v: ui.View<Msg>, s: State, selected: bool, radius: f32) -> 
 
 priv fn done_button(mut v: ui.View<Msg>, s: State, at: u64, w: f32) {
     let t = s.threads[at]
-    if s.live && !s.fed || s.fed && t.status is .Working | .NeedsYou { return }
+    if !can_finish(s, t) { return }
     let shown = v.style(when_hovered(true))
     v.row("done", ui.Box { align: .Center, justify: .End, style: shown, ..fixed(w, 20.0) }) { mut v =>
         v.on_click(.FlipDone(at))
@@ -608,8 +613,8 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
         v.stack("corner", fixed(24.0, 20.0)) { mut v =>
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
                 match t.mark() {
-                    .Some(m) => mark(mut v, s, m, resting(s))
-                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 0.85, 10.0, REGULAR) })
+                    .Some(m) => mark(mut v, s, m, resting(s, t))
+                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), opacity: 1.0, hover_opacity: resting(s, t).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 0.85, 10.0, REGULAR) })
                 }
             }
             done_button(mut v, s, at, 24.0)
@@ -620,17 +625,17 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
 
 /// Right end of a detailed card's last line: the state in words, or the time, then the agent.
 priv fn detailed_state(mut v: ui.View<Msg>, s: State, t: Thread) {
-    let hide = resting(s)
+    let hide = resting(s, t)
     match t.mark() {
         .Some(m) => {
             mark(mut v, s, m, hide)
             match m {
-                .NeedsYou => words(mut v, "word", s.words.needs_you, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.question_text, 1.0, 12.0, MEDIUM) })
-                .Failed => words(mut v, "word", s.words.failed, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.destructive, 1.0, 12.0, MEDIUM) })
+                .NeedsYou => words(mut v, "word", s.words.needs_you, .Hug, ui.Style { hover_opacity: resting(s, t).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.question_text, 1.0, 12.0, MEDIUM) })
+                .Failed => words(mut v, "word", s.words.failed, .Hug, ui.Style { hover_opacity: resting(s, t).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.destructive, 1.0, 12.0, MEDIUM) })
                 _ => {}
             }
         }
-        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) }) }
+        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s, t).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) }) }
     }
 }
 
@@ -648,7 +653,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                     words(mut v, "name", s.projects[t.project].name, .Fill, quiet)
                     v.stack("corner", fixed(24.0, 16.0)) { mut v =>
                         v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
-                            words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..quiet })
+                            words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s, t).hover_opacity, inherit_hover: true, ..quiet })
                         }
                         done_button(mut v, s, at, 24.0)
                     }
