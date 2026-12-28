@@ -13,7 +13,7 @@
 extern char **environ;
 
 static const char *const KEEP[] = {"USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "LC_CTYPE", "SSH_AUTH_SOCK",
-                                   "__CF_USER_TEXT_ENCODING",
+                                   "__CF_USER_TEXT_ENCODING", "MallocNanoZone",
 #ifndef __APPLE__
                                    "DISPLAY", "LD_LIBRARY_PATH", "VK_DRIVER_FILES", "FONTCONFIG_FILE", "ORCA_E2E_FOREGROUND",
 #endif

@@ -5,11 +5,17 @@ import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { call, fill, THREADS } from '../live/server.mjs'
 import { startApp, virtualScreen } from './app.mjs'
+import { childNamed } from './desk.mjs'
 
 const [dir, pictures] = process.argv.slice(2, 4).map((each) => resolve(each))
 mkdirSync(pictures, { recursive: true })
 const libs = process.env.LD_LIBRARY_PATH
-const settings = { theme: 'dark', experimentalUnifiedSidebar: true, experimentalBloodSidebar: true }
+const settings = {
+  theme: 'dark',
+  experimentalUnifiedSidebar: true,
+  experimentalBloodSidebar: true,
+  bloodSidebarLayout: 'attached'
+}
 const results = []
 const check = (what, ok, seen = '') => {
   results.push({ what, ok: Boolean(ok), seen })
@@ -154,16 +160,16 @@ try {
     .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')))
   check('every button has a name', names.every(Boolean), `${names.length} buttons`)
 
-  await page.evaluate(() => window.api.settings.set({ experimentalBloodSidebar: false }))
-  await sleep(1500)
+  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
+  await page.getByText('Appearance', { exact: true }).first().click()
+  await page.getByText('Own window', { exact: true }).first().click()
+  await page.keyboard.press('Escape')
+  await sleep(3000)
   check(
-    'switching off brings React back',
-    (await blood.count()) === 0 && (await page.locator('[data-thread-list-row]').count()) > 0
+    'Settings moves it to its own window, once Settings is left',
+    childNamed(resolve(import.meta.dirname, '../../out/orca-sidebar')) &&
+      (await blood.count()) === 0
   )
-  await shot('full-app-react')
-  await page.evaluate(() => window.api.settings.set({ experimentalBloodSidebar: true }))
-  await sleep(1500)
-  check('switching on brings Blood back', (await blood.count()) === 1)
 } catch (error) {
   check('the run finished', false, error.stack)
   await run?.page.screenshot({ path: join(dir, 'failed.png') }).catch(() => {})

@@ -48,9 +48,16 @@ const theirs = {
   '.bashrc': '# theirs\n',
   '.gitconfig': '[user]\n\tname = Test\n\temail = test@example.invalid\n'
 }
+// Pretend agents, so that Orca finds them and installs its hooks for them.
+for (const [name, version] of [
+  ['claude', '2.1.40 (Claude Code)'],
+  ['codex', 'codex-cli 0.98.0']
+]) {
+  theirs[`.local/bin/${name}`] = `#!/bin/sh\necho '${version}'\n`
+}
 for (const [name, text] of Object.entries(theirs)) {
   mkdirSync(join(real, name, '..'), { recursive: true })
-  writeFileSync(join(real, name), text)
+  writeFileSync(join(real, name), text, { mode: name.includes('/bin/') ? 0o755 : 0o644 })
 }
 const list = (path) =>
   readdirSync(path, { withFileTypes: true }).flatMap((each) => {
@@ -64,7 +71,7 @@ const list = (path) =>
           `${at} ${statSync(at).mtimeMs} ${createHash('sha256').update(readFileSync(at)).digest('hex')}`
         ]
   })
-const path = '/usr/local/bin:/usr/bin:/bin'
+const path = `${real}/.local/bin:/usr/local/bin:/usr/bin:/bin`
 mkdirSync(root, { recursive: true })
 const before = list(real).join('\n')
 execFileSync(
@@ -188,6 +195,11 @@ try {
     "terminals have the copy's home",
     seen?.startsWith(`${root}/home ${root}/data/cli/bin:${root}/bin:`),
     seen
+  )
+  const hooks = join(root, 'home/.claude/settings.json')
+  check(
+    "Orca's hooks for the agents go into the copy's home",
+    await until(() => existsSync(hooks) && readFileSync(hooks, 'utf8').includes('hooks'), 20_000)
   )
   desk.shot(join(pictures, 'copy.png'))
   const row = await until(async () => {

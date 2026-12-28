@@ -16,11 +16,17 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 code=$(cd "$here/../.." && pwd -P)
 real=$HOME
 log=$root/build.log
-step=preparing
+step=
 
 say() { printf '\n== %s\n' "$*"; }
-stop() { printf '\nStopped: %s\n' "$*" >&2; exit 1; }
-trap 'printf "\nStopped while %s. The last lines of %s say why:\n\n" "$step" "$log" >&2; tail -n 25 "$log" >&2 || true' ERR
+stop() { step=; printf '\nStopped: %s\n' "$*" >&2; exit 1; }
+# On EXIT, not ERR: a command that fails inside a function would otherwise end the script without a word.
+explain() {
+  [ -z "$step" ] && return
+  printf '\nStopped while %s. The end of %s says why:\n\n' "$step" "$log" >&2
+  tail -n 25 "$log" >&2 || true
+}
+trap explain EXIT
 quiet() { "$@" >> "$log" 2>&1; }
 
 say "1/8 Checking this Mac"
@@ -116,12 +122,12 @@ say "8/8 Signing it for this Mac"
 step="signing the app"
 quiet xattr -cr "$app"
 for program in "$app/Contents/MacOS"/*; do
-  [ "$(basename "$program")" = orca-blood ] || quiet codesign --force --sign - "$program"
+  [ "$(basename "$program")" = orca-blood ] || quiet codesign --force --identifier "$id" --sign - "$program"
 done
 quiet codesign --force --deep --sign - "$app"
 quiet codesign --verify --deep --strict "$app"
 
-trap - ERR
+step=
 HOME=$real "$here/check.sh"
 cat <<EOF
 

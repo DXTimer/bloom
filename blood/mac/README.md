@@ -26,7 +26,11 @@ The script says what it does in eight steps. If one fails it stops, names the st
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **The sidebar is always dark**, whatever Orca's theme is.
 
-To get the sidebar back after closing it: the sidebar button at the top left of the Orca window, or Command-B. Settings > Appearance > Sidebar window puts it inside the Orca window instead.
+To get the sidebar back after closing it: the sidebar button at the top left of the Orca window, or Command-B. Settings > Appearance > Sidebar window puts it inside the Orca window instead; the way back to its own window takes effect when you leave Settings.
+
+## Not there yet
+
+Bots, the project menu, hover cards, drag and drop, renaming, workspace cards, review marks, a light look, and steps with the arrow keys are missing from the sidebar, and it shows no button for them. Speed inside the full app has not been measured.
 
 ## What it touches
 
@@ -47,6 +51,7 @@ Left over, because macOS or Orca decides:
 
 - macOS keeps a few small files named after the app in `~/Library` (Preferences, Caches, Saved Application State). `undo.sh` removes them.
 - Orca uses `/tmp/orca-claude-agent-teams` for Claude's agent teams. The installed Orca uses the same folder, with separate names inside.
+- If the path to the copy's data is very long, Orca puts the terminals' sockets in `/tmp/.orca-daemon-<your number>`, in a folder of the copy's own. `undo.sh` does not look there; a restart clears it.
 - `ssh` always uses your own `~/.ssh`, and may add a host to `known_hosts` when you connect to one.
 - Your `~/.gitconfig` is read, never written.
 - A project of your own that you add gets branches and worktrees from the copy, like from any Orca. Use the practice project or a separate clone.
