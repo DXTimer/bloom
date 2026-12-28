@@ -16,6 +16,7 @@ pub const QUESTION: u32 = 0xff6900 // --agent-question, orange-500
 pub const QUESTION_TEXT: u32 = 0xffb86a // --agent-question-text, orange-300
 pub const WORKING: u32 = 0xfdc700 // --agent-working-text, yellow-400
 pub const WHITE: u32 = 0xffffff
+pub const MENU: u32 = 0x171717 // --popover
 
 /// `rgb` at `alpha` over the sidebar, mixed the way CSS does (in encoded sRGB).
 pub fn over_sidebar(rgb: u32, alpha: f32) -> ui.Color {

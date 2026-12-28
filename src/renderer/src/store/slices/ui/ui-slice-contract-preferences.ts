@@ -299,6 +299,9 @@ export type UISlicePersistence = {
   clearOsc52ClipboardDefaultOnNotice: () => void
   isFullScreen: boolean
   setIsFullScreen: (v: boolean) => void
+  /** The Blood sidebar runs in its own window, so this one gives its space back. Never saved. */
+  bloodSidebarInWindow: boolean
+  setBloodSidebarInWindow: (v: boolean) => void
   /** URL opened when a new browser tab is created. Null = blank tab (default). */
   browserDefaultUrl: string | null
   setBrowserDefaultUrl: (url: string | null) => void

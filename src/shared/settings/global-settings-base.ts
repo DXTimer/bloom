@@ -162,6 +162,8 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     experimentalUnifiedSidebar?: boolean
     /** Experimental: Blood draws the Unified sidebar's thread list. Off unless chosen. */
     experimentalBloodSidebar?: boolean
+    /** Where Blood draws the sidebar: a window of its own (the default), or in the Orca window. */
+    bloodSidebarLayout?: 'detached' | 'attached'
     /** Absent until a choice is made in the Unified sidebar. */
     unifiedSidebarView?: Partial<UnifiedSidebarView>
   } & WslDriveRuntimeAskSetting &

@@ -70,7 +70,7 @@ export async function readMacOSKeychain(
     return { status: 'aborted' }
   }
   const result = await runProcess({
-    program: '/usr/bin/security',
+    program: process.env.ORCA_SECURITY_PROGRAM || '/usr/bin/security',
     args: [
       'find-generic-password',
       '-s',

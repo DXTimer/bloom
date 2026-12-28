@@ -1,0 +1,112 @@
+/// Detached: the sidebar in a window of its own, started and fed by the Orca app over a private socket.
+/// Orca sends one JSON object per line, told apart by "kind": feed, menu, place, raise, yield, show, hide.
+/// The sidebar answers with {"told","at","x","y"}, {"place":[x,y,w,h]}, {"focus":true} and {"closed":true}.
+namespace orca
+
+pub extern service Desktop {
+    fn raise_quietly() -> u64 = "orca_raise_quietly"
+    fn front_parent() -> u64 = "orca_front_parent"
+}
+
+@derive(Copy)
+struct Spot {
+    x: f32 = 0.0
+    y: f32 = 0.0
+    w: f32
+    h: f32
+    looked_ns: u64 = 0
+}
+
+/// How often a moved window is noticed; Blood has no event for it.
+const LOOK_NS: u64 = 1000000000
+
+priv fn heard(mut s: State, mut sh: ui.Window, mut at: Spot, line: std.bytes.Bytes) -> bool needs { ui.WindowHost, Desktop } fails { std.json.Bad } {
+    let c = std.json.Cursor.new(line)
+    match c.str_or("kind", "")? {
+        "feed" => { return s.feed(c)? }
+        "menu" => {
+            s.show_menu(c)?
+            return true
+        }
+        "place" => {
+            let w = c.f64_or("w", 0.0)?.to_f32()
+            let h = c.f64_or("h", 0.0)?.to_f32()
+            if w > 0.0 && h > 0.0 { sh.set_logical_size(w.to_u32(), h.to_u32()) }
+            let _ = sh.set_panel_origin(c.f64_or("x", 0.0)?.to_f32(), c.f64_or("y", 0.0)?.to_f32())
+        }
+        "yield" => { let _ = Desktop.front_parent() }
+        "raise" => { let _ = Desktop.raise_quietly() }
+        "show" => {
+            sh.set_visible(true)
+            let _ = Desktop.front_parent()
+        }
+        "hide" => sh.set_visible(false)
+        _ => {}
+    }
+    false
+}
+
+/// Whether a message moves the person on to the Orca window.
+priv fn leaves(m: Msg) -> bool {
+    match m { .Open(_) | .Search | .New | .Bell | .ProjectNew(_) | .Settings => true, _ => false }
+}
+
+priv fn tell(mut l: Line, mut s: State) needs { std.sys.Net, Desktop } {
+    for m in s.told {
+        let (what, at) = m.code()
+        let (x, y): (f32, f32) = match m { .RowMenu { x, y, .. } => (x, y), _ => (0.0, 0.0) }
+        l.say("{\"told\":$what,\"at\":$at,\"x\":${x.to_i32()},\"y\":${y.to_i32()}}")
+        if leaves(m) { let _ = Desktop.front_parent() }
+    }
+    s.told = []
+}
+
+/// Runs until the window is closed or Orca goes away. The app is told which of the two it was.
+pub fn run_detached(mut sh: ui.Window, mut s: State, socket: str, w: f32, h: f32) -> u8 needs { ui.WindowHost, Desktop, std.sys.Clock, std.sys.Unix, std.sys.Net } {
+    let _ = sh.set_dock_icon_visible(false)
+    let line = Line.join(socket, sh)
+    if !line.open { return 6 }
+    let _ = Desktop.front_parent()
+    let scene = ui.Scene.open<Msg>(1024, w, h)
+    let pace = Pace {}
+    let at = Spot { w, h }
+    let room: [ui.engine.HostEvent; 64] = [ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }; 64]
+    while sh.is_open() {
+        let kind = scene.step_host_with(s, mut sh, draw)
+        pace.show(mut sh, mut scene, kind, false)
+        let n = sh.poll_window(pace.wait_ms(scene, sh, std.sys.Clock.now(), REST_MS), mut room, mut scene, ui.OutlineText {})
+        for i in 0..n {
+            if room[i].kind == ui.engine.EV_FOCUS { line.say("{\"focus\":true}") }
+            if room[i].kind == ui.engine.EV_RESIZE {
+                at.w = room[i].a.to_f32() / 16.0
+                at.h = room[i].b.to_f32() / 16.0
+                at.looked_ns = 0
+            }
+            if !sh.route_event_with(room[i], mut scene, mut s, draw, on) {
+                line.say("{\"closed\":true}")
+                line.close()
+                return 0
+            }
+        }
+        if pace.tick(scene, std.sys.Clock.now()) is .Some(t) { let _ = sh.route_event_with(t, mut scene, mut s, draw, on) }
+        tell(mut line, mut s)
+        for each in line.read() {
+            let fresh = try { heard(mut s, mut sh, mut at, each)? } catch { std.json.Bad { .. } => false }
+            if fresh { scene.invalidate() }
+        }
+        if !line.open { return 0 }
+        let now = std.sys.Clock.now()
+        if now - at.looked_ns > LOOK_NS {
+            let first = at.looked_ns == 0
+            at.looked_ns = now
+            if sh.panel_origin() is .Some(o) {
+                if first || o.0 != at.x || o.1 != at.y {
+                    at.x = o.0
+                    at.y = o.1
+                    line.say("{\"place\":[${at.x.to_i32()},${at.y.to_i32()},${at.w.to_i32()},${at.h.to_i32()}]}")
+                }
+            }
+        }
+    }
+    0
+}

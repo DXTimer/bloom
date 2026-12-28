@@ -38,7 +38,7 @@ export const BLOOD_EVENT = {
 } as const
 export const BLOOD_ACCESS_PRESS = 1
 
-/** What the sidebar asks for, web/surface.blood. */
+/** What the sidebar asks for, sidebar/feed.blood. */
 export const BLOOD_TOLD = {
   open: 1,
   flipDone: 2,
@@ -52,7 +52,10 @@ export const BLOOD_TOLD = {
   filter: 10,
   bell: 11,
   projectMenu: 12,
-  projectNew: 13
+  projectNew: 13,
+  settings: 14,
+  rowMenu: 16,
+  pick: 17
 } as const
 export type BloodTold = { what: number; at: number }
 

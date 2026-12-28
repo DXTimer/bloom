@@ -6,7 +6,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 out=$here/../src/renderer/src/components/sidebar/blood/wasm
 stage=$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/orca-blood-web.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-cp "$here"/sidebar/{icons,model,pace,sidebar,theme}.blood "$here"/web/*.blood "$stage/"
+cp "$here"/sidebar/{feed,icons,model,pace,sidebar,theme}.blood "$here"/web/*.blood "$stage/"
 if [ -f "$here/web/package.lock" ]; then cp "$here/web/package.lock" "$stage/"; fi
 cd "$stage"
 if [ -f package.lock ]; then blood pkg fetch; else blood pkg lock; blood pkg fetch; fi

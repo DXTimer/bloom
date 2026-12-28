@@ -15,7 +15,7 @@ export async function probeMacosKeychainReachability(
   let result: Awaited<ReturnType<typeof runProcess>>
   try {
     result = await run({
-      program: '/usr/bin/security',
+      program: process.env.ORCA_SECURITY_PROGRAM || '/usr/bin/security',
       args: ['show-keychain-info'],
       timeoutMs: PROBE_TIMEOUT_MS,
       maxOutputBytes: 16 * 1024,

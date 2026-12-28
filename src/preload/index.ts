@@ -60,6 +60,7 @@ import { slackHandOffApi } from './api/slack-hand-off-bridge'
 import { sharedBotHostsApi } from './api/shared-bot-hosts-bridge'
 import { avatarGenerationApi } from './api/avatar-generation-bridge'
 import { skillsApi } from './api/skills/skills-bridge'
+import { bloodSidebarApi } from './api/blood-sidebar/blood-sidebar-bridge'
 import { petApi } from './api/pets/pet-bridge'
 import { petWindowApi } from './api/pets/pet-window-bridge'
 import { appIconApi } from './api/window-ui/app-icon-bridge'
@@ -186,6 +187,7 @@ const api = {
   skills: skillsApi,
   pet: petApi,
   petWindow: petWindowApi,
+  bloodSidebar: bloodSidebarApi,
   appIcon: appIconApi,
   browser: browserApi,
   browserPasswords: browserPasswordsApi,

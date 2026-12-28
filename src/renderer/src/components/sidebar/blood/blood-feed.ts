@@ -63,7 +63,8 @@ export type BloodFeed = {
     | 'bell'
     | 'foldAll'
     | 'markDone'
-    | 'markUndone',
+    | 'markUndone'
+    | 'settings',
     string
   >
   detailed: boolean
@@ -139,7 +140,8 @@ export function buildBloodRows(args: {
         'Collapse all projects'
       ),
       markDone: t('threads.markDone', 'Mark as done'),
-      markUndone: t('threads.markNotDone', 'Mark as not done')
+      markUndone: t('threads.markNotDone', 'Mark as not done'),
+      settings: t('auto.components.sidebar.SidebarToolbar.settings', 'Settings')
     },
     detailed: view.threadRows === 'detailed',
     open: args.open,

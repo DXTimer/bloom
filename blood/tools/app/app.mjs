@@ -20,7 +20,15 @@ const profile = () =>
 /** `libs` is the library path Electron needs on a server without a desktop. */
 export async function startApp(
   dir,
-  { settings = {}, ui = {}, libs, screen = ':97', keep = false, visible = screen === ':97' }
+  {
+    settings = {},
+    ui = {},
+    libs,
+    screen = ':97',
+    keep = false,
+    visible = screen === ':97',
+    more = {}
+  }
 ) {
   const data = join(dir, 'data')
   const home = join(dir, 'home')
@@ -54,7 +62,10 @@ export async function startApp(
     TERM: 'xterm-256color',
     DISPLAY: screen,
     LD_LIBRARY_PATH: libs ?? '',
-    FONTCONFIG_FILE: process.env.FONTCONFIG_FILE ?? ''
+    FONTCONFIG_FILE: process.env.FONTCONFIG_FILE ?? '',
+    // The Blood window draws through this driver on a server without a graphics card.
+    VK_DRIVER_FILES: process.env.VK_DRIVER_FILES ?? '',
+    ...more
   }
   const app = await _electron.launch({
     executablePath: join(repo, 'node_modules/electron/dist/electron'),

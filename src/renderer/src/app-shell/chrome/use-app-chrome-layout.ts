@@ -40,7 +40,8 @@ export function useAppChromeLayout() {
   const sidebarWidth = useAppStoreKey('sidebarWidth')
   // With the rail on, a rail page fills the width: the list collapses for layout only and the saved state is kept.
   const listHiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
-  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage
+  const bloodInWindow = useAppStoreKey('bloodSidebarInWindow')
+  const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage && !bloodInWindow
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
@@ -162,6 +163,7 @@ export function useAppChromeLayout() {
     showSidebar,
     leftTitlebarChromeLayout.isFloating,
     sidebarOpen,
+    bloodInWindow,
     appRailWidth
   ])
 
@@ -181,6 +183,7 @@ export function useAppChromeLayout() {
       activeTabCanExpand,
       appRailVisible,
       appRailWidth,
+      bloodInWindow,
       botWindowMode,
       // Tab strips start right of the rail, so they only reserve the header's overhang past it.
       collapsedSidebarHeaderWidth: effectiveCollapsedSidebarHeaderWidth,
@@ -225,6 +228,7 @@ export function useAppChromeLayout() {
       activeView,
       appRailVisible,
       appRailWidth,
+      bloodInWindow,
       botWindowMode,
       creationLayoutActive,
       effectiveCollapsedSidebarHeaderWidth,

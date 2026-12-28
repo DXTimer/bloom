@@ -24,6 +24,11 @@ pub enum Msg {
     Bell
     ProjectMenu(u64)
     ProjectNew(u64)
+    Settings
+    /// A right-click on a thread, where it was, and the line picked from the menu the app then sends.
+    RowMenu { at: u64, x: f32, y: f32 }
+    Pick(u64)
+    MenuShut
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -49,7 +54,15 @@ pub struct State {
     pub fed: bool = false
     pub words: Words = Words {}
     pub told: Vec<Msg> = []
+    pub menu: SideMenu = SideMenu {}
+    /// In its own window: room for the window's buttons above, and a Settings button below.
+    pub own_window: bool = false
+    pub top: f32 = 0.0
 }
+
+/// A menu drawn over the sidebar; empty means closed.
+pub struct SideMenu { pub x: f32 = 0.0, pub y: f32 = 0.0, pub items: Vec<MenuLine> = [] }
+pub struct MenuLine { pub label: str, pub line: bool, pub checked: bool, pub danger: bool, pub off: bool }
 
 /// The sidebar's own words, so the app can hand over translated ones.
 @derive(Eq, Show)
@@ -67,6 +80,7 @@ pub struct Words {
     pub fold_all: str = "Collapse all"
     pub mark_done: str = "Mark as done"
     pub mark_undone: str = "Mark as not done"
+    pub settings: str = "Settings"
 }
 
 const OVERSCAN: f32 = 400.0
@@ -99,6 +113,9 @@ priv fn flip(mut set: Set<u64>, at: u64) {
 
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     if s.fed && !(msg is .Scroll { .. }) {
+        if msg is .Pick(_) | .MenuShut { s.menu = SideMenu {} }
+        if msg is .MenuShut { return cmds }
+        if msg is .Open(at) && at < s.threads.len() { s.front = s.threads[at].id.clone() }
         s.told.push(msg)
         return cmds
     }
@@ -137,7 +154,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu { .. } | .Pick(_) | .MenuShut | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -526,6 +543,14 @@ priv fn list_row(mut v: ui.View<Msg>, s: State, i: u64) {
             .Thread(at) => if s.layout == .Compact { compact_row(mut v, s, at) } else { detailed_row(mut v, s, at, h) }
         }
     }
+    if r is .Thread(at) && s.own_window {
+        v.on_input { move e =>
+            match e.kind {
+                .Down { button: .Right, .. } => .Send(.RowMenu { at, x: e.rect.x + e.x, y: e.rect.y + e.y })
+                _ => .Pass
+            }
+        }
+    }
 }
 
 /// main.css .worktree-sidebar-scrollbar: a 5px thumb in the 8px lane, muted at 32%, 28px at least.
@@ -563,21 +588,79 @@ priv fn thread_list(mut v: ui.View<Msg>, s: State) {
     }
 }
 
+const MENU_W: f32 = 208.0
+const MENU_ROW: f32 = 28.0
+const MENU_LINE: f32 = 9.0
+
+/// The menu, kept inside the window, over a layer that closes it.
+priv fn menu_over(mut v: ui.View<Msg>, s: State) {
+    let tall: f32 = 10.0
+    for i in s.menu.items { tall = tall + if i.line { MENU_LINE } else { MENU_ROW } }
+    let most_x = v.vp().w - MENU_W - 6.0
+    let most_y = v.vp().h - tall - 6.0
+    let x = if s.menu.x < most_x { s.menu.x } else { most_x }
+    let y = if s.menu.y < most_y { s.menu.y } else { most_y }
+    v.col("menu-away", ui.Box { h: .Fill, pad: ui.Insets { left: if x < 6.0 { 6.0 } else { x }, top: if y < 6.0 { 6.0 } else { y }, right: 0.0, bottom: 0.0 } }) { mut v =>
+        v.on_click(.MenuShut)
+        let look = v.style(ui.Style { radius: 10.0, bg: .Some(hex(MENU, 1.0)), border: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+        v.col("menu", ui.Box { style: look, pad: ui.Insets.xy(5.0, 5.0), ..fixed(MENU_W, tall) }) { mut v =>
+            for n in 0..s.menu.items.len() {
+                let i = s.menu.items[n]
+                if i.line {
+                    v.col_at("line", n, ui.Box { h: .Fixed(MENU_LINE), pad: ui.Insets.xy(0.0, 4.0) }) { mut v =>
+                        let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+                        v.rect("rule", ui.Box { h: .Fixed(1.0), style: line })
+                    }
+                    continue
+                }
+                let hover = v.style(ui.Style { radius: 6.0, hover_bg: if i.off { .None } else { .Some(over_sidebar(FOREGROUND, HOVER_MIX)) } })
+                v.row_at("item", n, ui.Box { h: .Fixed(MENU_ROW), align: .Center, gap: 8.0, style: hover, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                    if !i.off { v.on_click(.Pick(n)) }
+                    words(mut v, "label", i.label, .Fill, ink(if i.danger { DESTRUCTIVE } else { FOREGROUND }, if i.off { 0.5 } else { 1.0 }, 13.0, REGULAR))
+                    if i.checked { glyph(mut v, s, "check", .Check) }
+                }
+            }
+        }
+    }
+    v.key(.Escape, ui.Mods {}, .MenuShut)
+}
+
+priv fn footer(mut v: ui.View<Msg>, s: State) {
+    let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+    v.rect("foot-line", ui.Box { h: .Fixed(1.0), style: line })
+    v.row("foot", ui.Box { h: .Fixed(36.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+        glyph_button(mut v, s, "settings", s.words.settings, .Settings, 24.0, .Settings)
+    }
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) {
+    if s.own_window {
+        v.stack("window", ui.Box { h: .Fill }) { mut v =>
+            side(mut v, s)
+            if s.menu.items.len() > 0 { menu_over(mut v, s) }
+        }
+    } else {
+        side(mut v, s)
+    }
+}
+
+priv fn side(mut v: ui.View<Msg>, s: State) {
     let bg = v.style(ui.Style { bg: .Some(hex(SIDEBAR, 1.0)) })
     v.col("sidebar", ui.Box { h: .Fill, style: bg }) { mut v =>
+        if s.top > 0.0 { gap(mut v, "buttons", 1.0, s.top) }
         if !s.list_only {
             gap(mut v, "a", 1.0, 8.0)
             search_row(mut v, s)
             gap(mut v, "b", 1.0, 12.0)
             if s.fed { gap(mut v, "no-bots", 1.0, 0.0) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
-            gap(mut v, "c", 1.0, 8.0)
+            gap(mut v, "c", 1.0, 7.5)
             let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
             v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
-            gap(mut v, "d", 1.0, 8.0)
+            gap(mut v, "d", 1.0, 8.5)
             threads_header(mut v, s)
         }
-        if s.threads_open { thread_list(mut v, s) }
+        if s.threads_open { thread_list(mut v, s) } else if s.own_window { v.space() }
+        if s.own_window { footer(mut v, s) }
     }
     if s.bench {
         v.key(.F { n: 9u8 }, ui.Mods {}, .FlipStatus)

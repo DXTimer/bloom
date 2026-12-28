@@ -33,7 +33,7 @@ export async function writeLargeKeychainPassword(
   timeoutMs: number
 ): Promise<void> {
   const result = await runProcess({
-    program: '/usr/bin/osascript',
+    program: process.env.ORCA_SECURITY_PROGRAM || '/usr/bin/osascript',
     args: [
       '-l',
       'JavaScript',

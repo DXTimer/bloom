@@ -71,13 +71,18 @@ export function execSecurityCommand(
 
     // No execFile `timeout`: on expiry it discards output the child already wrote.
     try {
-      child = execFile('security', args, { encoding: 'utf8' }, (error, stdout, stderr) => {
-        if (error) {
-          settle(() => reject(Object.assign(error, { stdout, stderr })))
-          return
+      child = execFile(
+        process.env.ORCA_SECURITY_PROGRAM || 'security',
+        args,
+        { encoding: 'utf8' },
+        (error, stdout, stderr) => {
+          if (error) {
+            settle(() => reject(Object.assign(error, { stdout, stderr })))
+            return
+          }
+          settle(() => resolve({ stdout, stderr }))
         }
-        settle(() => resolve({ stdout, stderr }))
-      })
+      )
       connect?.(child)
     } catch (error) {
       child?.kill()

@@ -1,43 +1,20 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
-import { useNowSnapshot } from '@/lib/window-activity/use-now'
-import { openHeaderCreateComposer } from '@/lib/workspace/creation/header-create-workspace-target'
-import { useAppStore } from '@/store'
-import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
-import { PROJECTS_SECTION_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
-import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import type { SidebarThread } from '../threads/thread-record'
 import { isThreadRunning } from '../threads/unified/thread-archive-rule'
 import { OpenThreadMenuItems } from '../threads/unified/OpenThreadMenuItems'
-import { ARCHIVED_GROUP_KEY } from '../threads/unified/unified-thread-rows'
 import { UnifiedThreadMenu } from '../threads/unified/UnifiedThreadMenu'
 import {
   useUnifiedThreads,
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
-import { useListedThreads } from '../threads/unified/use-listed-threads'
-import { useThreadListCollapse } from '../threads/unified/use-thread-list-collapse'
-import { useThreadListRows } from '../threads/unified/use-thread-list-rows'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
-import { buildBloodRows } from './blood-feed'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
+import { useBloodRows } from './use-blood-rows'
 import { useBloodSurface } from './use-blood-surface'
-
-const NAME_FONT = '600 13px Geist, sans-serif'
-let measuring: CanvasRenderingContext2D | null = null
-function measureName(name: string): number {
-  measuring ??= document.createElement('canvas').getContext('2d')
-  if (!measuring) {
-    return 0
-  }
-  measuring.font = NAME_FONT
-  measuring.letterSpacing = '0.01em'
-  return measuring.measureText(name).width
-}
 
 /** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. */
 export default function BloodSidebar(): React.JSX.Element | null {
@@ -56,45 +33,11 @@ function Blood({
   actions: UnifiedThreadActions
   view: UnifiedSidebarView
 }): React.JSX.Element {
-  const t = useTranslate()
-  const locale = useIntlLocale()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const optionsRef = useRef<HTMLDivElement>(null)
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<OpenMenu | null>(null)
-  const list = useListedThreads()
-  const { rows, build, frontKey, toggleMore } = useThreadListRows(list, view)
-  const collapse = useThreadListCollapse(rows, build)
-  const repos = useAppStoreKey('repos')
-  const sectionOpen = useAppStoreKey(
-    'collapsedGroups',
-    (groups) => !groups.has(PROJECTS_SECTION_GROUP_KEY)
-  )
-  // New text only when a minute passes, so an idle sidebar stays asleep.
-  const now = useNowSnapshot(30_000, (time) => Math.floor(time / 60_000) * 60_000)
-  const shown = useMemo(
-    () =>
-      buildBloodRows({
-        rows,
-        repos,
-        view,
-        open: sectionOpen,
-        frontKey,
-        now,
-        locale,
-        t,
-        measureName
-      }),
-    [rows, repos, view, sectionOpen, frontKey, now, locale, t]
-  )
-
-  const steppable = useMemo(
-    () =>
-      rows.flatMap((row) =>
-        row.kind === 'thread' && !row.archived && !row.thread.saved ? [row.thread] : []
-      ),
-    [rows]
-  )
+  const { shown, steppable, frontKey, answer } = useBloodRows(actions, view)
   useThreadListShortcuts({
     scroller: mirror,
     threads: steppable,
@@ -102,59 +45,15 @@ function Blood({
     open: actions.open
   })
 
-  const flippedAt = useRef(-Infinity)
-  const flipDone = (thread: SidebarThread, done: boolean): void => {
-    const now = performance.now()
-    // A second click could hit the next row after this one moves.
-    if (now - flippedAt.current < 400) {
+  const onTold = (told: BloodTold): void => {
+    if (told.what === BLOOD_TOLD.filter) {
+      // The menu's own button opens on press, not on click.
+      optionsRef.current
+        ?.querySelector('button')
+        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
       return
     }
-    flippedAt.current = now
-    if (done) {
-      actions.restore(thread.paneKey)
-    } else if (
-      !isThreadRunning(useAppStore.getState().agentStatusByPaneKey.projection, thread.paneKey)
-    ) {
-      actions.archive(thread.paneKey)
-    }
-  }
-  const onTold = ({ what, at }: BloodTold): void => {
-    const thread = shown.threads[at]
-    const header = shown.headers[at]
-    switch (what) {
-      case BLOOD_TOLD.open:
-        return thread ? actions.open(thread) : undefined
-      case BLOOD_TOLD.flipDone:
-        return thread ? flipDone(thread, shown.feed.threads[at].done) : undefined
-      case BLOOD_TOLD.fold:
-        return appStoreActions.toggleCollapsedGroup(header.key)
-      case BLOOD_TOLD.foldDone:
-        return appStoreActions.toggleCollapsedGroup(ARCHIVED_GROUP_KEY)
-      case BLOOD_TOLD.foldAll:
-        return collapse.toggle?.()
-      case BLOOD_TOLD.more:
-        return toggleMore(`${header.key}:more`)
-      case BLOOD_TOLD.toggleThreads:
-        return appStoreActions.toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
-      case BLOOD_TOLD.search:
-        return appStoreActions.openModal('worktree-palette')
-      case BLOOD_TOLD.new:
-        return openWorkspaceCreationComposerWithTourHandoff()
-      case BLOOD_TOLD.filter:
-        // The menu's own button opens on press, not on click.
-        optionsRef.current
-          ?.querySelector('button')
-          ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-        return undefined
-      case BLOOD_TOLD.bell:
-        return appStoreActions.setSidebarBody('agents')
-      case BLOOD_TOLD.projectNew:
-        return header.repo
-          ? openHeaderCreateComposer(header.repo, { pinHost: header.pinHost === true })
-          : undefined
-      default:
-        return undefined
-    }
+    answer(told)
   }
   const { controls, handle } = useBloodSurface({ canvasRef, feed: shown.feed, onTold })
 

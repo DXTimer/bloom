@@ -20,7 +20,7 @@ import { WorktreeListGate } from './worktree-list/listing/WorktreeListGate'
 import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
-import { BloodSidebarSlot } from './blood/BloodSidebarSlot'
+import { BloodSidebarSlot, BloodWindowSlot } from './blood/BloodSidebarSlot'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -69,6 +69,7 @@ function Sidebar({
   // session and smart-sort latch survive the visit; only the user's own collapse unmounts them.
   const rowsMounted = useAppStoreKey('sidebarOpen')
   const hiddenByRailPage = useAppStore(selectRailPageHidesWorkspaceList)
+  const bloodInWindow = useAppStoreKey('bloodSidebarInWindow')
   useRailPageListFocusRelease(hiddenByRailPage)
   const { setAgentDashboardDrawerOpen } = appStoreActions
   const settings = useAppStoreKey('settings')
@@ -267,6 +268,7 @@ function Sidebar({
   return (
     <TooltipProvider>
       <UnifiedThreads enabled={!setScoped} onOpen={closeWorkspaceBoard} />
+      <BloodWindowSlot enabled={!setScoped && sidebarBody !== 'agents'} />
       {/* Why: the handle lives outside the clipped sidebar so its outer half isn't cut off. */}
       <div className="relative flex min-h-0 flex-shrink-0 scrollbar-sleek-parent">
         <div
@@ -278,8 +280,8 @@ function Sidebar({
           className="relative min-h-0 flex-shrink-0 grow bg-worktree-sidebar flex flex-col overflow-hidden"
           style={leftSidebarStyle}
           // Hidden rows stay mounted but out of the tab order, pointer and accessibility tree.
-          inert={hiddenByRailPage || undefined}
-          aria-hidden={hiddenByRailPage || undefined}
+          inert={hiddenByRailPage || bloodInWindow || undefined}
+          aria-hidden={hiddenByRailPage || bloodInWindow || undefined}
           {...(setScoped ? {} : dropHandlers)}
         >
           {/* Keep one history owner across sidebar toggles, including clients without IndexedDB. */}

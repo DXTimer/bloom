@@ -1,0 +1,134 @@
+/// What the Orca app and the sidebar say to each other, in both layouts: the app sends rows, the sidebar sends back
+/// what was clicked. Attached (web/surface.blood) and Detached (detached/) both use it.
+namespace orca
+
+/// A sidebar with nothing in it yet, which only the app fills.
+pub fn State.fed_by_app(view: f32) -> State {
+    let s = State.new(.Compact, view)
+    s.projects = []
+    s.threads = []
+    s.fed = true
+    s.live = true
+    s.rows = [.Edge]
+    s.lay_rows()
+    s
+}
+
+/// The number the app knows a message by, and which row, project or menu line it is about.
+pub fn Msg.code(m: Msg) -> (u64, u64) {
+    match m {
+        .Open(at) => (1, at)
+        .FlipDone(at) => (2, at)
+        .Fold(at) => (3, at)
+        .FoldDone => (4, 0)
+        .FoldAll => (5, 0)
+        .More(at) => (6, at)
+        .ToggleThreads => (7, 0)
+        .Search => (8, 0)
+        .New => (9, 0)
+        .Filter => (10, 0)
+        .Bell => (11, 0)
+        .ProjectMenu(at) => (12, at)
+        .ProjectNew(at) => (13, at)
+        .Settings => (14, 0)
+        .RowMenu { at, .. } => (16, at)
+        .Pick(at) => (17, at)
+        _ => (15, 0)
+    }
+}
+
+priv fn read_mark(text: str) -> Option<Mark> {
+    match text { "working" => .Some(.Working), "needsYou" => .Some(.NeedsYou), "failed" => .Some(.Failed), "unread" => .Some(.Unread), _ => .None }
+}
+
+priv fn read_thread(t: std.json.Cursor) -> Thread fails { std.json.Bad } {
+    let mark = read_mark(t.str_or("mark", "")?)
+    Thread {
+        id: t.str_or("id", "")?
+        title: t.str_or("title", "")?
+        project: t.f64_or("project", 0.0)?.to_u64()
+        workspace: t.str_or("workspace", "")?
+        agent: match t.str_or("agent", "")? { "claude" => .Claude, "codex" => .Codex, "gemini" => .Gemini, _ => .Other }
+        status: match mark { .Some(.Working) => .Working, .Some(.NeedsYou) => .NeedsYou, .Some(.Failed) => .Failed, _ => if t.bool_or("closed", false)? { .Closed } else { .Finished } }
+        minutes: 0
+        time: t.str_or("time", "")?
+        unread: mark == .Some(.Unread)
+        done: t.bool_or("done", false)?
+    }
+}
+
+priv fn read_project(p: std.json.Cursor) -> Project fails { std.json.Bad } {
+    Project {
+        name: p.str_or("name", "")?
+        letters: p.str_or("letters", "")?
+        fill: p.f64_or("fill", 0.0)?.to_u32()
+        ink: p.f64_or("ink", 0.0)?.to_u32()
+        letter_pt: p.f64_or("letterPt", 9.0)?.to_f32()
+        repo: p.bool_or("repo", false)?
+        name_w: p.f64_or("nameWidth", 0.0)?.to_f32()
+    }
+}
+
+priv fn read_row(r: std.json.Cursor) -> Row fails { std.json.Bad } {
+    let at = r.f64_or("at", 0.0)?.to_u64()
+    let folded = r.bool_or("folded", false)?
+    match r.str_or("kind", "")? {
+        "heading" => .Heading { project: at, folded, hides: read_mark(r.str_or("mark", "")?) }
+        "done" => .DoneHeading { folded, count: r.f64_or("count", 0.0)?.to_u64() }
+        "thread" => .Thread { at }
+        "more" => .More { project: at, open: r.bool_or("open", false)? }
+        _ => .Gap
+    }
+}
+
+/// Takes the app's rows as JSON (BloodFeed in the app's blood-feed.ts). Replaces everything shown. Nothing changes if the text cannot be read or a row names something missing.
+pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad } {
+    let threads: Vec<Thread> = []
+    let each = c.field("threads")?
+    while each.next_elem()? is .Some(t) { threads.push(read_thread(t)?) }
+    let projects: Vec<Project> = []
+    each = c.field("projects")?
+    while each.next_elem()? is .Some(p) { projects.push(read_project(p)?) }
+    let list: Vec<Row> = [.Edge]
+    each = c.field("rows")?
+    while each.next_elem()? is .Some(r) { list.push(read_row(r)?) }
+    for r in list {
+        let there = match r {
+            .Thread(at) => at < threads.len() && threads[at].project < projects.len()
+            .Heading { project, .. } | .More { project, .. } => project < projects.len()
+            _ => true
+        }
+        if !there { return false }
+    }
+    let w = c.field("words")?
+    s.words = Words {
+        search: w.str_or("search", "")?, threads: w.str_or("threads", "")?, done: w.str_or("done", "")?
+        more: w.str_or("more", "")?, fewer: w.str_or("fewer", "")?, needs_you: w.str_or("needsYou", "")?, failed: w.str_or("failed", "")?
+        compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
+        mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
+    }
+    s.layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
+    s.threads_open = c.bool_or("open", true)?
+    s.front = c.str_or("front", "")?
+    s.threads = move threads
+    s.projects = move projects
+    s.rows = move list
+    s.lay_rows()
+    true
+}
+
+/// The menu the app wants shown, already in the user's language: {x, y, items: [{label, line, checked, danger, off}]}.
+pub fn State.show_menu(mut s: State, c: std.json.Cursor) fails { std.json.Bad } {
+    let items: Vec<MenuLine> = []
+    let each = c.field("items")?
+    while each.next_elem()? is .Some(i) {
+        items.push(MenuLine {
+            label: i.str_or("label", "")?
+            line: i.bool_or("line", false)?
+            checked: i.bool_or("checked", false)?
+            danger: i.bool_or("danger", false)?
+            off: i.bool_or("off", false)?
+        })
+    }
+    s.menu = SideMenu { x: c.f64_or("x", 0.0)?.to_f32(), y: c.f64_or("y", 0.0)?.to_f32(), items: move items }
+}

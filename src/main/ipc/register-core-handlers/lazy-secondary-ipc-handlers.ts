@@ -60,6 +60,14 @@ export function registerLazyPetWindowHandlers(
   })
 }
 
+export const BLOOD_SIDEBAR_IPC_CHANNELS = [
+  'bloodSidebar:open',
+  'bloodSidebar:close',
+  'bloodSidebar:feed',
+  'bloodSidebar:menu',
+  'bloodSidebar:reveal'
+] as const
+
 export const TERMINAL_PREVIEW_IPC_CHANNELS = [
   'terminalPreview:connect',
   'terminalPreview:unsubscribe',
@@ -132,6 +140,10 @@ export function registerLazySecondaryIpcHandlers(
     const { createStoreNativeSettingsProjection } =
       await import('../../core-desktop/native-settings-projection')
     return createStoreNativeSettingsProjection(store)
+  })
+  registerLazyIpcHandleGroup(BLOOD_SIDEBAR_IPC_CHANNELS, async (ipc) => {
+    const { registerBloodSidebarHandlers } = await import('../blood-sidebar')
+    registerBloodSidebarHandlers(ipc)
   })
   registerLazyIpcHandleGroup(TERMINAL_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerTerminalPreviewHandlers } = await import('../terminal-views/terminal-preview')

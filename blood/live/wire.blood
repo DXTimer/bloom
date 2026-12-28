@@ -105,6 +105,25 @@ priv fn Line.push(mut l: Line) needs { std.sys.Net } {
     }
 }
 
+/// Connects without asking anything: both sides may send lines when they like.
+pub fn Line.join(socket: str, sh: ui.Window) -> Line needs { std.sys.Unix, std.sys.Net, ui.WindowHost } {
+    let l = Line {}
+    try {
+        let fd = std.sys.Unix.connect(socket)?
+        let ready = try std.sys.Net.set_nonblocking(fd, true)
+        l.wake = sh.watch_fd(fd.borrow().raw_fd())
+        l.fd = std.os.into_raw(move fd)
+        l.open = ready is .Ok(_)
+    } catch { std.sys.IoError { .. } => return l }
+    l
+}
+
+pub fn Line.say(mut l: Line, text: str) needs { std.sys.Net } {
+    l.unsent.push_str(text)
+    l.unsent.push_byte('\n')
+    l.push()
+}
+
 /// Everything that arrived since the last call, as whole lines. `open` turns false when the server hung up.
 pub fn Line.read(mut l: Line) -> Vec<std.bytes.Bytes> needs { std.sys.Net, ui.WindowHost } {
     if !l.open { return [] }

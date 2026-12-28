@@ -30,6 +30,10 @@ struct Options {
     bench: bool = false
     live: str = ""
     script: str = ""
+    /// The Orca app's socket (detached/run.blood), where the window opens, and room for its buttons.
+    feed: str = ""
+    at: Option<(f32, f32)> = .None
+    top: f32 = 0.0
 }
 
 struct BadArg { what: str }
@@ -81,6 +85,9 @@ priv fn options(args: Vec<str>) -> Options fails { BadArg } {
             "--shot" => o.shot = value.clone()
             "--threads" => o.threads = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
             "--live" => o.live = value.clone()
+            "--feed" => o.feed = value.clone()
+            "--at" => o.at = .Some(pair(value, ",")?)
+            "--top" => o.top = number(value)?
             "--script" => o.script = value.clone()
             "--working" => o.working = std.num.parse_u64(value) catch { _ => fail BadArg { what: value.clone() } }
             _ => fail BadArg { what: name.clone() }
@@ -95,7 +102,7 @@ priv fn step(mut w: ui.Scene<Msg>, s: State, mut sh: ui.Window) needs { ui.Windo
     if !(kind is .Idle) { let _ = sh.present_offscreen(mut w, kind, w.wants_frame()) }
 }
 
-priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio, std.sys.Unix, std.sys.Net, std.sys.Clock } {
+priv fn start(o: Options) -> u8 needs { ui.WindowHost, Desktop, std.sys.Fs, std.sys.Stdio, std.sys.Unix, std.sys.Net, std.sys.Clock } {
     let script: Vec<str> = []
     if !o.script.is_empty() {
         let text = std.sys.Fs.read_text(o.script) catch {
@@ -108,8 +115,10 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
     }
     let shot = !o.shot.is_empty() || !o.script.is_empty()
     let mode = if shot { ui.SurfaceMode.Headless {} } else { ui.SurfaceMode.Standard { min_w_pt: 220.0, min_h_pt: 240.0 } }
-    let sh = ui.Window.open(o.w, o.h, if o.live.is_empty() { "Orca sidebar (sample data)" } else { "Orca" }, .Dark, mode)
+    let name = if !o.feed.is_empty() { "Orca Blood sidebar" } else if o.live.is_empty() { "Orca sidebar (sample data)" } else { "Orca" }
+    let sh = ui.Window.open(o.w, o.h, name, .Dark, mode)
     if !sh.is_open() { return 2 }
+    if o.at is .Some(p) { let _ = sh.set_panel_origin(p.0, p.1) }
     defer sh.close()
     let faces: [u8; 3] = [REGULAR, MEDIUM, SEMIBOLD]
     for at in 0..3u64 {
@@ -126,6 +135,13 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
     s.bots_open = o.bots
     s.threads_open = !o.fold_threads
     s.folds.done_open = o.done
+    if !o.feed.is_empty() {
+        let fed = State.fed_by_app(o.h - 132.5)
+        fed.images = s.images
+        fed.own_window = true
+        fed.top = o.top
+        return run_detached(mut sh, mut fed, o.feed, o.w, o.h)
+    }
     if !o.live.is_empty() { return run_live(mut sh, s, o.live, o.w, o.h, script, shot) }
     if o.threads > 0 {
         s.threads = made_threads(o.threads, o.working)
@@ -155,7 +171,7 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, std.sys.Fs, std.sys.Stdio
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv, std.sys.Unix.Live, std.sys.Net.Live, std.sys.Clock.Live } {
+    provide { ui.WindowHost, Desktop, std.sys.SystemFs, std.sys.SystemStdio, std.sys.SystemEnv, std.sys.Unix.Live, std.sys.Net.Live, std.sys.Clock.Live } {
         let o = options(provide { std.os.Argv } { std.os.args() }) catch {
             e => {
                 std.sys.Stdio.eprintln("bad argument: ${e.what}")

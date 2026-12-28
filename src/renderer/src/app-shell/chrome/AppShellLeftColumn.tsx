@@ -6,6 +6,7 @@ type LeftColumnLayout = Pick<
   | 'appRailVisible'
   | 'showSidebar'
   | 'sidebarOpen'
+  | 'bloodInWindow'
   | 'listHiddenByRailPage'
   | 'leftTitlebarChromeLayout'
   | 'leftSidebarStyle'
@@ -69,7 +70,9 @@ export function AppShellLeftColumn({
         {titlebarLeftControls}
       </div>
     ) : null
-  return railOn || layout.showSidebar ? (
+  // The sidebar's own window lives on what this one works out, also while Settings is open.
+  const listMounted = layout.showSidebar || layout.bloodInWindow
+  return railOn || listMounted ? (
     // Remove the collapsed header from flex layout so panes reclaim the left edge.
     <div
       // Rail pages' ⌘F treats focus left here (rail, list, left titlebar) as page focus.
@@ -90,7 +93,7 @@ export function AppShellLeftColumn({
           {rail}
         </div>
       ) : null}
-      {layout.showSidebar ? (
+      {listMounted ? (
         // Keep a shrinkable flex viewport below the fixed header so the sidebar can scroll.
         <div
           key="worktree-list"

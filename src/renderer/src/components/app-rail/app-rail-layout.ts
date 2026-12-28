@@ -67,14 +67,17 @@ export const showsWorkspaceSidebarForView = (v: TopLevelView): boolean =>
  * page, so leaving the page restores exactly what the user chose.
  */
 export function selectWorkspaceListOpen(
-  state: AppRailPageState & Pick<UISlice, 'sidebarOpen'>
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen' | 'bloodSidebarInWindow'>
 ): boolean {
-  return state.sidebarOpen && !selectRailPageHidesWorkspaceList(state)
+  return (
+    state.sidebarOpen && !state.bloodSidebarInWindow && !selectRailPageHidesWorkspaceList(state)
+  )
 }
 
 /** Width the rail and the workspace list take from the window together. */
 export function selectLeftColumnWidth(
-  state: AppRailPageState & Pick<UISlice, 'appRailPreview' | 'sidebarOpen' | 'sidebarWidth'>
+  state: AppRailPageState &
+    Pick<UISlice, 'appRailPreview' | 'sidebarOpen' | 'sidebarWidth' | 'bloodSidebarInWindow'>
 ): number {
   const listShown = showsWorkspaceSidebarForView(state.activeView) && selectWorkspaceListOpen(state)
   return selectAppRailWidth(state) + (listShown ? state.sidebarWidth : 0)

@@ -1,0 +1,7 @@
+{
+  "name": "orca-blood",
+  "version": "0.0.1",
+  "private": true,
+  "main": "main.cjs",
+  "productName": "Orca Blood"
+}

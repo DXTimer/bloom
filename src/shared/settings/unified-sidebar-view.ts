@@ -38,12 +38,20 @@ const DEFAULT_UNIFIED_SIDEBAR_VIEW: UnifiedSidebarView = {
   status: true
 }
 
-type ViewSettings = Pick<GlobalSettings, 'experimentalUnifiedSidebar' | 'unifiedSidebarView'> | null
+type ViewSettings = Pick<
+  GlobalSettings,
+  'experimentalUnifiedSidebar' | 'unifiedSidebarView' | 'experimentalBloodSidebar'
+> | null
 
 /** Null while the Unified sidebar is off, so a saved choice never reaches today's sidebar. */
 export function unifiedSidebarView(settings: ViewSettings): UnifiedSidebarView | null {
   return settings?.experimentalUnifiedSidebar === true
-    ? { ...DEFAULT_UNIFIED_SIDEBAR_VIEW, ...settings.unifiedSidebarView }
+    ? {
+        ...DEFAULT_UNIFIED_SIDEBAR_VIEW,
+        ...settings.unifiedSidebarView,
+        // Blood draws threads only.
+        ...(settings.experimentalBloodSidebar ? { workspaces: false } : {})
+      }
     : null
 }
 

@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "theme": "system",
+    "telemetry": {
+      "optedIn": false,
+      "installId": "00000000-0000-4000-8000-000000000000",
+      "existedBeforeTelemetryRelease": false
+    },
+    "experimentalUnifiedSidebar": true,
+    "experimentalBloodSidebar": true
+  },
+  "onboarding": {
+    "flowVersion": 4,
+    "closedAt": 1,
+    "outcome": "completed",
+    "lastCompletedStep": 5
+  },
+  "ui": {
+    "sidebarSectionsIntro": "dismissed",
+    "contextualToursAutoEligible": false,
+    "worktreeCardsIntroNoticeSeen": true
+  }
+}

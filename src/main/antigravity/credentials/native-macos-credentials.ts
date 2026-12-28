@@ -55,7 +55,7 @@ async function runSecurity(
 ) {
   try {
     return await (strict ? runProcessSpecOnPosixWorkerStrict : runProcess)({
-      program: '/usr/bin/security',
+      program: process.env.ORCA_SECURITY_PROGRAM || '/usr/bin/security',
       args,
       input,
       timeoutMs,
