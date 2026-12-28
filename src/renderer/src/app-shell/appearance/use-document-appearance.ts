@@ -167,11 +167,12 @@ export function useDocumentAppearance(): void {
       selected: editorTheme,
       appPainted: appPainted.current,
       readDocument: (token) => computed.getPropertyValue(token),
-      probe: browserColorProbe
+      probe: browserColorProbe,
+      studio: look === 'studio'
     })
     paintCodeEditorColors(codeEditorTheme.override)
     useCodeEditorThemeStore.setState(codeEditorTheme)
-  }, [appTheme, appPainted, editorTheme, pluginThemesLoaded, theme, dark])
+  }, [appTheme, appPainted, editorTheme, pluginThemesLoaded, theme, dark, look])
 
   useEffect(() => {
     document.documentElement.style.setProperty(
