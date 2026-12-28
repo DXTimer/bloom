@@ -10,6 +10,8 @@ import { MAX_LOCAL_RUNTIME_RPC_MESSAGE_BYTES } from '../../../../shared/remote-r
 const RUNTIME_RPC_SOCKET_IDLE_TIMEOUT_MS = 30_000
 // Drop non-critical streaming binary frames when the local socket buffer backs up.
 const UNIX_STREAM_BINARY_HIGH_WATER_BYTES = 512 * 1024
+// A stream client that stopped reading is dropped before its backlog can exhaust the host.
+const UNIX_STREAM_MAX_BACKLOG_BYTES = 16 * 1024 * 1024
 // Each CLI wait holds its own connection, so leave room for new calls beside a waiting fleet.
 const MAX_RUNTIME_RPC_CONNECTIONS = 512
 const DEFAULT_KEEPALIVE_INTERVAL_MS = 10_000
@@ -19,8 +21,8 @@ export type UnixSocketTransportOptions = {
   kind: 'unix' | 'named-pipe'
   // Keepalive writes reset host and supporting-client idle timers; tests shorten the 10s interval.
   keepaliveIntervalMs?: number
-  // Only browser-engine sidecars accept local NDJSON+base64 screencast streams.
-  allowStreaming?: boolean
+  /** Methods a request with `stream: true` may answer with many lines; none by default. */
+  streamingMethods?: ReadonlySet<string>
 }
 
 type MessageHandler = (
@@ -33,17 +35,22 @@ export class UnixSocketTransport implements RpcTransport {
   private readonly endpoint: string
   private readonly kind: 'unix' | 'named-pipe'
   private readonly keepaliveIntervalMs: number
-  private readonly allowStreaming: boolean
+  private readonly streamingMethods: ReadonlySet<string>
   private server: Server | null = null
   private messageHandler: MessageHandler | null = null
   private readonly activeSockets = new Set<Socket>()
   private nextConnectionSeq = 0
 
-  constructor({ endpoint, kind, keepaliveIntervalMs, allowStreaming }: UnixSocketTransportOptions) {
+  constructor({
+    endpoint,
+    kind,
+    keepaliveIntervalMs,
+    streamingMethods
+  }: UnixSocketTransportOptions) {
     this.endpoint = endpoint
     this.kind = kind
     this.keepaliveIntervalMs = keepaliveIntervalMs ?? DEFAULT_KEEPALIVE_INTERVAL_MS
-    this.allowStreaming = allowStreaming === true
+    this.streamingMethods = streamingMethods ?? new Set()
   }
 
   onMessage(handler: MessageHandler): void {
@@ -179,10 +186,7 @@ export class UnixSocketTransport implements RpcTransport {
     rearmIdleTimer: () => void
   ): void {
     const streaming =
-      this.allowStreaming &&
-      rawMessage.includes('"browser.screencast"') &&
-      /"stream"\s*:\s*true/.test(rawMessage) &&
-      hasStreamOptIn(rawMessage)
+      /"stream"\s*:\s*true/.test(rawMessage) && isStreamRequest(rawMessage, this.streamingMethods)
     let replied = false
     let keepaliveTimer: NodeJS.Timeout | null = null
     // Each dispatch owns abort/timer cleanup; socket close runs all without affecting already-completed siblings.
@@ -214,6 +218,10 @@ export class UnixSocketTransport implements RpcTransport {
         }
         replied = true
         cleanupDispatch(false)
+      }
+      if (streaming && socket.writableLength > UNIX_STREAM_MAX_BACKLOG_BYTES) {
+        socket.destroy()
+        return
       }
       if (!socket.destroyed && socket.writable) {
         socket.write(`${response}\n`)
@@ -266,11 +274,17 @@ export class UnixSocketTransport implements RpcTransport {
   }
 }
 
-function hasStreamOptIn(rawMessage: string): boolean {
+function isStreamRequest(rawMessage: string, methods: ReadonlySet<string>): boolean {
   try {
     const parsed: unknown = JSON.parse(rawMessage)
     return (
-      typeof parsed === 'object' && parsed !== null && 'stream' in parsed && parsed.stream === true
+      typeof parsed === 'object' &&
+      parsed !== null &&
+      'stream' in parsed &&
+      parsed.stream === true &&
+      'method' in parsed &&
+      typeof parsed.method === 'string' &&
+      methods.has(parsed.method)
     )
   } catch {
     return false

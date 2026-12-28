@@ -24,7 +24,7 @@ export function rpcCallContext(
   return context
 }
 
-/** A unary call's context, refused before any routing when a bot's look-around or tidy-up run may not make it. */
+/** A call's context, refused before its handler runs when a bot's look-around or tidy-up run may not make it. */
 export function guardedRpcCallContext(...args: Parameters<typeof rpcCallContext>): RpcContext {
   const context = rpcCallContext(...args)
   const [runtime, request, , , , params] = args

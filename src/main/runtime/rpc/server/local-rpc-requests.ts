@@ -37,6 +37,10 @@ function stopsOnDisconnect({ method, params }: RpcRequest): boolean {
   )
 }
 
+function isStreamEnd(result: unknown): boolean {
+  return typeof result === 'object' && result !== null && 'type' in result && result.type === 'end'
+}
+
 /** Calls from this computer over the runtime's own socket or named pipe, proven by the shared token. */
 export class LocalRpcRequests {
   constructor(
@@ -44,9 +48,10 @@ export class LocalRpcRequests {
       authToken: string
       admission: Pick<ClientAdmission, 'isFenced' | 'refusal' | 'trackRequest'>
       longPolls: Pick<LongPollAdmission, 'admit' | 'release'>
-      dispatcher: Pick<RpcDispatcher, 'dispatch' | 'dispatchStreaming'>
+      dispatcher: Pick<RpcDispatcher, 'dispatch' | 'dispatchStreamingObjects'>
       buildError: BuildRpcError
       ownerPairingAdmin: () => PairingAdminRpcContext
+      cleanupSubscriptions: (connectionId: string) => void
     }
   ) {}
 
@@ -96,7 +101,7 @@ export class LocalRpcRequests {
     }
   }
 
-  /** Streaming Unix-socket dispatch for local sidecar proxies (e.g. orcad browser.screencast). */
+  /** A request the transport admitted as a stream (`localStreamingMethods`): many replies on one id. */
   private async stream(
     rawMessage: string,
     reply: (response: string) => void,
@@ -124,19 +129,40 @@ export class LocalRpcRequests {
       return
     }
     const { request, callerScope } = parsed
-    // Only browser.screencast streams over local Unix sockets; every other method gets one reply.
-    if (request.method !== 'browser.screencast') {
-      reply(JSON.stringify(await this.answer(rawMessage, context)))
-      return
+    const signal = context?.signal
+    const connectionId = context?.connectionId
+    // Not every handler listens to the signal; the subscription registry reaches them all.
+    signal?.addEventListener(
+      'abort',
+      () => {
+        if (connectionId) {
+          this.host.cleanupSubscriptions(connectionId)
+        }
+      },
+      { once: true }
+    )
+    let ended = false
+    await this.host.dispatcher.dispatchStreamingObjects(
+      request,
+      (response) => {
+        ended ||= !response.ok || isStreamEnd(response.result)
+        reply(JSON.stringify(response))
+      },
+      {
+        connectionId,
+        sendBinary: context?.sendBinary,
+        signal,
+        connectionSignal: signal,
+        caller: LOCAL_CLI_RPC_CALLER,
+        callerScope
+      }
+    )
+    // Some handlers return once subscribed; the transport must keep the request open until the client leaves.
+    if (!ended && signal && !signal.aborted) {
+      await new Promise<void>((resolve) => {
+        signal.addEventListener('abort', () => resolve(), { once: true })
+      })
     }
-    await this.host.dispatcher.dispatchStreaming(request, reply, {
-      connectionId: context?.connectionId,
-      sendBinary: context?.sendBinary,
-      signal: context?.signal,
-      connectionSignal: context?.signal,
-      caller: LOCAL_CLI_RPC_CALLER,
-      callerScope
-    })
   }
 
   readonly receive = (

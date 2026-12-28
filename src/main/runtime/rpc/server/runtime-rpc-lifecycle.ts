@@ -8,12 +8,12 @@ import {
 } from '../../../daemon/endpoint/publication/daemon-socket-endpoint-path'
 import { loadHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { isBrowserEngineSidecarLaunch } from '../callers/browser-engine-sidecar-launch'
 import type { RpcTransport } from '../transport'
 import { PinnedPortUnavailableError } from '../transports/websocket/ws-transport'
 import type { ClientSockets } from './client-sockets'
 import type { LiveTransports } from './live-transports'
 import type { LocalRpcRequests } from './local-rpc-requests'
+import { localStreamingMethods } from './local-streaming-methods'
 import type { PairedServerRelay } from './paired-server-relay'
 import type { HostPairingIdentity } from './pairing/host-pairing-identity'
 import type { RuntimeMetadataPublication } from './runtime-metadata-publication'
@@ -85,7 +85,7 @@ export class RuntimeRpcLifecycle {
         endpoint: transportMeta.endpoint,
         kind: transportMeta.kind as 'unix' | 'named-pipe',
         keepaliveIntervalMs: options.keepaliveIntervalMs,
-        allowStreaming: isBrowserEngineSidecarLaunch()
+        streamingMethods: localStreamingMethods()
       },
       host.localRequests.receive
     )
