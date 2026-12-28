@@ -237,6 +237,12 @@
     box-shadow: inset 0 0 0 1px var(--frosted-tab-line);
   }
 
+  /* What hides the tabs under a docked one has the shape of that tab. */
+  .terminal-tab-strip > [data-active-tab-dock]::before {
+    inset-inline: 0;
+    border-radius: 15px;
+  }
+
   /* What a panel holds lets it show through. */
   [data-sidebar-content-shell],
   [data-right-sidebar-panel-card],
