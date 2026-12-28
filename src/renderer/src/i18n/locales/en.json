@@ -37040,6 +37040,8 @@
     "new": "New",
     "terminal": "Terminal",
     "openTerminal": "Open the terminal",
+    "hideTerminal": "Hide the terminal",
+    "connecting": "Connecting",
     "offline": "Offline",
     "bot": "Bot",
     "agents": "Bots and workers",

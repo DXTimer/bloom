@@ -331,7 +331,8 @@ function Sidebar({
                       <BloodSidebarSlot
                         enabled={rowsMounted && !hiddenByRailPage && sidebarBody !== 'agents'}
                       >
-                        {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
+                        {!rowsMounted ||
+                        ((activityInbox || studio) && sidebarBody === 'agents') ? null : (
                           <SidebarNav
                             searchAccessory={
                               bellBySearch ? (

@@ -9,6 +9,8 @@ import {
 } from '@/components/activity/threads/activity-thread-presentation'
 import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
+import { usageLimitStopMeta } from '@/components/bots/core/BotUsageLimitMark'
+import { BotRowLineText } from '@/components/bots/sidebar/rows/BotRowActivityLine'
 import { useBotRowDetails } from '@/components/bots/sidebar/rows/BotHoverDetails'
 import { openBotFromSidebar } from '@/components/bots/sidebar/rows/BotRow'
 import type { SidebarThread } from '@/components/sidebar/threads/thread-record'
@@ -44,7 +46,7 @@ function AgentRow({
   picture: React.ReactNode
   name: string
   detail: string
-  line: string
+  line: React.ReactNode
   state: string
   tone: Tone
   active?: boolean
@@ -80,22 +82,41 @@ function AgentRow({
 
 function BotAgentRow({ bot, home }: { bot: Bot; home: FolderWorkspace }): React.JSX.Element {
   const t = useTranslate()
-  const { status, offline, description, line, attentionCount } = useBotRowDetails(bot, home)
-  const [state, tone]: [string, Tone] = offline
-    ? [t('studio.offline', 'Offline'), 'quiet']
+  const { status, down, description, line, limit, now, attentionCount } = useBotRowDetails(
+    bot,
+    home
+  )
+  const [state, tone]: [string, Tone] = down
+    ? [
+        down === 'connecting'
+          ? t('studio.connecting', 'Connecting')
+          : t('studio.offline', 'Offline'),
+        'quiet'
+      ]
     : attentionCount > 0 || status === 'permission'
       ? [t('sidebar.cardSlot.needsYou', 'Needs you'), 'needs']
       : bot.paused
         ? [t('bots.row.paused', 'Paused'), 'quiet']
-        : status === 'working'
-          ? [t('sidebar.cardSlot.working', 'Working'), 'busy']
-          : [t('bots.row.idle', 'Idle'), 'quiet']
+        : limit
+          ? [usageLimitStopMeta(t, limit.stop), 'needs']
+          : status === 'working'
+            ? [t('sidebar.cardSlot.working', 'Working'), 'busy']
+            : [t('bots.row.idle', 'Idle'), 'quiet']
   return (
     <AgentRow
       picture={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
       name={bot.name}
       detail={t('studio.bot', 'Bot')}
-      line={line?.kind === 'activity' ? line.text : (description ?? '')}
+      line={
+        <BotRowLineText
+          line={line}
+          limit={limit}
+          fallback={description}
+          now={now}
+          down={down}
+          quietPlace
+        />
+      }
       state={state}
       tone={tone}
       onOpen={() => openBotFromSidebar(bot, () => {})}

@@ -1,5 +1,6 @@
 import type React from 'react'
 import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor } from 'lucide-react'
+import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import {
   shouldShowAutomationsButton,
   shouldShowSkillsButton
@@ -32,6 +33,7 @@ function StudioNav(): React.JSX.Element {
     <nav className="flex shrink-0 flex-col p-2">
       <StudioRow
         active={activity}
+        aria-current={undefined}
         aria-pressed={activity}
         onClick={() => appStoreActions.setSidebarBody(activity ? 'workspaces' : 'agents')}
       >
@@ -76,6 +78,7 @@ function StudioComputers(): React.JSX.Element {
           <StudioRow
             key={computer.id}
             active={computer.current}
+            aria-current={computer.current ? 'true' : undefined}
             aria-pressed={computer.listed}
             title={t('studio.computerTip', '{{state}}. Click to list or hide its sessions.', {
               state: computer.state
@@ -111,9 +114,10 @@ function StudioSessions(): React.JSX.Element | null {
         <StudioRow
           key={thread.paneKey}
           active={thread.paneKey === front?.paneKey}
+          aria-current={thread.paneKey === front?.paneKey ? 'true' : undefined}
           onClick={() => open?.(thread)}
         >
-          <StudioDot tone={threadTone(thread)} />
+          <StudioDot tone={threadTone(thread)} label={threadAgentStateLabel(thread, t)} />
           <span className="min-w-0 flex-1 truncate">
             {threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat')}
           </span>

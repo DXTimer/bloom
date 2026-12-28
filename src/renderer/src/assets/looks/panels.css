@@ -39,6 +39,18 @@
     border-width: 0;
   }
 
+  [data-app-left-column].w-0 {
+    margin-right: calc(-1 * var(--look-gap));
+  }
+
+  /* Settings is one panel: a line between its list and its page, no card in a card. */
+  [data-settings-card][data-settings-card] {
+    margin: 0;
+    border-width: 0 0 0 1px;
+    border-color: var(--look-line);
+    border-radius: 0;
+  }
+
   [data-right-sidebar-open] {
     margin-right: 0;
   }

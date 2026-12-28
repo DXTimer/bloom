@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from 'react'
-import { SquareTerminal } from 'lucide-react'
+import { Minus, SquareTerminal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/store/workspaces/floating/floating-workspace-open-intent'
+import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
 
@@ -18,12 +20,9 @@ export default function StudioTerminalPanel(): React.JSX.Element {
   useLayoutEffect(() => {
     const app = root.current?.closest('.app-layout')
     app?.setAttribute('data-studio-terminal', '')
-    return () => app?.removeAttribute('data-studio-terminal')
+    // Left open, the terminal waits out of sight; StudioTopBar lifts this once it closes.
+    return () => app?.setAttribute('data-studio-terminal', 'away')
   }, [])
-  const start = (): void => {
-    void appStoreActions.updateSettings({ floatingTerminalEnabled: true })
-    appStoreActions.setFloatingWorkspacePanelOpen(true)
-  }
   return (
     <section
       ref={root}
@@ -39,10 +38,26 @@ export default function StudioTerminalPanel(): React.JSX.Element {
             <span className="truncate font-normal">{here.name}</span>
           </>
         ) : null}
+        {open ? (
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="ml-auto"
+            aria-label={t('studio.hideTerminal', 'Hide the terminal')}
+            title={t('studio.hideTerminal', 'Hide the terminal')}
+            onClick={() => window.dispatchEvent(new Event(TOGGLE_FLOATING_TERMINAL_EVENT))}
+          >
+            <Minus />
+          </Button>
+        ) : null}
       </h2>
       <div data-studio-terminal-slot="" className="flex min-h-0 flex-1 items-center justify-center">
         {open ? null : (
-          <Button variant="outline" size="sm" onClick={start}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => revealFloatingWorkspacePanel(useAppStore.getState())}
+          >
             {t('studio.openTerminal', 'Open the terminal')}
           </Button>
         )}
