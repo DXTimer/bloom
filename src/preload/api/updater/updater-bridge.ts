@@ -9,6 +9,7 @@ import { awaitBeforeUnloadCheckpoint, updaterQuitAbortRelay } from '../../render
 import type { PreloadApi } from '../../api-types'
 
 export const updaterApi = {
+  off: Boolean(process.env.ORCA_BLOOD_COPY),
   getStatus: () => ipcRenderer.invoke('updater:getStatus'),
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   check: (options) => ipcRenderer.invoke('updater:check', options),

@@ -108,13 +108,15 @@ export function GeneralPane(props: GeneralPaneProps): React.JSX.Element {
   )
   const refreshRemoteUpdates = appStoreActions.refreshRemoteServerUpdates
   const remoteUpdatesRequested = useRef(false)
-  const aboutMatches = matchesSettingsSearch(
-    query,
-    getGeneralUpdatesCardSearchEntries({
-      includeUpdateDelay,
-      includeRemoteServerUpdates
-    })
-  )
+  const aboutMatches =
+    !window.api.updater.off &&
+    matchesSettingsSearch(
+      query,
+      getGeneralUpdatesCardSearchEntries({
+        includeUpdateDelay,
+        includeRemoteServerUpdates
+      })
+    )
   const showAbout = !props.subPage && aboutMatches
   useEffect(() => {
     if (showAbout && !remoteUpdatesRequested.current) {

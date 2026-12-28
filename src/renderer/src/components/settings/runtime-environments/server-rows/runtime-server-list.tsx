@@ -56,7 +56,7 @@ type RuntimeServerListProps = {
     trigger: HTMLButtonElement | null
   ) => void
   onMakeLocalDefault?: (trigger: HTMLButtonElement | null) => void
-  onCheckForUpdates: (options: UpdateCheckOptions, trigger: HTMLButtonElement | null) => void
+  onCheckForUpdates?: (options: UpdateCheckOptions, trigger: HTMLButtonElement | null) => void
   onRecheck: () => void
   rechecking: boolean
   onChanged: () => void

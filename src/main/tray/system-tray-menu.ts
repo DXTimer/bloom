@@ -3,6 +3,7 @@ import { pendingUpdaterSetupRegistration } from '../updater/lifecycle/updater-se
 import { quitAndStopAllSessionsMenuText } from '../menu/app-menu-quit-item'
 import type { TrayMenuItem } from './mac-menu-bar-tray'
 import type { SystemTrayOptions } from './system-tray'
+import { UPDATES_OFF } from '../updater/updates-off'
 
 // Tray/menu listeners lack IPC promise guards; contain action failures rather than throw fatally into main.
 export function safeMenuAction(action: () => void): () => void {
@@ -38,12 +39,16 @@ export function buildTrayMenu(opts: SystemTrayOptions, devLabel: string | null):
             label: translateMain('menu.settings', 'Settings'),
             click: safeMenuAction(() => opts.onOpenSettings())
           },
-          {
-            id: 'updates',
-            enabled: !pendingUpdaterSetupRegistration(),
-            label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
-            click: safeMenuAction(() => opts.onCheckForUpdates())
-          },
+          ...(UPDATES_OFF
+            ? []
+            : ([
+                {
+                  id: 'updates',
+                  enabled: !pendingUpdaterSetupRegistration(),
+                  label: translateMain('menu.checkForUpdates', 'Check for Updates...'),
+                  click: safeMenuAction(() => opts.onCheckForUpdates())
+                }
+              ] satisfies TrayMenuItem[])),
           { type: 'separator' }
         ] satisfies TrayMenuItem[])
       : []),

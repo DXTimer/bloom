@@ -40,7 +40,11 @@ export function createRemoteServerUpdateRuns(
 ): RemoteServerUpdateRuns {
   return {
     refreshRemoteServerUpdates: async (options) => {
-      if (get().remoteServerUpdatesChecking || get().remoteServerUpdatesRunning) {
+      if (
+        window.api.updater.off ||
+        get().remoteServerUpdatesChecking ||
+        get().remoteServerUpdatesRunning
+      ) {
         return
       }
       const checkOptions = options
@@ -139,6 +143,7 @@ export function createRemoteServerUpdateRuns(
       // A check in flight is about to replace the targets; starting now would act on a stale cohort.
       const state = get()
       if (
+        window.api.updater.off ||
         state.remoteServerUpdatesRunning ||
         state.remoteServerUpdatesChecking ||
         (expectedCheck && expectedCheck.revision !== state.remoteServerUpdatesCheckRevision)

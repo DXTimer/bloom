@@ -6,6 +6,7 @@ import type { KeybindingService } from '../../keybindings/keybinding-service'
 import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { StatsCollector } from '../../stats/collector'
+import { showBloodPanelOnce } from '../../blood-sidebar/show-panel-once'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 
 export const HOSTED_REVIEW_IPC_CHANNELS = [
@@ -141,6 +142,7 @@ export function registerLazySecondaryIpcHandlers(
       await import('../../core-desktop/native-settings-projection')
     return createStoreNativeSettingsProjection(store)
   })
+  showBloodPanelOnce(store)
   registerLazyIpcHandleGroup(BLOOD_SIDEBAR_IPC_CHANNELS, async (ipc) => {
     const { registerBloodSidebarHandlers } = await import('../blood-sidebar')
     registerBloodSidebarHandlers(ipc)

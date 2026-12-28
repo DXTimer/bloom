@@ -1,6 +1,7 @@
 import { createListenerSet } from '#shared/collections/listener-set'
 import type { UpdateStatus } from '../../shared/updater/update-status-types'
 import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successful-load'
+import { UPDATES_OFF } from './updates-off'
 
 export type RegisteredUpdaterService = {
   getUpdateStatus: () => UpdateStatus
@@ -24,7 +25,12 @@ export function setStartupUpdateInstallInProgress(active: boolean): void {
   startupUpdateInstallInProgress = active
 }
 
-export const loadUpdaterService = memoizeSuccessfulLoad(() => import('./updater-service'))
+export const loadUpdaterService = memoizeSuccessfulLoad(async () => {
+  if (UPDATES_OFF) {
+    throw new Error('Updates are off in this copy of Orca')
+  }
+  return import('./updater-service')
+})
 
 export function getLoadedUpdateStatus(): UpdateStatus {
   return registered ? registered.getUpdateStatus() : { state: 'idle' }

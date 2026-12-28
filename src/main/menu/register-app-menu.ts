@@ -15,6 +15,7 @@ import { appMenuShortcutHint } from './app-menu-shortcut-hint'
 import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu, type AppWindowMenuState } from './app-menu-window'
+import { UPDATES_OFF } from '../updater/updates-off'
 
 const CHECK_FOR_UPDATES_ID = 'check-for-updates'
 
@@ -125,7 +126,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     label: options.appMenuLabel ?? app.name,
     submenu: [
       labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-      checkForUpdatesItem,
+      ...(UPDATES_OFF ? [] : [checkForUpdatesItem]),
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
@@ -292,7 +293,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         : ([
             { type: 'separator' },
             labeledAppMenuRole('about', 'menu.about', 'About Orca'),
-            checkForUpdatesItem
+            ...(UPDATES_OFF ? [] : [checkForUpdatesItem])
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]
   }

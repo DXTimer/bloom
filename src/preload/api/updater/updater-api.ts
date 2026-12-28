@@ -9,6 +9,8 @@ import type {
 import type { ReleaseChannel } from '../../../shared/updater/release-channel'
 
 export type UpdaterApi = {
+  /** This copy of Orca never updates itself, so nothing about updates is offered. */
+  off?: boolean
   getVersion: () => Promise<string>
   getStatus: () => Promise<UpdateStatus>
   check: (options?: UpdateCheckOptions) => Promise<void>

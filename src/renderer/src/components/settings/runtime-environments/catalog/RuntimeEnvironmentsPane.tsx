@@ -230,11 +230,14 @@ export function RuntimeEnvironmentsPane({
           onMakeLocalDefault={
             allowLocalRuntime ? (trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger) : undefined
           }
-          onCheckForUpdates={(options, trigger) =>
-            openRemoteServerUpdateDialog(
-              () => (trigger?.isConnected ? trigger : addButtonRef.current),
-              options
-            )
+          onCheckForUpdates={
+            window.api.updater.off
+              ? undefined
+              : (options, trigger) =>
+                  openRemoteServerUpdateDialog(
+                    () => (trigger?.isConnected ? trigger : addButtonRef.current),
+                    options
+                  )
           }
           onRecheck={() => void loadEnvironments()}
           rechecking={isLoading}

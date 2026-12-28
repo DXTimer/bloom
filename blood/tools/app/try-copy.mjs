@@ -184,7 +184,7 @@ const quit = async () => {
   await sleep(3000)
 }
 /** The Blood sidebar in the copy's own window. */
-const sidebar = async () => {
+const sidebar = async (visible = true) => {
   const browser = await until(
     () => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`).catch(() => null),
     90_000
@@ -198,7 +198,9 @@ const sidebar = async () => {
     60_000
   )
   const panel = page.locator('[data-blood-sidebar]')
-  await panel.waitFor({ timeout: 60_000 })
+  if (visible) {
+    await panel.waitFor({ timeout: 60_000 })
+  }
   return { page, panel, pages: () => browser.contexts().flatMap((each) => each.pages()).length }
 }
 const floats = async ({ page, panel, pages }) => {
@@ -271,6 +273,39 @@ try {
   await sleep(4000)
   desk.shot(join(pictures, 'copy-open.png'))
 
+  const { page } = shown
+  await page.getByRole('button', { name: 'Settings', exact: true }).last().click()
+  await sleep(1500)
+  const text = await page.locator('body').innerText()
+  check(
+    'Settings > General says nothing about updates',
+    !/check for updates|checks in the background|automatic updates/i.test(text)
+  )
+  desk.shot(join(pictures, 'copy-settings.png'))
+  const refusals = await page.evaluate(async () => {
+    const api = window.api.updater
+    const said = async (run) =>
+      String(
+        await run().then(
+          (value) => value?.message ?? 'went through',
+          (error) => error.message
+        )
+      )
+    return [
+      await said(() => api.check()),
+      await said(() => api.download()),
+      await said(() => api.quitAndInstall()),
+      await said(() => api.listBuilds('stable'))
+    ]
+  })
+  check(
+    'and nothing can check for, fetch or install one',
+    refusals.every((each) => /Updates are off/.test(each)),
+    refusals.map((each) => each.slice(-40))
+  )
+  await page.keyboard.press('Escape')
+  await sleep(1000)
+
   const settingsNow = async () => (await call(data, 'settings.get')).settings
   const threads = async () =>
     (await call(data, 'worktree.list')).worktrees
@@ -282,7 +317,16 @@ try {
   await sleep(3000)
   const settings = JSON.stringify(await settingsNow())
   check('a setting is changed', (await settingsNow()).prAutoRefresh === 'off')
+  const front = () => shown.page
+  const hide = async () => {
+    await front().keyboard.press('Control+b')
+    await sleep(3000)
+    return front().locator('[data-blood-sidebar]').count()
+  }
+  check('the sidebar can be hidden', (await hide()) === 0)
   await quit()
+  // The first copies never showed the panel, so they left no note of it.
+  rmSync(join(data, 'blood-panel-shown'))
   // As the first copies left it: a window of its own chosen, and no choice about the rows.
   const file = join(data, 'orca-data.json')
   const saved = JSON.parse(readFileSync(file, 'utf8'))
@@ -316,6 +360,12 @@ try {
   const again = await rows(shown)
   check('and the rows are compact', again.length > 0 && again.every((each) => each < 32), again)
   desk.shot(join(pictures, 'copy-again.png'))
+  check('hidden again', (await hide()) === 0)
+  await quit()
+  start()
+  const last = await sidebar(false)
+  await sleep(6000)
+  check('and after that it stays hidden, as the person left it', (await last.panel.count()) === 0)
 } catch (error) {
   check('the run finished', false, error.stack)
 } finally {
