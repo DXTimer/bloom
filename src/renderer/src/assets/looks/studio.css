@@ -246,3 +246,44 @@
   border-radius: 10px;
   box-shadow: none;
 }
+
+/* No blur, no plain greys: overlays, selected rows, switches and the notice card. */
+:root[data-look='studio'] {
+  .app-layout {
+    --app-layout-modal-blur: none !important;
+  }
+
+  body > [data-slot$='-content'] {
+    filter: none !important;
+  }
+
+  .status-bar-change-notice-card {
+    --status-bar-notice-surface-bottom: var(--popover);
+    background: var(--popover);
+  }
+
+  [data-slot='switch'][data-state='checked'] {
+    background-color: var(--primary);
+  }
+
+  :is([data-slot='command-item'], [role='option']).jump-palette-item[data-selected='true'],
+  .jump-palette-command :is([data-slot='command-item'], [role='option'])[data-selected='true'],
+  .ai-vault-session-row[data-selected='true'] {
+    --jump-palette-selection-surface: var(--worktree-sidebar-accent);
+    box-shadow: none;
+  }
+
+  [data-file-explorer-row][data-selected='true'] {
+    color: var(--studio-accent-ink);
+  }
+
+  [data-file-explorer-row][data-selected='true']::before,
+  [data-file-explorer-row][data-selected='true']:hover::before {
+    background: var(--worktree-sidebar-accent);
+    box-shadow: none;
+  }
+
+  .monaco-diff-editor .diffOverview .diffViewport {
+    background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  }
+}
