@@ -74,7 +74,11 @@ function main() {
   }
   const url = `https://github.com/${project}.git`
   const ref = `refs/tags/${tag}`
-  git('fetch', '--no-tags', '--filter=blob:none', '--quiet', url, `${ref}:${ref}`)
+  const source =
+    git('remote').split('\n').includes('upstream') && git('remote', 'get-url', 'upstream') === url
+      ? 'upstream'
+      : url
+  git('fetch', '--no-tags', '--quiet', source, `${ref}:${ref}`)
   const commit = git('rev-parse', `${ref}^{commit}`)
   console.log('Bloom base:', base.tag, base.commit, '\nOrca target:', tag, commit)
   if (tag === base.tag) {
