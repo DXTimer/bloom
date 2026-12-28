@@ -1,0 +1,68 @@
+/* Shared by the looks: loose panels with a gap (`data-look-panels` on .app-layout). A look sets the --look-* values. */
+:root .app-layout[data-look-panels][data-look-panels] {
+  --look-gap: 8px;
+  --look-radius: 10px;
+  --look-line: var(--border);
+  --look-panel: var(--card);
+  --look-ground: var(--shell-frame);
+
+  background: var(--look-ground);
+
+  > .app-shell-frame {
+    gap: var(--look-gap);
+    padding: 0 var(--look-gap) var(--look-gap);
+    background: transparent;
+  }
+
+  /* The status bar already leaves room under the panels. */
+  > .app-shell-frame:not([data-shell-card-no-status-bar]) {
+    padding-bottom: 0;
+  }
+
+  [data-app-columns] {
+    gap: var(--look-gap);
+  }
+
+  [data-look-panel],
+  [data-app-left-column],
+  [data-workspace-shell-content],
+  [data-right-sidebar-panel-column] {
+    margin: 0;
+    border: 1px solid var(--look-line);
+    border-radius: var(--look-radius);
+    background-color: var(--look-panel);
+  }
+
+  /* A closed list or panel keeps no edge behind. */
+  [data-app-left-column].w-0,
+  [data-right-sidebar-panel-column]:not([data-right-sidebar-open] > *) {
+    border-width: 0;
+  }
+
+  [data-right-sidebar-open] {
+    margin-right: 0;
+  }
+
+  [data-right-sidebar-open] > [data-right-sidebar-panel-column] {
+    border-left-color: var(--look-line);
+  }
+
+  /* The list's own fill ends inside the panel's rounded edge; its resize handle still reaches over the gap. */
+  [data-sidebar-content-shell] {
+    border-radius: calc(var(--look-radius) - 1px);
+    box-shadow: none;
+  }
+
+  > .app-shell-frame [data-workspace-shell-content][data-workspace-shell-content] {
+    margin: 0;
+    box-shadow: none;
+    --pane-rim-card-radius: calc(var(--look-radius) - 1px);
+    --pane-rim-card-radius-top: 0px;
+    --pane-rim-card-radius-right: calc(var(--look-radius) - 1px);
+  }
+
+  [data-workspace-shell-content]::before,
+  [data-workspace-shell-content]::after {
+    content: none;
+  }
+}
