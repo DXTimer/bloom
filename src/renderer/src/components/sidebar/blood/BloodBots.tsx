@@ -1,0 +1,316 @@
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject
+} from 'react'
+import {
+  LazyBotCreationDialog,
+  LazyBotGroupMembersDialog
+} from '@/components/bots/create/lazy-bot-dialogs'
+import { useBotGroupDelete } from '@/components/bots/groups/use-bot-group-delete'
+import { botSidebarEntryKey } from '@/components/bots/hosts/bot-sidebar-entry-keys'
+import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
+import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
+import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
+import { BotGroupRow } from '@/components/bots/sidebar/rows/BotGroupRow'
+import { BotRow } from '@/components/bots/sidebar/rows/BotRow'
+import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
+import { useBotsEnabled } from '@/lib/bot-catalog'
+import { botRefKey } from '@/lib/bot-hosts'
+import { useKnownNoBot } from '@/lib/bot-known-no-bot'
+import { cn } from '@/lib/class-names'
+import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { findBotGroupRoom, type BotGroup } from '#shared/bots/groups/bot-group'
+import { botGroupMemberBots } from '#shared/bots/groups/bot-group-roster'
+import { botPreviewSignal, rankBotsForPreview } from '#shared/bots/sidebar/bot-collapsed-preview'
+import { BOTS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
+import { sidebarSectionVisibility } from '../sidebar-section-visibility'
+import { selectSidebarCycleOrigin } from '../worktree-list/navigation/sidebar-keyboard-cycle-state'
+import type { BloodMenuSubject } from './BloodMenu'
+import { NO_FEED_BOTS, type FeedBots } from './blood-feed'
+import type { BloodControl } from './blood-paint'
+import { BLOOD_TOLD, type BloodTold } from './blood-surface'
+import { botFace, botPicture, type FaceRing } from './bot-picture'
+
+export type BloodBotRows = { feed: FeedBots; pictures: ReadonlyMap<number, CanvasImageSource> }
+export const NO_BOT_ROWS: BloodBotRows = { feed: NO_FEED_BOTS, pictures: new Map() }
+
+export type BloodBotsHandle = {
+  menuOf: (told: BloodTold) => BloodMenuSubject | null
+  /** Whether the click was for a bot. */
+  answer: (told: BloodTold) => boolean
+}
+
+const FIRST_PICTURE = 1000
+const ORIGIN_FIELDS = ['activeView', 'activeWorkspaceKey', 'activeWorktreeId'] as const
+const nothing = (): void => {}
+
+type Props = {
+  ref: RefObject<BloodBotsHandle | null>
+  controls: readonly BloodControl[]
+  onRows: (rows: BloodBotRows) => void
+}
+
+/** The Bots section for Blood; nothing runs while that section is off. */
+export function BloodBots(props: Props): React.JSX.Element | null {
+  const enabled = useBotsEnabled()
+  const shown = useAppStoreKey(
+    'settings',
+    (settings) => sidebarSectionVisibility(settings, enabled).bots
+  )
+  const { onRows } = props
+  useEffect(() => (shown ? () => onRows(NO_BOT_ROWS) : undefined), [shown, onRows])
+  return shown ? <BotRows {...props} /> : null
+}
+
+/** What a hidden row says about itself. */
+function readRow(row: Element) {
+  const said = (what: string): string => {
+    const part = row.querySelector(`[data-bot-row-${what}]`)
+    return (part?.querySelector('[aria-hidden]:not(svg)') ?? part)?.textContent?.trim() ?? ''
+  }
+  const surface = row.querySelector('[data-worktree-card-surface]')
+  return {
+    line: said('line'),
+    age: said('value'),
+    needs: said('badge'),
+    working: row.querySelector('[data-worktree-card-status-slot] [data-agent-spinner]') !== null,
+    active: surface?.getAttribute('data-worktree-card-active') === 'primary',
+    dimmed: surface !== null && Number(getComputedStyle(surface).opacity) < 1,
+    picture: surface?.firstElementChild ?? null
+  }
+}
+
+/** Orca's own bot rows, out of sight: Blood draws what they say, and a click there is a click here. */
+function BotRows({ ref, controls, onRows }: Props): React.JSX.Element {
+  const holder = useRef<HTMLDivElement>(null)
+  const open = useAppStoreKey('collapsedGroups', (groups) => !groups.has(BOTS_GROUP_KEY))
+  const roomId = useAppStore(selectActiveBotGroupRoomId)
+  const origin = useAppStoreFields(ORIGIN_FIELDS, selectSidebarCycleOrigin)
+  const activeId = roomId === null ? origin : null
+  const { allBots, bots, groups, savedEntries, order } = useBotWindowScopedLists(false)
+  const activeGroupId = roomId ? findBotGroupRoom(groups, roomId)?.group.id : null
+  // Folders need rows of their own; until then their bots stand in one list.
+  const { arranged, facts, permissions } = useBotSidebarList(
+    savedEntries,
+    activeId,
+    activeId,
+    false,
+    false
+  )
+  const first = useKnownNoBot(savedEntries.length === 0)
+  const deleteGroup = useBotGroupDelete()
+  const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
+  const creation = useSidebarBotCreation({ order, listRef: holder, setNewMenuOpen: nothing })
+  const [renaming, setRenaming] = useState<number | null>(null)
+
+  const faces = useMemo(() => {
+    const places = new Map(arranged.map(({ id }, at) => [id, at]))
+    return rankBotsForPreview(facts).flatMap((fact) => {
+      const at = places.get(botSidebarEntryKey(fact.bot))
+      const signal = botPreviewSignal(fact)
+      return at === undefined ? [] : [{ at, signal }]
+    })
+  }, [arranged, facts])
+
+  useEffect(() => {
+    const root = holder.current
+    if (!root) {
+      return undefined
+    }
+    let sent = ''
+    let waiting = false
+    let repaint = false
+    const loaded = (): void => {
+      repaint = true
+      later()
+    }
+    const later = (): void => {
+      if (!waiting) {
+        waiting = true
+        setTimeout(() => {
+          waiting = false
+          read()
+        })
+      }
+    }
+    const read = (): void => {
+      const pictures = new Map<number, CanvasImageSource>()
+      const rows = [...root.children]
+      const signals = new Map(faces.map(({ at, signal }) => [at, signal]))
+      const items = arranged.flatMap((entry, at): FeedBots['items'] => {
+        const row = rows[at]
+        if (!row) {
+          return []
+        }
+        const { picture, ...said } = readRow(row)
+        const signal = signals.get(at) ?? null
+        const ring: FaceRing =
+          signal === 'attention' || signal === 'working' ? signal : said.active ? 'current' : null
+        const id = FIRST_PICTURE + 2 * at
+        const whole = picture && botPicture(picture, loaded)
+        const face = picture && signals.has(at) && botFace(picture, ring, loaded)
+        if (whole) {
+          pictures.set(id, whole)
+        }
+        if (face) {
+          pictures.set(id + 1, face)
+        }
+        return [
+          {
+            ...said,
+            name: entry.kind === 'bot' ? entry.bot.name : entry.group.name,
+            picture: id,
+            faceWorking: signal === 'working',
+            unread: entry.home.isUnread && !said.dimmed
+          }
+        ]
+      })
+      const input = rows.findIndex((row) => row.querySelector('input') !== null)
+      setRenaming(input === -1 ? null : input)
+      const feed: FeedBots = {
+        shown: true,
+        open,
+        first,
+        items,
+        faces: faces.map(({ at }) => ({ at }))
+      }
+      const looks = rows.map(
+        (row) => row.querySelector('[data-worktree-card-surface] > span')?.outerHTML
+      )
+      const text = JSON.stringify([feed, looks])
+      if (repaint || text !== sent) {
+        repaint = false
+        sent = text
+        onRows({ feed, pictures })
+      }
+    }
+    read()
+    const observer = new MutationObserver(later)
+    observer.observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true
+    })
+    root.addEventListener('load', loaded, true)
+    return () => {
+      observer.disconnect()
+      root.removeEventListener('load', loaded, true)
+    }
+  }, [arranged, faces, first, onRows, open])
+
+  const field = controls.find(({ row }) => row?.kind === 'bot' && row.at === renaming)
+  const editing = renaming !== null && open && field !== undefined
+  useLayoutEffect(() => {
+    if (renaming !== null && !open) {
+      appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+    }
+    if (editing) {
+      const input = holder.current?.querySelector('input')
+      input?.focus()
+      input?.select()
+    }
+  }, [editing, open, renaming])
+
+  const surfaceOf = (at: number): HTMLElement | null =>
+    holder.current?.children[at]?.querySelector<HTMLElement>('[data-worktree-card-surface]') ?? null
+  useImperativeHandle(ref, () => ({
+    menuOf: ({ what, at }) => {
+      const row = what === BLOOD_TOLD.botMenu ? surfaceOf(at) : null
+      if (row) {
+        return { kind: 'bot', row }
+      }
+      return what === BLOOD_TOLD.newBotMenu
+        ? {
+            kind: 'newBot',
+            menu: {
+              canCreateGroup: bots.length >= 2,
+              onNewBot: creation.openNew,
+              onImport: creation.openImport,
+              onNewGroup: () => setEditingGroup('new')
+            }
+          }
+        : null
+    },
+    answer: ({ what, at }) => {
+      if (what === BLOOD_TOLD.toggleBots) {
+        appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+      } else if (what === BLOOD_TOLD.openBot) {
+        surfaceOf(at)?.click()
+      } else if (what === BLOOD_TOLD.firstBot) {
+        creation.openNew()
+      } else {
+        return false
+      }
+      return true
+    }
+  }))
+
+  return (
+    <>
+      <div
+        ref={holder}
+        className="pointer-events-none absolute inset-0 overflow-hidden **:data-agent-spinner:animate-none"
+      >
+        {arranged.map((entry, at) => (
+          <div
+            key={entry.id}
+            inert={!editing || at !== renaming}
+            aria-hidden={!editing || at !== renaming}
+            className={cn(
+              'absolute',
+              editing && at === renaming
+                ? 'pointer-events-auto z-10 bg-worktree-sidebar'
+                : 'invisible inset-x-1 top-0'
+            )}
+            style={
+              editing && at === renaming
+                ? {
+                    left: field.rect[0],
+                    top: field.rect[1],
+                    width: field.rect[2],
+                    height: field.rect[3]
+                  }
+                : undefined
+            }
+          >
+            {entry.kind === 'bot' ? (
+              <BotRow
+                bot={entry.bot}
+                home={entry.home}
+                asks={permissions.get(botRefKey(entry.bot))?.length ?? 0}
+                isActive={activeId === folderWorkspaceKey(entry.home.id)}
+                onOpen={nothing}
+              />
+            ) : (
+              <BotGroupRow
+                group={entry.group}
+                home={entry.home}
+                members={botGroupMemberBots(entry.group, allBots)}
+                isActive={activeGroupId === entry.group.id}
+                onOpen={nothing}
+                onManageMembers={() => setEditingGroup(entry.group)}
+                onDelete={() => void deleteGroup(entry.group)}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {creation.dialog ? <LazyBotCreationDialog {...creation.dialog} onOpened={nothing} /> : null}
+      {editingGroup ? (
+        <LazyBotGroupMembersDialog
+          group={editingGroup === 'new' ? undefined : editingGroup}
+          onClose={() => setEditingGroup(null)}
+        />
+      ) : null}
+    </>
+  )
+}

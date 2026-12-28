@@ -29,6 +29,10 @@ pub enum Msg {
     RowMenu(u64)
     Pick(u64)
     MenuShut
+    OpenBot(u64)
+    /// The + menu, and the row that stands there before the first bot.
+    BotMenu
+    FirstBot
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -53,11 +57,35 @@ pub struct State {
     /// Inside the Orca app: rows and names come from the app, and every click goes back to it (web/surface.blood).
     pub fed: bool = false
     pub words: Words = Words {}
+    /// The app's bots; none while its Bots section is off.
+    pub bots: Option<Bots> = .None
     pub told: Vec<Msg> = []
     pub menu: SideMenu = SideMenu {}
     /// In its own window: room for the window's buttons above, and a Settings button below.
     pub own_window: bool = false
     pub top: f32 = 0.0
+}
+
+/// The Bots section as the app sends it. `faces` are the bots in the folded header, the most pressing first.
+pub struct Bots {
+    pub items: Vec<BotRow>
+    pub faces: Vec<u64>
+    /// There is certainly no bot yet.
+    pub first: bool
+}
+pub struct BotRow {
+    pub name: str
+    pub line: str
+    pub age: str
+    /// How many wait on the user, in the time's place.
+    pub needs: str
+    /// The picture's number in the page; its folded face is the next one.
+    pub picture: u32
+    pub working: bool
+    pub face_working: bool
+    pub active: bool
+    pub unread: bool
+    pub dimmed: bool
 }
 
 /// A menu drawn over the sidebar; empty means closed.
@@ -81,6 +109,9 @@ pub struct Words {
     pub mark_done: str = "Mark as done"
     pub mark_undone: str = "Mark as not done"
     pub settings: str = "Settings"
+    pub bots: str = "Bots"
+    pub new_bot: str = "New bot"
+    pub new_bot_menu: str = "New bot"
 }
 
 const OVERSCAN: f32 = 400.0
@@ -156,7 +187,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -296,6 +327,116 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
         }
         gap(mut v, "bots-end", 1.0, 4.0)
     }
+}
+
+/// AgentWorkingSpinner.tsx over a bot's picture: `side` is the ring's outer size.
+priv fn spinner(mut v: ui.View<Msg>, side: f32) {
+    v.canvas_styled("spin", ui.Size { w: side, h: side }, v.style(ui.Style {})) { mut c, _ =>
+        let middle = ui.canvas.Pt.new(side / 2.0, side / 2.0)
+        let r = side / 2.0 - 0.75
+        c.arc(middle, r, 0.0, 6.2832, ui.canvas.StrokeStyle { width: 1.5, ink: over_sidebar(WORKING, 0.25) })
+        c.arc(middle, r, -2.3562, -0.7854, ui.canvas.StrokeStyle { width: 1.5, ink: hex(WORKING, 1.0), drift: .Spin { rad_per_s: 6.2832 } })
+    }
+    v.decorative()
+}
+
+const FACE_STEP: f32 = 24.0
+const BOT_H: f32 = 48.0
+
+/// BotCollapsedPreview.tsx: the faces in the folded header, as many as there is room for.
+priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
+    let fits = (room / FACE_STEP).to_u64()
+    let count = all.faces.len()
+    let shown = if count <= fits { count } else if fits > 1 { fits - 1 } else { 0 }
+    let used = shown.to_f32() * FACE_STEP
+    let side = (room - used) / 2.0
+    gap(mut v, "before-faces", if side > 0.0 && shown == count { side } else { 0.0 }, 1.0)
+    for i in 0..shown {
+        let at = all.faces[i]
+        let b = all.items[at]
+        v.stack_at("face", i, fixed(FACE_STEP, FACE_STEP)) { mut v =>
+            v.on_click(.OpenBot(at))
+            v.image("picture", ui.Size { w: FACE_STEP, h: FACE_STEP }, ui.ImageId { raw: b.picture + 1u32 })
+            if b.face_working { v.row("ring", ui.Box { pad: ui.Insets.xy(0.5, 0.5) }) { mut v => spinner(mut v, 23.0) } }
+        }
+        v.describe(0u8, "@$at")
+    }
+    if shown < count { words(mut v, "rest", " +${count - shown}", .Hug, ink(MUTED, 0.85, 10.0, REGULAR)) }
+}
+
+priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
+    let fill = row_fill(mut v, b.active, ROW_RADIUS)
+    let fade: f32 = if b.dimmed { 0.6 } else { 1.0 }
+    v.row_at("bot", at, ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 6.0, top: 0.0, right: 10.0, bottom: 0.0 }, gap: 4.0 }) { mut v =>
+        v.on_click(.OpenBot(at))
+        // The page's picture is the 32 point face plus the 4 its corner mark sticks out.
+        v.stack("picture", fixed(36.0, 36.0)) { mut v =>
+            v.row("place", ui.Box { pad: ui.Insets { left: 0.0, top: 2.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                let look = v.style(ui.Style { opacity: fade })
+                v.image_styled("img", ui.Size { w: 36.0, h: 36.0 }, ui.ImageId { raw: b.picture }, look)
+                v.decorative()
+            }
+            if b.working {
+                v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, 10.0) }
+            }
+        }
+        v.col("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
+            v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
+                let bright = b.active || b.unread
+                words(mut v, "name", b.name, .Fill, ink(if bright { FOREGROUND } else { SETTLED_TITLE }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
+                if b.age != "" { words(mut v, "age", b.age, .Hug, ink(MUTED, fade, 10.0, REGULAR)) }
+            }
+            if b.line != "" { words(mut v, "line", b.line, .Fill, ink(if b.unread { FOREGROUND } else { MUTED }, fade, 12.0, REGULAR)) }
+        }
+        if b.needs != "" {
+            let pill = v.style(ui.Style { radius: 5.0, bg: .Some(over_sidebar(QUESTION, 0.15)) })
+            v.row("needs", ui.Box { h: .Fixed(16.0), align: .Center, justify: .Center, style: pill, pad: ui.Insets.xy(6.0, 0.0) }) { mut v =>
+                words(mut v, "count", b.needs, .Hug, ink(QUESTION_TEXT, 1.0, 10.0, SEMIBOLD))
+            }
+        }
+    }
+    v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
+}
+
+priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
+    let count = all.items.len()
+    v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
+        v.on_click(.ToggleBots)
+        section_label(mut v, s.words.bots)
+        gap(mut v, "before", 2.0, 1.0)
+        if s.bots_open {
+            glyph_on(mut v, s, "chevron", .Down, when_hovered(true))
+            v.space()
+            glyph_button(mut v, s, "add", s.words.new_bot_menu, .BotAdd, 24.0, .BotMenu)
+        } else {
+            glyph(mut v, s, "chevron", .Right)
+            // The label, the arrow and the header's own edges.
+            app_faces(mut v, s, all, v.vp().w - 78.0)
+            v.space()
+        }
+    }
+    if !s.bots_open {
+        gap(mut v, "bots-end", 1.0, 0.0)
+        return
+    }
+    if count == 0 && all.first {
+        v.row("first-bot", ui.Box { h: .Fixed(24.0), align: .Center, pad: ui.Insets { left: 6.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+            let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(over_sidebar(FOREGROUND, HOVER_MIX)) })
+            v.row("button", ui.Box { w: .Hug, h: .Fill, align: .Center, gap: 4.0, style: look, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                v.on_click(.FirstBot)
+                glyph(mut v, s, "plus", .BotAdd)
+                words(mut v, "label", s.words.new_bot, .Hug, ink(MUTED, 1.0, 12.0, MEDIUM))
+            }
+        }
+    } else if count > 0 {
+        // SidebarBotsSplit.tsx: at most 40% of the sidebar, then the bots scroll on their own.
+        let natural = count.to_f32() * BOT_H
+        let most = v.vp().h * 0.4 - 32.0
+        v.scroll("bot-list", ui.Box { h: .Fixed(if natural < most { natural } else { most }), pad: ui.Insets.xy(LIST_LEFT, 0.0) }) { mut v =>
+            for i in 0..count { app_bot_row(mut v, s, i, all.items[i]) }
+        }
+    }
+    gap(mut v, "bots-end", 1.0, if count == 0 { 1.5 } else { 4.0 })
 }
 
 priv fn threads_header(mut v: ui.View<Msg>, s: State) {
@@ -450,7 +591,7 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
         v.on_click(.Open(at))
         if t.done { chip(mut v, s, s.projects[t.project]) } else { gap(mut v, "lead", LEAD_W, 1.0) }
         // Chromium sets this line 1.5px above the middle of its 16.25px box.
-        v.row("words", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: 3.0 } }) { mut v =>
+        v.row("words", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: if s.on_page() { 0.0 } else { 3.0 } } }) { mut v =>
             words(mut v, "title", t.title, .Fill, ink(title_ink(t, selected), 1.0, 13.0, REGULAR))
         }
         glyph(mut v, s, "agent", agent_icon(t.agent))
@@ -662,12 +803,16 @@ priv fn side(mut v: ui.View<Msg>, s: State) {
             gap(mut v, "a", 1.0, 8.0)
             search_row(mut v, s)
             gap(mut v, "b", 1.0, 12.0)
-            if s.fed { gap(mut v, "no-bots", 1.0, 0.0) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
+            if s.fed && s.bots is .None {
+                threads_header(mut v, s)
+            } else {
+            if s.bots is .Some(all) { app_bots(mut v, s, all) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
             gap(mut v, "c", 1.0, 7.5)
             let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
             v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
             gap(mut v, "d", 1.0, 8.5)
             threads_header(mut v, s)
+            }
         }
         if s.threads_open { thread_list(mut v, s) } else if s.own_window { v.space() }
         if s.own_window { footer(mut v, s) }

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BotSidebarNewMenu } from '@/components/bots/sidebar/BotSidebarNewMenu'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
 import type { BloodMenuLine } from '#shared/blood-sidebar/blood-sidebar-window'
@@ -18,6 +19,9 @@ export type BloodMenuSubject =
   | { kind: 'thread'; thread: SidebarThread; archived: boolean }
   | { kind: 'project'; header: ThreadListHeader }
   | { kind: 'view' }
+  /** The bot's own row, kept out of sight, has the menu. */
+  | { kind: 'bot'; row: HTMLElement }
+  | { kind: 'newBot'; menu: NewBotMenuProps }
 export type BloodMenuTarget = BloodMenuSubject & { x: number; y: number }
 
 /** How Blood's own window shows a menu that stays invisible here. */
@@ -26,6 +30,8 @@ export type BloodMenuMirror = {
   /** Set by the menu: acts on a line as a click on it would. */
   pick: React.RefObject<((line: number) => void) | null>
 }
+
+type NewBotMenuProps = Omit<React.ComponentProps<typeof BotSidebarNewMenu>, 'open' | 'onOpenChange'>
 
 type Props = {
   target: BloodMenuTarget
@@ -46,7 +52,8 @@ export function BloodMenu(props: Props): React.JSX.Element {
       button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
       return
     }
-    anchor.current?.querySelector('span')?.dispatchEvent(
+    const holder = target.kind === 'bot' ? target.row : anchor.current?.querySelector('span')
+    holder?.dispatchEvent(
       new MouseEvent('contextmenu', {
         bubbles: true,
         cancelable: true,
@@ -76,10 +83,16 @@ export function BloodMenu(props: Props): React.JSX.Element {
   )
 }
 
-function TargetMenu({ target, actions, projects }: Props): React.JSX.Element {
+function TargetMenu({ target, actions, projects }: Props): React.JSX.Element | null {
   const projectGroups = useAppStoreKey('projectGroups')
   if (target.kind === 'view') {
     return <SidebarWorkspaceOptionsMenu preserveWorkspaceBoardOpen />
+  }
+  if (target.kind === 'bot') {
+    return null
+  }
+  if (target.kind === 'newBot') {
+    return <NewBotMenu {...target.menu} />
   }
   if (target.kind === 'thread') {
     return <ThreadMenu thread={target.thread} archived={target.archived} actions={actions} />
@@ -107,6 +120,11 @@ function TargetMenu({ target, actions, projects }: Props): React.JSX.Element {
       <span />
     </RepoHeaderMenuScope>
   )
+}
+
+function NewBotMenu(props: NewBotMenuProps): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return <BotSidebarNewMenu {...props} open={open} onOpenChange={setOpen} />
 }
 
 function ThreadMenu({

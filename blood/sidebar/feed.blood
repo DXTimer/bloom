@@ -34,6 +34,10 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .RowMenu(at) => (16, at)
         .Pick(at) => (17, at)
         .MenuShut => (18, 0)
+        .ToggleBots => (19, 0)
+        .OpenBot(at) => (20, at)
+        .BotMenu => (22, 0)
+        .FirstBot => (23, 0)
         _ => (15, 0)
     }
 }
@@ -86,6 +90,32 @@ priv fn read_row(r: std.json.Cursor) -> Row fails { std.json.Bad } {
     }
 }
 
+priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
+    let items: Vec<BotRow> = []
+    let each = c.field("items")?
+    while each.next_elem()? is .Some(b) {
+        items.push(BotRow {
+            name: b.str_or("name", "")?
+            line: b.str_or("line", "")?
+            age: b.str_or("age", "")?
+            needs: b.str_or("needs", "")?
+            picture: b.f64_or("picture", 0.0)?.to_u32()
+            working: b.bool_or("working", false)?
+            face_working: b.bool_or("faceWorking", false)?
+            active: b.bool_or("active", false)?
+            unread: b.bool_or("unread", false)?
+            dimmed: b.bool_or("dimmed", false)?
+        })
+    }
+    let faces: Vec<u64> = []
+    each = c.field("faces")?
+    while each.next_elem()? is .Some(f) {
+        let at = f.f64_or("at", 0.0)?.to_u64()
+        if at < items.len() { faces.push(at) }
+    }
+    Bots { items: move items, faces: move faces, first: c.bool_or("first", false)? }
+}
+
 /// Takes the app's rows as JSON (BloodFeed in the app's blood-feed.ts). Replaces everything shown. Nothing changes if the text cannot be read or a row names something missing.
 pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad } {
     let threads: Vec<Thread> = []
@@ -111,8 +141,12 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         more: w.str_or("more", "")?, fewer: w.str_or("fewer", "")?, needs_you: w.str_or("needsYou", "")?, failed: w.str_or("failed", "")?
         compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
+        bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?
     }
     s.layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
+    let bots = c.field("bots")?
+    s.bots_open = bots.bool_or("open", false)?
+    s.bots = if bots.bool_or("shown", false)? { .Some(read_bots(bots)?) } else { .None }
     s.threads_open = c.bool_or("open", true)?
     s.front = c.str_or("front", "")?
     s.threads = move threads

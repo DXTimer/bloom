@@ -12,6 +12,8 @@ export type BloodPainter = {
   context: CanvasRenderingContext2D
   fontFamily: string
   icons: ReadonlyMap<number, CanvasImageSource>
+  /** Bots' pictures, by the number the feed gave them. */
+  pictures: ReadonlyMap<number, CanvasImageSource>
 }
 
 type Rect = [x: number, y: number, w: number, h: number]
@@ -96,13 +98,14 @@ function paintQuad({ context }: BloodPainter, frame: BloodFrame, at: number, fla
 }
 
 function paintImage(
-  { context, icons }: BloodPainter,
+  { context, icons, pictures }: BloodPainter,
   frame: BloodFrame,
   at: number,
   flags: number
 ): void {
   const { images } = frame
-  const icon = icons.get(images.getUint32(at + 56, true) - 1)
+  const id = images.getUint32(at + 56, true)
+  const icon = icons.get(id - 1) ?? pictures.get(id)
   const alpha = half(images, at + 54)
   if (!icon || alpha <= 0) {
     return
@@ -189,7 +192,10 @@ function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at
   context.letterSpacing = LETTER_SPACING
   // Places letters between pixels, as the page's own text is; else each one jumps to a whole pixel.
   context.textRendering = 'geometricPrecision'
-  context.textBaseline = 'middle'
+  context.textBaseline = 'alphabetic'
+  const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText('')
+  // As the page centres a line: on the font's whole-pixel ascent and descent.
+  const drop = (Math.round(fontBoundingBoxAscent) - Math.round(fontBoundingBoxDescent)) / 2
   const words = decoder.decode(
     new Uint8Array(
       text.buffer,
@@ -204,7 +210,7 @@ function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at
   const lines = h > 24 || w > 60 ? wrap(context, words, w, count) : [words]
   const top = y + h / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2
   lines.forEach((line, index) =>
-    context.fillText(line, x + (side * w) / 2, top + index * LINE_HEIGHT)
+    context.fillText(line, x + (side * w) / 2, top + drop + index * LINE_HEIGHT)
   )
 }
 
@@ -250,7 +256,7 @@ export type BloodControl = {
   id: string
   name: string
   /** The row it stands for, by its place in the feed; its name is then only this number. */
-  row: { kind: 'thread' | 'project'; at: number } | null
+  row: { kind: 'thread' | 'project' | 'bot'; at: number } | null
   rect: Rect
   selected: boolean
   press: [low: number, high: number]
@@ -258,11 +264,13 @@ export type BloodControl = {
 
 const BUTTON_ROLE = 7
 
-const ROW_SIGNS = { '#': 'thread', '=': 'project' } as const
+const ROW_SIGNS = { '#': 'thread', '=': 'project', '@': 'bot' } as const
 
 function rowOf(name: string): BloodControl['row'] {
   const sign = name.charAt(0)
-  return sign === '#' || sign === '=' ? { kind: ROW_SIGNS[sign], at: Number(name.slice(1)) } : null
+  return sign === '#' || sign === '=' || sign === '@'
+    ? { kind: ROW_SIGNS[sign], at: Number(name.slice(1)) }
+    : null
 }
 
 /** The buttons in a frame, for the keyboard and screen readers. */

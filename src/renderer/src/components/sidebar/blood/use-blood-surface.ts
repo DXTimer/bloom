@@ -54,9 +54,10 @@ export type BloodHandle = {
 export function useBloodSurface(args: {
   canvasRef: RefObject<HTMLCanvasElement | null>
   feed: BloodFeed
+  pictures: ReadonlyMap<number, CanvasImageSource>
   onTold: (told: BloodTold) => void
 }): { controls: readonly BloodControl[]; handle: RefObject<BloodHandle | null> } {
-  const { canvasRef, feed } = args
+  const { canvasRef, feed, pictures } = args
   const latest = useRef(args)
   useLayoutEffect(() => {
     latest.current = args
@@ -95,7 +96,10 @@ export function useBloodSurface(args: {
       const painter: BloodPainter = {
         context,
         fontFamily: getComputedStyle(canvas).fontFamily,
-        icons
+        icons,
+        get pictures() {
+          return latest.current.pictures
+        }
       }
       const run = (kind?: number, a?: number, b?: number, mods?: number): void => {
         try {
@@ -197,6 +201,6 @@ export function useBloodSurface(args: {
     }
   }, [canvasRef])
 
-  useEffect(() => refeed.current?.(), [feed])
+  useEffect(() => refeed.current?.(), [feed, pictures])
   return { controls, handle }
 }

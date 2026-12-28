@@ -6,6 +6,7 @@ import {
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
+import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from './BloodBots'
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import type { BloodControl } from './blood-paint'
@@ -21,7 +22,11 @@ export default function BloodSidebar(): React.JSX.Element | null {
   return actions && view ? <Blood actions={actions} view={view} /> : null
 }
 
-const ROW_MENU = { thread: BLOOD_TOLD.rowMenu, project: BLOOD_TOLD.projectMenu } as const
+const ROW_MENU = {
+  thread: BLOOD_TOLD.rowMenu,
+  project: BLOOD_TOLD.projectMenu,
+  bot: BLOOD_TOLD.botMenu
+} as const
 
 function Blood({
   actions,
@@ -34,6 +39,8 @@ function Blood({
   const pointer = useRef({ x: 0, y: 0 })
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
+  const bots = useRef<BloodBotsHandle | null>(null)
+  const [botRows, setBotRows] = useState<BloodBotRows>(NO_BOT_ROWS)
   const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view)
   useThreadListShortcuts({
     scroller: mirror,
@@ -42,17 +49,23 @@ function Blood({
     open: actions.open
   })
 
+  const feed = useMemo(() => ({ ...shown.feed, bots: botRows.feed }), [shown, botRows])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
-    const subject = menuOf(told)
+    const subject = bots.current?.menuOf(told) ?? menuOf(told)
     setMenu(subject && { ...subject, x, y })
     return subject !== null
   }
   const onTold = (told: BloodTold): void => {
-    if (!openMenu(told, pointer.current.x, pointer.current.y)) {
+    if (!openMenu(told, pointer.current.x, pointer.current.y) && !bots.current?.answer(told)) {
       answer(told)
     }
   }
-  const { controls, handle } = useBloodSurface({ canvasRef, feed: shown.feed, onTold })
+  const { controls, handle } = useBloodSurface({
+    canvasRef,
+    feed,
+    pictures: botRows.pictures,
+    onTold
+  })
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -72,6 +85,10 @@ function Blood({
   const nameOf = ({ name, row: subject }: BloodControl): string => {
     if (!subject) {
       return name
+    }
+    if (subject.kind === 'bot') {
+      const bot = feed.bots.items[subject.at]
+      return bot ? [bot.name, bot.line, bot.age].filter(Boolean).join(', ') : ''
     }
     if (subject.kind === 'project') {
       return shown.feed.projects[subject.at]?.name ?? ''
@@ -141,6 +158,7 @@ function Blood({
           />
         ))}
       </div>
+      <BloodBots ref={bots} controls={controls} onRows={setBotRows} />
       <BloodDialogs projects={projects} />
       {menu ? (
         <BloodMenu

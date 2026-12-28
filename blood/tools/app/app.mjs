@@ -117,6 +117,40 @@ export async function startApp(
   return { app, page, data, stop, log: () => log.join('') }
 }
 
+/** A `claude` that only answers with test text, so a bot here never reaches a real account. */
+export function standInAgent(dir) {
+  const bin = join(dir, 'bin')
+  mkdirSync(bin, { recursive: true })
+  const stub = join(repo, 'tests/e2e/fixtures/structured-claude-stub.cjs')
+  writeFileSync(
+    join(bin, 'claude'),
+    `#!/bin/sh\nexec '${process.execPath}' '${stub}' '${join(dir, 'claude.jsonl')}' "$@"\n`,
+    { mode: 0o755 }
+  )
+  return `${bin}:/usr/local/bin:/usr/bin:/bin`
+}
+
+export const BOTS = [
+  ['Disk Space', 'D1'],
+  ['Triage bot', 'K2'],
+  ['Release manager', 'H1']
+]
+
+/** Bots as their owner makes them, in the window: Orca refuses this over its socket. */
+export async function addBots(page, bots = BOTS) {
+  for (const [name, mascot] of bots) {
+    await page.evaluate(
+      async (params) => {
+        const { ok, error } = await window.api.runtime.call({ method: 'bots.create', params })
+        if (ok === false) {
+          throw new Error(JSON.stringify(error))
+        }
+      },
+      { name, agent: 'claude', avatar: `mascot:${mascot}` }
+    )
+  }
+}
+
 /** Xvfb looks for xkbcomp in /usr/bin, so it gets a private view of /usr with the sysroot on top. */
 export async function virtualScreen(sysroot, screen = ':97', size = '1600x1000') {
   const child = spawn(

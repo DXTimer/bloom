@@ -49,6 +49,35 @@ type FeedRow =
   | { kind: 'thread'; at: number }
   | { kind: 'more'; at: number; open: boolean }
 
+type FeedBot = {
+  name: string
+  line: string
+  age: string
+  needs: string
+  /** The painter's number for its picture; its folded face is the next one. */
+  picture: number
+  working: boolean
+  faceWorking: boolean
+  active: boolean
+  unread: boolean
+  dimmed: boolean
+}
+export type FeedBots = {
+  shown: boolean
+  open: boolean
+  first: boolean
+  items: FeedBot[]
+  /** The folded header's faces, as places in `items`. */
+  faces: { at: number }[]
+}
+export const NO_FEED_BOTS: FeedBots = {
+  shown: false,
+  open: false,
+  first: false,
+  items: [],
+  faces: []
+}
+
 /** What web/surface.blood reads. */
 export type BloodFeed = {
   threads: FeedThread[]
@@ -68,9 +97,13 @@ export type BloodFeed = {
     | 'foldAll'
     | 'markDone'
     | 'markUndone'
-    | 'settings',
+    | 'settings'
+    | 'bots'
+    | 'newBot'
+    | 'newBotMenu',
     string
   >
+  bots: FeedBots
   detailed: boolean
   open: boolean
   front: string
@@ -149,8 +182,12 @@ export function buildBloodRows(args: {
       ),
       markDone: t('threads.markDone', 'Mark as done'),
       markUndone: t('threads.markNotDone', 'Mark as not done'),
-      settings: t('auto.components.sidebar.SidebarToolbar.settings', 'Settings')
+      settings: t('auto.components.sidebar.SidebarToolbar.settings', 'Settings'),
+      bots: t('bots.section.title', 'Bots'),
+      newBot: t('bots.section.newBot', 'New bot'),
+      newBotMenu: t('bots.section.new', 'New bot or group')
     },
+    bots: NO_FEED_BOTS,
     detailed: view.threadRows === 'detailed',
     open: args.open,
     front: args.frontKey ?? ''

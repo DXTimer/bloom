@@ -56,7 +56,13 @@ export const BLOOD_TOLD = {
   settings: 14,
   rowMenu: 16,
   pick: 17,
-  menuShut: 18
+  menuShut: 18,
+  toggleBots: 19,
+  openBot: 20,
+  /** Only from the page: a right-click on a bot. */
+  botMenu: 21,
+  newBotMenu: 22,
+  firstBot: 23
 } as const
 export type BloodTold = { what: number; at: number }
 

@@ -86,6 +86,7 @@ export function BotRowText({
       <span className="flex min-w-0 flex-1 items-center gap-1.5">{children}</span>
       {value ? (
         <span
+          data-bot-row-value=""
           className={cn(
             CARD_TIME_SLOT_CLASS_NAME,
             // A long summary leaves the name room.
@@ -138,6 +139,7 @@ export function BotRowText({
       {badge ? (
         <span
           id={badgeId}
+          data-bot-row-badge=""
           className="ml-2 flex shrink-0 items-center self-center in-data-[worktree-sidebar-drag-preview]:hidden"
         >
           {badge}
