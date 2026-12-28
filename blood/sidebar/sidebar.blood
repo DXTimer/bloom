@@ -204,9 +204,10 @@ priv fn gap(mut v: ui.View<Msg>, key: str, w: f32, h: f32) {
     v.spacer(key, .Fixed(w), .Fixed(h))
 }
 
+/// One line, whatever its length: a box as high as its text would make room for more.
 priv fn words(mut v: ui.View<Msg>, key: str, text: str, w: ui.Sizing, look: ui.Style) {
     let st = v.style(look)
-    v.text_box(key, text, w, .Hug, st)
+    v.text_box(key, text, w, .Fixed((look.font.size_pt * 1.34).round()), st)
 }
 
 priv fn glyph(mut v: ui.View<Msg>, s: State, key: str, icon: Icon) {
@@ -375,7 +376,7 @@ priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
 priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
     let fill = row_fill(mut v, s, b.active, ROW_RADIUS)
     let fade: f32 = if b.dimmed { 0.6 } else { 1.0 }
-    v.row_at("bot", at, ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 10.0, top: 0.0, right: 18.5, bottom: 0.0 }, gap: 4.0 }) { mut v =>
+    v.row_at("bot", at, ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 10.0, top: 0.0, right: if b.needs == "" { 15.5 } else { 18.5 }, bottom: 0.0 }, gap: 4.0 }) { mut v =>
         v.on_click(.OpenBot(at))
         // The page's picture is the 32 point face plus the 4 its corner mark sticks out.
         v.stack("picture", fixed(36.0, 36.0)) { mut v =>
@@ -392,7 +393,7 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
             v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
                 let bright = b.active || b.unread
                 words(mut v, "name", b.name, .Fill, s.look.ink(if bright { s.look.title } else { s.look.settled }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
-                if b.age != "" { words(mut v, "age", b.age, .Hug, s.look.ink(s.look.muted, fade, 10.0, REGULAR)) }
+                if b.age != "" { words(mut v, "age", b.age, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, fade, 10.0, REGULAR) }) }
             }
             if b.line != "" { words(mut v, "line", b.line, .Fill, s.look.ink(if b.unread { s.look.title } else { s.look.muted }, fade, 12.0, REGULAR)) }
         }
@@ -567,8 +568,9 @@ priv fn agent_icon(a: Agent) -> Icon {
 
 /// UnifiedThreadRow.tsx: news and questions read bright, settled threads recede, finished ones most.
 pub fn title_ink(l: Look, t: Thread, selected: bool) -> u32 {
+    if t.unread { return l.title }
     if t.done || t.status == .Closed { return if selected { l.title } else { l.muted } }
-    if selected || t.unread || t.status == .NeedsYou || t.status == .Failed { l.title } else { l.settled }
+    if selected || t.status == .NeedsYou || t.status == .Failed { l.title } else { l.settled }
 }
 
 priv fn row_fill(mut v: ui.View<Msg>, s: State, selected: bool, radius: f32) -> ui.StyleId {
@@ -607,7 +609,7 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
                 match t.mark() {
                     .Some(m) => mark(mut v, s, m, resting(s))
-                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 0.85, 10.0, REGULAR) })
+                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 0.85, 10.0, REGULAR) })
                 }
             }
             done_button(mut v, s, at, 24.0)
@@ -628,7 +630,7 @@ priv fn detailed_state(mut v: ui.View<Msg>, s: State, t: Thread) {
                 _ => {}
             }
         }
-        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) }) }
+        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) }) }
     }
 }
 
@@ -646,7 +648,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                     words(mut v, "name", s.projects[t.project].name, .Fill, quiet)
                     v.stack("corner", fixed(24.0, 16.0)) { mut v =>
                         v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
-                            words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..quiet })
+                            words(mut v, "time", t.age(), .Hug, ui.Style { text_align: .Some(.Right), hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..quiet })
                         }
                         done_button(mut v, s, at, 24.0)
                     }

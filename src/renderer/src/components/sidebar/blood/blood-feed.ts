@@ -26,6 +26,8 @@ type FeedThread = {
   workspace: string
   agent: string
   mark: FeedMark
+  /** Also while it works, when it has no dot yet. */
+  unread: boolean
   time: string
   closed: boolean
   done: boolean
@@ -220,6 +222,7 @@ export function buildBloodRows(args: {
           workspace: '',
           agent: '',
           mark: '',
+          unread: false,
           time: '',
           closed: false,
           done: false
@@ -237,6 +240,7 @@ export function buildBloodRows(args: {
           workspace,
           agent: thread.plainTerminal ? '' : thread.agentType,
           mark: row.archived ? '' : feedMark(threadMark(thread)),
+          unread: thread.unread === true,
           time: view.timestamp ? formatUiShortTimeAgo(thread.latestTimestamp, locale, now) : '',
           closed: thread.saved !== undefined,
           done: row.archived

@@ -57,7 +57,7 @@ priv fn read_thread(t: std.json.Cursor) -> Thread fails { std.json.Bad } {
         status: match mark { .Some(.Working) => .Working, .Some(.NeedsYou) => .NeedsYou, .Some(.Failed) => .Failed, _ => if t.bool_or("closed", false)? { .Closed } else { .Finished } }
         minutes: 0
         time: t.str_or("time", "")?
-        unread: mark == .Some(.Unread)
+        unread: mark == .Some(.Unread) || t.bool_or("unread", false)?
         done: t.bool_or("done", false)?
     }
 }

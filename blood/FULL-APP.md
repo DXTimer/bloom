@@ -51,7 +51,9 @@ Both sidebars are in every build, so they can be compared with the same app and 
 | Blood, Floating | 24.0%           | 5.8%           | 781 MB                 |
 | Blood, Attached | 22.4%           | 11.8%          | 784 MB                 |
 
-**No gain shows here.** With one run each, the differences are no larger than the noise: Floating and Attached are the same drawing, yet differ by 6 points at rest. Blood drew 11.8 times a second with a spinner and at most 0.1 times without. The script for the Mac, with safeguards for a screen in use, is still to be made.
+**No gain shows here.** With one run each, the differences are no larger than the noise: Floating and Attached are the same drawing, yet differ by 6 points at rest. Blood drew 11.8 times a second with a spinner and at most 0.1 times without. 
+
+On a MacBook with an M5 Pro, in a window of 1800 by 1043 points that was never shown, three samples of 20 seconds each, all processes together: a ring that repaints the sidebar 12 times a second, as it was before, 7 to 12% of a core; the ring on its own layer, as it is now, about 6%; a ring that stands still 0.4%. What is left is Chromium putting out 12 frames a second for the window, and Orca's own rings do the same. A turning animation by timer was not cheaper.
 
 ## Can Rune do this too?
 

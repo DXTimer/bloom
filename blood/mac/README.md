@@ -16,6 +16,10 @@ blood/mac/build.sh
 open ~/Applications/OrcaBlood/"Orca Blood.app"
 ```
 
+## Try things next to it
+
+`blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Orca Blood Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
+
 ## Update it
 
 Quit Orca Blood first; the script stops if it is still open. Then, with the new bundle:
@@ -45,7 +49,7 @@ The script says what it does in seven steps. If one fails it stops, names the st
 - **`orca computer launch-app` says the app exited.** That is because the app's starter turns into Electron; the app runs normally.
 - **macOS may ask** whether "Orca Blood" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
-- **The sidebar is always dark**, whatever Orca's theme is.
+- **Light and dark**: the sidebar follows Orca's theme, and macOS at once when the theme is System. A new copy starts with System; a theme you chose before stays.
 
 The sidebar button at the top left, or Command-B, hides the sidebar and brings it back. Its right edge resizes it. Settings > Experimental > Unified sidebar switches back to Orca's own sidebar.
 
@@ -55,9 +59,9 @@ The sidebar shows no button for what is missing:
 
 - **Bots**: searching them, folders, the chats of one bot (Home Chat and others) under its row, and the small marks for shared, muted and paired-server bots. Click a bot to reach its chats.
 - **Threads**: hover cards, drag and drop, workspace cards, review marks, and the blue dot on the bell.
-- **Everything**: a light look, and arrow keys inside the sidebar.
+- **Everything**: arrow keys inside the sidebar.
 
-Scrolling with a wheel jumps per step, where Orca's own sidebar glides. Speed has not been measured on a Mac.
+Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A working thread costs about 6% of a core on an M5 Pro; see FULL-APP.md.
 
 **Please look at these on the Mac**, because Linux cannot show them: the three window buttons should sit inside the panel, level with the sidebar button; dragging the window by the panel's top edge; and full screen.
 
