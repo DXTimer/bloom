@@ -29,6 +29,7 @@ export type NativeChatVisualDocument = {
   hasLocalImages?: boolean
   hasRetryableImageFailure?: boolean
   staticLinks?: ReadonlySet<string>
+  filledImages?: readonly string[]
 }
 
 /** `unavailable`: the host could not answer (contact lost, older host); never a verdict on the file. */

@@ -24,6 +24,8 @@ export type NativeChatVisualShownPage<P extends { html: string; revision: string
   hasLocalImages: boolean
   hasRetryableImageFailure: boolean
   staticLinks: ReadonlySet<string>
+  /** Data URIs this app put in the page; a page's own data: images are not among them. */
+  filledImages: readonly string[]
 }
 
 // Charged per entry besides its characters, so empty values still count toward the bound.
@@ -73,7 +75,13 @@ export function createNativeChatVisualShownPages<P extends { html: string; revis
     staticLinks
   }: ShownPage<P>): NativeChatVisualShownPage<P> => {
     if (images.reads.size === 0) {
-      return { ...page, hasLocalImages: false, hasRetryableImageFailure: false, staticLinks }
+      return {
+        ...page,
+        hasLocalImages: false,
+        hasRetryableImageFailure: false,
+        staticLinks,
+        filledImages: []
+      }
     }
     let html: string | undefined
     return {
@@ -81,6 +89,7 @@ export function createNativeChatVisualShownPages<P extends { html: string; revis
       hasLocalImages: true,
       hasRetryableImageFailure: images.hasRetryableFailure,
       staticLinks,
+      filledImages: [...images.reads.values()].flatMap((read) => (read.ok ? [read.uri] : [])),
       revision: `${page.revision}+${images.revision}`,
       get html() {
         html ??= composeNativeChatVisualPage(page.html, images, labels())
