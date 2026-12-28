@@ -1,4 +1,4 @@
-/// Orca's dark sidebar values. Each group names the source it was read from; the measured
+/// The sidebar's sizes and colours. Each group names the source it was read from; the measured
 /// boxes in tests come from the real component rendered at 2x (see FEASIBILITY.md).
 namespace orca
 
@@ -6,33 +6,43 @@ pub fn hex(rgb: u32, a: f32) -> ui.Color {
     ui.Color.srgb(((rgb >> 16) & 255).to_u8(), ((rgb >> 8) & 255).to_u8(), (rgb & 255).to_u8(), a)
 }
 
-// src/renderer/src/assets/main.css, `.dark` (lines 572-646) and :root agent colours
-pub const SIDEBAR: u32 = 0x2a2a2a // --worktree-sidebar
-pub const FOREGROUND: u32 = 0xf0f0f0 // --worktree-sidebar-foreground
-pub const MUTED: u32 = 0xacacac // --muted-foreground
-pub const DESTRUCTIVE: u32 = 0xff6568 // --destructive
-pub const DONE_DOT: u32 = 0x00bc7d // --agent-done, emerald-500
-pub const QUESTION: u32 = 0xff6900 // --agent-question, orange-500
-pub const QUESTION_TEXT: u32 = 0xffb86a // --agent-question-text, orange-300
-pub const WORKING: u32 = 0xfdc700 // --agent-working-text, yellow-400
-pub const WHITE: u32 = 0xffffff
-pub const MENU: u32 = 0x171717 // --popover
-
-/// `rgb` at `alpha` over the sidebar, mixed the way CSS does (in encoded sRGB).
-pub fn over_sidebar(rgb: u32, alpha: f32) -> ui.Color {
-    ui.Color.over_srgb(hex(SIDEBAR, 1.0), hex(rgb, 1.0), alpha)
+/// The colours, as 0xRRGGBBAA. The Orca app sends what its page shows at that moment (blood-look.ts); these are its dark
+/// ones, for the program outside the app.
+@derive(Copy, Eq, Show)
+pub struct Look {
+    /// The page mixes see-through colours the way CSS does, over whatever its sidebar shows.
+    pub see_through: bool = false
+    pub sidebar: u32 = 0x2a2a2aff
+    pub foreground: u32 = 0xf0f0f0ff
+    pub title: u32 = 0xf0f0f0ff
+    pub settled: u32 = 0xbdbdbdff
+    pub muted: u32 = 0xacacacff
+    pub destructive: u32 = 0xff6568ff
+    pub done_dot: u32 = 0x00bc7dff
+    pub question: u32 = 0xff6900ff
+    pub question_text: u32 = 0xffb86aff
+    pub hover: u32 = 0xf0f0f00e
+    pub selected: u32 = 0xf0f0f017
+    pub divider: u32 = 0xffffff24
 }
 
-// main.css: [data-worktree-card-v2] rules, lines 3514-3549
-pub const HOVER_MIX: f32 = 0.055
-pub const SELECTED_MIX: f32 = 0.09
+pub const WORKING: u32 = 0xfdc700ff // --agent-working-text, yellow-400; the page turns its own rings
+pub const MENU: u32 = 0x171717 // --popover
+
+/// `rgba` at `alpha`. Outside the page it is mixed here the way CSS does (in encoded sRGB): the GPU blends in linear light.
+pub fn Look.tint(l: Look, rgba: u32, alpha: f32) -> ui.Color {
+    let a = (rgba & 255).to_f32() / 255.0 * alpha
+    if l.see_through { return hex(rgba >> 8, a) }
+    ui.Color.over_srgb(hex(l.sidebar >> 8, 1.0), hex(rgba >> 8, 1.0), a)
+}
+
+pub fn Look.ink(l: Look, rgba: u32, alpha: f32, size: f32, face: u8) -> ui.Style {
+    ui.Style { color: .Some(l.tint(rgba, alpha)), font: ui.Font.sized(size, face) }
+}
+
 // SidebarNav.tsx: Search is foreground/5, hovered /8; its icon opacity-30, its label /60
 pub const SEARCH_MIX: f32 = 0.05
 pub const SEARCH_HOVER_MIX: f32 = 0.08
-// main.css --worktree-sidebar-section-divider
-pub const DIVIDER_MIX: f32 = 0.14
-// UnifiedThreadRow.tsx: a settled title is 25% foreground in muted
-pub const SETTLED_TITLE: u32 = 0xbdbdbd
 
 // UnifiedThreadList.tsx: HEADING_HEIGHT_PX, compactRowHeightPx, detailedRowHeightPx
 pub const HEADING_H: f32 = 30.0
@@ -57,7 +67,3 @@ pub const SCROLL_LANE: f32 = 8.0
 pub const REGULAR: u8 = 16u8
 pub const MEDIUM: u8 = 17u8
 pub const SEMIBOLD: u8 = 18u8
-
-pub fn ink(rgb: u32, alpha: f32, size: f32, face: u8) -> ui.Style {
-    ui.Style { color: .Some(over_sidebar(rgb, alpha)), font: ui.Font.sized(size, face) }
-}

@@ -35,6 +35,7 @@ import { sidebarSectionVisibility } from '../sidebar-section-visibility'
 import { selectSidebarCycleOrigin } from '../worktree-list/navigation/sidebar-keyboard-cycle-state'
 import type { BloodMenuSubject } from './BloodMenu'
 import { NO_FEED_BOTS, type FeedBots } from './blood-feed'
+import type { BloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { botFace, botPicture, type FaceRing } from './bot-picture'
@@ -55,6 +56,8 @@ const nothing = (): void => {}
 type Props = {
   ref: RefObject<BloodBotsHandle | null>
   controls: readonly BloodControl[]
+  /** The pictures are painted in these colors. */
+  look: BloodLook
   onRows: (rows: BloodBotRows) => void
 }
 
@@ -89,7 +92,7 @@ function readRow(row: Element) {
 }
 
 /** Orca's own bot rows, out of sight: Blood draws what they say, and a click there is a click here. */
-function BotRows({ ref, controls, onRows }: Props): React.JSX.Element {
+function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
   const holder = useRef<HTMLDivElement>(null)
   const open = useAppStoreKey('collapsedGroups', (groups) => !groups.has(BOTS_GROUP_KEY))
   const roomId = useAppStore(selectActiveBotGroupRoomId)
@@ -205,7 +208,7 @@ function BotRows({ ref, controls, onRows }: Props): React.JSX.Element {
       observer.disconnect()
       root.removeEventListener('load', loaded, true)
     }
-  }, [arranged, faces, first, onRows, open])
+  }, [arranged, faces, first, look, onRows, open])
 
   const field = controls.find(({ row }) => row?.kind === 'bot' && row.at === renaming)
   const editing = renaming !== null && open && field !== undefined

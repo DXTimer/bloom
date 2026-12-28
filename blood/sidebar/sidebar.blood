@@ -44,6 +44,7 @@ pub struct State {
     pub front: str = ""
     pub layout: Layout = .Compact
     pub images: Images = Images.none()
+    pub look: Look = Look {}
     /// The page turns the rings itself, on a layer over the canvas, so nothing here is drawn again for them.
     pub page_rings: bool = false
     /// The thread list without the Search, Bots and Threads headers, as the detailed fixture shows it.
@@ -238,7 +239,7 @@ priv fn name_control(mut v: ui.View<Msg>, s: State, name: str) {
 
 /// A 24 or 20 point button with a glyph in the middle and the sidebar's hover fill.
 priv fn glyph_button(mut v: ui.View<Msg>, s: State, key: str, name: str, icon: Icon, side: f32, msg: Msg) {
-    let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(over_sidebar(FOREGROUND, SEARCH_HOVER_MIX)) })
+    let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(s.look.tint(s.look.foreground, SEARCH_HOVER_MIX)) })
     v.row(key, ui.Box { align: .Center, justify: .Center, style: look, ..fixed(side, side) }) { mut v =>
         v.on_click(msg)
         glyph(mut v, s, "glyph", icon)
@@ -252,21 +253,21 @@ priv fn search_row(mut v: ui.View<Msg>, s: State) {
     v.row("top", ui.Box { h: .Fixed(31.5), align: .Center, pad: ui.Insets { left: 8.0, top: 0.0, right: 8.0, bottom: 0.0 }, gap: 4.0 }) { mut v =>
         let look = v.style(ui.Style {
             radius: 8.0
-            bg: .Some(over_sidebar(FOREGROUND, SEARCH_MIX))
-            hover_bg: .Some(over_sidebar(FOREGROUND, SEARCH_HOVER_MIX))
+            bg: .Some(s.look.tint(s.look.foreground, SEARCH_MIX))
+            hover_bg: .Some(s.look.tint(s.look.foreground, SEARCH_HOVER_MIX))
         })
         v.row("search", ui.Box { h: .Fill, align: .Center, gap: 8.0, pad: ui.Insets.xy(8.0, 0.0), style: look }) { mut v =>
             v.on_click(.Search)
             glyph(mut v, s, "glyph", .Search)
-            let label = ui.Color.over_srgb(over_sidebar(FOREGROUND, SEARCH_MIX), hex(FOREGROUND, 1.0), 0.6)
+            let label = s.look.tint(s.look.foreground, 0.6)
             words(mut v, "label", s.words.search, .Fill, ui.Style { color: .Some(label), font: ui.Font.sized(13.0, MEDIUM) })
         }
         glyph_button(mut v, s, "new", s.words.compose, .Pen, 24.0, .New)
     }
 }
 
-priv fn section_label(mut v: ui.View<Msg>, text: str) {
-    words(mut v, "label", text, .Hug, ink(MUTED, 0.8, 12.0, SEMIBOLD))
+priv fn section_label(mut v: ui.View<Msg>, s: State, text: str) {
+    words(mut v, "label", text, .Hug, s.look.ink(s.look.muted, 0.8, 12.0, SEMIBOLD))
 }
 
 struct Bot { name: str, face: Icon }
@@ -290,7 +291,7 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
     let all = fixture_bots()
     v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleBots)
-        section_label(mut v, "Bots")
+        section_label(mut v, s, "Bots")
         if s.bots_open {
             v.space()
             glyph_button(mut v, s, "find", "Search bots", .BotSearch, 24.0, .Elsewhere)
@@ -314,17 +315,17 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
     if s.bots_open {
         for i in 0..all.len() {
                 let b = all[i]
-            let look = v.style(ui.Style { hover_bg: .Some(over_sidebar(FOREGROUND, HOVER_MIX)), radius: 8.0 })
+            let look = v.style(ui.Style { hover_bg: .Some(s.look.tint(s.look.hover, 1.0)), radius: 8.0 })
             v.row_at("bot", i, ui.Box { h: .Fixed(48.0), align: .Center, gap: 8.0, pad: ui.Insets.xy(14.0, 0.0), style: look }) { mut v =>
                 v.on_click(.Elsewhere)
                 v.stack("face", fixed(32.0, 32.0)) { mut v =>
                     face(mut v, s, b.face, 32.0, 8.0)
                     v.col("corner", ui.Box { w: .Fixed(37.0), h: .Fixed(37.0), pad: ui.Insets { left: 21.0, top: 21.0, right: 0.0, bottom: 0.0 } }) { mut v =>
-                        let ring = v.style(ui.Style { corners: .Circle, bg: .Some(hex(SIDEBAR, 1.0)) })
+                        let ring = v.style(ui.Style { corners: .Circle, bg: .Some(s.look.tint(s.look.sidebar, 1.0)) })
                         v.row("ring", ui.Box { align: .Center, justify: .Center, style: ring, ..fixed(16.0, 16.0) }) { mut v => glyph(mut v, s, "moon", .Moon) }
                     }
                 }
-                words(mut v, "name", b.name, .Fill, ink(FOREGROUND, 0.8, 13.0, REGULAR))
+                words(mut v, "name", b.name, .Fill, s.look.ink(s.look.foreground, 0.8, 13.0, REGULAR))
             }
         }
         gap(mut v, "bots-end", 1.0, 4.0)
@@ -332,7 +333,7 @@ priv fn bots(mut v: ui.View<Msg>, s: State) {
 }
 
 priv fn bright_arc(s: State) -> ui.canvas.StrokeStyle {
-    let still = ui.canvas.StrokeStyle { width: 1.5, ink: hex(WORKING, 1.0) }
+    let still = ui.canvas.StrokeStyle { width: 1.5, ink: s.look.tint(WORKING, 1.0) }
     if s.page_rings { still } else { ui.canvas.StrokeStyle { drift: .Spin { rad_per_s: 6.2832 }, ..still } }
 }
 
@@ -341,7 +342,7 @@ priv fn spinner(mut v: ui.View<Msg>, s: State, side: f32) {
     v.canvas_styled("spin", ui.Size { w: side, h: side }, v.style(ui.Style {})) { mut c, _ =>
         let middle = ui.canvas.Pt.new(side / 2.0, side / 2.0)
         let r = side / 2.0 - 0.75
-        c.arc(middle, r, 0.0, 6.2832, ui.canvas.StrokeStyle { width: 1.5, ink: over_sidebar(WORKING, 0.25) })
+        c.arc(middle, r, 0.0, 6.2832, ui.canvas.StrokeStyle { width: 1.5, ink: s.look.tint(WORKING, 0.25) })
         c.arc(middle, r, -2.3562, -0.7854, bright_arc(s))
     }
     v.decorative()
@@ -368,11 +369,11 @@ priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
         }
         v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
     }
-    if shown < count { words(mut v, "rest", " +${count - shown}", .Hug, ink(MUTED, 0.85, 10.0, REGULAR)) }
+    if shown < count { words(mut v, "rest", " +${count - shown}", .Hug, s.look.ink(s.look.muted, 0.85, 10.0, REGULAR)) }
 }
 
 priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
-    let fill = row_fill(mut v, b.active, ROW_RADIUS)
+    let fill = row_fill(mut v, s, b.active, ROW_RADIUS)
     let fade: f32 = if b.dimmed { 0.6 } else { 1.0 }
     v.row_at("bot", at, ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 10.0, top: 0.0, right: 18.5, bottom: 0.0 }, gap: 4.0 }) { mut v =>
         v.on_click(.OpenBot(at))
@@ -390,15 +391,15 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
         v.col("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
             v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
                 let bright = b.active || b.unread
-                words(mut v, "name", b.name, .Fill, ink(if bright { FOREGROUND } else { SETTLED_TITLE }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
-                if b.age != "" { words(mut v, "age", b.age, .Hug, ink(MUTED, fade, 10.0, REGULAR)) }
+                words(mut v, "name", b.name, .Fill, s.look.ink(if bright { s.look.title } else { s.look.settled }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
+                if b.age != "" { words(mut v, "age", b.age, .Hug, s.look.ink(s.look.muted, fade, 10.0, REGULAR)) }
             }
-            if b.line != "" { words(mut v, "line", b.line, .Fill, ink(if b.unread { FOREGROUND } else { MUTED }, fade, 12.0, REGULAR)) }
+            if b.line != "" { words(mut v, "line", b.line, .Fill, s.look.ink(if b.unread { s.look.title } else { s.look.muted }, fade, 12.0, REGULAR)) }
         }
         if b.needs != "" {
-            let pill = v.style(ui.Style { radius: 5.0, bg: .Some(over_sidebar(QUESTION, 0.15)) })
+            let pill = v.style(ui.Style { radius: 5.0, bg: .Some(s.look.tint(s.look.question, 0.15)) })
             v.row("needs", ui.Box { h: .Fixed(16.0), align: .Center, justify: .Center, style: pill, pad: ui.Insets.xy(6.0, 0.0) }) { mut v =>
-                words(mut v, "count", b.needs, .Hug, ink(QUESTION_TEXT, 1.0, 10.0, SEMIBOLD))
+                words(mut v, "count", b.needs, .Hug, s.look.ink(s.look.question_text, 1.0, 10.0, SEMIBOLD))
             }
         }
     }
@@ -409,7 +410,7 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
     let count = all.items.len()
     v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleBots)
-        section_label(mut v, s.words.bots)
+        section_label(mut v, s, s.words.bots)
         gap(mut v, "before", if s.bots_open { 2.0 } else { 10.0 }, 1.0)
         if s.bots_open {
             glyph_on(mut v, s, "chevron", .Down, when_hovered(true))
@@ -428,11 +429,11 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
     }
     if count == 0 && all.first {
         v.row("first-bot", ui.Box { h: .Fixed(24.0), align: .Center, pad: ui.Insets { left: 6.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
-            let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(over_sidebar(FOREGROUND, HOVER_MIX)) })
+            let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(s.look.tint(s.look.hover, 1.0)) })
             v.row("button", ui.Box { w: .Hug, h: .Fill, align: .Center, gap: 4.0, style: look, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
                 v.on_click(.FirstBot)
                 glyph(mut v, s, "plus", .BotAdd)
-                words(mut v, "label", s.words.new_bot, .Hug, ink(MUTED, 1.0, 12.0, MEDIUM))
+                words(mut v, "label", s.words.new_bot, .Hug, s.look.ink(s.look.muted, 1.0, 12.0, MEDIUM))
             }
         }
     } else if count > 0 {
@@ -449,7 +450,7 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
 priv fn threads_header(mut v: ui.View<Msg>, s: State) {
     v.row("threads", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleThreads)
-        section_label(mut v, s.words.threads)
+        section_label(mut v, s, s.words.threads)
         gap(mut v, "before", 2.0, 1.0)
         if !s.threads_open {
             glyph(mut v, s, "chevron", .Right)
@@ -480,7 +481,7 @@ priv fn chip(mut v: ui.View<Msg>, s: State, p: Project) {
         v.row("chip", ui.Box { align: .Center, justify: .Center, ..fixed(16.0, 16.0) }) { mut v => glyph(mut v, s, "glyph", .Folder) }
         return
     }
-    let look = v.style(ui.Style { radius: 3.5, bg: .Some(over_sidebar(p.fill, 0.2)) })
+    let look = v.style(ui.Style { radius: 3.5, bg: .Some(s.look.tint((p.fill << 8) | 255, 0.2)) })
     v.col("chip", ui.Box { align: .Center, justify: .Center, style: look, ..fixed(16.0, 16.0) }) { mut v =>
         words(mut v, "letters", p.letters, .Hug, ui.Style { color: .Some(hex(p.ink, 1.0)), font: ui.Font.sized(p.letter_pt, SEMIBOLD) })
     }
@@ -491,7 +492,7 @@ priv fn mark(mut v: ui.View<Msg>, s: State, m: Mark, look: ui.Style) {
         .NeedsYou => glyph_on(mut v, s, "mark", .Question, look)
         .Failed => glyph_on(mut v, s, "mark", .Alert, look)
         .Unread => {
-            let dot = v.style(ui.Style { corners: .Circle, bg: .Some(hex(DONE_DOT, 1.0)), ..look })
+            let dot = v.style(ui.Style { corners: .Circle, bg: .Some(s.look.tint(s.look.done_dot, 1.0)), ..look })
             v.row("mark", ui.Box { align: .Center, justify: .Center, ..fixed(14.0, 14.0) }) { mut v =>
                 v.rect("dot", ui.Box { style: dot, ..fixed(8.0, 8.0) })
             }
@@ -501,7 +502,7 @@ priv fn mark(mut v: ui.View<Msg>, s: State, m: Mark, look: ui.Style) {
             let st = v.style(look)
             v.canvas_styled("mark", ui.Size { w: 14.0, h: 14.0 }, st) { mut c, _ =>
                 let middle = ui.canvas.Pt.new(7.0, 7.0)
-                let ring = ui.canvas.StrokeStyle { width: 1.5, ink: over_sidebar(WORKING, 0.25) }
+                let ring = ui.canvas.StrokeStyle { width: 1.5, ink: s.look.tint(WORKING, 0.25) }
                 c.arc(middle, 5.25, 0.0, 6.2832, ring)
                 c.arc(middle, 5.25, -2.3562, -0.7854, bright_arc(s))
             }
@@ -517,7 +518,7 @@ priv fn name_width(mut v: ui.View<Msg>, p: Project, most: f32) -> ui.Sizing {
 }
 
 priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
-    let bg = v.style(ui.Style { bg: .Some(hex(SIDEBAR, 1.0)) })
+    let bg = v.style(ui.Style { bg: .Some(s.look.tint(s.look.sidebar, 1.0)) })
     v.row(key, ui.Box { h: .Fixed(HEADING_H), align: .Center, style: bg, pad: ui.Insets { left: 10.0, top: 0.0, right: 0.0, bottom: 2.0 } }) { mut v =>
         match r {
             .Heading { project, folded, hides } => {
@@ -526,7 +527,7 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                 chip(mut v, s, p)
                 gap(mut v, "lead", ROW_GAP, 1.0)
                 let width = name_width(mut v, p, v.vp().w - 70.0)
-                words(mut v, "name", p.name, width, ink(FOREGROUND, 1.0, 13.0, SEMIBOLD))
+                words(mut v, "name", p.name, width, s.look.ink(s.look.title, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
                 glyph(mut v, s, "chevron", if folded { .Right } else { .Down })
                 v.space()
@@ -546,11 +547,11 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                 v.on_click(.FoldDone)
                 v.row("chip", ui.Box { align: .Center, justify: .Center, ..fixed(16.0, 16.0) }) { mut v => glyph(mut v, s, "glyph", .DoneGroup) }
                 gap(mut v, "lead", ROW_GAP, 1.0)
-                words(mut v, "name", s.words.done, .Hug, ink(FOREGROUND, 1.0, 13.0, SEMIBOLD))
+                words(mut v, "name", s.words.done, .Hug, s.look.ink(s.look.title, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
                 glyph(mut v, s, "chevron", if folded { .Right } else { .Down })
                 v.space()
-                words(mut v, "count", "$count", .Hug, ink(MUTED, 0.85, 10.0, REGULAR))
+                words(mut v, "count", "$count", .Hug, s.look.ink(s.look.muted, 0.85, 10.0, REGULAR))
                 gap(mut v, "edge", 10.0, 1.0)
             }
             _ => {}
@@ -565,17 +566,17 @@ priv fn agent_icon(a: Agent) -> Icon {
 }
 
 /// UnifiedThreadRow.tsx: news and questions read bright, settled threads recede, finished ones most.
-pub fn title_ink(t: Thread, selected: bool) -> u32 {
-    if t.done || t.status == .Closed { return if selected { FOREGROUND } else { MUTED } }
-    if selected || t.unread || t.status == .NeedsYou || t.status == .Failed { FOREGROUND } else { SETTLED_TITLE }
+pub fn title_ink(l: Look, t: Thread, selected: bool) -> u32 {
+    if t.done || t.status == .Closed { return if selected { l.title } else { l.muted } }
+    if selected || t.unread || t.status == .NeedsYou || t.status == .Failed { l.title } else { l.settled }
 }
 
-priv fn row_fill(mut v: ui.View<Msg>, selected: bool, radius: f32) -> ui.StyleId {
-    let picked = over_sidebar(FOREGROUND, SELECTED_MIX)
+priv fn row_fill(mut v: ui.View<Msg>, s: State, selected: bool, radius: f32) -> ui.StyleId {
+    let picked = s.look.tint(s.look.selected, 1.0)
     v.style(ui.Style {
         radius
         bg: if selected { .Some(picked) } else { .None }
-        hover_bg: if selected { .Some(picked) } else { .Some(over_sidebar(FOREGROUND, HOVER_MIX)) }
+        hover_bg: if selected { .Some(picked) } else { .Some(s.look.tint(s.look.hover, 1.0)) }
     })
 }
 
@@ -593,20 +594,20 @@ priv fn done_button(mut v: ui.View<Msg>, s: State, at: u64, w: f32) {
 priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
     let t = s.threads[at]
     let selected = t.id == s.front
-    let fill = row_fill(mut v, selected, ROW_RADIUS)
+    let fill = row_fill(mut v, s, selected, ROW_RADIUS)
     v.row("card", ui.Box { h: .Fixed(28.0), align: .Center, style: fill, pad: ui.Insets.xy(ROW_PAD_X, 0.0), gap: ROW_GAP }) { mut v =>
         v.on_click(.Open(at))
         if t.done { chip(mut v, s, s.projects[t.project]) } else { gap(mut v, "lead", LEAD_W, 1.0) }
         // Chromium sets this line 1.5px above the middle of its 16.25px box.
         v.row("words", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: if s.on_page() { 0.0 } else { 3.0 } } }) { mut v =>
-            words(mut v, "title", t.title, .Fill, ink(title_ink(t, selected), 1.0, 13.0, REGULAR))
+            words(mut v, "title", t.title, .Fill, s.look.ink(title_ink(s.look, t, selected), 1.0, 13.0, REGULAR))
         }
         glyph(mut v, s, "agent", agent_icon(t.agent))
         v.stack("corner", fixed(24.0, 20.0)) { mut v =>
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
                 match t.mark() {
                     .Some(m) => mark(mut v, s, m, resting(s))
-                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 0.85, 10.0, REGULAR) })
+                    .None => words(mut v, "time", t.age(), .Hug, ui.Style { opacity: 1.0, hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 0.85, 10.0, REGULAR) })
                 }
             }
             done_button(mut v, s, at, 24.0)
@@ -622,20 +623,20 @@ priv fn detailed_state(mut v: ui.View<Msg>, s: State, t: Thread) {
         .Some(m) => {
             mark(mut v, s, m, hide)
             match m {
-                .NeedsYou => words(mut v, "word", s.words.needs_you, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(QUESTION_TEXT, 1.0, 12.0, MEDIUM) })
-                .Failed => words(mut v, "word", s.words.failed, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(DESTRUCTIVE, 1.0, 12.0, MEDIUM) })
+                .NeedsYou => words(mut v, "word", s.words.needs_you, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.question_text, 1.0, 12.0, MEDIUM) })
+                .Failed => words(mut v, "word", s.words.failed, .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.destructive, 1.0, 12.0, MEDIUM) })
                 _ => {}
             }
         }
-        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..ink(MUTED, 1.0, 12.0, REGULAR) }) }
+        .None => if !t.done { words(mut v, "time", t.age(), .Hug, ui.Style { hover_opacity: resting(s).hover_opacity, inherit_hover: true, ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) }) }
     }
 }
 
 priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
     let t = s.threads[at]
     let selected = t.id == s.front
-    let fill = row_fill(mut v, selected, ROW_RADIUS)
-    let quiet = ink(MUTED, 1.0, 12.0, REGULAR)
+    let fill = row_fill(mut v, s, selected, ROW_RADIUS)
+    let quiet = s.look.ink(s.look.muted, 1.0, 12.0, REGULAR)
     v.row("inset", ui.Box { h: .Fixed(height - 4.0), pad: ui.Insets { left: 10.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.col("card", ui.Box { h: .Fill, style: fill, pad: ui.Insets.xy(ROW_PAD_X, if t.done { 10.0 } else { 8.0 }) }) { mut v =>
             v.on_click(.Open(at))
@@ -653,7 +654,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                 gap(mut v, "under-project", 1.0, 6.0)
             }
             let lines = if t.title.len() > ONE_LINE_TITLE { 40.0 } else { 20.0 }
-            let look = v.style(ui.Style { color: .Some(over_sidebar(title_ink(t, selected), 1.0)), font: ui.Font { line_height: 20.0, trim_line_height: true, ..ui.Font.sized(13.0, MEDIUM) } })
+            let look = v.style(ui.Style { color: .Some(s.look.tint(title_ink(s.look, t, selected), 1.0)), font: ui.Font { line_height: 20.0, trim_line_height: true, ..ui.Font.sized(13.0, MEDIUM) } })
             v.text_box("title", t.title, .Fill, .Fixed(lines), look)
             gap(mut v, "under-title", 1.0, if t.done { 3.0 } else { 6.0 })
             v.row("place", ui.Box { h: .Fixed(16.0), align: .Center, gap: 4.0 }) { mut v =>
@@ -678,7 +679,7 @@ priv fn more_row(mut v: ui.View<Msg>, s: State, project: u64, open: bool) {
     let left = if detailed { 20.0 } else { 32.0 }
     v.row("more", ui.Box { h: .Fixed(MORE_H), align: .Center, gap: 4.0, pad: ui.Insets { left, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.More(project))
-        words(mut v, "label", if open { s.words.fewer } else { s.words.more }, .Hug, ink(MUTED, 1.0, if detailed { 12.0 } else { 11.0 }, REGULAR))
+        words(mut v, "label", if open { s.words.fewer } else { s.words.more }, .Hug, s.look.ink(s.look.muted, 1.0, if detailed { 12.0 } else { 11.0 }, REGULAR))
         glyph(mut v, s, "chevron", if open { .MoreDown } else { .MoreRight })
     }
 }
@@ -719,7 +720,7 @@ priv fn scroll_lane(mut v: ui.View<Msg>, s: State) {
             let size = if natural < 28.0 { 28.0 } else { natural }
             let part = ui.engine.points(s.list.offset()) / (content - s.view)
             gap(mut v, "above", 1.0, part * (s.view - size) + 1.5)
-            let look = v.style(ui.Style { corners: .Capsule, bg: .Some(over_sidebar(MUTED, 0.32)) })
+            let look = v.style(ui.Style { corners: .Capsule, bg: .Some(s.look.tint(s.look.muted, 0.32)) })
             v.rect("thumb", ui.Box { style: look, ..fixed(5.0, size - 3.0) })
         }
     }
@@ -758,22 +759,22 @@ priv fn menu_over(mut v: ui.View<Msg>, s: State) {
     let y = if s.menu.y < most_y { s.menu.y } else { most_y }
     v.col("menu-away", ui.Box { h: .Fill, pad: ui.Insets { left: if x < 6.0 { 6.0 } else { x }, top: if y < 6.0 { 6.0 } else { y }, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.MenuShut)
-        let look = v.style(ui.Style { radius: 10.0, bg: .Some(hex(MENU, 1.0)), border: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+        let look = v.style(ui.Style { radius: 10.0, bg: .Some(hex(MENU, 1.0)), border: .Some(s.look.tint(s.look.divider, 1.0)) })
         let room = v.vp().h - 12.0
         v.scroll("menu", ui.Box { style: look, pad: ui.Insets.xy(5.0, 5.0), ..fixed(MENU_W, if tall < room { tall } else { room }) }) { mut v =>
             for n in 0..s.menu.items.len() {
                 let i = s.menu.items[n]
                 if i.line {
                     v.col_at("line", n, ui.Box { h: .Fixed(MENU_LINE), pad: ui.Insets.xy(0.0, 4.0) }) { mut v =>
-                        let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+                        let line = v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) })
                         v.rect("rule", ui.Box { h: .Fixed(1.0), style: line })
                     }
                     continue
                 }
-                let hover = v.style(ui.Style { radius: 6.0, hover_bg: if i.off { .None } else { .Some(over_sidebar(FOREGROUND, HOVER_MIX)) } })
+                let hover = v.style(ui.Style { radius: 6.0, hover_bg: if i.off { .None } else { .Some(s.look.tint(s.look.hover, 1.0)) } })
                 v.row_at("item", n, ui.Box { h: .Fixed(MENU_ROW), align: .Center, gap: 8.0, style: hover, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
                     if !i.off { v.on_click(.Pick(n)) }
-                    words(mut v, "label", i.label, .Fill, ink(if i.danger { DESTRUCTIVE } else { FOREGROUND }, if i.off { 0.5 } else { 1.0 }, 13.0, REGULAR))
+                    words(mut v, "label", i.label, .Fill, s.look.ink(if i.danger { s.look.destructive } else { s.look.foreground }, if i.off { 0.5 } else { 1.0 }, 13.0, REGULAR))
                     if i.checked { glyph(mut v, s, "check", .Check) }
                     if i.more { glyph(mut v, s, "more", .Right) }
                 }
@@ -784,7 +785,7 @@ priv fn menu_over(mut v: ui.View<Msg>, s: State) {
 }
 
 priv fn footer(mut v: ui.View<Msg>, s: State) {
-    let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+    let line = v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) })
     v.rect("foot-line", ui.Box { h: .Fixed(1.0), style: line })
     v.row("foot", ui.Box { h: .Fixed(36.0), align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
         glyph_button(mut v, s, "settings", s.words.settings, .Settings, 24.0, .Settings)
@@ -803,7 +804,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 }
 
 priv fn side(mut v: ui.View<Msg>, s: State) {
-    let bg = v.style(ui.Style { bg: .Some(hex(SIDEBAR, 1.0)) })
+    let bg = v.style(ui.Style { bg: if s.on_page() { .None } else { .Some(s.look.tint(s.look.sidebar, 1.0)) } })
     v.col("sidebar", ui.Box { h: .Fill, style: bg }) { mut v =>
         if s.top > 0.0 { gap(mut v, "buttons", 1.0, s.top) }
         if !s.list_only {
@@ -815,7 +816,7 @@ priv fn side(mut v: ui.View<Msg>, s: State) {
             } else {
             if s.bots is .Some(all) { app_bots(mut v, s, all) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
             gap(mut v, "c", 1.0, 7.5)
-            let line = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+            let line = v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) })
             v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
             gap(mut v, "d", 1.0, if s.on_page() { 8.0 } else { 8.5 })
             threads_header(mut v, s)

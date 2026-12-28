@@ -13,6 +13,7 @@ import {
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuMirror, type BloodMenuTarget } from './BloodMenu'
 import { BLOOD_TOLD } from './blood-surface'
+import { useBloodLook } from './blood-look'
 import { useBloodRows } from './use-blood-rows'
 import { whenOrcaAsks } from './when-orca-asks'
 
@@ -97,7 +98,11 @@ function BloodWindowFeed({
   view: UnifiedSidebarView
   onTold: React.RefObject<(news: Extract<BloodWindowNews, { kind: 'told' }>) => void>
 }): React.JSX.Element {
-  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view)
+  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(
+    actions,
+    view,
+    useBloodLook(document.body)
+  )
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
   const sent = useRef('')
   useThreadListShortcuts({

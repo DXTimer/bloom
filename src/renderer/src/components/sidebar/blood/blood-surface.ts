@@ -11,7 +11,7 @@ type BloodExports = {
   close_surface: (surface: bigint) => number
   feed_surface: (surface: bigint, at: number, bytes: number) => number
   take_told: (surface: bigint) => bigint
-  read_icon: (slot: number, at: number, bytes: number) => number
+  read_icon: (surface: bigint, slot: number, at: number, bytes: number) => number
   step_surface: (
     surface: bigint,
     nowNs: bigint,
@@ -190,7 +190,7 @@ export async function openBloodSurface(width: number, height: number): Promise<B
     iconSvg(slot) {
       const room = 8192
       const at = e.blood_alloc(room, 16) >>> 0
-      const length = e.read_icon(slot, at, room)
+      const length = e.read_icon(surface, slot, at, room)
       const text = decoder.decode(new Uint8Array(e.memory.buffer, at, Math.min(length, room)))
       e.blood_free(at, room)
       return length <= room ? text : ''

@@ -85,32 +85,32 @@ const TERMINAL: str = "<path d=\"m7 11 2-2-2-2\"/><path d=\"M11 13h4\"/><rect wi
 
 const SETTINGS: str = "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>"
 
-priv struct Drawing { body: str, stroke: str, rgb: u32, alpha: f32 }
+priv struct Drawing { body: str, stroke: str, rgba: u32, alpha: f32 }
 
-priv fn drawings() -> Vec<Drawing> {
+priv fn drawings(l: Look) -> Vec<Drawing> {
     [
-        Drawing { body: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", stroke: "1.75", rgb: FOREGROUND, alpha: 0.3 },
-        Drawing { body: "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", stroke: "2.25", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"m6 9 6 6 6-6\"/>", stroke: "2", rgb: MUTED, alpha: 0.8 },
-        Drawing { body: "<path d=\"m9 18 6-6-6-6\"/>", stroke: "2", rgb: MUTED, alpha: 0.8 },
-        Drawing { body: "<path d=\"m7 20 5-5 5 5\"/><path d=\"m7 4 5 5 5-5\"/>", stroke: "2", rgb: MUTED, alpha: 0.8 },
-        Drawing { body: "<path d=\"M2 5h20\"/><path d=\"M6 12h12\"/><path d=\"M9 19h6\"/>", stroke: "2.25", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"/>", stroke: "0", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\" fill=\"#D97757\" fill-rule=\"nonzero\"/>", stroke: "0", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>", stroke: "2", rgb: QUESTION, alpha: 1.0 },
-        Drawing { body: "<path d=\"M20 6 9 17l-5-5\"/>", stroke: "2", rgb: MUTED, alpha: 0.7 },
-        Drawing { body: "<path d=\"M20 6 9 17l-5-5\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", stroke: "2", rgb: DESTRUCTIVE, alpha: 1.0 },
-        Drawing { body: "<path d=\"m9 18 6-6-6-6\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"m6 9 6 6 6-6\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z\"/><path d=\"M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z\"/><path d=\"M3 5a2 2 0 0 0 2 2h3\"/><path d=\"M3 3v13a2 2 0 0 0 2 2h3\"/>", stroke: "2", rgb: FOREGROUND, alpha: 1.0 },
-        Drawing { body: "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>", stroke: "2", rgb: MUTED, alpha: 0.7 },
-        Drawing { body: "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", stroke: "2", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", stroke: "2.25", rgb: MUTED, alpha: 1.0 },
-        Drawing { body: "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", stroke: "2", rgb: FOREGROUND, alpha: 1.0 },
+        Drawing { body: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", stroke: "1.75", rgba: l.foreground, alpha: 0.3 },
+        Drawing { body: "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", stroke: "2.25", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"m6 9 6 6 6-6\"/>", stroke: "2", rgba: l.muted, alpha: 0.8 },
+        Drawing { body: "<path d=\"m9 18 6-6-6-6\"/>", stroke: "2", rgba: l.muted, alpha: 0.8 },
+        Drawing { body: "<path d=\"m7 20 5-5 5 5\"/><path d=\"m7 4 5 5 5-5\"/>", stroke: "2", rgba: l.muted, alpha: 0.8 },
+        Drawing { body: "<path d=\"M2 5h20\"/><path d=\"M6 12h12\"/><path d=\"M9 19h6\"/>", stroke: "2.25", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"/>", stroke: "0", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z\" fill=\"#D97757\" fill-rule=\"nonzero\"/>", stroke: "0", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>", stroke: "2", rgba: l.question, alpha: 1.0 },
+        Drawing { body: "<path d=\"M20 6 9 17l-5-5\"/>", stroke: "2", rgba: l.muted, alpha: 0.7 },
+        Drawing { body: "<path d=\"M20 6 9 17l-5-5\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>", stroke: "2", rgba: l.destructive, alpha: 1.0 },
+        Drawing { body: "<path d=\"m9 18 6-6-6-6\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"m6 9 6 6 6-6\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M20 10a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2.5a1 1 0 0 1-.8-.4l-.9-1.2A1 1 0 0 0 15 3h-2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z\"/><path d=\"M20 21a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-2.9a1 1 0 0 1-.88-.55l-.42-.85a1 1 0 0 0-.92-.6H13a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1Z\"/><path d=\"M3 5a2 2 0 0 0 2 2h3\"/><path d=\"M3 3v13a2 2 0 0 0 2 2h3\"/>", stroke: "2", rgba: l.foreground, alpha: 1.0 },
+        Drawing { body: "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>", stroke: "2", rgba: l.muted, alpha: 0.7 },
+        Drawing { body: "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>", stroke: "2", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", stroke: "2.25", rgba: l.muted, alpha: 1.0 },
+        Drawing { body: "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", stroke: "2", rgba: l.foreground, alpha: 1.0 },
     ]
 }
 
@@ -121,30 +121,37 @@ priv fn hex2(n: u32) -> str {
     "${digits[hi..hi + 1]}${digits[lo..lo + 1]}"
 }
 
-/// Mixed here: the GPU blends in linear light, where a faded icon comes out brighter than in CSS.
-priv fn mixed(d: Drawing, shift: u32) -> str {
-    let under = ((SIDEBAR >> shift) & 255).to_f32()
-    let over = ((d.rgb >> shift) & 255).to_f32()
-    hex2((under + (over - under) * d.alpha + 0.5).to_u32())
+priv fn channels(c: u32) -> str { "#${hex2(c >> 24)}${hex2(c >> 16)}${hex2(c >> 8)}" }
+
+/// Mixed here outside the page: the GPU blends in linear light, where a faded icon comes out brighter than in CSS.
+priv fn mixed(l: Look, d: Drawing) -> u32 {
+    let out: u32 = 255
+    for shift in [24u32, 16u32, 8u32] {
+        let under = ((l.sidebar >> shift) & 255).to_f32()
+        let over = ((d.rgba >> shift) & 255).to_f32()
+        out = out | ((under + (over - under) * d.alpha + 0.5).to_u32() << shift)
+    }
+    out
 }
 
-priv fn Drawing.document(d: Drawing) -> str {
-    let color = "#${mixed(d, 16)}${mixed(d, 8)}${mixed(d, 0)}"
+priv fn Drawing.document(d: Drawing, l: Look) -> str {
+    let color = channels(if l.see_through { d.rgba } else { mixed(l, d) })
+    let fade = if l.see_through { "opacity=\"${d.alpha * (d.rgba & 255).to_f32() / 255.0}\"" } else { "" }
     let paint = if d.stroke == "0" {
         "fill=\"$color\" fill-rule=\"evenodd\""
     } else {
         "fill=\"none\" stroke=\"$color\" stroke-width=\"${d.stroke}\" stroke-linecap=\"round\" stroke-linejoin=\"round\""
     }
-    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" $paint>${d.body}</svg>"
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" $fade $paint>${d.body}</svg>"
 }
 
 /// The SVG behind an icon slot, for a host that draws icons itself; empty for a slot that is a photo.
-pub fn icon_svg(slot: u64) -> str {
-    let all = drawings()
-    if slot < all.len() { return all[slot].document() }
+pub fn icon_svg(l: Look, slot: u64) -> str {
+    let all = drawings(l)
+    if slot < all.len() { return all[slot].document(l) }
     if slot != Icon.Terminal.slot() && slot != Icon.Settings.slot() { return "" }
-    let d = Drawing { body: if slot == Icon.Terminal.slot() { TERMINAL.clone() } else { SETTINGS.clone() }, stroke: "2", rgb: MUTED, alpha: 1.0 }
-    d.document()
+    let d = Drawing { body: if slot == Icon.Terminal.slot() { TERMINAL.clone() } else { SETTINGS.clone() }, stroke: "2", rgba: l.muted, alpha: 1.0 }
+    d.document(l)
 }
 
 pub struct Images { pub ids: Vec<ui.ImageId> }
@@ -166,8 +173,8 @@ priv fn picture(mut sh: ui.Window, path: str, px: u32) -> ui.ImageId needs { ui.
 }
 
 priv fn drawn(mut sh: ui.Window, body: str, px: u64) -> ui.ImageId needs { ui.WindowHost } fails { ArtError } {
-    let d = Drawing { body: body.clone(), stroke: "2", rgb: MUTED, alpha: 1.0 }
-    let art = svg.render(std.bytes.of_str(d.document()), px, px) catch { _ => fail ArtError { what: "terminal icon" } }
+    let d = Drawing { body: body.clone(), stroke: "2", rgba: Look {}.muted, alpha: 1.0 }
+    let art = svg.render(std.bytes.of_str(d.document(Look {})), px, px) catch { _ => fail ArtError { what: "terminal icon" } }
     sh.upload_image(art.pixels, px, px)
 }
 
@@ -175,11 +182,11 @@ priv fn drawn(mut sh: ui.Window, body: str, px: u64) -> ui.ImageId needs { ui.Wi
 pub fn Images.load(mut sh: ui.Window, assets: str, scale: f32) -> Images needs { ui.WindowHost, std.sys.Fs } fails { ArtError } {
     let out: Vec<ui.ImageId> = []
     let all: [Icon; 22] = [.Search, .Pen, .Down, .Right, .FoldAll, .Filter, .Bell, .Dots, .Plus, .Codex, .Claude, .Question, .Check, .DoneGroup, .Alert, .MoreRight, .MoreDown, .Folder, .Undo, .Moon, .BotSearch, .BotAdd]
-    let art_list = drawings()
+    let art_list = drawings(Look {})
     for i in 0..art_list.len() {
         let d = art_list[i]
         let px = (all[i].size() * scale).to_u64()
-        let art = svg.render(std.bytes.of_str(d.document()), px, px) catch { _ => fail ArtError { what: "icon $i" } }
+        let art = svg.render(std.bytes.of_str(d.document(Look {})), px, px) catch { _ => fail ArtError { what: "icon $i" } }
         out.push(sh.upload_image(art.pixels, px, px))
     }
     out.push(picture(mut sh, "$assets/gemini.png", 28)?)

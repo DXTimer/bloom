@@ -30,10 +30,12 @@ pub fn feed_surface(handle: u64, data: [u8]) -> bool {
     taken
 }
 
-/// The SVG for image `slot + 1`, as UTF-8. Returns its length; nothing is written when `out` is too small.
+/// The SVG for image `slot + 1` in the colours fed last, as UTF-8. Returns its length; nothing is written when `out` is too small.
 @export("read_icon")
-pub fn read_icon(slot: u32, mut out: [u8]) -> u32 {
-    let text = icon_svg(slot.to_u64())
+pub fn read_icon(handle: u64, slot: u32, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Held>(handle) else { return 0u32 }
+    defer { std.hot.box_put<Held>(handle, move s) }
+    let text = icon_svg(s.model.look, slot.to_u64())
     let bytes = std.bytes.of_str(text)
     if out.len() >= bytes.len() { for i in 0u64..bytes.len() { out[i] = bytes[i] } }
     bytes.len().to_u32()

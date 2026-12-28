@@ -88,7 +88,9 @@ export function useBloodSurface(args: {
     const start = async (): Promise<void> => {
       const box = canvas.getBoundingClientRect()
       const opened = await openBloodSurface(box.width, box.height)
-      const icons = await loadIcons(opened)
+      let colors = latest.current.feed.look
+      opened.feed(latest.current.feed)
+      let icons = await loadIcons(opened)
       if (closed) {
         opened.close()
         return
@@ -97,7 +99,9 @@ export function useBloodSurface(args: {
       const painter: BloodPainter = {
         context,
         fontFamily: getComputedStyle(canvas).fontFamily,
-        icons,
+        get icons() {
+          return icons
+        },
         get pictures() {
           return latest.current.pictures
         }
@@ -179,8 +183,18 @@ export function useBloodSurface(args: {
       }
       refeed.current = () => {
         try {
-          opened.feed(latest.current.feed)
+          const { feed: next } = latest.current
+          opened.feed(next)
           run()
+          if (next.look !== colors) {
+            colors = next.look
+            void loadIcons(opened).then((drawn) => {
+              if (surface && colors === next.look) {
+                icons = drawn
+                run()
+              }
+            }, setFailure)
+          }
         } catch (error) {
           setFailure(error)
         }

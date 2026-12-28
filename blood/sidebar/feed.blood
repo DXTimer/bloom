@@ -116,6 +116,24 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
     Bots { items: move items, faces: move faces, first: c.bool_or("first", false)? }
 }
 
+priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
+    Look {
+        see_through: true
+        sidebar: c.f64_or("sidebar", 0.0)?.to_u32()
+        foreground: c.f64_or("foreground", 0.0)?.to_u32()
+        title: c.f64_or("title", 0.0)?.to_u32()
+        settled: c.f64_or("settled", 0.0)?.to_u32()
+        muted: c.f64_or("muted", 0.0)?.to_u32()
+        destructive: c.f64_or("destructive", 0.0)?.to_u32()
+        done_dot: c.f64_or("doneDot", 0.0)?.to_u32()
+        question: c.f64_or("question", 0.0)?.to_u32()
+        question_text: c.f64_or("questionText", 0.0)?.to_u32()
+        hover: c.f64_or("hover", 0.0)?.to_u32()
+        selected: c.f64_or("selected", 0.0)?.to_u32()
+        divider: c.f64_or("divider", 0.0)?.to_u32()
+    }
+}
+
 /// Takes the app's rows as JSON (BloodFeed in the app's blood-feed.ts). Replaces everything shown. Nothing changes if the text cannot be read or a row names something missing.
 pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad } {
     let threads: Vec<Thread> = []
@@ -135,6 +153,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         }
         if !there { return false }
     }
+    let look = read_look(c.field("look")?)?
     let w = c.field("words")?
     s.words = Words {
         search: w.str_or("search", "")?, threads: w.str_or("threads", "")?, done: w.str_or("done", "")?
@@ -143,6 +162,8 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
         bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?
     }
+    s.look = look
+    s.look.see_through = !s.own_window
     s.layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
     let bots = c.field("bots")?
     s.bots_open = bots.bool_or("open", false)?

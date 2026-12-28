@@ -10,6 +10,7 @@ import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from 
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import { BloodRings, type BloodRingsHandle } from './BloodRings'
+import { useBloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodRows } from './use-blood-rows'
@@ -39,11 +40,13 @@ function Blood({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rings = useRef<BloodRingsHandle | null>(null)
   const pointer = useRef({ x: 0, y: 0 })
+  const [host, setHost] = useState<HTMLDivElement | null>(null)
+  const look = useBloodLook(host)
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
   const bots = useRef<BloodBotsHandle | null>(null)
   const [botRows, setBotRows] = useState<BloodBotRows>(NO_BOT_ROWS)
-  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view)
+  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view, look)
   useThreadListShortcuts({
     scroller: mirror,
     threads: steppable,
@@ -103,7 +106,7 @@ function Blood({
   }
 
   return (
-    <div className="relative min-h-0 flex-1" data-blood-sidebar="">
+    <div ref={setHost} className="relative min-h-0 flex-1" data-blood-sidebar="">
       <canvas
         ref={canvasRef}
         aria-hidden
@@ -162,7 +165,7 @@ function Blood({
           />
         ))}
       </div>
-      <BloodBots ref={bots} controls={controls} onRows={setBotRows} />
+      <BloodBots ref={bots} look={look} controls={controls} onRows={setBotRows} />
       <BloodDialogs projects={projects} />
       {menu ? (
         <BloodMenu

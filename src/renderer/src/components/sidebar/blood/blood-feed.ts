@@ -6,6 +6,7 @@ import {
   repoMarkKey,
   resolveRepoMarkAppearances
 } from '#shared/repository/appearance/repo-mark-appearance'
+import type { BloodColors, BloodLook } from './blood-look'
 import type { Repo } from '#shared/repository/repo-types'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../threads/thread-record'
@@ -104,6 +105,7 @@ export type BloodFeed = {
     string
   >
   bots: FeedBots
+  look: BloodColors
   detailed: boolean
   open: boolean
   front: string
@@ -145,6 +147,10 @@ const NO_PROJECT: FeedProject = {
 }
 const hex = (color: string): number => Number.parseInt(color.replace('#', '').slice(0, 6), 16) || 0
 
+/** The colour of a badge's wash; Blood lays it on at the same 20%. */
+const washOf = (rgba: string): number =>
+  (rgba.match(/\d+/g) ?? []).slice(0, 3).reduce((all, part) => all * 256 + Number(part), 0)
+
 export function buildBloodRows(args: {
   rows: readonly ThreadListRow[]
   repos: readonly Repo[]
@@ -153,6 +159,7 @@ export function buildBloodRows(args: {
   frontKey: string | undefined
   now: number
   locale: string
+  look: BloodLook
   t: Translate
   measureName: (name: string) => number
 }): BloodRows {
@@ -188,6 +195,7 @@ export function buildBloodRows(args: {
       newBotMenu: t('bots.section.new', 'New bot or group')
     },
     bots: NO_FEED_BOTS,
+    look: args.look.colors,
     detailed: view.threadRows === 'detailed',
     open: args.open,
     front: args.frontKey ?? ''
@@ -239,6 +247,7 @@ export function buildBloodRows(args: {
       feed.rows.push({ kind: 'done', folded: row.folded, count: row.count ?? 0 })
     } else {
       const look = row.repo && looks.get(repoMarkKey(row.repo))
+      const soft = look && softMarkColors(look.color, args.look.dark ? 'dark' : 'light')
       const letters = look?.icon.type === 'letters' ? look.icon.text : ''
       feed.rows.push({
         kind: 'heading',
@@ -249,8 +258,8 @@ export function buildBloodRows(args: {
       feed.projects.push({
         name: row.label,
         letters,
-        fill: hex(look?.color ?? ''),
-        ink: hex(look ? softMarkColors(look.color, 'dark').foreground : ''),
+        fill: washOf(soft?.background ?? ''),
+        ink: hex(soft?.foreground ?? ''),
         letterPt: letters ? monogramFontScale(letters) * 16 : 9,
         repo: letters !== '',
         nameWidth: args.measureName(row.label),

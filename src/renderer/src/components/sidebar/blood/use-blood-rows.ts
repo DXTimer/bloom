@@ -17,6 +17,7 @@ import { useThreadListCollapse } from '../threads/unified/use-thread-list-collap
 import { useThreadListRows } from '../threads/unified/use-thread-list-rows'
 import type { BloodMenuSubject } from './BloodMenu'
 import { buildBloodRows, type BloodRows } from './blood-feed'
+import type { BloodLook } from './blood-look'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodProjects, type BloodProjectTools } from './use-blood-projects'
 
@@ -38,7 +39,8 @@ const threadRuns = ({ paneKey }: SidebarThread): boolean =>
 /** What Blood shows and what its clicks do, the same in both layouts. */
 export function useBloodRows(
   actions: UnifiedThreadActions,
-  view: UnifiedSidebarView
+  view: UnifiedSidebarView,
+  look: BloodLook
 ): {
   shown: BloodRows
   steppable: readonly SidebarThread[]
@@ -63,8 +65,8 @@ export function useBloodRows(
   // New text only when a minute passes, so an idle sidebar stays asleep.
   const now = useNowSnapshot(30_000, (time) => Math.floor(time / 60_000) * 60_000)
   const shown = useMemo(
-    () => buildBloodRows({ rows, repos, view, open, frontKey, now, locale, t, measureName }),
-    [rows, repos, view, open, frontKey, now, locale, t]
+    () => buildBloodRows({ rows, repos, view, open, frontKey, now, locale, look, t, measureName }),
+    [rows, repos, view, open, frontKey, now, locale, look, t]
   )
   const steppable = useMemo(
     () =>

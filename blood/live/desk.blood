@@ -380,12 +380,12 @@ pub fn desk_draw(d: Desk, mut v: ui.View<Msg>) {
     let back = v.style(ui.Style { bg: .Some(hex(0x171717, 1.0)) })
     v.row("desk", ui.Box { w: .Fill, h: .Fill, style: back }) { mut v =>
         v.col("side", ui.Box { w: .Fixed(SIDE_W), h: .Fill }) { mut v => draw(d.side, mut v) }
-        let edge = v.style(ui.Style { bg: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
+        let edge = v.style(ui.Style { bg: .Some(Look {}.tint(Look {}.divider, 1.0)) })
         v.rect("edge", ui.Box { w: .Fixed(EDGE_W), h: .Fill, style: edge })
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.row("head", ui.Box { h: .Fixed(HEAD_H), align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
-                words(mut v, "title", d.title(), .Fill, ink(FOREGROUND, 1.0, 13.0, MEDIUM))
-                words(mut v, "note", d.note, .Hug, ink(MUTED, 1.0, 12.0, REGULAR))
+                words(mut v, "title", d.title(), .Fill, Look {}.ink(Look {}.foreground, 1.0, 13.0, MEDIUM))
+                words(mut v, "note", d.note, .Hug, Look {}.ink(Look {}.muted, 1.0, 12.0, REGULAR))
             }
             v.stack("terminal", ui.Box { w: .Fill, h: .Fill }) { mut v => ui.terminal.view_pane(d.pane, mut v) }
         }
