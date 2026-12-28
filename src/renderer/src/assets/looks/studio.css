@@ -232,3 +232,17 @@
     anchor-name: --studio-terminal;
   }
 }
+
+/* The workspace board and the agent dashboard take the place of the center panel. */
+:root[data-look='studio'] .workspace-kanban-sheet-content {
+  left: var(--workspace-board-left-edge) !important;
+  bottom: var(--workspace-board-bottom-gap) !important;
+  width: max(
+    320px,
+    var(--workspace-board-right-edge) - var(--workspace-board-left-edge)
+  ) !important;
+  overflow: clip;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: none;
+}
