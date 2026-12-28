@@ -22,6 +22,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import { LOOK_APP_NAME } from '../look-app-name'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
 import { useFrontSession } from './use-front-session'
@@ -139,7 +140,7 @@ export default function StudioTopBar({
       <div className="flex shrink-0 items-center gap-2">
         <span className="h-5 w-1 rounded-full bg-primary" aria-hidden />
         <span data-studio-name="" className="text-2xl leading-none">
-          {t('auto.App.5096cbbc86', 'Orca')}
+          {LOOK_APP_NAME}
         </span>
       </div>
       <ComputerMenu />
