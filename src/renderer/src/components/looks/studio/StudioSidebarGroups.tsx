@@ -25,9 +25,15 @@ const RECENT = 4
 /** Orca's own pages; the picture's Knowledge has none. */
 function StudioNav(): React.JSX.Element {
   const t = useTranslate()
-  const page = useHighlightedNavPage()
+  const shownPage = useHighlightedNavPage()
   const settings = useAppStoreKey('settings')
   const activity = useAppStoreKey('sidebarBody', (body) => body === 'agents')
+  // One row is marked: the activity list, else the page.
+  const page = activity ? null : shownPage
+  const go = (open: () => void) => () => {
+    appStoreActions.setSidebarBody('workspaces')
+    open()
+  }
   const unread = useUnifiedThreads((state) => state.threads.filter((each) => each.unread).length)
   return (
     <nav className="flex shrink-0 flex-col p-2">
@@ -45,21 +51,21 @@ function StudioNav(): React.JSX.Element {
           </span>
         ) : null}
       </StudioRow>
-      <StudioRow active={page === 'tasks'} onClick={() => appStoreActions.openTaskPage()}>
+      <StudioRow active={page === 'tasks'} onClick={go(() => appStoreActions.openTaskPage())}>
         <ListChecks className="size-4" />
         {t('studio.tasks', 'Tasks')}
       </StudioRow>
       {shouldShowAutomationsButton(settings) ? (
         <StudioRow
           active={page === 'automations'}
-          onClick={() => appStoreActions.openAutomationsPage()}
+          onClick={go(() => appStoreActions.openAutomationsPage())}
         >
           <CalendarClock className="size-4" />
           {t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')}
         </StudioRow>
       ) : null}
       {shouldShowSkillsButton(settings) ? (
-        <StudioRow active={page === 'skills'} onClick={() => appStoreActions.openSkillsPage()}>
+        <StudioRow active={page === 'skills'} onClick={go(() => appStoreActions.openSkillsPage())}>
           <BookOpen className="size-4" />
           {t('auto.components.sidebar.SidebarNav.skills', 'Skills')}
         </StudioRow>
