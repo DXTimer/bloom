@@ -38,6 +38,9 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .OpenBot(at) => (20, at)
         .BotMenu => (22, 0)
         .FirstBot => (23, 0)
+        .FoldBot(at) => (24, at)
+        .OpenLine(at) => (25, at)
+        .FoldLine(at) => (26, at)
         _ => (15, 0)
     }
 }
@@ -90,10 +93,45 @@ priv fn read_row(r: std.json.Cursor) -> Row fails { std.json.Bad } {
     }
 }
 
+priv fn read_fold(c: std.json.Cursor) -> Fold fails { std.json.Bad } {
+    Fold { name: c.str_or("foldName", "")?, open: c.bool_or("open", false)? }
+}
+
+priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
+    BotLine {
+        at: l.f64_or("at", 0.0)?.to_u64()
+        top: l.f64_or("top", 0.0)?.to_f32()
+        height: l.f64_or("height", 0.0)?.to_f32()
+        left: l.f64_or("left", 0.0)?.to_f32()
+        text: l.f64_or("text", 0.0)?.to_f32()
+        title_w: l.f64_or("titleWidth", 0.0)?.to_f32()
+        title: l.str_or("title", "")?
+        value: l.str_or("value", "")?
+        loud: l.bool_or("loud", false)?
+        needs: l.str_or("needs", "")?
+        picture: l.f64_or("picture", 0.0)?.to_u32()
+        end: l.f64_or("end", 0.0)?.to_u32()
+        end_w: l.f64_or("endWidth", 0.0)?.to_f32()
+        ring_x: l.f64_or("ringX", 0.0)?.to_f32()
+        ring_y: l.f64_or("ringY", 0.0)?.to_f32()
+        ring: l.f64_or("ring", 0.0)?.to_f32()
+        working: l.bool_or("working", false)?
+        active: l.bool_or("active", false)?
+        bold: l.bool_or("bold", false)?
+        quiet: l.bool_or("quiet", false)?
+        dimmed: l.bool_or("dimmed", false)?
+        size: l.f64_or("size", 12.0)?.to_f32()
+        fold: read_fold(l)?
+    }
+}
+
 priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
     let items: Vec<BotRow> = []
     let each = c.field("items")?
     while each.next_elem()? is .Some(b) {
+        let lines: Vec<BotLine> = []
+        let under = b.field("lines")?
+        while under.next_elem()? is .Some(l) { lines.push(read_line(l)?) }
         items.push(BotRow {
             name: b.str_or("name", "")?
             line: b.str_or("line", "")?
@@ -105,6 +143,9 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
             active: b.bool_or("active", false)?
             unread: b.bool_or("unread", false)?
             dimmed: b.bool_or("dimmed", false)?
+            fold: read_fold(b)?
+            height: b.f64_or("height", 48.0)?.to_f32()
+            lines: move lines
         })
     }
     let faces: Vec<u64> = []

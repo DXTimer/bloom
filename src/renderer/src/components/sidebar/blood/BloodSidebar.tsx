@@ -31,7 +31,8 @@ export default function BloodSidebar(): React.JSX.Element | null {
 const ROW_MENU = {
   thread: BLOOD_TOLD.rowMenu,
   project: BLOOD_TOLD.projectMenu,
-  bot: BLOOD_TOLD.botMenu
+  bot: BLOOD_TOLD.botMenu,
+  line: BLOOD_TOLD.lineMenu
 } as const
 
 function Blood({
@@ -113,6 +114,10 @@ function Blood({
     if (subject.kind === 'bot') {
       const bot = feed.bots.items[subject.at]
       return bot ? [bot.name, bot.line, bot.age].filter(Boolean).join(', ') : ''
+    }
+    if (subject.kind === 'line') {
+      const line = feed.bots.items.flatMap(({ lines }) => lines)[subject.at]
+      return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
     }
     if (subject.kind === 'project') {
       return shown.feed.projects[subject.at]?.name ?? ''

@@ -18,6 +18,7 @@ import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-lis
 import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
 import { BotGroupRow } from '@/components/bots/sidebar/rows/BotGroupRow'
 import { BotRow } from '@/components/bots/sidebar/rows/BotRow'
+import { BotSidebarEntry } from '@/components/bots/sidebar/rows/BotSidebarEntry'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotsEnabled } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
@@ -38,6 +39,13 @@ import { NO_FEED_BOTS, type FeedBots } from './blood-feed'
 import type { BloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
+import {
+  FIRST_LINE_PICTURE,
+  pressFold,
+  readBotLines,
+  readFold,
+  type LinePictures
+} from './bot-lines'
 import { botFace, botPicture, type FaceRing } from './bot-picture'
 
 export type BloodBotRows = { feed: FeedBots; pictures: ReadonlyMap<number, CanvasImageSource> }
@@ -73,21 +81,28 @@ export function BloodBots(props: Props): React.JSX.Element | null {
   return shown ? <BotRows {...props} /> : null
 }
 
+/** The bot's own row; its chats and their workspaces stand under it. */
+const ownRow = (entry: Element | undefined): HTMLElement | null =>
+  entry?.querySelector<HTMLElement>('[data-worktree-card-surface]') ?? null
+
 /** What a hidden row says about itself. */
-function readRow(row: Element) {
+function readRow(entry: Element) {
+  const surface = ownRow(entry)
   const said = (what: string): string => {
-    const part = row.querySelector(`[data-bot-row-${what}]`)
+    const part = surface?.querySelector(`[data-bot-row-${what}]`)
     return (part?.querySelector('[aria-hidden]:not(svg)') ?? part)?.textContent?.trim() ?? ''
   }
-  const surface = row.querySelector('[data-worktree-card-surface]')
   return {
     line: said('line'),
     age: said('value'),
     needs: said('badge'),
-    working: row.querySelector('[data-worktree-card-status-slot] [data-agent-spinner]') !== null,
+    working:
+      (surface?.querySelector('[data-worktree-card-status-slot] [data-agent-spinner]') ?? null) !==
+      null,
     active: surface?.getAttribute('data-worktree-card-active') === 'primary',
     dimmed: surface !== null && Number(getComputedStyle(surface).opacity) < 1,
-    picture: surface?.firstElementChild ?? null
+    picture: surface?.firstElementChild ?? null,
+    ...readFold(surface)
   }
 }
 
@@ -112,7 +127,13 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
   const deleteGroup = useBotGroupDelete()
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
   const creation = useSidebarBotCreation({ order, listRef: holder, setNewMenuOpen: nothing })
-  const [renaming, setRenaming] = useState<number | null>(null)
+  /** The bot whose name is being changed, or that of a line under it. */
+  const [renaming, setRenaming] = useState<{ at: number; line: number | null } | null>(null)
+  const lineRows = useRef<readonly HTMLElement[]>([])
+  const muted = useRef<HTMLSpanElement>(null)
+
+  const Bot = open ? BotSidebarEntry : BotRow
+  const entryAt = (at: number): Element | undefined => holder.current?.children[at]
 
   const faces = useMemo(() => {
     const places = new Map(arranged.map(({ id }, at) => [id, at]))
@@ -129,10 +150,13 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       return undefined
     }
     let sent = ''
+    let shownLines = new Map<number, CanvasImageSource>()
     let waiting = false
     let repaint = false
+    const kept: LinePictures = new Map()
     const loaded = (): void => {
       repaint = true
+      kept.clear()
       later()
     }
     const later = (): void => {
@@ -148,6 +172,8 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       const pictures = new Map<number, CanvasImageSource>()
       const rows = [...root.children]
       const signals = new Map(faces.map(({ at, signal }) => [at, signal]))
+      const quiet = muted.current ? getComputedStyle(muted.current).color : ''
+      const allLines: HTMLElement[] = []
       const items = arranged.flatMap((entry, at): FeedBots['items'] => {
         const row = rows[at]
         if (!row) {
@@ -160,6 +186,9 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
         const id = FIRST_PICTURE + 2 * at
         const whole = picture && botPicture(picture, loaded)
         const face = picture && signals.has(at) && botFace(picture, ring, loaded)
+        const under = readBotLines(row, allLines.length, quiet, kept, loaded)
+        allLines.push(...under.rows)
+        under.pictures.forEach(([number, drawn]) => pictures.set(number, drawn))
         if (whole) {
           pictures.set(id, whole)
         }
@@ -172,12 +201,19 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
             name: entry.kind === 'bot' ? entry.bot.name : entry.group.name,
             picture: id,
             faceWorking: signal === 'working',
-            unread: entry.home.isUnread && !said.dimmed
+            unread: entry.home.isUnread && !said.dimmed,
+            height: row.getBoundingClientRect().height,
+            lines: under.lines
           }
         ]
       })
       const input = rows.findIndex((row) => row.querySelector('input') !== null)
-      setRenaming(input === -1 ? null : input)
+      const line = allLines.findIndex((row) => row.querySelector('input') !== null)
+      lineRows.current = allLines
+      setRenaming((old) => {
+        const next = input === -1 ? null : { at: input, line: line === -1 ? null : line }
+        return old?.at === next?.at && old?.line === next?.line ? old : next
+      })
       const feed: FeedBots = {
         shown: true,
         open,
@@ -188,8 +224,13 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
       const looks = rows.map(
         (row) => row.querySelector('[data-worktree-card-surface] > span')?.outerHTML
       )
+      // Lines' pictures are new objects only when they changed.
+      const drawn = [...pictures].filter(([number]) => number >= FIRST_LINE_PICTURE)
+      const redrawn =
+        drawn.length !== shownLines.size || drawn.some(([id, one]) => shownLines.get(id) !== one)
+      shownLines = new Map(drawn)
       const text = JSON.stringify([feed, looks])
-      if (repaint || text !== sent) {
+      if (repaint || redrawn || text !== sent) {
         repaint = false
         sent = text
         onRows({ feed, pictures })
@@ -210,8 +251,31 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
     }
   }, [arranged, faces, first, look, onRows, open])
 
-  const field = controls.find(({ row }) => row?.kind === 'bot' && row.at === renaming)
-  const editing = renaming !== null && open && field !== undefined
+  const field =
+    renaming &&
+    controls.find(({ row }) =>
+      renaming.line === null
+        ? row?.kind === 'bot' && row.at === renaming.at
+        : row?.kind === 'line' && row.at === renaming.line
+    )
+  const editing = open && field ? renaming : null
+  const editPlace = (): React.CSSProperties | undefined => {
+    const row =
+      editing?.line == null ? ownRow(entryAt(editing?.at ?? -1)) : lineRows.current[editing.line]
+    const entry = editing && entryAt(editing.at)
+    if (!field || !entry || !row) {
+      return undefined
+    }
+    const [home, box] = [entry.getBoundingClientRect(), row.getBoundingClientRect()]
+    const [x, y] = [box.x - home.x, box.y - home.y]
+    return {
+      left: field.rect[0] - x,
+      top: field.rect[1] - y,
+      width: field.rect[2] + x,
+      // Only the row whose name changes, not what stands around it.
+      clipPath: `inset(${y}px 0 ${home.height - y - box.height}px ${x}px)`
+    }
+  }
   useLayoutEffect(() => {
     if (renaming !== null && !open) {
       appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
@@ -223,11 +287,15 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
     }
   }, [editing, open, renaming])
 
-  const surfaceOf = (at: number): HTMLElement | null =>
-    holder.current?.children[at]?.querySelector<HTMLElement>('[data-worktree-card-surface]') ?? null
+  const surfaceOf = (at: number): HTMLElement | null => ownRow(entryAt(at))
   useImperativeHandle(ref, () => ({
     menuOf: ({ what, at }) => {
-      const row = what === BLOOD_TOLD.botMenu ? surfaceOf(at) : null
+      const row =
+        what === BLOOD_TOLD.botMenu
+          ? surfaceOf(at)
+          : what === BLOOD_TOLD.lineMenu && lineRows.current[at]?.matches('button') === false
+            ? lineRows.current[at]
+            : null
       if (row) {
         return { kind: 'bot', row }
       }
@@ -248,6 +316,12 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
         appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
       } else if (what === BLOOD_TOLD.openBot) {
         surfaceOf(at)?.click()
+      } else if (what === BLOOD_TOLD.foldBot) {
+        pressFold(surfaceOf(at))
+      } else if (what === BLOOD_TOLD.openLine) {
+        lineRows.current[at]?.click()
+      } else if (what === BLOOD_TOLD.foldLine) {
+        pressFold(lineRows.current[at])
       } else if (what === BLOOD_TOLD.firstBot) {
         creation.openNew()
       } else {
@@ -261,32 +335,24 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
     <>
       <div
         ref={holder}
-        className="pointer-events-none absolute inset-0 overflow-hidden **:data-agent-spinner:animate-none"
+        className="pointer-events-none absolute inset-0 overflow-hidden **:transition-none! **:data-agent-spinner:animate-none"
       >
         {arranged.map((entry, at) => (
           <div
             key={entry.id}
-            inert={!editing || at !== renaming}
-            aria-hidden={!editing || at !== renaming}
+            inert={at !== editing?.at}
+            aria-hidden={at !== editing?.at}
             className={cn(
               'absolute',
-              editing && at === renaming
+              at === editing?.at
                 ? 'pointer-events-auto z-10 bg-worktree-sidebar'
                 : 'invisible inset-x-1 top-0'
             )}
-            style={
-              editing && at === renaming
-                ? {
-                    left: field.rect[0],
-                    top: field.rect[1],
-                    width: field.rect[2],
-                    height: field.rect[3]
-                  }
-                : undefined
-            }
+            style={at === editing?.at ? editPlace() : undefined}
           >
             {entry.kind === 'bot' ? (
-              <BotRow
+              // Out of sight, a bot's chats are not read.
+              <Bot
                 bot={entry.bot}
                 home={entry.home}
                 asks={permissions.get(botRefKey(entry.bot))?.length ?? 0}
@@ -306,6 +372,7 @@ function BotRows({ ref, controls, look, onRows }: Props): React.JSX.Element {
             )}
           </div>
         ))}
+        <span ref={muted} className="invisible text-muted-foreground" />
       </div>
       {creation.dialog ? <LazyBotCreationDialog {...creation.dialog} onOpened={nothing} /> : null}
       {editingGroup ? (

@@ -128,10 +128,13 @@ function drawElement(
   }
 }
 
-function canvasOf(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
+function canvasOf(
+  size: number,
+  height = size
+): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
   const canvas = document.createElement('canvas')
   canvas.width = size * SCALE
-  canvas.height = size * SCALE
+  canvas.height = height * SCALE
   const context = canvas.getContext('2d')
   context?.scale(SCALE, SCALE)
   return context ? [canvas, context] : null
@@ -147,6 +150,26 @@ export function botPicture(picture: Element, onReady: () => void): HTMLCanvasEle
   const { x, y } = picture.getBoundingClientRect()
   context.translate(-x, -y)
   for (const part of picture.children) {
+    drawElement(context, part, onReady, true)
+  }
+  return canvas
+}
+
+/** Parts of a row side by side, in a box as high as the row that starts at `x`. */
+export function partPicture(
+  parts: readonly Element[],
+  x: number,
+  row: DOMRect,
+  width: number,
+  onReady: () => void
+): HTMLCanvasElement | null {
+  const made = canvasOf(width, row.height)
+  if (!made) {
+    return null
+  }
+  const [canvas, context] = made
+  context.translate(-x, -row.y)
+  for (const part of parts) {
     drawElement(context, part, onReady, true)
   }
   return canvas

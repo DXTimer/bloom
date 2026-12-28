@@ -33,6 +33,10 @@ pub enum Msg {
     /// The + menu, and the row that stands there before the first bot.
     BotMenu
     FirstBot
+    /// Folds what stands under a bot; a line there is one of its chats, a workspace of its workers, or a link.
+    FoldBot(u64)
+    OpenLine(u64)
+    FoldLine(u64)
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -89,6 +93,44 @@ pub struct BotRow {
     pub active: bool
     pub unread: bool
     pub dimmed: bool
+    pub fold: Fold
+    /// With its lines.
+    pub height: f32
+    pub lines: Vec<BotLine>
+}
+/// The arrow a row shows under the pointer; no name means there is nothing to fold.
+pub struct Fold { pub name: str, pub open: bool }
+
+/// A line under a bot, placed from the top left of the bot's row.
+pub struct BotLine {
+    /// Its number among all bots' lines.
+    pub at: u64
+    pub top: f32
+    pub height: f32
+    pub left: f32
+    /// Where the title starts; the page's picture fills the room before it.
+    pub text: f32
+    /// Only a link has one: what stands behind its title follows it.
+    pub title_w: f32
+    pub title: str
+    pub value: str
+    /// A time that says something new.
+    pub loud: bool
+    pub needs: str
+    pub picture: u32
+    pub end: u32
+    pub end_w: f32
+    /// The working ring in the picture's corner; no size, no ring.
+    pub ring_x: f32
+    pub ring_y: f32
+    pub ring: f32
+    pub working: bool
+    pub active: bool
+    pub bold: bool
+    pub quiet: bool
+    pub dimmed: bool
+    pub size: f32
+    pub fold: Fold
 }
 
 /// A menu drawn over the sidebar; empty means closed.
@@ -190,7 +232,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .FoldBot(_) | .OpenLine(_) | .FoldLine(_) | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -381,35 +423,138 @@ priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
 priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
     let fill = row_fill(mut v, s, b.active, ROW_RADIUS)
     let fade: f32 = if b.dimmed { 0.6 } else { 1.0 }
-    v.row_at("bot", at, ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 10.0, top: 0.0, right: if b.needs == "" { 15.5 } else { 18.5 }, bottom: 0.0 }, gap: 4.0 }) { mut v =>
-        v.on_click(.OpenBot(at))
-        // The page's picture is the 32 point face plus the 4 its corner mark sticks out.
-        v.stack("picture", fixed(36.0, 36.0)) { mut v =>
-            v.row("place", ui.Box { pad: ui.Insets { left: 0.0, top: 2.0, right: 0.0, bottom: 0.0 } }) { mut v =>
-                let look = v.style(ui.Style { opacity: fade })
-                v.image_styled("img", ui.Size { w: 36.0, h: 36.0 }, ui.ImageId { raw: b.picture }, look)
+    v.row_at("bot-place", at, ui.Box { h: .Fixed(BOT_H), pad: ui.Insets.xy(4.0, 0.0) }) { mut v =>
+        v.row("bot", ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 6.0, top: 0.0, right: if b.needs == "" { 11.5 } else { 7.5 }, bottom: 0.0 }, gap: 4.0 }) { mut v =>
+            v.on_click(.OpenBot(at))
+            // The page's picture is the 32 point face plus the 4 its corner mark sticks out.
+            v.stack("picture", fixed(36.0, 36.0)) { mut v =>
+                v.row("place", ui.Box { pad: ui.Insets { left: 0.0, top: 2.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+                    let look = v.style(ui.Style { opacity: fade })
+                    v.image_styled("img", ui.Size { w: 36.0, h: 36.0 }, ui.ImageId { raw: b.picture }, look)
+                    v.decorative()
+                }
+                if b.working {
+                    v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, s, 10.0) }
+                }
+            }
+            let folds = b.fold.name != ""
+            v.stack("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
+                v.col("lines", ui.Box { h: .Fill }) { mut v =>
+                    v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
+                        let bright = b.active || b.unread
+                        words(mut v, "name", b.name, .Fill, s.look.ink(if bright { s.look.title } else { s.look.settled }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
+                        if b.age != "" { words(mut v, "age", b.age, .Hug, under_fold(folds, fade, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, fade, 10.0, REGULAR) })) } else if folds { gap(mut v, "arrow-room", 14.0, 1.0) }
+                    }
+                    if b.line != "" {
+                        let look = s.look.ink(if b.unread { s.look.title } else { s.look.muted }, fade, 12.0, REGULAR)
+                        v.stack("second", ui.Box {}) { mut v =>
+                            words(mut v, "line", b.line, .Fill, under_fold(folds, 1.0, look))
+                            // Under the pointer the text ends before the arrow.
+                            if folds {
+                                v.row("shorter", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 20.0, bottom: 0.0 } }) { mut v =>
+                                    words(mut v, "line", b.line, .Fill, ui.Style { opacity: 0.0, hover_opacity: .Some(1.0), inherit_hover: true, ..look })
+                                }
+                            }
+                        }
+                    }
+                }
+                fold_button(mut v, s, b.fold, .FoldBot(at))
+            }
+            needs_badge(mut v, s, b.needs)
+        }
+        v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
+    }
+}
+
+/// What stands where the arrow comes gives way to it.
+priv fn under_fold(folds: bool, rest: f32, look: ui.Style) -> ui.Style {
+    if folds { ui.Style { opacity: 1.0, hover_opacity: .Some(0.0), inherit_hover: true, ..look } } else { look }
+}
+
+/// BotRowText.tsx: the arrow at a row's end, on the row's middle.
+priv fn fold_button(mut v: ui.View<Msg>, s: State, f: Fold, msg: Msg) {
+    if f.name == "" { return }
+    v.row("fold-place", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
+        v.row("fold", ui.Box { align: .Center, justify: .End, style: v.style(when_hovered(true)), ..fixed(20.0, 20.0) }) { mut v =>
+            v.on_click(msg)
+            glyph(mut v, s, "glyph", if f.open { .MoreDown } else { .MoreRight })
+        }
+        name_control(mut v, s, f.name)
+    }
+}
+
+/// BotSidebarChats.tsx and WorktreeCardLineEnd.tsx: a chat, a worker's workspace, or a link such as Show more.
+priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
+    let link = l.title_w > 0.0
+    let fade: f32 = if l.dimmed { 0.6 } else { 1.0 }
+    let fill = if link { v.style(ui.Style {}) } else { row_fill(mut v, s, l.active, 6.0) }
+    let folds = l.fold.name != ""
+    v.row_at("line", l.at, ui.Box { w: if link { .Hug } else { .Fill }, h: .Fixed(l.height), align: .Center, style: fill, pad: ui.Insets { left: 0.0, top: 0.0, right: if link { 0.0 } else { 11.0 }, bottom: 0.0 } }) { mut v =>
+        v.on_click(.OpenLine(l.at))
+        v.stack("picture", fixed(l.text - l.left, l.height)) { mut v =>
+            if l.picture > 0u32 {
+                v.image_styled("img", ui.Size { w: l.text - l.left, h: l.height }, ui.ImageId { raw: l.picture }, v.style(ui.Style { opacity: fade }))
                 v.decorative()
             }
-            if b.working {
-                v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, s, 10.0) }
+            if l.ring > 0.0 {
+                v.col("corner", ui.Box { pad: ui.Insets { left: l.ring_x, top: l.ring_y, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, s, l.ring) }
             }
         }
-        v.col("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
-            v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
-                let bright = b.active || b.unread
-                words(mut v, "name", b.name, .Fill, s.look.ink(if bright { s.look.title } else { s.look.settled }, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
-                if b.age != "" { words(mut v, "age", b.age, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, fade, 10.0, REGULAR) }) }
-            }
-            if b.line != "" { words(mut v, "line", b.line, .Fill, s.look.ink(if b.unread { s.look.title } else { s.look.muted }, fade, 12.0, REGULAR)) }
+        let ink = s.look.ink(if l.quiet { s.look.muted } else { s.look.title }, fade, l.size, if l.bold { SEMIBOLD } else { REGULAR })
+        words(mut v, "title", l.title, if link { .Fixed(l.title_w) } else { .Fill }, ui.Style { hover_color: if link { .Some(s.look.tint(s.look.title, fade)) } else { .None }, inherit_hover: true, ..ink })
+        if link {
+            if l.end > 0u32 { v.image("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }) }
+            return
         }
-        if b.needs != "" {
-            let pill = v.style(ui.Style { radius: 5.0, bg: .Some(s.look.tint(s.look.question, 0.15)) })
-            v.row("needs", ui.Box { h: .Fixed(16.0), align: .Center, justify: .Center, style: pill, pad: ui.Insets.xy(6.0, 0.0) }) { mut v =>
-                words(mut v, "count", b.needs, .Hug, s.look.ink(s.look.question_text, 1.0, 10.0, SEMIBOLD))
+        gap(mut v, "apart", 6.0, 1.0)
+        v.stack("over", ui.Box { w: .Hug, h: .Fill, min_w: if folds { 20.0 } else { 0.0 } }) { mut v =>
+            v.row("rest", ui.Box { w: .Hug, h: .Fill, align: .Center, justify: .End, gap: 6.0, min_w: if folds { 20.0 } else { 0.0 } }) { mut v =>
+                if l.value != "" { words(mut v, "value", l.value, .Hug, under_fold(folds, fade, ui.Style { text_align: .Some(.Right), ..s.look.ink(if l.loud { s.look.title } else { s.look.muted }, fade, 10.0, if l.loud { MEDIUM } else { REGULAR }) })) }
+                if l.working { v.row("working", ui.Box { w: .Hug, style: v.style(under_fold(folds, 1.0, ui.Style {})) }) { mut v => spinner(mut v, s, 12.0) } }
+                if l.end > 0u32 {
+                    v.image_styled("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }, v.style(under_fold(folds, 1.0, ui.Style {})))
+                    v.decorative()
+                }
             }
+            fold_button(mut v, s, l.fold, .FoldLine(l.at))
         }
+        needs_badge(mut v, s, l.needs)
     }
-    v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
+    v.describe(if l.active { ui.SELECTED } else { 0u8 }, "+${l.at}")
+}
+
+/// The page measured where each line stands; links can stand side by side.
+priv fn bot_lines(mut v: ui.View<Msg>, s: State, b: BotRow) {
+    let y = BOT_H
+    let i: u64 = 0
+    while i < b.lines.len() {
+        let l = b.lines[i]
+        if l.top > y { v.row_at("above", l.at, fixed(1.0, l.top - y)) { _ => } }
+        v.row_at("side", l.at, ui.Box { h: .Fixed(l.height), pad: ui.Insets { left: 0.0, top: 0.0, right: 4.0, bottom: 0.0 } }) { mut v =>
+            let x: f32 = 0.0
+            let n = i
+            while n < b.lines.len() && b.lines[n].top == l.top {
+                let each = b.lines[n]
+                v.row_at("before", each.at, fixed(each.left - x, 1.0)) { _ => }
+                bot_line(mut v, s, each)
+                x = each.text + each.title_w + each.end_w
+                n = n + 1
+            }
+        }
+        y = l.top + l.height
+        while i < b.lines.len() && b.lines[i].top == l.top { i = i + 1 }
+    }
+    if b.height > y { gap(mut v, "under-lines", 1.0, b.height - y) }
+}
+
+/// BotNeedsYouBadge.tsx
+priv fn needs_badge(mut v: ui.View<Msg>, s: State, count: str) {
+    if count == "" { return }
+    gap(mut v, "before-needs", 8.0, 1.0)
+    let pill = v.style(ui.Style { radius: 5.0, bg: .Some(s.look.tint(s.look.question, 0.15)) })
+    v.row("needs", ui.Box { w: .Hug, h: .Fixed(16.0), align: .Center, justify: .Center, style: pill, pad: ui.Insets.xy(6.0, 0.0) }) { mut v =>
+        words(mut v, "count", count, .Hug, s.look.ink(s.look.question_text, 1.0, 10.0, SEMIBOLD))
+    }
 }
 
 priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
@@ -444,10 +589,14 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
         }
     } else if count > 0 {
         // SidebarBotsSplit.tsx: at most 40% of the sidebar, then the bots scroll on their own.
-        let natural = count.to_f32() * BOT_H
+        let natural: f32 = 0.0
+        for b in all.items { natural = natural + b.height }
         let most = v.vp().h * 0.4 - 32.0
         v.scroll("bot-list", ui.Box { h: .Fixed(if natural < most { natural } else { most }), pad: ui.Insets { left: LIST_LEFT, top: 0.0, right: SCROLL_LANE, bottom: 0.0 } }) { mut v =>
-            for i in 0..count { app_bot_row(mut v, s, i, all.items[i]) }
+            for i in 0..count {
+                app_bot_row(mut v, s, i, all.items[i])
+                bot_lines(mut v, s, all.items[i])
+            }
         }
     }
     gap(mut v, "bots-end", 1.0, if count == 0 { 1.5 } else { 4.5 })

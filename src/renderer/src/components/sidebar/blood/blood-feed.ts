@@ -52,7 +52,41 @@ type FeedRow =
   | { kind: 'thread'; at: number }
   | { kind: 'more'; at: number; open: boolean }
 
-type FeedBot = {
+/** A row's arrow; no name means it has none. */
+export type FeedFold = { foldName: string; open: boolean }
+/** A chat, a worker's workspace or a link under a bot, measured from the bot's top left. */
+export type FeedBotLine = FeedFold & {
+  /** Its number among all bots' lines. */
+  at: number
+  top: number
+  height: number
+  left: number
+  text: number
+  /** Only for a link. */
+  titleWidth: number
+  title: string
+  value: string
+  /** A time that says something new. */
+  loud: boolean
+  needs: string
+  /** The painter's numbers for what stands before the title and at the end; 0 is nothing. */
+  picture: number
+  end: number
+  endWidth: number
+  ringX: number
+  ringY: number
+  ring: number
+  working: boolean
+  active: boolean
+  bold: boolean
+  quiet: boolean
+  dimmed: boolean
+  size: number
+}
+type FeedBot = FeedFold & {
+  /** With its lines. */
+  height: number
+  lines: FeedBotLine[]
   name: string
   line: string
   age: string
