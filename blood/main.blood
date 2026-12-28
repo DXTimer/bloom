@@ -1,6 +1,6 @@
 /// Opens the sidebar in a window, or draws one state of it to a PNG without a window:
 ///   sidebar [--detailed] [--list-only] [--bots] [--select ID] [--fold N] [--fold-threads] [--done] [--more]
-///           [--hover X,Y] [--wheel DY] [--size WxH] [--assets DIR] [--fonts FILE] [--shot OUT.png]
+///           [--hover X,Y] [--wheel DY] [--size WxH] [--assets DIR] [--fonts NAME|FILE|DIR/] [--shot OUT.png]
 ///           [--threads N] [--working K] [--bench]
 ///           [--live DATA_DIR [--script FILE]]
 /// Without --live every thread is sample data. --live shows the threads and a terminal of the Orca server that
@@ -65,6 +65,8 @@ priv fn options(args: Vec<str>) -> Options fails { BadArg } {
             "--done" => { o.done = true; continue }
             "--more" => { o.more = true; continue }
             "--bench" => { o.bench = true; continue }
+            // A setting for macOS itself, which reads it from the same arguments.
+            "-NSAutomaticWindowAnimationsEnabled" => { i += 1; continue }
             _ => {}
         }
         if i >= args.len() { fail BadArg { what: name.clone() } }
@@ -122,7 +124,9 @@ priv fn start(o: Options) -> u8 needs { ui.WindowHost, Desktop, std.sys.Fs, std.
     defer sh.close()
     let faces: [u8; 3] = [REGULAR, MEDIUM, SEMIBOLD]
     for at in 0..3u64 {
-        if !sh.font(faces[at], o.font, at.to_u8()) { std.sys.Stdio.eprintln("font ${o.font} is missing; using the system face") }
+        // Blood takes only the first, thinnest weight from a variable font file, so a folder holds one file per weight.
+        let font = if o.font.ends_with("/") { "${o.font}Geist-${400u64 + at * 100u64}.woff2" } else { "${o.font}" }
+        if !sh.font(faces[at], font, at.to_u8()) { std.sys.Stdio.eprintln("font ${font} is missing; using the system face") }
     }
     let s = State.new(o.layout, if o.list_only { o.h } else { o.h - 132.5 }, o.list_only)
     s.images = Images.load(mut sh, o.assets, 2.0) catch {

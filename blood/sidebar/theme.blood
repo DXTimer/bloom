@@ -53,7 +53,7 @@ pub const LEAD_W: f32 = 16.0
 pub const LIST_LEFT: f32 = 4.0
 pub const SCROLL_LANE: f32 = 8.0
 
-// Geist-Variable.woff2 (--app-font-family), registered from the font folder in main.blood
+// Geist (--app-font-family), registered from assets/fonts in main.blood
 pub const REGULAR: u8 = 16u8
 pub const MEDIUM: u8 = 17u8
 pub const SEMIBOLD: u8 = 18u8

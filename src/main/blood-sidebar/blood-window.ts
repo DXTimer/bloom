@@ -9,23 +9,21 @@ import type { BloodWindowMenu, BloodWindowNews } from '#shared/blood-sidebar/blo
 import { safelyFocusApp, safelyRevealWindow } from '../window/activation/focus-existing-window'
 import { fromBloodPlace, placeBeside, savePlace, toBloodPlace } from './blood-window-place'
 
-const FONT = 'Geist-Variable.woff2'
 // The traffic lights sit over the sidebar's own top edge.
 const MAC_BUTTONS = 34
 /** Clicks that move the person on to the Orca window; `leaves` in detached/run.blood. */
 const LEAVES = new Set([1, 8, 9, 11, 13, 14])
 
-function parts(): { program: string; assets: string; font: string } {
+function parts(): { program: string; assets: string; fonts: string } {
   const root = app.isPackaged
     ? join(process.resourcesPath, 'blood-sidebar')
     : join(app.getAppPath(), 'blood')
-  const built = app.isPackaged ? root : join(root, 'out')
+  const assets = join(root, 'assets')
   return {
-    program: join(built, 'orca-sidebar'),
-    assets: join(root, 'assets'),
-    font: app.isPackaged
-      ? join(root, FONT)
-      : join(app.getAppPath(), 'src/renderer/src/assets/fonts', FONT)
+    program: join(app.isPackaged ? root : join(root, 'out'), 'orca-sidebar'),
+    assets,
+    // A file per weight: from a variable font Blood takes only the thinnest.
+    fonts: join(assets, 'fonts/')
   }
 }
 
@@ -69,7 +67,7 @@ export class BloodWindow {
   }
 
   private start(path: string, place: Electron.Rectangle): void {
-    const { program, assets, font } = parts()
+    const { program, assets, fonts } = parts()
     const at = toBloodPlace(place)
     const child = spawnProcess({
       program,
@@ -82,7 +80,8 @@ export class BloodWindow {
         `${place.width}x${place.height}`,
         '--at',
         `${at.x},${at.y}`,
-        ...(existsSync(font) ? ['--fonts', font] : []),
+        '--fonts',
+        fonts,
         ...(process.platform === 'darwin' ? ['--top', String(MAC_BUTTONS)] : [])
       ],
       stdio: ['ignore', 'ignore', 'inherit']
