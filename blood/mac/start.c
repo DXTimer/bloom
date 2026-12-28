@@ -10,12 +10,22 @@
 #include <mach-o/dyld.h>
 #endif
 
+// build.sh sets these for a copy to try things in.
+#ifndef APP_ID
+#define APP_ID "blood.orca.private"
+#define APP_NAME "Orca Blood"
+#endif
+
 extern char **environ;
 
 static const char *const KEEP[] = {"USER", "LOGNAME", "SHELL", "LANG", "LC_ALL", "LC_CTYPE", "SSH_AUTH_SOCK",
                                    "__CF_USER_TEXT_ENCODING", "MallocNanoZone",
 #ifndef __APPLE__
                                    "DISPLAY", "LD_LIBRARY_PATH", "VK_DRIVER_FILES", "FONTCONFIG_FILE", "ORCA_E2E_FOREGROUND",
+#endif
+#ifdef TEST_COPY
+                                   // Keeps a test off the person's screen; see AGENTS.md.
+                                   "ORCA_BACKGROUND_LAUNCH",
 #endif
                                    NULL};
 
@@ -89,8 +99,8 @@ int main(int argc, char **argv) {
     set("TMPDIR", tmp);
     set("ORCA_BLOOD_COPY", root);
     set("ORCA_DEV_USER_DATA_PATH", data);
-    set("ORCA_DEV_MACOS_BUNDLE_ID", "blood.orca.private");
-    set("ORCA_DEV_DOCK_TITLE", "Orca Blood");
+    set("ORCA_DEV_MACOS_BUNDLE_ID", APP_ID);
+    set("ORCA_DEV_DOCK_TITLE", APP_NAME);
     set("ORCA_DEV_INSTANCE_LABEL", "Blood");
     // login(1) would put the real home folder back in every terminal.
     set("ORCA_DISABLE_MACOS_LOGIN_SHELL", "1");

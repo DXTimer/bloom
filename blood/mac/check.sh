@@ -1,9 +1,11 @@
 #!/bin/bash
 # Compares the settings files that Orca is known to write in a home folder with how they were before the first build.
-#   blood/mac/check.sh
+#   blood/mac/check.sh [--test FOLDER]
 # A changed file does not have to come from Orca Blood: the installed Orca and the agents write these too.
 set -euo pipefail
-root=$HOME/Applications/OrcaBlood
+. "$(dirname "$0")/place.sh"
+place "$@"
+[ -z "$test" ] || shift 2
 saved=$root/before.txt
 watched=(
   .claude/settings.json .claude/settings.local.json .codex/config.toml .codex/hooks.json .gemini/settings.json

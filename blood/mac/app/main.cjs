@@ -31,7 +31,7 @@ if (!root || homedir() !== join(root, 'home')) {
     mkdirSync(path, { recursive: true })
     app.setPath(name, path)
   }
-  app.setName('Orca Blood')
+  app.setName(require('./package.json').productName)
   app.setName = () => {}
   if (app.dock) {
     // Orca would put its development icon over this copy's own.

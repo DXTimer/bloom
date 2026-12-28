@@ -1,12 +1,12 @@
 #!/bin/bash
 # Builds "Orca Blood", a private copy of Orca with the Blood sidebar, for the Mac it runs on. No sudo.
-#   blood/mac/build.sh          from a checkout at ~/Applications/OrcaBlood/code (see README.md)
-# Everything goes into ~/Applications/OrcaBlood. undo.sh removes it again.
+#   blood/mac/build.sh                 from a checkout at ~/Applications/OrcaBlood/code (see README.md)
+#   blood/mac/build.sh --test FOLDER   "Orca Blood Test" into FOLDER, from any checkout, next to the real copy
+# Everything goes into that one folder. undo.sh removes it again.
 set -euo pipefail
+. "$(dirname "$0")/place.sh"
+place "$@"
 
-root=$HOME/Applications/OrcaBlood
-id=blood.orca.private
-name="Orca Blood"
 node_version=24.24.0
 node_sha=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
 pnpm_version=12.18.0
@@ -33,12 +33,13 @@ say "1/7 Checking this Mac"
 [ "$(id -u)" != 0 ] || stop "run it as yourself, not with sudo."
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] || stop "it needs macOS 14 or newer."
 case $code in *" "*) stop "the checkout may not have a space in its path: $code" ;; esac
-[ "$code" = "$(cd "$root" 2>/dev/null && pwd -P)/code" ] || stop "put the checkout at $root/code first (see blood/mac/README.md); this one is at $code."
+[ -n "$test" ] || [ "$code" = "$(cd "$root" 2>/dev/null && pwd -P)/code" ] || stop "put the checkout at $root/code first (see blood/mac/README.md); this one is at $code."
 xcode-select -p > /dev/null 2>&1 || stop "Apple's developer tools are missing. Run: xcode-select --install"
 for tool in clang git python3 curl shasum codesign plutil ditto; do
   command -v "$tool" > /dev/null || stop "missing: $tool"
 done
 printf 'int main(void) { return 0; }\n' | clang -x c - -o /dev/null 2> /dev/null || stop "clang does not work. Open Xcode once and accept its licence."
+mkdir -p "$root"
 free=$(df -g "$root" | awk 'NR == 2 { print $4 }')
 [ "$free" -ge 15 ] || stop "it needs 15 GB of free space for the build; there are $free GB."
 # Only the app itself is started with this flag; its terminal helper, which outlives it on purpose, is not.
@@ -48,7 +49,7 @@ printf '   macOS %s, %s GB free, code at %s\n' "$(sw_vers -productVersion)" "$fr
 mkdir -p "$root/tools" "$root/build-home"
 touch "$root/.made-by-orca-blood"
 : > "$log"
-"$here/check.sh" --remember
+"$here/check.sh" "$@" --remember
 person_path=$PATH
 
 # From here every tool gets a home folder of its own, so its caches and settings stay in $root too.
@@ -96,11 +97,12 @@ for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$
   plutil -replace "${pair%%=*}" -string "${pair#*=}" "$plist"
 done
 plutil -remove CFBundleIconName "$plist" 2> /dev/null || true
-plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"orca-blood\"]}]" "$plist"
+plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
 plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
 cp "$here/icon.icns" "$app/Contents/Resources/electron.icns"
 ditto "$here/app" "$app/Contents/Resources/app"
-quiet clang -O2 -Wall -Wextra "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
+plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
+quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
 quiet node --input-type=module -e "
   import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
   buildDevSwiftCliHelpers(process.argv[1])" "$app/Contents/MacOS" || echo "   (left out: Orca's small keyboard helpers; the app works without them)"
@@ -126,9 +128,9 @@ quiet codesign --force --deep --sign - "$app"
 quiet codesign --verify --deep --strict "$app"
 
 step=
-HOME=$real "$here/check.sh"
+HOME=$real "$here/check.sh" "$@"
 cat <<EOF
 
 Ready. Open it with:   open "$app"
-Remove it all with:    $here/undo.sh
+Remove it all with:    $here/undo.sh${test:+ --test "$root"}
 EOF

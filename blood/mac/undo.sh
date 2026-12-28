@@ -1,9 +1,12 @@
 #!/bin/bash
 # Removes Orca Blood: the app, its folders with all its threads and settings, the build and its tools. No sudo.
-#   blood/mac/undo.sh
+#   blood/mac/undo.sh [--test FOLDER]
 set -euo pipefail
+. "$(dirname "$0")/place.sh"
 undo() {
-  local root=$HOME/Applications/OrcaBlood id=blood.orca.private
+  local root id name scheme test
+  place "$@"
+  [ -z "$test" ] || shift 2
   [ -f "$root/.made-by-orca-blood" ] || { echo "Orca Blood is not at $root; nothing removed." >&2; exit 1; }
   echo "This removes $root, with everything made inside Orca Blood: its threads, its settings, and any work that is only in $root/home."
   if [ "${1:-}" != --yes ]; then
@@ -18,7 +21,7 @@ undo() {
     [ -z "$pids" ] || { kill "-$round" $pids 2> /dev/null || true; sleep 2; }
   done
   local register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-  [ ! -x "$register" ] || "$register" -u "$root/Orca Blood.app" > /dev/null 2>&1 || true
+  [ ! -x "$register" ] || "$register" -u "$root/$name.app" > /dev/null 2>&1 || true
   if command -v tccutil > /dev/null; then tccutil reset All "$id" > /dev/null 2>&1 || true; fi
   local domain library=$HOME/Library
   for domain in "$id" "$id.helper" orca-sidebar; do
@@ -26,7 +29,7 @@ undo() {
     rm -rf "$library/Preferences/$domain.plist" "$library/Caches/$domain" "$library/HTTPStorages/$domain" \
       "$library/HTTPStorages/$domain.binarycookies" "$library/WebKit/$domain" "$library/Saved Application State/$domain.savedState"
   done
-  rm -rf "$library/Application Support/Orca Blood" "$library/Logs/Orca Blood" "$library/Caches/Orca Blood"
+  rm -rf "$library/Application Support/$name" "$library/Logs/$name" "$library/Caches/$name"
   chmod -R u+w "$root" 2> /dev/null || true
   rm -rf "$root"
   echo "Removed. The installed Orca and your own settings were left alone."
