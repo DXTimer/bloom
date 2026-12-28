@@ -1,6 +1,7 @@
 import type { GlobalSettings } from './global-settings-types'
 
-export type BloodSidebarLayout = 'floating' | 'attached'
+const BLOOD_SIDEBAR_LAYOUTS = ['attached', 'floating', 'frosted-islands', 'studio'] as const
+export type BloodSidebarLayout = (typeof BLOOD_SIDEBAR_LAYOUTS)[number]
 
 type BloodSettings = Pick<
   GlobalSettings,
@@ -12,7 +13,15 @@ export const drawsSidebarInBlood = (settings: BloodSettings): boolean =>
 
 /** Anything else saved, such as the earlier 'detached', reads as floating. */
 export const bloodSidebarLayout = (settings: BloodSettings): BloodSidebarLayout =>
-  settings?.bloodSidebarLayout === 'attached' ? 'attached' : 'floating'
+  BLOOD_SIDEBAR_LAYOUTS.find((layout) => layout === settings?.bloodSidebarLayout) ?? 'floating'
 
 export const floatsBloodSidebar = (settings: BloodSettings): boolean =>
-  drawsSidebarInBlood(settings) && bloodSidebarLayout(settings) === 'floating'
+  drawsSidebarInBlood(settings) && bloodSidebarLayout(settings) !== 'attached'
+
+/** The look for the whole window, whose styles are in assets/looks; null leaves Orca's own. */
+export function windowLook(settings: BloodSettings): 'frosted-islands' | 'studio' | null {
+  const layout = bloodSidebarLayout(settings)
+  return drawsSidebarInBlood(settings) && (layout === 'frosted-islands' || layout === 'studio')
+    ? layout
+    : null
+}

@@ -20,14 +20,16 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
 }))
 
 export const getBloodSidebarLayoutEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('settings.bloodSidebarLayout.title', 'Sidebar shape'),
+  title: translate('settings.bloodSidebarLayout.title', 'Window look'),
   description: translate(
     'settings.bloodSidebarLayout.description',
-    'Floating shows the sidebar as a loose panel. Attached keeps it against the window edge.'
+    'Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Frosted Islands and Studio change the whole window.'
   ),
   keywords: searchKeywords([
+    ['settings.bloodSidebarLayout.attached', 'Attached'],
     ['settings.bloodSidebarLayout.floating', 'Floating'],
-    ['settings.bloodSidebarLayout.attached', 'Attached']
+    ['settings.bloodSidebarLayout.frostedIslands', 'Frosted Islands'],
+    ['settings.bloodSidebarLayout.studio', 'Studio']
   ])
 }))
 

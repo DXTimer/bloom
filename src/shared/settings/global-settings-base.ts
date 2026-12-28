@@ -162,8 +162,8 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     experimentalUnifiedSidebar?: boolean
     /** Experimental: Blood draws the Unified sidebar's thread list. Off unless chosen. */
     experimentalBloodSidebar?: boolean
-    /** A loose panel in the window (the default), or fixed to its edge. Read with `bloodSidebarLayout()`. */
-    bloodSidebarLayout?: 'floating' | 'attached'
+    /** The sidebar's shape, or a look for the whole window. Read with `bloodSidebarLayout()`. */
+    bloodSidebarLayout?: 'attached' | 'floating' | 'frosted-islands' | 'studio'
     /** Absent until a choice is made in the Unified sidebar. */
     unifiedSidebarView?: Partial<UnifiedSidebarView>
   } & WslDriveRuntimeAskSetting &

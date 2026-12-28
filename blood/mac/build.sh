@@ -102,7 +102,7 @@ plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Framework
 cp "$here/icon.icns" "$app/Contents/Resources/electron.icns"
 ditto "$here/app" "$app/Contents/Resources/app"
 plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
-quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
+quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
 quiet node --input-type=module -e "
   import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
   buildDevSwiftCliHelpers(process.argv[1])" "$app/Contents/MacOS" || echo "   (left out: Orca's small keyboard helpers; the app works without them)"
