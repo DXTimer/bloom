@@ -1,3 +1,4 @@
+import { LOOK_APP_NAME } from '@/components/looks/look-app-name'
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import logo from '../../../../../../resources/logo.svg'
@@ -27,7 +28,7 @@ export function LandingBrand(): React.JSX.Element {
         />
       </div>
       <h1 className="text-4xl @max-xs:text-xl font-bold text-foreground tracking-tight">
-        {t('auto.components.Landing.6ca6ff404e', 'ORCA')}
+        {LOOK_APP_NAME}
       </h1>
     </>
   )

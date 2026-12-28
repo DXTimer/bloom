@@ -1,5 +1,6 @@
 /* The Frosted Islands look: see-through panels over a soft ground of sky, lilac and sand. Measured from the owner's picture. */
 :root[data-look='frosted-islands'] {
+  --workspace-top-chrome: 76px;
   --frosted-ground:
     radial-gradient(55% 75% at 0% 0%, #d4ebfb, transparent),
     radial-gradient(50% 75% at 100% 0%, #ede3f9, transparent),
@@ -57,6 +58,7 @@
   --secondary: #2a303c;
   --muted: #262c37;
   --accent: #2d3441;
+  --chat-user-message: #2c3340;
   --foreground: #e8ecf4;
   --card-foreground: #e8ecf4;
   --popover-foreground: #e8ecf4;
