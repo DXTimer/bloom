@@ -1,16 +1,13 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
-import type { SidebarThread } from '../threads/thread-record'
-import { isThreadRunning } from '../threads/unified/thread-archive-rule'
-import { OpenThreadMenuItems } from '../threads/unified/OpenThreadMenuItems'
-import { UnifiedThreadMenu } from '../threads/unified/UnifiedThreadMenu'
 import {
   useUnifiedThreads,
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
-import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
+import { BloodDialogs } from './BloodDialogs'
+import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodRows } from './use-blood-rows'
@@ -24,7 +21,7 @@ export default function BloodSidebar(): React.JSX.Element | null {
   return actions && view ? <Blood actions={actions} view={view} /> : null
 }
 
-type OpenMenu = { thread: SidebarThread; archived: boolean; x: number; y: number }
+const ROW_MENU = { thread: BLOOD_TOLD.rowMenu, project: BLOOD_TOLD.projectMenu } as const
 
 function Blood({
   actions,
@@ -34,10 +31,10 @@ function Blood({
   view: UnifiedSidebarView
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const optionsRef = useRef<HTMLDivElement>(null)
+  const pointer = useRef({ x: 0, y: 0 })
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
-  const [menu, setMenu] = useState<OpenMenu | null>(null)
-  const { shown, steppable, frontKey, answer } = useBloodRows(actions, view)
+  const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
+  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view)
   useThreadListShortcuts({
     scroller: mirror,
     threads: steppable,
@@ -45,15 +42,15 @@ function Blood({
     open: actions.open
   })
 
+  const openMenu = (told: BloodTold, x: number, y: number): boolean => {
+    const subject = menuOf(told)
+    setMenu(subject && { ...subject, x, y })
+    return subject !== null
+  }
   const onTold = (told: BloodTold): void => {
-    if (told.what === BLOOD_TOLD.filter) {
-      // The menu's own button opens on press, not on click.
-      optionsRef.current
-        ?.querySelector('button')
-        ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-      return
+    if (!openMenu(told, pointer.current.x, pointer.current.y)) {
+      answer(told)
     }
-    answer(told)
   }
   const { controls, handle } = useBloodSurface({ canvasRef, feed: shown.feed, onTold })
 
@@ -67,18 +64,19 @@ function Blood({
     return () => canvas?.removeEventListener('wheel', onWheel)
   }, [handle])
 
-  const openMenu = (at: number | null, x: number, y: number): void => {
-    const thread = at === null ? null : shown.threads[at]
-    setMenu(thread && at !== null ? { thread, archived: shown.feed.threads[at].done, x, y } : null)
-  }
-  const nameOf = ({ name, thread }: BloodControl): string => {
-    if (thread === null) {
-      // A heading's name starts with the letters of its mark.
-      return (
-        shown.feed.projects.find((each) => `${each.letters} ${each.name}` === name)?.name ?? name
-      )
+  const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
+    if (row) {
+      openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
-    const row = shown.feed.threads[thread]
+  }
+  const nameOf = ({ name, row: subject }: BloodControl): string => {
+    if (!subject) {
+      return name
+    }
+    if (subject.kind === 'project') {
+      return shown.feed.projects[subject.at]?.name ?? ''
+    }
+    const row = shown.feed.threads[subject.at]
     const { words } = shown.feed
     const state = row?.mark === 'needsYou' || row?.mark === 'failed' ? words[row.mark] : ''
     return row ? [row.title, state, row.workspace, row.time].filter(Boolean).join(', ') : ''
@@ -95,6 +93,7 @@ function Blood({
         }
         onPointerLeave={() => handle.current?.leave()}
         onPointerDown={(event) => {
+          pointer.current = { x: event.clientX, y: event.clientY }
           if (event.button === 0) {
             event.currentTarget.setPointerCapture(event.pointerId)
             handle.current?.send(BLOOD_EVENT.down, event.clientX, event.clientY)
@@ -107,8 +106,8 @@ function Blood({
         }}
         onContextMenu={(event) => {
           event.preventDefault()
-          openMenu(
-            handle.current?.hit(event.clientX, event.clientY)?.thread ?? null,
+          openRowMenu(
+            handle.current?.hit(event.clientX, event.clientY)?.row,
             event.clientX,
             event.clientY
           )
@@ -121,7 +120,7 @@ function Blood({
             type="button"
             aria-label={nameOf(control)}
             aria-current={control.selected || undefined}
-            data-thread-target={control.thread === null ? undefined : ''}
+            data-thread-target={control.row?.kind === 'thread' ? '' : undefined}
             className="absolute rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
             style={{
               left: control.rect[0],
@@ -129,72 +128,29 @@ function Blood({
               width: control.rect[2],
               height: control.rect[3]
             }}
-            onClick={() => handle.current?.press(control)}
+            onClick={(event) => {
+              const { left, bottom } = event.currentTarget.getBoundingClientRect()
+              pointer.current = { x: left, y: bottom }
+              handle.current?.press(control)
+            }}
             onContextMenu={(event) => {
               event.preventDefault()
               const { left, bottom } = event.currentTarget.getBoundingClientRect()
-              openMenu(control.thread, left + 24, bottom)
+              openRowMenu(control.row, left + 24, bottom)
             }}
           />
         ))}
       </div>
-      {/* The app's own options menu, opened from Blood's button and anchored under it. */}
-      <div
-        ref={optionsRef}
-        inert
-        className="pointer-events-none absolute top-18 right-8.5 size-6 opacity-0"
-      >
-        <SidebarWorkspaceOptionsMenu preserveWorkspaceBoardOpen />
-      </div>
+      <BloodDialogs projects={projects} />
       {menu ? (
-        <BloodThreadMenu
-          key={`${menu.thread.paneKey}:${menu.x}:${menu.y}`}
-          menu={menu}
+        <BloodMenu
+          key={`${menu.kind}:${menu.x}:${menu.y}`}
+          target={menu}
           actions={actions}
+          projects={projects}
           onClose={() => setMenu(null)}
         />
       ) : null}
     </div>
-  )
-}
-
-/** The React row's own menu, opened where the pointer was. */
-function BloodThreadMenu({
-  menu: { thread, archived, x, y },
-  actions,
-  onClose
-}: {
-  menu: OpenMenu
-  actions: UnifiedThreadActions
-  onClose: () => void
-}): React.JSX.Element {
-  const anchor = useRef<HTMLSpanElement>(null)
-  const running = useAppStoreKey('agentStatusByPaneKey', (status) =>
-    isThreadRunning(status.projection, thread.paneKey)
-  )
-  useLayoutEffect(() => {
-    anchor.current?.dispatchEvent(
-      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y })
-    )
-  }, [x, y])
-  return (
-    <UnifiedThreadMenu
-      thread={thread}
-      actions={actions}
-      archived={archived}
-      archivable={!running}
-      onOpenChange={(open) => {
-        if (!open) {
-          onClose()
-        }
-      }}
-      openThreadItems={
-        thread.saved
-          ? undefined
-          : (close) => <OpenThreadMenuItems thread={thread} onClose={close} />
-      }
-    >
-      <span ref={anchor} className="fixed size-0" style={{ left: x, top: y }} />
-    </UnifiedThreadMenu>
   )
 }

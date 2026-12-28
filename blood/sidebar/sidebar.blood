@@ -25,8 +25,8 @@ pub enum Msg {
     ProjectMenu(u64)
     ProjectNew(u64)
     Settings
-    /// A right-click on a thread, where it was, and the line picked from the menu the app then sends.
-    RowMenu { at: u64, x: f32, y: f32 }
+    /// A right-click on a thread, and the line picked from the menu the app then sends.
+    RowMenu(u64)
     Pick(u64)
     MenuShut
     /// Buttons whose target is outside this prototype.
@@ -62,7 +62,7 @@ pub struct State {
 
 /// A menu drawn over the sidebar; empty means closed.
 pub struct SideMenu { pub x: f32 = 0.0, pub y: f32 = 0.0, pub items: Vec<MenuLine> = [] }
-pub struct MenuLine { pub label: str, pub line: bool, pub checked: bool, pub danger: bool, pub off: bool }
+pub struct MenuLine { pub label: str, pub line: bool, pub checked: bool, pub danger: bool, pub off: bool, pub more: bool = false }
 
 /// The sidebar's own words, so the app can hand over translated ones.
 @derive(Eq, Show)
@@ -84,6 +84,9 @@ pub struct Words {
 }
 
 const OVERSCAN: f32 = 400.0
+
+/// Drawn on a canvas in the app's page, which reads out names of its own.
+pub fn State.on_page(s: State) -> bool { s.fed && !s.own_window }
 
 pub fn State.new(layout: Layout, view: f32, folder: bool = false) -> State {
     let s = State {
@@ -114,7 +117,6 @@ priv fn flip(mut set: Set<u64>, at: u64) {
 pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     if s.fed && !(msg is .Scroll { .. }) {
         if msg is .Pick(_) | .MenuShut { s.menu = SideMenu {} }
-        if msg is .MenuShut { return cmds }
         if msg is .Open(at) && at < s.threads.len() { s.front = s.threads[at].id.clone() }
         s.told.push(msg)
         return cmds
@@ -154,7 +156,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu { .. } | .Pick(_) | .MenuShut | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -198,7 +200,7 @@ priv fn glyph_on(mut v: ui.View<Msg>, s: State, key: str, icon: Icon, look: ui.S
 
 /// Click labels do not reach a web page, so there the name travels as the control's value.
 priv fn name_control(mut v: ui.View<Msg>, s: State, name: str) {
-    if s.fed { v.describe(0u8, name) } else { v.describe_click_label(name) }
+    if s.on_page() { v.describe(0u8, name) } else { v.describe_click_label(name) }
 }
 
 /// A 24 or 20 point button with a glyph in the middle and the sidebar's hover fill.
@@ -386,8 +388,8 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                     }
                     let shown = v.style(when_hovered(true))
                     v.row("actions", ui.Box { align: .Center, justify: .End, gap: 2.0, style: shown, ..fixed(46.0, 20.0) }) { mut v =>
-                        if !s.fed { glyph_button(mut v, s, "menu", "${p.name} actions", .Dots, 22.0, .ProjectMenu(project)) }
-                        glyph_button(mut v, s, "new", "New thread in ${p.name}", .Plus, 22.0, .ProjectNew(project))
+                        if p.menu { glyph_button(mut v, s, "menu", p.menu_name(), .Dots, 22.0, .ProjectMenu(project)) }
+                        if p.create { glyph_button(mut v, s, "new", p.create_name(), .Plus, 22.0, .ProjectNew(project)) }
                     }
                 }
                 gap(mut v, "edge", 4.0, 1.0)
@@ -407,6 +409,7 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
         }
     }
     v.describe_heading()
+    if s.on_page() && r is .Heading { project, .. } { v.describe(0u8, "=$project") }
 }
 
 priv fn agent_icon(a: Agent) -> Icon {
@@ -461,7 +464,7 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
             done_button(mut v, s, at, 24.0)
         }
     }
-    v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.fed { "#$at" } else { "" })
+    v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.on_page() { "#$at" } else { "" })
 }
 
 /// Right end of a detailed card's last line: the state in words, or the time, then the agent.
@@ -518,7 +521,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
                 glyph(mut v, s, "agent", agent_icon(t.agent))
             }
         }
-        v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.fed { "#$at" } else { "" })
+        v.describe(if selected { ui.SELECTED } else { 0u8 }, if s.on_page() { "#$at" } else { "" })
     }
 }
 
@@ -529,6 +532,16 @@ priv fn more_row(mut v: ui.View<Msg>, s: State, project: u64, open: bool) {
         v.on_click(.More(project))
         words(mut v, "label", if open { s.words.fewer } else { s.words.more }, .Hug, ink(MUTED, 1.0, if detailed { 12.0 } else { 11.0 }, REGULAR))
         glyph(mut v, s, "chevron", if open { .MoreDown } else { .MoreRight })
+    }
+}
+
+/// A right-click asks the app for the menu; it knows where the pointer was.
+priv fn on_right_click(mut v: ui.View<Msg>, m: Msg) {
+    v.on_input { move e =>
+        match e.kind {
+            .Down { button: .Right, .. } => .Send(m)
+            _ => .Pass
+        }
     }
 }
 
@@ -543,14 +556,9 @@ priv fn list_row(mut v: ui.View<Msg>, s: State, i: u64) {
             .Thread(at) => if s.layout == .Compact { compact_row(mut v, s, at) } else { detailed_row(mut v, s, at, h) }
         }
     }
-    if r is .Thread(at) && s.own_window {
-        v.on_input { move e =>
-            match e.kind {
-                .Down { button: .Right, .. } => .Send(.RowMenu { at, x: e.rect.x + e.x, y: e.rect.y + e.y })
-                _ => .Pass
-            }
-        }
-    }
+    if !s.own_window { return }
+    let asked: Option<Msg> = match r { .Thread(at) => .Some(.RowMenu(at)), .Heading { project, .. } => if s.projects[project].menu { .Some(.ProjectMenu(project)) } else { .None }, _ => .None }
+    if asked is .Some(m) { on_right_click(mut v, m) }
 }
 
 /// main.css .worktree-sidebar-scrollbar: a 5px thumb in the 8px lane, muted at 32%, 28px at least.
@@ -603,7 +611,8 @@ priv fn menu_over(mut v: ui.View<Msg>, s: State) {
     v.col("menu-away", ui.Box { h: .Fill, pad: ui.Insets { left: if x < 6.0 { 6.0 } else { x }, top: if y < 6.0 { 6.0 } else { y }, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.MenuShut)
         let look = v.style(ui.Style { radius: 10.0, bg: .Some(hex(MENU, 1.0)), border: .Some(over_sidebar(WHITE, DIVIDER_MIX)) })
-        v.col("menu", ui.Box { style: look, pad: ui.Insets.xy(5.0, 5.0), ..fixed(MENU_W, tall) }) { mut v =>
+        let room = v.vp().h - 12.0
+        v.scroll("menu", ui.Box { style: look, pad: ui.Insets.xy(5.0, 5.0), ..fixed(MENU_W, if tall < room { tall } else { room }) }) { mut v =>
             for n in 0..s.menu.items.len() {
                 let i = s.menu.items[n]
                 if i.line {
@@ -618,6 +627,7 @@ priv fn menu_over(mut v: ui.View<Msg>, s: State) {
                     if !i.off { v.on_click(.Pick(n)) }
                     words(mut v, "label", i.label, .Fill, ink(if i.danger { DESTRUCTIVE } else { FOREGROUND }, if i.off { 0.5 } else { 1.0 }, 13.0, REGULAR))
                     if i.checked { glyph(mut v, s, "check", .Check) }
+                    if i.more { glyph(mut v, s, "more", .Right) }
                 }
             }
         }

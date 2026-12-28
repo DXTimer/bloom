@@ -10,9 +10,11 @@ import {
   useUnifiedThreads,
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
+import { BloodDialogs } from './BloodDialogs'
+import { BloodMenu, type BloodMenuMirror, type BloodMenuTarget } from './BloodMenu'
 import { BLOOD_TOLD } from './blood-surface'
-import { threadMenu, viewMenu, type BloodMenuEntry } from './blood-window-menus'
 import { useBloodRows } from './use-blood-rows'
+import { whenOrcaAsks } from './when-orca-asks'
 
 /** One failure starts it again; a second within this time leaves the sidebar in the Orca window. */
 const AGAIN_MS = 60_000
@@ -94,10 +96,9 @@ function BloodWindowFeed({
   actions: UnifiedThreadActions
   view: UnifiedSidebarView
   onTold: React.RefObject<(news: Extract<BloodWindowNews, { kind: 'told' }>) => void>
-}): null {
-  const t = useTranslate()
-  const { shown, steppable, frontKey, answer } = useBloodRows(actions, view)
-  const menu = useRef<BloodMenuEntry[]>([])
+}): React.JSX.Element {
+  const { shown, steppable, frontKey, answer, menuOf, projects } = useBloodRows(actions, view)
+  const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
   const sent = useRef('')
   useThreadListShortcuts({
     scroller: null,
@@ -114,29 +115,30 @@ function BloodWindowFeed({
     }
   }, [shown])
 
+  const line = useRef<((line: number) => void) | null>(null)
+  const mirror = useMemo<BloodMenuMirror | null>(
+    () =>
+      menu && {
+        pick: line,
+        show: (items) => void window.api.bloodSidebar.menu({ x: menu.x, y: menu.y, items })
+      },
+    [menu]
+  )
+  const shutMenu = (): void => {
+    setMenu(null)
+    void window.api.bloodSidebar.menu({ x: 0, y: 0, items: [] })
+  }
+
   useEffect(() => {
-    const show = (items: BloodMenuEntry[], x: number, y: number): void => {
-      menu.current = items
-      void window.api.bloodSidebar.menu({
-        x,
-        y,
-        items: items.map(({ pick: _pick, asks: _asks, ...line }) => line)
-      })
-    }
     onTold.current = ({ what, at, x, y }) => {
-      const thread = shown.threads[at]
-      if (what === BLOOD_TOLD.rowMenu) {
-        if (thread) {
-          show(threadMenu(thread, shown.feed.threads[at].done, actions, t), x, y)
-        }
-      } else if (what === BLOOD_TOLD.filter) {
-        show(viewMenu(view, t), 1000, 96)
+      const subject = menuOf({ what, at })
+      if (subject) {
+        setMenu({ ...subject, x, y })
       } else if (what === BLOOD_TOLD.pick) {
-        const line = menu.current[at]
-        if (line?.asks) {
-          void window.api.bloodSidebar.reveal()
-        }
-        line?.pick?.()
+        whenOrcaAsks(() => void window.api.bloodSidebar.reveal())
+        line.current?.(at)
+      } else if (what === BLOOD_TOLD.menuShut) {
+        setMenu(null)
       } else {
         answer({ what, at })
       }
@@ -145,5 +147,19 @@ function BloodWindowFeed({
       onTold.current = () => {}
     }
   })
-  return null
+  return (
+    <>
+      <BloodDialogs projects={projects} />
+      {menu && mirror ? (
+        <BloodMenu
+          key={`${menu.kind}:${menu.x}:${menu.y}`}
+          target={menu}
+          actions={actions}
+          projects={projects}
+          mirror={mirror}
+          onClose={shutMenu}
+        />
+      ) : null}
+    </>
+  )
 }

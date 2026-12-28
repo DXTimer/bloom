@@ -17,7 +17,8 @@ const Menu = lazyZodSchema(() =>
         line: z.boolean().optional(),
         checked: z.boolean().optional(),
         danger: z.boolean().optional(),
-        off: z.boolean().optional()
+        off: z.boolean().optional(),
+        more: z.boolean().optional()
       })
     )
   })

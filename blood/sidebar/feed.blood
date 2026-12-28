@@ -31,8 +31,9 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .ProjectMenu(at) => (12, at)
         .ProjectNew(at) => (13, at)
         .Settings => (14, 0)
-        .RowMenu { at, .. } => (16, at)
+        .RowMenu(at) => (16, at)
         .Pick(at) => (17, at)
+        .MenuShut => (18, 0)
         _ => (15, 0)
     }
 }
@@ -66,6 +67,10 @@ priv fn read_project(p: std.json.Cursor) -> Project fails { std.json.Bad } {
         letter_pt: p.f64_or("letterPt", 9.0)?.to_f32()
         repo: p.bool_or("repo", false)?
         name_w: p.f64_or("nameWidth", 0.0)?.to_f32()
+        menu: p.bool_or("menu", false)?
+        create: p.bool_or("create", false)?
+        menu_label: p.str_or("menuLabel", "")?
+        create_label: p.str_or("createLabel", "")?
     }
 }
 
@@ -117,7 +122,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
     true
 }
 
-/// The menu the app wants shown, already in the user's language: {x, y, items: [{label, line, checked, danger, off}]}.
+/// The menu the app wants shown, already in the user's language: {x, y, items: [{label, line, checked, danger, off, more}]}.
 pub fn State.show_menu(mut s: State, c: std.json.Cursor) fails { std.json.Bad } {
     let items: Vec<MenuLine> = []
     let each = c.field("items")?
@@ -128,6 +133,7 @@ pub fn State.show_menu(mut s: State, c: std.json.Cursor) fails { std.json.Bad } 
             checked: i.bool_or("checked", false)?
             danger: i.bool_or("danger", false)?
             off: i.bool_or("off", false)?
+            more: i.bool_or("more", false)?
         })
     }
     s.menu = SideMenu { x: c.f64_or("x", 0.0)?.to_f32(), y: c.f64_or("y", 0.0)?.to_f32(), items: move items }

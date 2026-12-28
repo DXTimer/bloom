@@ -42,6 +42,11 @@ const listen = (app) =>
       globalThis.lastFeed = line
       return feed(event, line)
     })
+    const menu = handlers.get('bloodSidebar:menu')
+    handlers.set('bloodSidebar:menu', (event, shown) => {
+      globalThis.lastMenu = shown
+      return menu(event, shown)
+    })
   })
 try {
   const start = async (keep) => {
@@ -82,6 +87,25 @@ try {
   const click = async (title, button) => {
     const { x, y } = await spot(title)
     await desk.click(x, y, button)
+  }
+  const menu = () => run.app.evaluate(() => globalThis.lastMenu)
+  const lines = async () =>
+    ((await menu())?.items ?? []).map(({ label, line }) => (line ? '-' : label))
+  const menuWith = (label) =>
+    until(async () => (await lines()).some((each) => each.startsWith(label)))
+  /** Clicks a line of the menu Blood is showing. */
+  const pick = async (label) => {
+    await menuWith(label)
+    await sleep(300)
+    const { x, y, items } = await menu()
+    const at = place()
+    const tall = 10 + items.reduce((sum, { line }) => sum + (line ? 9 : 28), 0)
+    const index = items.findIndex((each) => each.label?.startsWith(label))
+    const above = items.slice(0, index).reduce((sum, { line }) => sum + (line ? 9 : 28), 0)
+    await desk.click(
+      at.x + Math.max(6, Math.min(x, at.width - 214)) + 40,
+      at.y + Math.max(6, Math.min(y, at.height - tall - 6)) + 5 + above + 14
+    )
   }
   const frontTitle = async () => {
     const { threads, front } = await feed()
@@ -142,13 +166,18 @@ try {
   )
 
   await click(THREADS.cards, 3)
+  await menuWith('Open')
   await shot('window-menu')
-  const menu = await spot(THREADS.cards)
-  // The second line: mark as read or unread.
+  const threadLines = await lines()
+  check(
+    "the row menu has the React menu's lines",
+    threadLines.includes('Copy ID') && threadLines.at(-1) === 'Delete thread',
+    threadLines.join(' | ')
+  )
   const marked = async () =>
     (await feed()).threads.find(({ title }) => title === THREADS.cards).mark
   const before = await marked()
-  await desk.click(menu.x + 40, menu.y + 5 + 28 + 14)
+  await pick('Mark as ')
   check(
     'the row menu works',
     await until(async () => (await marked()) !== before),
@@ -157,9 +186,47 @@ try {
 
   const at = place()
   await desk.click(at.x + at.width - 46, at.y + 84)
+  await menuWith('Sort by')
   await shot('window-filter')
+  check('the filter button opens the options', true, (await lines()).join(' | '))
+  await pick('Sort by')
+  check('a submenu takes its place', await menuWith('Name'), (await lines()).join(' | '))
   desk.xdo('key', 'Escape')
+  check(
+    'Escape closes it in Orca too',
+    await until(async () => (await page.locator('[role=menu]').count()) === 0)
+  )
+
+  await click('billing', 3)
+  check(
+    'a heading has the project menu',
+    await menuWith('Project Settings'),
+    (await lines()).join(' | ')
+  )
+  await shot('window-project-menu')
+  await pick('New group from project')
+  const question = page.getByRole('dialog').first()
+  await question.waitFor({ timeout: 8000 })
+  check('its dialog opens in Orca, which comes forward', await until(inFront, 4000))
+  desk.xdo('key', 'ctrl+a')
+  desk.xdo('type', 'Money')
+  desk.xdo('key', 'Return')
+  const hasGroup = async (name) => (await feed()).projects.some((each) => each.name === name)
+  check('the new group gets its name', await until(() => hasGroup('Money')))
+  await sleep(500)
+  const group = await spot('Money')
+  desk.xdo('mousemove', group.x, group.y)
   await sleep(300)
+  await desk.click(group.right - 25, group.y)
+  check('a group has its own menu', await menuWith('Rename'), (await lines()).join(' | '))
+  await pick('Rename')
+  await question.waitFor({ timeout: 8000 })
+  await until(inFront, 4000)
+  desk.xdo('key', 'ctrl+a')
+  desk.xdo('type', 'Accounts')
+  desk.xdo('key', 'Return')
+  check('a group is renamed', await until(() => hasGroup('Accounts')))
+  await sleep(500)
 
   const rows = async () => (await feed()).rows.filter(({ kind }) => kind === 'thread').length
   const all = await rows()

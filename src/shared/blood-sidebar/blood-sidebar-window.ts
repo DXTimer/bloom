@@ -12,5 +12,7 @@ export type BloodMenuLine = {
   checked?: boolean
   danger?: boolean
   off?: boolean
+  /** Opens another menu in its place. */
+  more?: boolean
 }
 export type BloodWindowMenu = { x: number; y: number; items: BloodMenuLine[] }

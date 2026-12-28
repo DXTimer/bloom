@@ -15,8 +15,10 @@ import type { UnifiedThreadActions } from '../threads/unified/unified-threads-st
 import { useListedThreads } from '../threads/unified/use-listed-threads'
 import { useThreadListCollapse } from '../threads/unified/use-thread-list-collapse'
 import { useThreadListRows } from '../threads/unified/use-thread-list-rows'
+import type { BloodMenuSubject } from './BloodMenu'
 import { buildBloodRows, type BloodRows } from './blood-feed'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
+import { useBloodProjects, type BloodProjectTools } from './use-blood-projects'
 
 const NAME_FONT = '600 13px Geist, sans-serif'
 let measuring: CanvasRenderingContext2D | null = null
@@ -30,7 +32,7 @@ function measureName(name: string): number {
   return measuring.measureText(name).width
 }
 
-export const threadRuns = ({ paneKey }: SidebarThread): boolean =>
+const threadRuns = ({ paneKey }: SidebarThread): boolean =>
   isThreadRunning(useAppStore.getState().agentStatusByPaneKey.projection, paneKey)
 
 /** What Blood shows and what its clicks do, the same in both layouts. */
@@ -43,6 +45,9 @@ export function useBloodRows(
   frontKey: string | undefined
   /** Handles everything but the menus, which each layout opens its own way. */
   answer: (told: BloodTold) => void
+  /** The menu a click asks for, if it asks for one. */
+  menuOf: (told: BloodTold) => BloodMenuSubject | null
+  projects: BloodProjectTools
 } {
   const t = useTranslate()
   const locale = useIntlLocale()
@@ -50,6 +55,7 @@ export function useBloodRows(
   const { rows, build, frontKey, toggleMore } = useThreadListRows(list, view)
   const collapse = useThreadListCollapse(rows, build)
   const repos = useAppStoreKey('repos')
+  const projects = useBloodProjects(list.repoMap)
   const open = useAppStoreKey(
     'collapsedGroups',
     (groups) => !groups.has(PROJECTS_SECTION_GROUP_KEY)
@@ -109,12 +115,32 @@ export function useBloodRows(
       case BLOOD_TOLD.settings:
         return appStoreActions.openSettingsPage()
       case BLOOD_TOLD.projectNew:
-        return header?.repo
-          ? openHeaderCreateComposer(header.repo, { pinHost: header.pinHost === true })
-          : undefined
+        if (header?.repo) {
+          openHeaderCreateComposer(header.repo, { pinHost: header.pinHost === true })
+        } else if (header?.projectGroup) {
+          appStoreActions.openModal('new-workspace-composer', {
+            initialProjectGroupId: header.projectGroup.id,
+            telemetrySource: 'sidebar'
+          })
+        }
+        return undefined
       default:
         return undefined
     }
   }
-  return { shown, steppable, frontKey, answer }
+  const menuOf = ({ what, at }: BloodTold): BloodMenuSubject | null => {
+    const thread = shown.threads[at]
+    const header = shown.headers[at]
+    switch (what) {
+      case BLOOD_TOLD.rowMenu:
+        return thread ? { kind: 'thread', thread, archived: shown.feed.threads[at].done } : null
+      case BLOOD_TOLD.projectMenu:
+        return header?.repo || header?.projectGroup ? { kind: 'project', header } : null
+      case BLOOD_TOLD.filter:
+        return { kind: 'view' }
+      default:
+        return null
+    }
+  }
+  return { shown, steppable, frontKey, answer, menuOf, projects }
 }

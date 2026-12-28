@@ -40,7 +40,7 @@ export type BloodHandle = {
   leave: () => void
   scroll: (event: WheelEvent) => void
   press: (control: BloodControl) => void
-  /** Which control a point is on, topmost last. */
+  /** The row a point is on. */
   hit: (clientX: number, clientY: number) => BloodControl | undefined
 }
 
@@ -163,8 +163,8 @@ export function useBloodSurface(args: {
         hit: (clientX, clientY) => {
           const [x, y] = at(clientX, clientY)
           return latestControls.findLast(
-            ({ rect: [left, top, width, height] }) =>
-              x >= left && x < left + width && y >= top && y < top + height
+            ({ row, rect: [left, top, width, height] }) =>
+              row !== null && x >= left && x < left + width && y >= top && y < top + height
           )
         }
       }

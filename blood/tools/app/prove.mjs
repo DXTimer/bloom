@@ -90,6 +90,21 @@ try {
   await page.keyboard.press('Escape')
   await sleep(400)
 
+  await page.mouse.click(...(await middle(/^billing$/)), { button: 'right' })
+  check(
+    'a heading has the project menu',
+    await page
+      .getByRole('menuitem', { name: 'Project Settings' })
+      .waitFor({ timeout: 4000 })
+      .then(
+        () => true,
+        () => false
+      )
+  )
+  await shot('full-app-project-menu')
+  await page.keyboard.press('Escape')
+  await sleep(400)
+
   await click('Search')
   const dialog = () =>
     page

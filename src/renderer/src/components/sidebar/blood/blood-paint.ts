@@ -247,14 +247,21 @@ export function paintBloodFrame(
 export type BloodControl = {
   id: string
   name: string
-  /** The thread a row stands for, by its place in the feed; its name is then only this number. */
-  thread: number | null
+  /** The row it stands for, by its place in the feed; its name is then only this number. */
+  row: { kind: 'thread' | 'project'; at: number } | null
   rect: Rect
   selected: boolean
   press: [low: number, high: number]
 }
 
 const BUTTON_ROLE = 7
+
+const ROW_SIGNS = { '#': 'thread', '=': 'project' } as const
+
+function rowOf(name: string): BloodControl['row'] {
+  const sign = name.charAt(0)
+  return sign === '#' || sign === '=' ? { kind: ROW_SIGNS[sign], at: Number(name.slice(1)) } : null
+}
 
 /** The buttons in a frame, for the keyboard and screen readers. */
 export function readBloodControls({ controls, names }: BloodFrame): BloodControl[] {
@@ -275,7 +282,7 @@ export function readBloodControls({ controls, names }: BloodFrame): BloodControl
     out.push({
       id: controls.getBigUint64(at, true).toString(16),
       name,
-      thread: name.startsWith('#') ? Number(name.slice(1)) : null,
+      row: rowOf(name),
       rect: rectAt(controls, at + 16),
       selected: (controls.getUint8(at + 57) & 4) !== 0,
       press: [controls.getInt32(at, true), controls.getInt32(at + 4, true)]

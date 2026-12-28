@@ -55,7 +55,8 @@ export const BLOOD_TOLD = {
   projectNew: 13,
   settings: 14,
   rowMenu: 16,
-  pick: 17
+  pick: 17,
+  menuShut: 18
 } as const
 export type BloodTold = { what: number; at: number }
 

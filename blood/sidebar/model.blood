@@ -29,7 +29,10 @@ pub struct Thread {
 /// `repo` is false for a folder project, which shows a folder instead of letters. `name_w` is the name's width where
 /// Blood cannot measure text itself.
 @derive(Eq, Show)
-pub struct Project { pub name: str, pub letters: str = "", pub fill: u32 = 0, pub ink: u32 = 0, pub letter_pt: f32 = 9.0, pub repo: bool = true, pub name_w: f32 = 0.0 }
+pub struct Project { pub name: str, pub letters: str = "", pub fill: u32 = 0, pub ink: u32 = 0, pub letter_pt: f32 = 9.0, pub repo: bool = true, pub name_w: f32 = 0.0, pub menu: bool = true, pub create: bool = true, pub menu_label: str = "", pub create_label: str = "" }
+
+pub fn Project.menu_name(p: Project) -> str { if p.menu_label.is_empty() { "${p.name} actions" } else { p.menu_label.clone() } }
+pub fn Project.create_name(p: Project) -> str { if p.create_label.is_empty() { "New thread in ${p.name}" } else { p.create_label.clone() } }
 
 /// What a thread says about itself; one that finished and was read says nothing.
 pub fn Thread.mark(t: Thread) -> Option<Mark> {

@@ -37,6 +37,10 @@ type FeedProject = {
   letterPt: number
   repo: boolean
   nameWidth: number
+  menu: boolean
+  create: boolean
+  menuLabel: string
+  createLabel: string
 }
 type FeedRow =
   | { kind: 'gap' }
@@ -100,7 +104,11 @@ const NO_PROJECT: FeedProject = {
   ink: 0,
   letterPt: 9,
   repo: false,
-  nameWidth: 0
+  nameWidth: 0,
+  menu: false,
+  create: false,
+  menuLabel: '',
+  createLabel: ''
 }
 const hex = (color: string): number => Number.parseInt(color.replace('#', '').slice(0, 6), 16) || 0
 
@@ -208,7 +216,21 @@ export function buildBloodRows(args: {
         ink: hex(look ? softMarkColors(look.color, 'dark').foreground : ''),
         letterPt: letters ? monogramFontScale(letters) * 16 : 9,
         repo: letters !== '',
-        nameWidth: args.measureName(row.label)
+        nameWidth: args.measureName(row.label),
+        menu: Boolean(row.repo ?? row.projectGroup),
+        create: Boolean(row.repo ?? row.projectGroup?.parentPath),
+        menuLabel: row.repo
+          ? t('auto.components.sidebar.WorktreeList.609633a9e6', 'Project actions for {{value0}}', {
+              value0: row.label
+            })
+          : t('auto.components.sidebar.WorktreeList.79465e9034', 'Group actions for {{value0}}', {
+              value0: row.label
+            }),
+        createLabel: t(
+          'auto.components.sidebar.WorktreeList.bb85cd86ba',
+          'Create workspace for {{value0}}',
+          { value0: row.label }
+        )
       })
       headers.push(row)
     }

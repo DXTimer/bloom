@@ -15,6 +15,9 @@ struct Spot {
     w: f32
     h: f32
     looked_ns: u64 = 0
+    /// Where the pointer last was, for a menu to open there.
+    px: f32 = 0.0
+    py: f32 = 0.0
 }
 
 /// How often a moved window is noticed; Blood has no event for it.
@@ -51,11 +54,10 @@ priv fn leaves(m: Msg) -> bool {
     match m { .Open(_) | .Search | .New | .Bell | .ProjectNew(_) | .Settings => true, _ => false }
 }
 
-priv fn tell(mut l: Line, mut s: State) needs { std.sys.Net, Desktop } {
+priv fn tell(mut l: Line, mut s: State, at: Spot) needs { std.sys.Net, Desktop } {
     for m in s.told {
-        let (what, at) = m.code()
-        let (x, y): (f32, f32) = match m { .RowMenu { x, y, .. } => (x, y), _ => (0.0, 0.0) }
-        l.say("{\"told\":$what,\"at\":$at,\"x\":${x.to_i32()},\"y\":${y.to_i32()}}")
+        let (what, row) = m.code()
+        l.say("{\"told\":$what,\"at\":$row,\"x\":${at.px.to_i32()},\"y\":${at.py.to_i32()}}")
         if leaves(m) { let _ = Desktop.front_parent() }
     }
     s.told = []
@@ -76,6 +78,10 @@ pub fn run_detached(mut sh: ui.Window, mut s: State, socket: str, w: f32, h: f32
         pace.show(mut sh, mut scene, kind, false)
         let n = sh.poll_window(pace.wait_ms(scene, sh, std.sys.Clock.now(), REST_MS), mut room, mut scene, ui.OutlineText {})
         for i in 0..n {
+            if room[i].kind == ui.engine.EV_MOVE || room[i].kind == ui.engine.EV_DOWN {
+                at.px = room[i].a.to_f32() / 16.0
+                at.py = room[i].b.to_f32() / 16.0
+            }
             if room[i].kind == ui.engine.EV_FOCUS { line.say("{\"focus\":true}") }
             if room[i].kind == ui.engine.EV_RESIZE {
                 at.w = room[i].a.to_f32() / 16.0
@@ -89,7 +95,7 @@ pub fn run_detached(mut sh: ui.Window, mut s: State, socket: str, w: f32, h: f32
             }
         }
         if pace.tick(scene, std.sys.Clock.now()) is .Some(t) { let _ = sh.route_event_with(t, mut scene, mut s, draw, on) }
-        tell(mut line, mut s)
+        tell(mut line, mut s, at)
         for each in line.read() {
             let fresh = try { heard(mut s, mut sh, mut at, each)? } catch { std.json.Bad { .. } => false }
             if fresh { scene.invalidate() }
