@@ -1,0 +1,138 @@
+/// Talks to a running Orca runtime the way `src/cli/runtime/connection/transport.ts` does: one JSON
+/// line per request on the private Unix socket named in `orca-runtime.json`.
+///   probe USER_DATA_DIR
+/// Point it only at a runtime with its own data folder: it opens and closes a terminal there.
+namespace orca.probe
+
+pub struct ProbeError { pub what: str }
+
+struct Runtime { socket: str, token: str, id: str }
+
+@derive(std.Json)
+struct Request<P> { id: str, authToken: str, method: str, params: P }
+
+@derive(std.Json, Copy)
+struct Empty {}
+
+@derive(std.Json)
+struct Create { worktree: str }
+
+@derive(std.Json)
+struct Send { terminal: str, text: str, enter: bool }
+
+@derive(std.Json)
+struct Terminal { terminal: str }
+
+priv fn bad(what: str) -> ProbeError { ProbeError { what: what.clone() } }
+
+/// Reads `orca-runtime.json`, whose first transport on Linux and macOS is the Unix socket.
+priv fn find(dir: str) -> Runtime needs { std.sys.Fs } fails { ProbeError } {
+    let bytes = std.sys.Fs.read("$dir/orca-runtime.json") catch { _ => fail bad("no orca-runtime.json") }
+    let c = std.json.Cursor.new(bytes)
+    try {
+        let first = c.field("transports")?.index(0)?
+        if first.field("kind")?.as_str()? != "unix" { fail bad("the first transport is not a Unix socket") }
+        Runtime { socket: first.field("endpoint")?.as_str()?, token: c.field("authToken")?.as_str()?, id: c.field("runtimeId")?.as_str()? }
+    } catch {
+        std.json.Bad { .. } => fail bad("orca-runtime.json has an unexpected shape")
+        ProbeError { what } => fail bad(what)
+    }
+}
+
+/// One request, one connection: the answer's whole line, checked for `ok` and the runtime's own id.
+priv fn call<P: std.Json>(r: Runtime, method: str, move params: P) -> std.bytes.Bytes needs { std.sys.Unix, std.sys.Net } fails { ProbeError } {
+    let line = std.json.encode(Request { id: method.clone(), authToken: r.token.clone(), method: method.clone(), params: move params })
+    let got = std.bytes.Bytes.new()
+    try {
+        let fd = std.sys.Unix.connect(r.socket)?
+        defer { std.sys.Net.close(move fd) ?? () }
+        std.sys.Net.send(fd, std.bytes.of_str("$line\n"))?
+        loop {
+            // A keepalive line may come first on slow calls.
+            if got.len() > 0 && got.byte(got.len() - 1) == '\n' {
+                if !std.text.contains(std.text.from_utf8_lossy(got), "\"_keepalive\"") { break }
+                got.clear()
+            }
+            if std.sys.Net.recv_upto(fd, mut got, 1048576)? == 0 { break }
+        }
+    } catch {
+        _ => fail bad("$method: the socket failed")
+    }
+    let c = std.json.Cursor.new(got)
+    let good = try {
+        c.field("ok")?.as_bool()? && c.field("_meta")?.field("runtimeId")?.as_str()? == r.id
+    } catch { std.json.Bad { .. } => false }
+    if !good { fail bad("$method was refused: ${std.text.from_utf8_lossy(got)}") }
+    got
+}
+
+priv fn at_path(c: std.json.Cursor, path: Vec<str>, from: u64) -> str fails { std.json.Bad } {
+    if from == path.len() { c.as_str()? } else { at_path(c.field(path[from])?, path, from + 1)? }
+}
+
+priv fn text_at(answer: std.bytes.Bytes, path: Vec<str>) -> str fails { ProbeError } {
+    try {
+        at_path(std.json.Cursor.new(answer), path, 0)?
+    } catch { _ => fail bad("the answer has no ${path[path.len() - 1]}") }
+}
+
+/// The last lines of a terminal, as `terminal.read` returns them.
+priv fn tail(answer: std.bytes.Bytes) -> Vec<str> fails { ProbeError } {
+    let out: Vec<str> = []
+    try {
+        let lines = std.json.Cursor.new(answer).field("result")?.field("terminal")?.field("tail")?
+        while lines.next_elem()? is .Some(line) { out.push(line.as_str()?) }
+    } catch { _ => fail bad("terminal.read has no lines") }
+    out
+}
+
+priv fn say(line: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out(std.bytes.of_str("$line\n")) ?? () }
+
+pub fn run(dir: str) needs { std.sys.Fs, std.sys.Unix, std.sys.Net, std.sys.Clock, std.sys.Stdio } fails { ProbeError } {
+    let r = find(dir)?
+    let status = call(r, "status.get", move Empty {})?
+    say("status.get        graph ${text_at(status, ["result", "graphStatus"])?}")
+    let trees = call(r, "worktree.list", move Empty {})?
+    let (id, name) = try {
+        let first = std.json.Cursor.new(trees).field("result")?.field("worktrees")?.index(0)?
+        (first.field("id")?.as_str()?, first.field("displayName")?.as_str()?)
+    } catch { _ => fail bad("the runtime has no workspace; add a repository first") }
+    say("worktree.list     first workspace is $name")
+    let made = call(r, "terminal.create", move Create { worktree: "id:$id" })?
+    let handle = text_at(made, ["result", "terminal", "handle"])?
+    say("terminal.create   $handle")
+    let began = std.sys.Clock.now()
+    let _ = call(r, "terminal.send", move Send { terminal: handle.clone(), text: "echo from-blood-$$((40+2))", enter: true })?
+    let seen = false
+    for _ in 0..200u64 {
+        for line in tail(call(r, "terminal.read", move Terminal { terminal: handle.clone() })?)? { if line == "from-blood-42" { seen = true } }
+        if seen { break }
+        std.sys.Clock.sleep(std.time.millis(5))
+    }
+    let took = (std.sys.Clock.now() - began) / 1000000
+    let _ = call(r, "terminal.close", move Terminal { terminal: handle })?
+    if !seen { fail bad("the shell's answer never came back") }
+    say("send, then read   the shell answered from-blood-42 after $took ms")
+    // Live output needs a stream; the local socket only streams browser.screencast.
+    let live = try call(r, "terminal.subscribe", move Terminal { terminal: "none" })
+    say("terminal.subscribe ${match live { .Ok(_) => "accepted", .Err(e) => e.what.clone() }}")
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.sys.Clock.Live, std.sys.Unix.Live, std.sys.Net.Live } {
+        let words: Vec<str> = provide { std.os.Argv } { std.os.args() }
+        if words.len() != 1 {
+            std.sys.Stdio.eprintln("usage: probe USER_DATA_DIR")
+            return 64
+        }
+        try {
+            run(words[0])?
+            0
+        } catch {
+            ProbeError { what } => {
+                std.sys.Stdio.eprintln("probe failed: $what")
+                1
+            }
+        }
+    }
+}
