@@ -1,0 +1,136 @@
+import type React from 'react'
+import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor } from 'lucide-react'
+import {
+  shouldShowAutomationsButton,
+  shouldShowSkillsButton
+} from '@/components/sidebar/chrome/SidebarNav'
+import { useHighlightedNavPage } from '@/components/sidebar/chrome/sidebar-nav-controls'
+import { threadListTitle } from '@/components/sidebar/threads/unified/thread-list-title'
+import { ThreadRowTime } from '@/components/sidebar/threads/unified/ThreadRowTime'
+import { useListedThreads } from '@/components/sidebar/threads/unified/use-listed-threads'
+import { useUnifiedThreads } from '@/components/sidebar/threads/unified/unified-threads-store'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { StudioDot } from './StudioDot'
+import { StudioGroup, StudioRow } from './StudioRow'
+import { threadTone } from './thread-tone'
+import { useStudioComputers } from './studio-computers'
+import { useFrontSession } from './use-front-session'
+
+const RECENT = 4
+
+/** Orca's own pages; the picture's Knowledge has none. */
+function StudioNav(): React.JSX.Element {
+  const t = useTranslate()
+  const page = useHighlightedNavPage()
+  const settings = useAppStoreKey('settings')
+  const activity = useAppStoreKey('sidebarBody', (body) => body === 'agents')
+  const unread = useUnifiedThreads((state) => state.threads.filter((each) => each.unread).length)
+  return (
+    <nav className="flex shrink-0 flex-col p-2">
+      <StudioRow
+        active={activity}
+        aria-pressed={activity}
+        onClick={() => appStoreActions.setSidebarBody(activity ? 'workspaces' : 'agents')}
+      >
+        <Bell className="size-4" />
+        {t('studio.activity', 'Activity')}
+        {unread > 0 ? (
+          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-2xs font-semibold text-primary-foreground tabular-nums">
+            {unread}
+          </span>
+        ) : null}
+      </StudioRow>
+      <StudioRow active={page === 'tasks'} onClick={() => appStoreActions.openTaskPage()}>
+        <ListChecks className="size-4" />
+        {t('studio.tasks', 'Tasks')}
+      </StudioRow>
+      {shouldShowAutomationsButton(settings) ? (
+        <StudioRow
+          active={page === 'automations'}
+          onClick={() => appStoreActions.openAutomationsPage()}
+        >
+          <CalendarClock className="size-4" />
+          {t('auto.components.sidebar.SidebarNav.f323383e9a', 'Automations')}
+        </StudioRow>
+      ) : null}
+      {shouldShowSkillsButton(settings) ? (
+        <StudioRow active={page === 'skills'} onClick={() => appStoreActions.openSkillsPage()}>
+          <BookOpen className="size-4" />
+          {t('auto.components.sidebar.SidebarNav.skills', 'Skills')}
+        </StudioRow>
+      ) : null}
+    </nav>
+  )
+}
+
+function StudioComputers(): React.JSX.Element {
+  const t = useTranslate()
+  const { computers } = useStudioComputers()
+  return (
+    <StudioGroup icon={<Monitor />} title={t('studio.computers', 'Computers')}>
+      <div className="max-h-28 overflow-y-auto scrollbar-sleek">
+        {computers.map((computer) => (
+          <StudioRow
+            key={computer.id}
+            active={computer.current}
+            aria-pressed={computer.listed}
+            title={t('studio.computerTip', '{{state}}. Click to list or hide its sessions.', {
+              state: computer.state
+            })}
+            className={cn(!computer.listed && 'opacity-60')}
+            onClick={computer.toggle}
+          >
+            <StudioDot tone={computer.tone} />
+            <span className="min-w-0 flex-1 truncate">{computer.name}</span>
+            {computer.tone === 'on' ? null : (
+              <span className="text-xs text-muted-foreground">{computer.state}</span>
+            )}
+          </StudioRow>
+        ))}
+      </div>
+    </StudioGroup>
+  )
+}
+
+/** The sessions used last, whatever their project. */
+function StudioSessions(): React.JSX.Element | null {
+  const t = useTranslate()
+  const { active } = useListedThreads()
+  const open = useUnifiedThreads((state) => state.actions?.open)
+  const front = useFrontSession()
+  const recent = active
+    .filter((thread) => !thread.plainTerminal)
+    .toSorted((a, b) => b.latestTimestamp - a.latestTimestamp)
+    .slice(0, RECENT)
+  return recent.length === 0 ? null : (
+    <StudioGroup icon={<Clock />} title={t('studio.sessions', 'Recent sessions')}>
+      {recent.map((thread) => (
+        <StudioRow
+          key={thread.paneKey}
+          active={thread.paneKey === front?.paneKey}
+          onClick={() => open?.(thread)}
+        >
+          <StudioDot tone={threadTone(thread)} />
+          <span className="min-w-0 flex-1 truncate">
+            {threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat')}
+          </span>
+          <ThreadRowTime at={thread.latestTimestamp} layout="corner" />
+        </StudioRow>
+      ))}
+    </StudioGroup>
+  )
+}
+
+const GROUPS = { nav: StudioNav, computers: StudioComputers, sessions: StudioSessions }
+
+export default function StudioSidebarGroups({
+  which
+}: {
+  which: keyof typeof GROUPS
+}): React.JSX.Element {
+  const Group = GROUPS[which]
+  return <Group />
+}

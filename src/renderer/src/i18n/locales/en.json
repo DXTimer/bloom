@@ -37031,5 +37031,23 @@
     "newWorkspaceDetail": "Its own branch and copy of the files",
     "otherWorkspaces": "Other workspaces",
     "newWorkspaceOptions": "New workspace options"
+  },
+  "studio": {
+    "computer": "Computer: {{name}}, {{state}}",
+    "showAllComputers": "Show sessions from all computers",
+    "search": "Search sessions, bots and tabs",
+    "splitView": "Split View",
+    "new": "New",
+    "terminal": "Terminal",
+    "openTerminal": "Open the terminal",
+    "offline": "Offline",
+    "bot": "Bot",
+    "agents": "Bots and workers",
+    "activity": "Activity",
+    "tasks": "Tasks",
+    "computers": "Computers",
+    "computerTip": "{{state}}. Click to list or hide its sessions.",
+    "sessions": "Recent sessions",
+    "projects": "Projects"
   }
 }

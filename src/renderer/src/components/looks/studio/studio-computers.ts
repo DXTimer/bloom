@@ -1,0 +1,65 @@
+import { useSidebarHostScopeOptions } from '@/components/sidebar/worktree-list/controls/use-sidebar-host-scope-options'
+import {
+  getSidebarHostHealthLabel,
+  type SidebarHostOption
+} from '@/components/sidebar/worktree-list/controls/sidebar-host-options'
+import { useTranslate } from '@/i18n/use-translate'
+import { translateHostDisplayLabel } from '@/runtime/hosts/display/execution-host-label'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { appStoreActions } from '@/store/actions'
+import { ALL_EXECUTION_HOSTS_SCOPE } from '#shared/execution-host/execution-host'
+import { pickerExecutionHosts } from '#shared/execution-host/managed-orcad-execution-host'
+import {
+  getCheckedHostRows,
+  toggleVisibleHostRow
+} from '#shared/workspace-view/workspace-host-visibility'
+
+export type StudioComputer = {
+  id: string
+  name: string
+  state: string
+  tone: 'on' | 'waiting' | 'off'
+  /** Its threads are listed. */
+  listed: boolean
+  /** The open session runs here. */
+  current: boolean
+  toggle: () => void
+}
+
+const TONES: Partial<Record<SidebarHostOption['health'], StudioComputer['tone']>> = {
+  local: 'on',
+  available: 'on',
+  connecting: 'waiting',
+  provisioning: 'waiting',
+  waking: 'waiting'
+}
+
+/** The computers Orca knows, with the same filter as the sidebar's Hosts menu. */
+export function useStudioComputers(): { computers: StudioComputer[]; showAll: () => void } {
+  const t = useTranslate()
+  const { hostOptions } = useSidebarHostScopeOptions()
+  const visibleIds = useAppStoreKey('visibleWorkspaceHostIds')
+  const activeHostId = useAppStoreKey('activeWorkspaceExecutionHostId')
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
+  const rows = pickerExecutionHosts(hostOptions)
+  const checked = new Set(
+    (visibleIds ? getCheckedHostRows(rows, visibleIds) : rows).map((host) => host.id)
+  )
+  return {
+    computers: rows.map((host) => ({
+      id: host.id,
+      name: translateHostDisplayLabel(host, t),
+      state: getSidebarHostHealthLabel(host.health, host.blockedReason, t, host.vmState),
+      tone: TONES[host.health] ?? 'off',
+      listed: checked.has(host.id),
+      current: activeWorktreeId !== null && (activeHostId ?? 'local') === host.id,
+      toggle: () => {
+        const next = toggleVisibleHostRow(hostOptions, visibleIds, host)
+        if (next !== undefined) {
+          appStoreActions.setVisibleWorkspaceHostIds(next)
+        }
+      }
+    })),
+    showAll: () => appStoreActions.setWorkspaceHostScope(ALL_EXECUTION_HOSTS_SCOPE)
+  }
+}

@@ -10,6 +10,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
+import { StudioRightColumn } from '../components/looks/studio/StudioRightColumn'
 import Sidebar from '../components/sidebar/index'
 import {
   NO_UNIFIED_THREADS,
@@ -54,6 +55,7 @@ const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage')
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
+const StudioTopBar = lazy(() => import('../components/looks/studio/StudioTopBar'))
 const Terminal = lazy(
   withTerminalWebglPrime(() => import('../components/terminal/workbench/Terminal'))
 )
@@ -200,7 +202,7 @@ export function AppWorkspaceShell(props: {
   const leftListOpen = layout.showSidebar && layout.sidebarOpen
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
-    layout.appRailWidth === 0 && !leftListOpen && layout.activeView !== 'settings'
+    layout.appRailWidth === 0 && !leftListOpen && layout.activeView !== 'settings' && !layout.studio
   const cardLeftTint: LeftSidebarStyleVariables | undefined =
     leftListOpen && layout.leftSidebarStyle
       ? { '--shell-card-left-tint': layout.leftSidebarStyle['--worktree-sidebar'] }
@@ -209,7 +211,8 @@ export function AppWorkspaceShell(props: {
   // never cross the card edge; the rounded card starts cleanly below the header row.
   const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
   // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
-  const connectedToRightSidebar = layout.showRightSidebarControls && layout.rightSidebarOpen
+  const connectedToRightSidebar =
+    layout.showRightSidebarControls && layout.rightSidebarOpen && !layout.studio
   // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
   const [hasOpenedRightSidebar, setHasOpenedRightSidebar] = useState(layout.rightSidebarOpen)
   if (layout.rightSidebarOpen && !hasOpenedRightSidebar) {
@@ -232,6 +235,11 @@ export function AppWorkspaceShell(props: {
     >
       {/* With or without the rail, the frame draws one card around the panes (main.css [data-shell-card]) so tabs
           and sidebar look the same either way; the content column paints nothing of its own. */}
+      {layout.studio ? (
+        <Suspense fallback={<div data-studio-bar="" data-look-panel="" className="shrink-0" />}>
+          <StudioTopBar layout={layout} leftControls={titlebarLeftControls} />
+        </Suspense>
+      ) : null}
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
@@ -242,7 +250,7 @@ export function AppWorkspaceShell(props: {
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-          {!layout.leftTitlebarChromeLayout.shouldMount ? (
+          {!layout.leftTitlebarChromeLayout.shouldMount && !layout.studio ? (
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
@@ -283,13 +291,13 @@ export function AppWorkspaceShell(props: {
                 style={cardLeftTint}
               >
                 {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-                {layout.stackedSidebarOpen ? (
+                {layout.stackedSidebarOpen && !layout.studio ? (
                   <div className="titlebar">{titlebarMainStrip}</div>
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
                   {/* Use the window edge and account for the open header's bottom border. */}
-                  {showsFloatingRightSidebarToggle(layout) && (
+                  {showsFloatingRightSidebarToggle(layout) && !layout.studio && (
                     <div
                       data-window-controls-inset=""
                       className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"
@@ -351,27 +359,30 @@ export function AppWorkspaceShell(props: {
         </div>
         {/* Retain the shell for stable layout while heavy panels disconnect; tasks can unmount it. */}
         {shouldMountRightSidebar ? (
-          <RightSidebarLazyHost layout={layout}>
-            <RecoverableRenderErrorBoundary
-              boundaryId="right-sidebar"
-              surface="right-sidebar"
-              resetKey={
-                layout.rightSidebarTab === 'explorer'
-                  ? `${layout.rightSidebarTab}:${layout.rightSidebarExplorerView}`
-                  : layout.rightSidebarTab
-              }
-              title={t('auto.App.ed6b168d00', 'The right sidebar hit an error.')}
-              description={t(
-                'auto.App.8d1e160ed1',
-                'Retry the sidebar or switch tabs to reload this surface.'
-              )}
-            >
-              <RightSidebar />
-            </RecoverableRenderErrorBoundary>
-          </RightSidebarLazyHost>
+          <StudioRightColumn on={layout.studio} open={layout.rightSidebarOpen}>
+            <RightSidebarLazyHost layout={layout}>
+              <RecoverableRenderErrorBoundary
+                boundaryId="right-sidebar"
+                surface="right-sidebar"
+                resetKey={
+                  layout.rightSidebarTab === 'explorer'
+                    ? `${layout.rightSidebarTab}:${layout.rightSidebarExplorerView}`
+                    : layout.rightSidebarTab
+                }
+                title={t('auto.App.ed6b168d00', 'The right sidebar hit an error.')}
+                description={t(
+                  'auto.App.8d1e160ed1',
+                  'Retry the sidebar or switch tabs to reload this surface.'
+                )}
+              >
+                <RightSidebar />
+              </RecoverableRenderErrorBoundary>
+            </RightSidebarLazyHost>
+          </StudioRightColumn>
         ) : null}
         {/* Why: outside the content column so the parked launcher stays above the right sidebar too; hide while Settings is shown (unless open) so it never covers Settings switches. */}
         {floatingWorkspace.showToggleButton &&
+        !layout.studio &&
         !capturingPluginShot &&
         (layout.activeView !== 'settings' || floatingWorkspace.open) ? (
           <MemoFloatingTerminalToggleButton

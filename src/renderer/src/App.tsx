@@ -1,4 +1,5 @@
 import { FLOATING_SIDEBAR_GAP } from '@/components/app-rail/app-rail-layout'
+import { STUDIO_WINDOW_BUTTON_INSET } from '@/components/looks/studio/studio-metrics'
 import { syncWindowButtonInset } from '@/app-shell/chrome/ui-zoom'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
@@ -149,11 +150,12 @@ function App(): React.JSX.Element {
     root.setProperty('--mac-traffic-lights-width', MAC_TRAFFIC_LIGHTS_WIDTH)
   }, [leadingWindowControlsWidth, windowControlsHeight])
 
-  const { sidebarFloats } = layout
-  useLayoutEffect(
-    () => syncWindowButtonInset(sidebarFloats ? FLOATING_SIDEBAR_GAP : 0),
-    [sidebarFloats]
-  )
+  const buttonInset = layout.studio
+    ? STUDIO_WINDOW_BUTTON_INSET
+    : layout.sidebarFloats
+      ? FLOATING_SIDEBAR_GAP
+      : 0
+  useLayoutEffect(() => syncWindowButtonInset(buttonInset), [buttonInset])
 
   const { cancelReturnFocusFrame } = floatingWorkspace
   const setAppRootNode = useCallback(
@@ -171,7 +173,8 @@ function App(): React.JSX.Element {
       ref={setAppRootNode}
       className="app-layout"
       data-main-settings={layout.activeView === 'settings' && isMainWindow() ? '' : undefined}
-      data-sidebar-floats={layout.sidebarFloats ? '' : undefined}
+      data-sidebar-floats={layout.sidebarFloats && !layout.studio ? '' : undefined}
+      data-look-panels={layout.studio ? '' : undefined}
       data-landing={layout.showLanding || undefined}
       data-frame-tinted={frameTint ? '' : undefined}
       data-linux-tiling-window-mode={tilingWindowMode || undefined}
