@@ -31,6 +31,7 @@
   --agent-working: #ae5424;
   --agent-working-text: #873e16;
   --agent-done: #3f8a35;
+  --agent-question-text: #a83200;
   --status-success: #2f6f28;
   --shell-frame: #eeeae5;
 
@@ -86,6 +87,7 @@
   --agent-working: #d97a45;
   --agent-working-text: #eba57d;
   --agent-done: #6fb364;
+  --agent-question-text: #f5b083;
   --status-success: #86c47b;
   --shell-frame: #1a1816;
 
@@ -118,14 +120,26 @@
   --chat-faint-mix: 100%;
 }
 
+/* Blood paints headings, ages and its search text at part strength; stronger colors here bring them to 4.5. */
+:root[data-look='studio'] [data-blood-sidebar] {
+  --muted-foreground: #4c4640;
+  --worktree-sidebar-foreground: #120f0d;
+}
+:root.dark[data-look='studio'] [data-blood-sidebar] {
+  --muted-foreground: #bdb5ab;
+  --worktree-sidebar-foreground: #f4efe9;
+}
+
 /* The chat's own scheme block sets these again, so they need the same place. */
 :root[data-look='studio'],
 :root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='light'] {
+  --destructive: #bf0d17;
   --diff-added-background: #e7f2e1;
   --diff-removed-background: #f9e6e1;
 }
 :root.dark[data-look='studio'],
 :root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='dark'] {
+  --destructive: #f58078;
   --diff-added-background: #24301f;
   --diff-removed-background: #3a2320;
 }

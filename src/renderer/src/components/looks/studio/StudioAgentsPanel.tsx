@@ -126,7 +126,7 @@ function WorkerRow({
       state={state}
       tone={
         tone === 'needs' || tone === 'failed'
-          ? 'needs'
+          ? tone
           : done
             ? 'good'
             : tone === 'waiting'
