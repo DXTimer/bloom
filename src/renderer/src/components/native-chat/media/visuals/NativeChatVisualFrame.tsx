@@ -13,6 +13,9 @@ import {
 import type { NativeChatVisualDocument } from './native-chat-visual-read-client'
 import { createNativeChatVisualHeightGovernor } from '../../../../../../shared/native-chat/visuals/native-chat-visual-height-governor'
 import type { ReaderGesture } from '../../viewport/scroll/native-chat-autoscroll'
+import { NativeChatVisualImageDialog } from './NativeChatVisualImageDialog'
+import { nativeChatVisualOpenableImages } from './native-chat-visual-openable-images'
+import { useTranslate } from '@/i18n/use-translate'
 import { useNativeChatVisualTheme } from './use-native-chat-visual-theme'
 import { useWebviewDragPassthroughActive } from '../../../browser-pane/host-guest/drag/use-webview-drag-passthrough-active'
 
@@ -51,6 +54,7 @@ export function NativeChatVisualFrame({
   /** Uncancelled input; the transcript owner checks whether the conversation moved. */
   onReaderGesture?: (gesture: ReaderGesture) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const theme = useNativeChatVisualTheme(themeScope)
   // Why: a frame takes the pointer stream from Orca's document, so a tab dragged over it could not drop here.
@@ -80,6 +84,19 @@ export function NativeChatVisualFrame({
     allowExternalOriginsRef.current = allowExternalOrigins
   }, [allowExternalOrigins, visual.staticLinks])
 
+  const images = useMemo(
+    () => nativeChatVisualOpenableImages(visual.html, visual.filledImages ?? []),
+    [visual.filledImages, visual.html]
+  )
+  const imagesRef = useRef(images)
+  useLayoutEffect(() => {
+    imagesRef.current = images
+  }, [images])
+  // By value: an equal list must not reload the page.
+  const imagePlaces = images.map(({ place }) => place).join()
+  const imageLabel = t('components.native-chat.composer.viewAttachment', 'View image')
+  const [openImage, setOpenImage] = useState<number | null>(null)
+
   // Built once per revision: the theme at build time paints first, later themes arrive by message.
   const built = useMemo(() => {
     const channel = newNativeChatVisualChannel()
@@ -89,10 +106,14 @@ export function NativeChatVisualFrame({
         html: visual.html,
         channel,
         theme: themeRef.current,
-        allowExternalOrigins
+        allowExternalOrigins,
+        images: {
+          places: imagePlaces ? imagePlaces.split(',').map(Number) : [],
+          label: imageLabel
+        }
       })
     }
-  }, [allowExternalOrigins, visual.html])
+  }, [allowExternalOrigins, imageLabel, imagePlaces, visual.html])
 
   // Attach before paint so an early postMessage from srcDoc cannot land before the listener exists.
   useLayoutEffect(() => {
@@ -150,6 +171,16 @@ export function NativeChatVisualFrame({
               ? { kind: 'content-press' }
               : { kind: 'touch-drag' }
         )
+        return
+      }
+      if (message.kind === 'open-image') {
+        if (
+          imagesRef.current[message.image] &&
+          window.document.activeElement === frame &&
+          navigator.userActivation?.isActive === true
+        ) {
+          setOpenImage(message.image)
+        }
         return
       }
       // Require recent input in this focused frame; this blocks load-time opens but cannot prove the gesture named this link.
@@ -238,6 +269,7 @@ export function NativeChatVisualFrame({
           )
         }}
       />
+      <NativeChatVisualImageDialog images={images} index={openImage} onIndexChange={setOpenImage} />
     </div>
   )
 }

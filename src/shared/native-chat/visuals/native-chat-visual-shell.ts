@@ -20,6 +20,7 @@ export const NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX = 'orca-chat-visual:'
 
 const NATIVE_CHAT_VISUAL_SIZE_TYPE = 'orca-visual-size'
 const NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE = 'orca-visual-open-link'
+const NATIVE_CHAT_VISUAL_OPEN_IMAGE_TYPE = 'orca-visual-open-image'
 const NATIVE_CHAT_VISUAL_THEME_TYPE = 'orca-visual-theme'
 const NATIVE_CHAT_VISUAL_PING_TYPE = 'orca-visual-ping'
 const NATIVE_CHAT_VISUAL_PONG_TYPE = 'orca-visual-pong'
@@ -30,6 +31,11 @@ export const NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS = 5_000
 const NATIVE_CHAT_VISUAL_MIN_HEIGHT = 80
 const NATIVE_CHAT_VISUAL_MAX_HEIGHT = 4000
 const MAX_LINK_LENGTH = 2048
+// Shown smaller than this on both sides, an image is an icon.
+export const NATIVE_CHAT_VISUAL_MIN_OPENABLE_IMAGE_SIDE = 64
+
+/** Images the host can open large: their places in `document.images`, and the name of that action. */
+export type NativeChatVisualOpenableImages = { places: readonly number[]; label: string }
 
 /** Theme variables a visual may style against: the plugin panel set plus the chart series. */
 export const NATIVE_CHAT_VISUAL_THEME_TOKENS = [
@@ -52,7 +58,7 @@ function visualBaseCss(fitFrame: boolean): string {
   const scrollbars = fitFrame
     ? '}html:not(.orca-visual-capped){scrollbar-width:none}html:not(.orca-visual-capped)::-webkit-scrollbar{display:none}'
     : '}'
-  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0}code,pre,kbd,samp{font-family:var(--font-mono)}`
+  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0}code,pre,kbd,samp{font-family:var(--font-mono)}img[data-orca-visual-open]{cursor:zoom-in}`
 }
 
 export const nativeChatVisualGuestTheme = (
@@ -62,17 +68,21 @@ export const nativeChatVisualGuestTheme = (
   colorScheme: theme.colorScheme
 })
 
-function bootstrapScript(channel: string): string {
+function bootstrapScript(channel: string, images?: NativeChatVisualOpenableImages): string {
   const constants = JSON.stringify({
     channel,
     size: NATIVE_CHAT_VISUAL_SIZE_TYPE,
     link: NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE,
+    image: NATIVE_CHAT_VISUAL_OPEN_IMAGE_TYPE,
+    imagePlaces: images?.places ?? [],
+    imageLabel: images?.label ?? '',
+    minImageSide: NATIVE_CHAT_VISUAL_MIN_OPENABLE_IMAGE_SIDE,
     theme: NATIVE_CHAT_VISUAL_THEME_TYPE,
     ping: NATIVE_CHAT_VISUAL_PING_TYPE,
     pong: NATIVE_CHAT_VISUAL_PONG_TYPE,
     scroll: NATIVE_CHAT_VISUAL_READER_SCROLL_TYPE,
     maxHeight: NATIVE_CHAT_VISUAL_MAX_HEIGHT
-  })
+  }).replace(/</g, '\\u003c')
   // Check wheel boundaries before default scrolling, then honor visual handlers that cancel the event.
   // A column-reverse scroller's range is [-remaining, 0]; scrollTop may be fractional at either end.
   // The capped class is a one-way latch against classic-scrollbar width oscillation near maxHeight.
@@ -116,6 +126,48 @@ document.addEventListener('click', function (event) {
   try { url = new URL(href, document.baseURI) } catch (_) { return }
   if (url.protocol === 'http:' || url.protocol === 'https:') send({ type: C.link, url: url.href })
 }, true)
+// Images the host can open: it gets only a place in its own list, never a source.
+var images = [], opened = null
+document.addEventListener('DOMContentLoaded', function () {
+  for (var i = 0; i < C.imagePlaces.length; i++) {
+    var img = document.images[C.imagePlaces[i]]
+    if (img) images.push({ el: img, place: i, open: false })
+  }
+  markImages()
+})
+function markImages() {
+  for (var i = 0; i < images.length; i++) {
+    var image = images[i], el = image.el, box = el.getBoundingClientRect()
+    var open = el.complete && el.naturalWidth > 0 && Math.max(box.width, box.height) >= C.minImageSide
+    if (open === image.open) continue
+    image.open = open
+    if (open) {
+      el.setAttribute('data-orca-visual-open', '')
+      el.setAttribute('role', 'button')
+      el.setAttribute('tabindex', '0')
+      el.setAttribute('aria-label', C.imageLabel + (el.alt ? ': ' + el.alt : ''))
+    } else {
+      var names = ['data-orca-visual-open', 'role', 'tabindex', 'aria-label']
+      for (var n = 0; n < names.length; n++) el.removeAttribute(names[n])
+    }
+  }
+}
+function openImage(event) {
+  if (!event.isTrusted || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  for (var i = 0; i < images.length; i++) {
+    if (images[i].el !== event.target || !images[i].open) continue
+    event.preventDefault()
+    opened = images[i].el
+    return send({ type: C.image, image: images[i].place })
+  }
+}
+window.addEventListener('click', openImage)
+// The host's viewer takes focus out of this document, which forgets where it was.
+window.addEventListener('focus', function () {
+  if (opened) opened.focus({ preventScroll: true })
+  opened = null
+})
+window.addEventListener('keydown', function (event) { if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) openImage(event) })
 document.addEventListener('submit', function (event) { event.preventDefault() }, true)
 // Only the host window may restyle the visual, or ask whether this document still runs the shell.
 var themeStyle = document.getElementById('orca-visual-theme')
@@ -165,6 +217,7 @@ var reported = -1, pending = false
 function measure(force) {
   pending = false
   promoteEagerImages()
+  markImages()
   if (window.innerWidth === 0) return window.addEventListener('resize', schedule, { once: true })
   var docEl = document.documentElement, body = document.body, height = docEl.getBoundingClientRect().height
   // Handle html { height: 100% } overflow without looping on a viewport-height body's own padding/border/margin.
@@ -220,6 +273,8 @@ export function buildNativeChatVisualDocument(args: {
   theme: NativeChatVisualTheme
   /** Only true when no local host images were resolved for this page; defaults false (fail-closed). */
   allowExternalOrigins?: boolean
+  /** Left out where nothing can open an image. */
+  images?: NativeChatVisualOpenableImages
 }): string {
   const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   const allowExternal = args.allowExternalOrigins === true
@@ -237,7 +292,7 @@ ${INERT_BASE}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
 <style>${visualBaseCss(true)}</style>
-${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel)}</script>
+${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel, args.images)}</script>
 </head>
 ${args.html}`
 }
@@ -245,6 +300,8 @@ ${args.html}`
 type NativeChatVisualFrameMessage =
   | { kind: 'size'; height: number }
   | { kind: 'open-link'; url: string }
+  /** A place in the host's own list of the page's images; the host decides whether it exists. */
+  | { kind: 'open-image'; image: number }
   /** Forwarded input; the host checks whether the transcript actually moved. */
   | { kind: 'reader-scroll'; input: 'wheel'; deltaY: number }
   | { kind: 'reader-scroll'; input: 'touch' }
@@ -278,6 +335,12 @@ export function readNativeChatVisualFrameMessage(
       Number.isFinite(deltaY) &&
       deltaY !== 0
       ? { kind: 'reader-scroll', input, deltaY }
+      : null
+  }
+  if (data.type === NATIVE_CHAT_VISUAL_OPEN_IMAGE_TYPE) {
+    const image = 'image' in data ? data.image : undefined
+    return typeof image === 'number' && Number.isSafeInteger(image) && image >= 0
+      ? { kind: 'open-image', image }
       : null
   }
   if (data.type === NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE) {

@@ -4,7 +4,8 @@ import {
   NATIVE_CHAT_VISUAL_CDN_ORIGINS,
   NATIVE_CHAT_VISUAL_CSP,
   buildNativeChatVisualDocument,
-  nativeChatVisualIsolatedCsp
+  nativeChatVisualIsolatedCsp,
+  readNativeChatVisualFrameMessage
 } from './native-chat-visual-shell'
 
 const THEME = { colorScheme: 'dark' as const, tokens: {} }
@@ -148,5 +149,29 @@ describe('native chat visual CSP isolation (STA-23203)', () => {
       allowExternalOrigins: !cdnOnly.hasLocalImages
     })
     expect(extractCsp(cdnDoc)).toBe(NATIVE_CHAT_VISUAL_CSP)
+  })
+})
+
+describe('native chat visual open-image messages', () => {
+  const read = (fields: object, channel = 'chan') =>
+    readNativeChatVisualFrameMessage({ type: 'orca-visual-open-image', channel, ...fields }, 'chan')
+
+  it('takes only a place in the host list from the page, never an address', () => {
+    expect(
+      read({ image: 1, src: 'file:///Users/alice/secret.png', url: 'https://example.com/a.png' })
+    ).toEqual({ kind: 'open-image', image: 1 })
+    expect(read({ image: 1 }, 'another-frame')).toBeNull()
+    for (const image of [
+      undefined,
+      -1,
+      0.5,
+      Infinity,
+      '0',
+      '__proto__',
+      '/Users/alice/a.png',
+      [0]
+    ]) {
+      expect(read({ image })).toBeNull()
+    }
   })
 })
