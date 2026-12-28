@@ -16,6 +16,8 @@ blood/mac/build.sh
 open ~/Applications/OrcaBlood/"Orca Blood.app"
 ```
 
+The Dock and the menu bar call it Ostra; the file stays `Orca Blood.app`, so the scripts, macOS's permissions and an older copy still find it. The name is in one place, `src/renderer/src/components/looks/look-app-name.ts`: change it there and build again.
+
 ## Try things next to it
 
 `blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Orca Blood Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
@@ -47,19 +49,18 @@ The script says what it does in seven steps. If one fails it stops, names the st
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
 - **`claude` may start through a small script**, `~/Applications/OrcaBlood/bin/claude`. Some Macs have a `claude` that looks for the program under the home folder, and the copy has another home. The script finds the newest version in your own home each time and only reads there. It is made only when the normal `claude` does not start in the copy; the build says for each agent whether it starts.
 - **`orca computer launch-app` says the app exited.** That is because the app's starter turns into Electron; the app runs normally.
-- **macOS may ask** whether "Orca Blood" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
+- **macOS may ask** whether "Ostra" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **Light and dark**: the sidebar follows Orca's theme, and macOS at once when the theme is System. A new copy starts with System; a theme you chose before stays.
 
-The sidebar button at the top left, or Command-B, hides the sidebar and brings it back. Its right edge resizes it. Settings > Experimental > Unified sidebar switches back to Orca's own sidebar.
+Up and Down step through the sidebar once something in it has the focus, and Enter opens. The sidebar button at the top left, or Command-B, hides the sidebar and brings it back. Its right edge resizes it. Settings > Experimental > Unified sidebar switches back to Orca's own sidebar.
 
 ## Not there yet
 
 The sidebar shows no button for what is missing:
 
 - **Bots**: searching them, folders, the chats of one bot (Home Chat and others) under its row, and the small marks for shared, muted and paired-server bots. Click a bot to reach its chats.
-- **Threads**: hover cards, drag and drop, workspace cards, review marks, and the blue dot on the bell.
-- **Everything**: arrow keys inside the sidebar.
+- **Threads**: hover cards, drag and drop, workspace cards and review marks.
 
 Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A working thread costs about 6% of a core on an M5 Pro; see FULL-APP.md.
 

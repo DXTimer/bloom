@@ -4,7 +4,7 @@
 set -euo pipefail
 . "$(dirname "$0")/place.sh"
 undo() {
-  local root id name scheme test yes remember
+  local root id name shown scheme port test yes remember
   place "$@"
   [ -f "$root/.made-by-orca-blood" ] || { echo "Orca Blood is not at $root; nothing removed." >&2; exit 1; }
   echo "This removes $root, with everything made inside Orca Blood: its threads, its settings, and any work that is only in $root/home."

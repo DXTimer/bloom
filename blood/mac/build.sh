@@ -91,7 +91,7 @@ quiet node config/scripts/workspace-package-build/build-workspace-packages.mjs
 quiet node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
 ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
 
-say "5/7 Making $name.app"
+say "5/7 Making $name.app, shown as $shown"
 step="making the app"
 app=$root/$name.app
 . "$here/own-folders.sh"
@@ -102,13 +102,18 @@ plist=$app/Contents/Info.plist
 for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood; do
   plutil -replace "${pair%%=*}" -string "${pair#*=}" "$plist"
 done
+# The file keeps its name, by which macOS, undo.sh and the check above find it; people read the shown one.
+plutil -replace LSHasLocalizedDisplayName -bool true "$plist"
+for language in "$app/Contents/Resources"/*.lproj; do
+  printf '"CFBundleName" = "%s";\n"CFBundleDisplayName" = "%s";\n' "$shown" "$shown" > "$language/InfoPlist.strings"
+done
 plutil -remove CFBundleIconName "$plist" 2> /dev/null || true
 plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
 plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
 cp "$here/icon.icns" "$app/Contents/Resources/electron.icns"
 ditto "$here/app" "$app/Contents/Resources/app"
 plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
-quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
+quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$shown\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
 quiet node --input-type=module -e "
   import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
   buildDevSwiftCliHelpers(process.argv[1])" "$app/Contents/MacOS" || echo "   (left out: Orca's small keyboard helpers; the app works without them)"
@@ -132,6 +137,8 @@ for program in "$app/Contents/MacOS"/*; do
 done
 quiet codesign --force --deep --sign - "$app"
 quiet codesign --verify --deep --strict "$app"
+# Else macOS may keep showing the name it knew this file by.
+quiet /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app"
 
 step=
 HOME=$real "$here/check.sh" "$@"
