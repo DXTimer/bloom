@@ -10,6 +10,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
+import { FrostedTopBar } from '../components/looks/frosted-islands/FrostedTopBar'
 import { StudioRightColumn } from '../components/looks/studio/StudioRightColumn'
 import Sidebar from '../components/sidebar/index'
 import {
@@ -202,7 +203,10 @@ export function AppWorkspaceShell(props: {
   const leftListOpen = layout.showSidebar && layout.sidebarOpen
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
-    layout.appRailWidth === 0 && !leftListOpen && layout.activeView !== 'settings' && !layout.studio
+    layout.appRailWidth === 0 &&
+    !leftListOpen &&
+    layout.activeView !== 'settings' &&
+    !layout.looseChrome
   const cardLeftTint: LeftSidebarStyleVariables | undefined =
     leftListOpen && layout.leftSidebarStyle
       ? { '--shell-card-left-tint': layout.leftSidebarStyle['--worktree-sidebar'] }
@@ -212,7 +216,7 @@ export function AppWorkspaceShell(props: {
   const cardBelowHeader = layout.appRailWidth > 0 && layout.leftTitlebarChromeLayout.isFloating
   // Keep the workspace panel flush against the open right sidebar's 1px seam instead of separating them.
   const connectedToRightSidebar =
-    layout.showRightSidebarControls && layout.rightSidebarOpen && !layout.studio
+    layout.showRightSidebarControls && layout.rightSidebarOpen && !layout.looseChrome
   // Defer fetching RightSidebar until opened, then retain it when closed so plugin panels survive toggles.
   const [hasOpenedRightSidebar, setHasOpenedRightSidebar] = useState(layout.rightSidebarOpen)
   if (layout.rightSidebarOpen && !hasOpenedRightSidebar) {
@@ -240,6 +244,9 @@ export function AppWorkspaceShell(props: {
           <StudioTopBar layout={layout} leftControls={titlebarLeftControls} />
         </Suspense>
       ) : null}
+      {layout.frosted ? (
+        <FrostedTopBar layout={layout} leftControls={titlebarLeftControls} />
+      ) : null}
       <div
         className="app-shell-frame flex flex-row flex-1 min-h-0 overflow-hidden"
         data-shell-card=""
@@ -250,7 +257,7 @@ export function AppWorkspaceShell(props: {
         {/* Keep the non-workspace titlebar from spanning the right sidebar. */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0">
           {/* Workspace tab groups reach the top; other pages retain the titlebar. */}
-          {!layout.leftTitlebarChromeLayout.shouldMount && !layout.studio ? (
+          {!layout.leftTitlebarChromeLayout.shouldMount && !layout.looseChrome ? (
             <div className="titlebar">
               <div
                 className="flex items-center shrink-0 mr-2"
@@ -291,13 +298,13 @@ export function AppWorkspaceShell(props: {
                 style={cardLeftTint}
               >
                 {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
-                {layout.stackedSidebarOpen && !layout.studio ? (
+                {layout.stackedSidebarOpen && !layout.looseChrome ? (
                   <div className="titlebar">{titlebarMainStrip}</div>
                 ) : null}
                 {/* Why: overflow-clip (not hidden) so focus or scrollIntoView can't scroll the frame and expose a strip below the page. */}
                 <div className="relative flex flex-1 min-w-0 min-h-0 overflow-clip">
                   {/* Use the window edge and account for the open header's bottom border. */}
-                  {showsFloatingRightSidebarToggle(layout) && !layout.studio && (
+                  {showsFloatingRightSidebarToggle(layout) && !layout.looseChrome && (
                     <div
                       data-window-controls-inset=""
                       className="fixed top-0 right-(--window-controls-width) z-10 flex h-(--app-header-height) items-center pb-px right-sidebar-header-no-drag"

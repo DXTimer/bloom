@@ -1,1 +1,261 @@
-/* The Frosted Islands look (windowLook in blood-sidebar-layout.ts). Every rule starts with :root[data-look='frosted-islands']. */
+/* The Frosted Islands look: see-through panels over a soft ground of sky, lilac and sand. Measured from the owner's picture. */
+:root[data-look='frosted-islands'] {
+  --frosted-ground:
+    radial-gradient(55% 75% at 0% 0%, #d4ebfb, transparent),
+    radial-gradient(50% 75% at 100% 0%, #ede3f9, transparent),
+    radial-gradient(65% 80% at 100% 100%, #f1e0cb, transparent),
+    radial-gradient(60% 80% at 0% 100%, #eaf3fa, transparent), #e4ebf8;
+  --frosted-panel: rgb(255 255 255 / 80%);
+  --frosted-line: rgb(255 255 255 / 90%);
+  --frosted-shadow: 0 0 0 1px rgb(30 50 90 / 7%), 0 12px 32px rgb(50 70 110 / 12%);
+  --frosted-raised: #fff;
+  --frosted-composer: #fff;
+  --frosted-tab-line: rgb(30 50 90 / 14%);
+  --frosted-raised-shadow: 0 0 0 1px rgb(30 50 90 / 8%), 0 1px 3px rgb(30 50 90 / 10%);
+
+  --secondary: #edf1f7;
+  --muted: #eff3f8;
+  --accent: #e6ecf5;
+  --chat-user-message: #e9eef6;
+  --foreground: #0f172a;
+  --card-foreground: #0f172a;
+  --popover-foreground: #0f172a;
+  --secondary-foreground: #0f172a;
+  --accent-foreground: #0f172a;
+  --muted-foreground: #4b5a72;
+  --primary: #0f172a;
+  --primary-foreground: #fff;
+  --border: #dbe2ec;
+  --sidebar-border: #dbe2ec;
+  --worktree-sidebar: #f9fbfe;
+  --worktree-sidebar-foreground: #0f172a;
+  --worktree-sidebar-border: #dbe2ec;
+  --worktree-sidebar-section-divider: #d6deea;
+  --worktree-sidebar-active: #e6ecf6;
+  --sidebar-foreground: #0f172a;
+}
+
+:root.dark[data-look='frosted-islands'] {
+  --frosted-ground:
+    radial-gradient(60% 80% at 0% 0%, #0f1c2e, transparent),
+    radial-gradient(55% 80% at 100% 0%, #231a33, transparent),
+    radial-gradient(65% 85% at 100% 100%, #2b2118, transparent), #15161f;
+  --frosted-panel: rgb(28 31 38 / 75%);
+  --frosted-line: rgb(255 255 255 / 9%);
+  --frosted-shadow: 0 0 0 1px rgb(0 0 0 / 35%), 0 12px 32px rgb(0 0 0 / 35%);
+  --frosted-raised: rgb(255 255 255 / 9%);
+  --frosted-composer: #262c38;
+  --frosted-tab-line: rgb(255 255 255 / 10%);
+  --frosted-raised-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+
+  --background: #1a1e27;
+  --editor-surface: #1a1e27;
+  --card: #1f242e;
+  --popover: #222733;
+  --floating-surface: #222733;
+  --dialog-surface: #1f242e;
+  --secondary: #2a303c;
+  --muted: #262c37;
+  --accent: #2d3441;
+  --foreground: #e8ecf4;
+  --card-foreground: #e8ecf4;
+  --popover-foreground: #e8ecf4;
+  --secondary-foreground: #e8ecf4;
+  --accent-foreground: #e8ecf4;
+  --muted-foreground: #a3adbf;
+  --primary: #e8ecf4;
+  --primary-foreground: #10141c;
+  --border: #353b47;
+  --sidebar-border: #353b47;
+  --worktree-sidebar: #191d25;
+  --worktree-sidebar-foreground: #e8ecf4;
+  --worktree-sidebar-border: #353b47;
+  --worktree-sidebar-section-divider: #353b47;
+  --worktree-sidebar-active: rgb(255 255 255 / 9%);
+  --sidebar-foreground: #e8ecf4;
+}
+
+:root[data-look='frosted-islands'] .app-layout[data-look-panels][data-look-panels] {
+  --look-gap: 14px;
+  --look-radius: 22px;
+  --look-line: var(--frosted-line);
+  --look-panel: var(--frosted-panel);
+  --look-ground: var(--frosted-ground);
+
+  /* The panels' shadows reach past the boxes around them. */
+  > .app-shell-frame,
+  [data-app-columns],
+  [data-shell-card-slot],
+  [data-app-columns] > * > [data-workspace-shell-content]:not([data-shell-card-page]),
+  [data-workspace-shell-content]:not([data-shell-card-page]) > .overflow-clip {
+    overflow: visible;
+  }
+
+  [data-look-panel],
+  [data-app-left-column]:not(.w-0),
+  [data-workspace-shell-content][data-shell-card-page],
+  [data-right-sidebar-open] > [data-right-sidebar-panel-column] {
+    background-clip: padding-box;
+    box-shadow: var(--frosted-shadow) !important;
+  }
+
+  [data-frosted-bar] {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    margin: var(--look-gap);
+    padding: 0 8px;
+    border-radius: 24px;
+    -webkit-app-region: drag;
+  }
+
+  [data-frosted-bar] :is(button, a) {
+    -webkit-app-region: no-drag;
+  }
+
+  [data-orca-status-bar] > [data-usage-area] {
+    align-self: stretch;
+    overflow: visible;
+  }
+
+  [data-orca-status-bar] > [data-usage-area] > [data-usage-row],
+  [data-orca-status-bar] > [data-usage-area] ~ .overflow-x-auto {
+    height: 100%;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--look-line);
+    border-radius: 16px;
+    background: var(--look-panel);
+    background-clip: padding-box;
+    box-shadow: var(--frosted-shadow);
+  }
+
+  &[data-landing] [data-app-page-column] > * {
+    background: transparent;
+  }
+
+  [data-workspace-shell-content]:not([data-shell-card-page])
+    :is(.overflow-hidden, .overflow-clip):has(.tab-group-canvas) {
+    overflow: visible;
+  }
+
+  /* The main area is ground; each split in it is a panel of its own. */
+  > .app-shell-frame [data-workspace-shell-content]:not([data-shell-card-page]) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    --app-header-height: 46px;
+    --split-tab-strip-height: 46px;
+  }
+
+  [data-workspace-shell-content] .tab-group-canvas,
+  [data-workspace-shell-content]
+    .tab-group-canvas
+    .overflow-hidden:has(.tab-group-split-resize-handle, [data-split-group]) {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .tab-group-canvas [data-flush-edges]:not([data-retained-pane-host]),
+  [data-workspace-shell-content] [data-creation-surface] {
+    border: 1px solid var(--look-line);
+    border-radius: var(--look-radius);
+    background: var(--look-panel);
+    background-clip: padding-box;
+    box-shadow: var(--frosted-shadow);
+    overflow: hidden;
+  }
+
+  [data-workspace-shell-content] [data-retained-pane-host] {
+    border-radius: 0 0 calc(var(--look-radius) - 1px) calc(var(--look-radius) - 1px);
+  }
+
+  .tab-group-split-resize-handle.is-gutter.is-vertical {
+    width: var(--look-gap);
+  }
+
+  .tab-group-split-resize-handle.is-gutter.is-horizontal {
+    height: var(--look-gap);
+  }
+
+  /* The gap itself shows where to drag; the line comes with the pointer. */
+  .tab-group-split-resize-handle.is-gutter:not(:hover, .is-dragging, :focus-visible)
+    > .panel-drag-handle-band::before {
+    opacity: 0;
+  }
+
+  .terminal-pane-root {
+    --pane-padding-x: 14px !important;
+    --pane-padding-y: 8px !important;
+  }
+
+  /* Chat: rounded cards, and a loose message box. */
+  [data-native-chat-root] :is(.group\/chat-card, .rounded-lg.border) {
+    border-radius: 14px;
+  }
+
+  [data-native-chat-root] .native-chat-composer-card {
+    border-color: transparent;
+    border-radius: 22px;
+    background: var(--frosted-composer);
+    box-shadow:
+      var(--frosted-raised-shadow),
+      0 6px 18px rgb(30 50 90 / 8%);
+  }
+
+  /* The top bar has this button already. */
+  [data-right-sidebar-panel-column] [data-keeps-focus].sidebar-toggle {
+    display: none;
+  }
+
+  /* Tabs as pills. */
+  [data-workspace-shell-content] [data-tab-group-strip-id] {
+    align-items: center;
+    padding-left: 6px;
+    background: transparent !important;
+    --tab-active-base: transparent;
+    --strip-bg-unfocused-group: transparent;
+    --pill-height: 30px;
+  }
+
+  [data-workspace-shell-content] [data-tab-id] {
+    border-radius: 15px;
+  }
+
+  [data-workspace-shell-content] [data-tab-id][data-active='true'] {
+    background: var(--frosted-raised);
+    box-shadow: inset 0 0 0 1px var(--frosted-tab-line);
+  }
+
+  /* What a panel holds lets it show through. */
+  [data-sidebar-content-shell],
+  [data-right-sidebar-panel-card],
+  [data-tab-group-body-id][data-translucent-tab-body],
+  [data-native-chat-root] {
+    background: transparent;
+  }
+
+  [data-native-chat-root] {
+    --chat-pane: transparent;
+  }
+
+  /* Two pills on the ground in place of the status bar. */
+  > [data-orca-status-bar] {
+    height: 32px;
+    margin: var(--look-gap);
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+  }
+}
+
+/* A terminal in the other scheme keeps its solid color, or its text could not be read. */
+:root.dark[data-look='frosted-islands'][data-terminal-pane-scheme='dark'] .app-layout,
+:root:not(.dark)[data-look='frosted-islands'][data-terminal-pane-scheme='light'] .app-layout {
+  [data-workspace-shell-content] .terminal-pane-root {
+    --orca-pane-surface: transparent !important;
+  }
+}

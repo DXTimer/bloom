@@ -45,7 +45,10 @@ export function useAppChromeLayout() {
   const bloodInWindow = useAppStoreKey('bloodSidebarInWindow')
   const sidebarOpen = savedSidebarOpen && !listHiddenByRailPage && !bloodInWindow
   const sidebarFloats = useAppStore(selectSidebarFloats)
-  const studio = useWindowLook() === 'studio'
+  const look = useWindowLook()
+  const studio = look === 'studio'
+  const frosted = look === 'frosted-islands'
+  const looseChrome = studio || frosted
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
   const rightSidebarTab = useAppStoreKey('rightSidebarTab')
   const rightSidebarExplorerView = useAppStore(getExplorerTreeView)
@@ -172,8 +175,8 @@ export function useAppChromeLayout() {
   ])
 
   const showTitlebarAppName = showTitlebarAppNameSetting !== false
-  // The Studio top bar holds these controls, so no tab strip makes room for them.
-  const effectiveCollapsedSidebarHeaderWidth = studio
+  // The look's own top bar holds these controls, so no tab strip makes room for them.
+  const effectiveCollapsedSidebarHeaderWidth = looseChrome
     ? 0
     : Math.max(0, collapsedSidebarHeaderWidth - appRailWidth)
   const showRightSidebarControls = canShowRightSidebarForView(activeView)
@@ -222,6 +225,8 @@ export function useAppChromeLayout() {
       stackedSidebarOpen,
       statusBarShown,
       studio,
+      frosted,
+      looseChrome,
       // Retained workbench panes need a separate visibility condition.
       terminalWorkbenchVisible: workspaceChromeActive,
       titlebarLeftControlsRef,
@@ -260,6 +265,8 @@ export function useAppChromeLayout() {
       startupSessionHydrated,
       statusBarShown,
       studio,
+      frosted,
+      looseChrome,
       workspaceChromeActive,
       workspaceWindowMode
     ]

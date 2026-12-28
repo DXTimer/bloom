@@ -10,7 +10,7 @@ type LeftColumnLayout = Pick<
   | 'listHiddenByRailPage'
   | 'leftTitlebarChromeLayout'
   | 'leftSidebarStyle'
-  | 'studio'
+  | 'looseChrome'
 >
 
 /**
@@ -35,7 +35,7 @@ export function AppShellLeftColumn({
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
   // The header follows the chrome layout, not the list's slot.
   const header =
-    layout.showSidebar && shouldMount && !layout.studio ? (
+    layout.showSidebar && shouldMount && !layout.looseChrome ? (
       <div
         key="titlebar-left"
         // The floating header covers the card's hairline (z-15, main.css); restore the seam and size to its own controls.
@@ -90,7 +90,7 @@ export function AppShellLeftColumn({
         // One stable position across views so a page switch never remounts the rail and drops keyboard focus.
         <div key="app-rail" className="flex min-h-0 shrink-0 flex-col">
           {/* The left titlebar covers this gap so the traffic-light row spans rail and list. */}
-          {shouldMount && !layout.studio ? (
+          {shouldMount && !layout.looseChrome ? (
             <div className="h-(--app-header-height) shrink-0" />
           ) : null}
           {rail}
@@ -106,7 +106,7 @@ export function AppShellLeftColumn({
             railOn
               ? `flex min-h-0 shrink-0${
                   layout.sidebarOpen
-                    ? layout.studio
+                    ? layout.looseChrome
                       ? ''
                       : ' mt-(--app-header-height)'
                     : layout.listHiddenByRailPage
