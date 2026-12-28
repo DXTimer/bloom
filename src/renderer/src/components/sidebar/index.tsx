@@ -21,6 +21,8 @@ import WslMovedProjectsSection from '../wsl-move/WslMovedProjectsSection'
 import HiddenProjectsSection from './hidden-projects/HiddenProjectsSection'
 import SidebarToolbar from './chrome/SidebarToolbar'
 import { BloodSidebarSlot } from './blood/BloodSidebarSlot'
+import { StudioSidebarGroup } from '../looks/studio/StudioSidebarGroup'
+import { useWindowLook } from '../looks/use-window-look'
 import WorkspaceKanbanDrawer from './workspace-board/surface/WorkspaceKanbanDrawer'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { useSidebarProjectDrop } from './project-admission/drop/useSidebarProjectDrop'
@@ -76,11 +78,13 @@ function Sidebar({
   const projectScoped = isProjectWindow()
   const projectClaim = useCurrentWindowProjectClaim()
   const secondarySidebar = isSecondarySidebarWindow()
+  const studio = useWindowLook() === 'studio'
   const tabWindow = isTabWindow()
   const setScoped = projectScoped || secondarySidebar || tabWindow
   const sidebarBody = useAppStoreKey('sidebarBody', (s) =>
     setScoped ? 'workspaces' : (s ?? 'workspaces')
   )
+  const studioGroups = studio && rowsMounted && sidebarBody !== 'agents'
   const showAgentDashboard = !setScoped && settings?.experimentalAgentDashboardPopout === true
   // Frozen per profile at first load: new profiles get no Workspace board entry point at all.
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
@@ -321,27 +325,32 @@ function Sidebar({
                       onProjectsCollapseTargetChange={setCollapseTarget}
                     />
                   ) : (
-                    <BloodSidebarSlot
-                      enabled={rowsMounted && !hiddenByRailPage && sidebarBody !== 'agents'}
-                    >
-                      {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
-                        <SidebarNav
-                          searchAccessory={
-                            bellBySearch ? (
-                              <SidebarHeader
-                                activityOnly
-                                activityBadgeTarget={setAgentBadgeTarget}
-                                activityTooltipTarget={setAgentBadgeTooltipTarget}
-                                onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
-                              />
-                            ) : null
-                          }
-                        />
-                      )}
-                      {sections.order.map((section) =>
-                        rowsMounted || section === 'threads' ? sectionContent[section] : null
-                      )}
-                    </BloodSidebarSlot>
+                    <>
+                      {studio ? <StudioSidebarGroup which="nav" /> : null}
+                      {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
+                      <BloodSidebarSlot
+                        enabled={rowsMounted && !hiddenByRailPage && sidebarBody !== 'agents'}
+                      >
+                        {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
+                          <SidebarNav
+                            searchAccessory={
+                              bellBySearch ? (
+                                <SidebarHeader
+                                  activityOnly
+                                  activityBadgeTarget={setAgentBadgeTarget}
+                                  activityTooltipTarget={setAgentBadgeTooltipTarget}
+                                  onWorkspaceBoardMenuOpenChange={setWorkspaceBoardMenuOpen}
+                                />
+                              ) : null
+                            }
+                          />
+                        )}
+                        {sections.order.map((section) =>
+                          rowsMounted || section === 'threads' ? sectionContent[section] : null
+                        )}
+                      </BloodSidebarSlot>
+                      {studioGroups ? <StudioSidebarGroup which="sessions" /> : null}
+                    </>
                   )}
                 </SidebarContentViewport>
               </SidebarSectionDragArea>

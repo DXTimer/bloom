@@ -1,9 +1,10 @@
 # Which copy the scripts here work on: the person's own, or with "--test FOLDER" one to try things in.
-#   place "$@"      sets root, id, name, scheme, and test, yes, remember (each empty when not asked for)
+#   place "$@"      sets root, id, name, scheme, port, and test, yes, remember (each empty when not asked for)
+# Test copies run side by side when their folders are called orca-WORD-test: each WORD is an app of its own.
 place() {
   local own=$HOME/Applications/OrcaBlood
   test= yes= remember=
-  root=$own id=blood.orca.private name="Orca Blood" scheme=orca-blood
+  root=$own id=blood.orca.private name="Orca Blood" scheme=orca-blood port=6769
   while [ $# -gt 0 ]; do
     case $1 in
       --yes) yes=1 ;;
@@ -24,6 +25,10 @@ place() {
   if holds "$root" "$own" || holds "$root" "$HOME" || holds "$root" "$checkout"; then
     echo "$root holds the real copy, your home folder or this checkout; choose a folder of its own." >&2; exit 1
   fi
+  local word=${root##*/}
+  word=${word#orca-} word=${word%-test}
+  case $word in blood | *[!a-z]*) return 0 ;; esac
+  id=blood.orca.test.$word name="Orca Test $word" scheme=orca-$word-test port=$((6770 + $(printf %s "$word" | cksum | cut -d' ' -f1) % 200))
 }
 
 # Whether the first folder is the second or one above it, however the two are spelled.

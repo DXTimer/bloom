@@ -1,0 +1,223 @@
+/* The Studio look: warm paper panels on a sand ground, one burnt orange accent. Measured from the owner's picture. */
+:root[data-look='studio'] {
+  --studio-ground: linear-gradient(#ece9e4, #f0ece6);
+  --studio-accent-ink: #873e16;
+  --studio-serif: 'Charter Black', Charter, 'Iowan Old Style', Georgia, serif;
+  --studio-running: #fbe6d6;
+  --studio-bar-height: 45px;
+
+  --background: #faf8f5;
+  --editor-surface: #faf8f5;
+  --foreground: #211d1a;
+  --card: #faf8f5;
+  --card-foreground: #211d1a;
+  --popover: #fdfbf8;
+  --popover-foreground: #211d1a;
+  --floating-surface: #fdfbf8;
+  --dialog-surface: #fdfbf8;
+  --panel-surface: #fdfbf8;
+  --primary: #b15624;
+  --primary-foreground: #fff;
+  --secondary: #f0e7dc;
+  --secondary-foreground: #211d1a;
+  --muted: #f4f2ee;
+  --muted-foreground: #6e6861;
+  --accent: #f3ebe1;
+  --accent-foreground: #211d1a;
+  --border: #dcd5cd;
+  --input: #dcd5cd;
+  --ring: #b15624;
+  --text-link: #9c4a1c;
+  --agent-working: #ae5424;
+  --agent-working-text: #873e16;
+  --agent-done: #3f8a35;
+  --agent-question-text: #a83200;
+  --status-success: #2f6f28;
+  --shell-frame: #eeeae5;
+
+  --worktree-sidebar: #faf8f5;
+  --worktree-sidebar-foreground: #211d1a;
+  --worktree-sidebar-accent: #f7e8da;
+  --worktree-sidebar-accent-foreground: #873e16;
+  --worktree-sidebar-active: #f7e8da;
+  --worktree-sidebar-border: #dcd5cd;
+  --worktree-sidebar-section-divider: #dcd5cd;
+  --worktree-sidebar-ring: #b15624;
+  --sidebar: #faf8f5;
+  --sidebar-foreground: #211d1a;
+  --sidebar-accent: #f7e8da;
+  --sidebar-accent-foreground: #873e16;
+  --sidebar-border: #dcd5cd;
+  --sidebar-ring: #b15624;
+  --app-canvas: #faf8f5;
+  --studio-tab: #fffdfb;
+  --tab-active: #f0e7dc;
+
+  --chat-user-message: #f0e7dc;
+  --chat-code-block: #f4f2ee;
+}
+
+:root.dark[data-look='studio'] {
+  --studio-ground: #1a1816;
+  --studio-accent-ink: #eba57d;
+  --studio-running: #44301f;
+
+  --background: #23201d;
+  --editor-surface: #23201d;
+  --foreground: #ece7e1;
+  --card: #23201d;
+  --card-foreground: #ece7e1;
+  --popover: #2a2623;
+  --popover-foreground: #ece7e1;
+  --floating-surface: #2a2623;
+  --dialog-surface: #2a2623;
+  --panel-surface: #2a2623;
+  --primary: #d97a45;
+  --primary-foreground: #1f130c;
+  --secondary: #342e29;
+  --secondary-foreground: #ece7e1;
+  --muted: #2b2724;
+  --muted-foreground: #a39b92;
+  --accent: #38312b;
+  --accent-foreground: #ece7e1;
+  --border: #38332e;
+  --input: #453e38;
+  --ring: #d97a45;
+  --text-link: #e39868;
+  --agent-working: #d97a45;
+  --agent-working-text: #eba57d;
+  --agent-done: #6fb364;
+  --agent-question-text: #f5b083;
+  --status-success: #86c47b;
+  --shell-frame: #1a1816;
+
+  --worktree-sidebar: #23201d;
+  --worktree-sidebar-foreground: #ece7e1;
+  --worktree-sidebar-accent: #3a2a20;
+  --worktree-sidebar-accent-foreground: #eba57d;
+  --worktree-sidebar-active: #3a2a20;
+  --worktree-sidebar-border: #38332e;
+  --worktree-sidebar-section-divider: #38332e;
+  --worktree-sidebar-ring: #d97a45;
+  --sidebar: #23201d;
+  --sidebar-foreground: #ece7e1;
+  --sidebar-accent: #3a2a20;
+  --sidebar-accent-foreground: #eba57d;
+  --sidebar-border: #38332e;
+  --sidebar-ring: #d97a45;
+  --app-canvas: #23201d;
+  --studio-tab: #302b27;
+  --tab-active: #38312b;
+
+  --chat-canvas-mix: 0%;
+  --chat-user-message: #322b25;
+  --chat-code-block: #1d1a18;
+}
+
+/* Orca mixes hints down to about 3:1; this look keeps all text at 4.5 or more. */
+:root[data-look='studio'] {
+  --chat-hint-mix: 100%;
+  --chat-faint-mix: 100%;
+}
+
+/* Blood paints headings, ages and its search text at part strength; stronger colors here bring them to 4.5. */
+:root[data-look='studio'] [data-blood-sidebar] {
+  --muted-foreground: #4c4640;
+  --worktree-sidebar-foreground: #120f0d;
+}
+:root.dark[data-look='studio'] [data-blood-sidebar] {
+  --muted-foreground: #bdb5ab;
+  --worktree-sidebar-foreground: #f4efe9;
+}
+
+/* The chat's own scheme block sets these again, so they need the same place. */
+:root[data-look='studio'],
+:root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='light'] {
+  --destructive: #bf0d17;
+  --diff-added-background: #e7f2e1;
+  --diff-removed-background: #f9e6e1;
+}
+:root.dark[data-look='studio'],
+:root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='dark'] {
+  --destructive: #f58078;
+  --diff-added-background: #24301f;
+  --diff-removed-background: #3a2320;
+}
+
+:root[data-look='studio'] .app-layout[data-look-panels][data-look-panels] {
+  --look-ground: var(--studio-ground);
+
+  [data-studio-bar] {
+    height: var(--studio-bar-height);
+    margin: var(--look-gap);
+    -webkit-app-region: drag;
+  }
+
+  [data-studio-bar] :is(button, a, [role='button']) {
+    -webkit-app-region: no-drag;
+  }
+
+  [data-studio-name] {
+    font-family: var(--studio-serif);
+    font-weight: 900;
+  }
+
+  /* The files panel takes what its two neighbours leave. */
+  [data-studio-right] > [data-right-sidebar-open] {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* The bar has the name in large already. */
+  [data-studio-bar] .titlebar-app-name {
+    display: none;
+  }
+
+  /* Each strip mixes its own tab color; here all have the paper one. */
+  [data-tab-id][data-active='true'] {
+    background-color: var(--studio-tab);
+    border-color: var(--look-line);
+  }
+
+  [data-right-sidebar-panel-column] [data-activity-item-id][aria-current='page'] {
+    color: var(--studio-accent-ink);
+  }
+
+  /* The brief is a block as wide as the answer. */
+  [data-native-chat-user-bubble] {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  /* Orca's floating terminal, laid over the terminal panel's place. */
+  &[data-studio-terminal] > [data-floating-terminal-panel] {
+    position-anchor: --studio-terminal;
+    left: anchor(left) !important;
+    top: anchor(top) !important;
+    width: anchor-size(width) !important;
+    height: anchor-size(height) !important;
+    min-width: 0;
+    min-height: 0;
+    z-index: 10;
+    box-shadow: none;
+    border-radius: 0 0 calc(var(--look-radius) - 1px) calc(var(--look-radius) - 1px);
+    overflow: clip;
+  }
+
+  &[data-studio-terminal] > [data-floating-terminal-panel] > * {
+    border: 0;
+    border-radius: 0;
+  }
+
+  &[data-studio-terminal] > [data-floating-terminal-panel] > [data-floating-terminal-no-drag],
+  &[data-studio-terminal]
+    > [data-floating-terminal-panel]
+    > *
+    > [data-floating-terminal-shortcut-surface] {
+    display: none;
+  }
+
+  [data-studio-terminal-slot] {
+    anchor-name: --studio-terminal;
+  }
+}

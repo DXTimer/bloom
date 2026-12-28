@@ -1,4 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useWindowLook } from '@/components/looks/use-window-look'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import {
@@ -54,7 +56,16 @@ function Blood({
     open: actions.open
   })
 
-  const feed = useMemo(() => ({ ...shown.feed, bots: botRows.feed }), [shown, botRows])
+  const t = useTranslate()
+  const studio = useWindowLook() === 'studio'
+  const feed = useMemo(() => {
+    const { words } = shown.feed
+    return {
+      ...shown.feed,
+      bots: botRows.feed,
+      words: studio ? { ...words, threads: t('studio.projects', 'Projects') } : words
+    }
+  }, [shown, botRows, studio, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     setMenu(subject && { ...subject, x, y })

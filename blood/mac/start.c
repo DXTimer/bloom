@@ -14,6 +14,7 @@
 #ifndef APP_ID
 #define APP_ID "blood.orca.private"
 #define APP_NAME "Orca Blood"
+#define PHONE_PORT "6769"
 #endif
 
 extern char **environ;
@@ -102,6 +103,7 @@ int main(int argc, char **argv) {
     set("ORCA_DEV_MACOS_BUNDLE_ID", APP_ID);
     set("ORCA_DEV_DOCK_TITLE", APP_NAME);
     set("ORCA_DEV_INSTANCE_LABEL", "Blood");
+    set("ORCA_BLOOD_PHONE_PORT", PHONE_PORT);
     // login(1) would put the real home folder back in every terminal.
     set("ORCA_DISABLE_MACOS_LOGIN_SHELL", "1");
     set("ORCA_SECURITY_PROGRAM", under(root, "bin/security"));

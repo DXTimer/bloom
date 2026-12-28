@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useShallow } from '@/store/shallow'
 import { buildAppFontFamily } from '@/app-shell/appearance/app-font-family'
 import { applyCodeFontSmoothing } from '@/lib/editor/appearance/code-font-smoothing'
 import { applyMarkdownCodeFontFamily } from '@/lib/editor/appearance/markdown-code-font'
 import { useSplitDividerSetting } from '@/hooks/theme/use-split-divider-setting'
 import { rebuildAllTerminalWebglRenderers } from '@/lib/pane-manager/pane-manager-registry'
+import { windowLook } from '../../../../shared/settings/blood-sidebar-layout'
 import { applyThemeBackground } from './theme-background'
 import { syncRootCssNumber } from './root-css-number'
 import { syncThemeBackgroundVideo } from './theme-background-video'
@@ -62,6 +63,15 @@ export function useDocumentAppearance(): void {
   const reduceEffects = useReduceVisualEffects(
     useAppStoreKey('settings', (settings) => settings?.reduceVisualEffects)
   )
+  const look = useAppStoreKey('settings', windowLook)
+  // On the root, so menus and dialogs outside the app's own element get the look too.
+  useLayoutEffect(() => {
+    if (look) {
+      document.documentElement.setAttribute('data-look', look)
+    } else {
+      document.documentElement.removeAttribute('data-look')
+    }
+  }, [look])
   const surfaceOpacity = useAppStoreKey(
     'settings',
     (settings) => settings?.terminalBackgroundOpacity ?? 1

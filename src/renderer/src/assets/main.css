@@ -4,6 +4,9 @@
 @import 'tw-animate-css';
 @import './terminal.css';
 @import './text-shimmer.css';
+@import './looks/panels.css';
+@import './looks/frosted-islands.css';
+@import './looks/studio.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
 
 @font-face {
