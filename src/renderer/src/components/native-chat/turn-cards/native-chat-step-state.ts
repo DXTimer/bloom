@@ -24,7 +24,8 @@ import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
 } from '../conversation/slots/native-chat-transcript-slots'
-import { nativeChatRowOnlyPlans } from './native-chat-turn-cards'
+import type { NativeChatStepsView } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { nativeChatRowIsTaskList, nativeChatRowOnlyPlans } from './native-chat-turn-cards'
 
 /** `said`: the agent's words or thoughts, which neither run nor finish. */
 export type NativeChatStepState = 'done' | 'failed' | 'stopped' | 'running' | 'next' | 'said'
@@ -84,16 +85,23 @@ function onlyStartsHelpers(slot: NativeChatMessageSlot): boolean {
   )
 }
 
-/** Which rows the Simple steps leave out: what the Plan card and the helpers' own rows already show. */
-export function nativeChatSimpleStepsLeaveOut(
+/** Which rows the steps leave out: a list the Plan card repeats and, in Simple, its updates and the start of helpers with own rows. */
+export function nativeChatStepsLeaveOut(
+  view: NativeChatStepsView,
   messages: readonly NativeChatMessage[],
   slots: readonly NativeChatTranscriptSlot[]
 ): (slot: NativeChatMessageSlot) => boolean {
+  const isPlan = (slot: NativeChatMessageSlot): boolean =>
+    slot.turnKey !== undefined && nativeChatRowIsTaskList(slot.message)
+  if (view === 'detailed') {
+    return isPlan
+  }
   const plans = quietPlanRows(messages)
   const helped = new Set(
     slots.flatMap((slot) => (slot.kind === 'message' && drawsHelpers(slot) ? [slot.turnKey] : []))
   )
   return (slot) =>
+    isPlan(slot) ||
     plans.has(slot.message) ||
     (helped.has(slot.turnKey) && !slot.receipt && onlyStartsHelpers(slot))
 }

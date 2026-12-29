@@ -14,6 +14,7 @@ import {
   nativeChatDockedTaskList,
   nativeChatTaskListFromCall
 } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-state'
+import { planDocumentChecklist } from '../../../../../shared/native-chat/input/task-lists/native-chat-plan-checklist'
 import { isNativeChatAskCall } from '../../../../../shared/native-chat/input/questions/native-chat-ask-row'
 import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 import { nativeChatRowRendersProse } from '../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
@@ -70,13 +71,24 @@ function isTaskListCall(block: NativeChatBlock): boolean {
   return isToolCallBlock(block) && nativeChatTaskListTool(block.name) !== null
 }
 
+/** The task list an agent sent as a document of its own, as ACP agents do. */
+function listDocumentOf({ role, blocks }: NativeChatMessage): NativeChatTaskList | null {
+  const [block, ...others] = blocks
+  return role !== 'user' &&
+    others.length === 0 &&
+    block?.type === 'text' &&
+    block.presentation === 'plan-document'
+    ? planDocumentChecklist(block.text)
+    : null
+}
+
 function workOf(message: NativeChatMessage): RowWork {
   let work = rowWork.get(message)
   if (!work) {
     const { tools, subagentGroups, backgroundTasks } = deriveNativeChatRowContent(message.blocks)
     const own = tools.filter((block) => !isTaskListCall(block) && !isNativeChatAskCall(block))
     const calls = own.filter(isToolCallBlock)
-    let plan: NativeChatTaskList | null = null
+    let plan = listDocumentOf(message)
     for (const block of tools) {
       if (isToolCallBlock(block) && block.state !== 'failed') {
         plan = nativeChatTaskListFromCall(block) ?? plan
@@ -95,6 +107,11 @@ function workOf(message: NativeChatMessage): RowWork {
     rowWork.set(message, work)
   }
   return work
+}
+
+/** Whether the row is a task list and nothing else, which its turn's Plan card shows in full. */
+export function nativeChatRowIsTaskList(message: NativeChatMessage): boolean {
+  return listDocumentOf(message) !== null
 }
 
 /** Whether the row only updates the task list: the timeline words the change, the Plan card shows the list. */

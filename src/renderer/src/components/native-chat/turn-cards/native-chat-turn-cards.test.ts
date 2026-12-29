@@ -105,6 +105,23 @@ const TASK = [
 ]
 
 describe('which cards a turn gets', () => {
+  it('reads the plan of agents that send it as a document, and shows it once', () => {
+    const plan: Row = {
+      id: 'plan',
+      role: 'system',
+      blocks: [{ type: 'text', text: '- [x] Look\n- [~] Mend', presentation: 'plan-document' }]
+    }
+    const rows = [says('ask', 'Fix it', 'user'), plan, runs('read'), says('end', 'Done')]
+    for (const view of ['simple', 'detailed'] as const) {
+      const slots = transcript(rows, view)
+      expect(cardOf(slots)?.plan?.tasks).toEqual([
+        { content: 'Look', status: 'completed' },
+        { content: 'Mend', status: 'in_progress' }
+      ])
+      expect(drawnIds(slots)).toEqual(['ask', 'read', 'end'])
+    }
+    expect(drawnIds(transcript(rows, null))).toContain('plan')
+  })
   it('gives a plain answer none', () => {
     const slots = transcript([says('ask', 'Hi', 'user'), says('answer', 'Hello')], 'simple')
     expect(cardOf(slots)).toBeUndefined()
