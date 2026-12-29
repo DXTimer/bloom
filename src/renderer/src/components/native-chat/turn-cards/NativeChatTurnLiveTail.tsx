@@ -35,7 +35,7 @@ export function NativeChatTurnLiveTail({
   )
   if (!busy && current.length === 0 && next.length === 0) {
     return (
-      <div className="relative -mt-3 min-h-4 rounded-b-xl border-x border-b border-border bg-popover">
+      <div className="relative -mt-0.5 min-h-3.5 rounded-b-xl border-x border-b border-border bg-popover">
         {children}
       </div>
     )
