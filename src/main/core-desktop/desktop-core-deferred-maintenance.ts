@@ -2,6 +2,7 @@ import type { DesktopCore } from './desktop-core'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { registerLazyIpcHandleGroup } from '../ipc/lazy-ipc-handle-group'
+import { STAR_NAG_ENABLED } from '../../shared/feature-education/star-nag/star-nag-switch'
 import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successful-load'
 import { registerWorkspaceCleanupRunnerLoader } from '../workspaces/cleanup/workspace-cleanup-runner-registry'
 import { createWorkspaceCleanupRunnerGate } from '../workspaces/cleanup/workspace-cleanup-runner-gate'
@@ -54,6 +55,11 @@ export function registerDeferredDesktopCoreServices(
     })
   )
   registerLazyIpcHandleGroup(STAR_NAG_IPC_CHANNELS, async (ipc) => {
+    if (!STAR_NAG_ENABLED) {
+      // Settings still calls `complete` after someone stars there.
+      STAR_NAG_IPC_CHANNELS.forEach((channel) => ipc.handle(channel, () => undefined))
+      return
+    }
     const starNag = await ensureStarNag()
     starNag.registerIpcHandlers(ipc)
   })
@@ -69,9 +75,10 @@ export function registerDeferredDesktopCoreServices(
         .catch((error: unknown) =>
           console.warn('[workspace-cleanup] deferred startup failed:', error)
         ),
-      ensureStarNag().catch((error: unknown) =>
-        console.warn('[star-nag] deferred startup failed:', error)
-      )
+      STAR_NAG_ENABLED &&
+        ensureStarNag().catch((error: unknown) =>
+          console.warn('[star-nag] deferred startup failed:', error)
+        )
     ])
     if (!isQuitting()) {
       scheduleStalePluginGitTempSweep()

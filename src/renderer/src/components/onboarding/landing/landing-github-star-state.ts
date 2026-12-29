@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { STAR_NAG_ENABLED } from '../../../../../shared/feature-education/star-nag/star-nag-switch'
 
 export type LandingStarState = 'loading' | 'starred' | 'not-starred' | 'web-fallback' | 'hidden'
 
@@ -7,9 +8,12 @@ export function useLandingOrcaStarState(): [
   LandingStarState,
   Dispatch<SetStateAction<LandingStarState>>
 ] {
-  const [state, setState] = useState<LandingStarState>('loading')
+  const [state, setState] = useState<LandingStarState>(STAR_NAG_ENABLED ? 'loading' : 'hidden')
 
   useEffect(() => {
+    if (!STAR_NAG_ENABLED) {
+      return
+    }
     let cancelled = false
     void window.api.gh.checkOrcaStarred().then((result) => {
       if (cancelled) {

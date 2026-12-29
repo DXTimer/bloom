@@ -14,6 +14,7 @@ import {
   SecondaryStarNagRunObserver,
   StarNagAgentValueMomentObserver
 } from '../components/star-nag/StarNagAgentValueMomentObserver'
+import { STAR_NAG_ENABLED } from '../../../shared/feature-education/star-nag/star-nag-switch'
 import { McpStaleTerminalsStartupOffer } from '../components/settings/mcp-servers/McpStaleTerminalsStartupOffer'
 import { LanguagePackDiscoveryHost } from '../components/languages/LanguagePackDiscoveryHost'
 import { PluginInstallTrustDialogHost } from '../components/plugins/dialogs/PluginInstallTrustDialogHost'
@@ -288,7 +289,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         </LazyBackgroundService>
         <McpStaleTerminalsStartupOffer />
       </OverlayBoundary>
-      {isSecondaryAppWindow() ? (
+      {!STAR_NAG_ENABLED ? null : isSecondaryAppWindow() ? (
         <SecondaryStarNagRunObserver />
       ) : (
         <StarNagAgentValueMomentObserver />
