@@ -1,6 +1,6 @@
 # Orca Blood on a Mac
 
-A private copy of Orca with the Blood sidebar, next to the installed Orca. The first version was built and run on a MacBook; this one has only been tried on a Linux server, with stand-ins for the Mac's own steps.
+A private copy of Orca with the Blood sidebar, next to the installed Orca. This version was built and run on a Mac, as a test copy.
 
 ## Make it
 
@@ -68,18 +68,18 @@ Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A workin
 
 ## What it touches
 
-| Thing            | Installed Orca                             | Orca Blood                                                              |
-| ---------------- | ------------------------------------------ | ----------------------------------------------------------------------- |
-| App              | `/Applications/Orca.app`                   | `~/Applications/OrcaBlood/Orca Blood.app`                               |
-| App ID           | `com.stablyai.orca`                        | `blood.orca.private`                                                    |
-| Data             | `~/Library/Application Support/orca`       | `~/Applications/OrcaBlood/data`                                         |
-| Home folder      | yours, with the agents' settings and hooks | `~/Applications/OrcaBlood/home`                                         |
-| Keychain         | yours                                      | none: a stand-in answers "not found"                                    |
-| Links            | `orca://`                                  | `orca-blood://` is registered, but nothing answers it yet               |
-| Port for a phone | 6768                                       | 6769                                                                    |
-| `orca` command   | `/usr/local/bin/orca`                      | none; if you ask for it in Settings, it goes into the copy's own folder |
-| Updates          | on                                         | off, for the app and for the agents                                     |
-| Usage data       | your choice                                | off                                                                     |
+| Thing            | Installed Orca                             | Orca Blood                                                                   |
+| ---------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| App              | `/Applications/Orca.app`                   | `~/Applications/OrcaBlood/Orca Blood.app`                                    |
+| App ID           | `com.stablyai.orca`                        | `blood.orca.private`                                                         |
+| Data             | `~/Library/Application Support/orca`       | `~/Applications/OrcaBlood/data`                                              |
+| Home folder      | yours, with the agents' settings and hooks | `~/Applications/OrcaBlood/home`                                              |
+| Keychain         | yours                                      | none: a stand-in answers "not found"                                         |
+| Links            | `orca://`                                  | `orca-blood://` is registered, but nothing answers it yet                    |
+| Port for a phone | 6768                                       | 6769                                                                         |
+| `orca` command   | `/usr/local/bin/orca`                      | `orca` and `orca-dev` in the copy's own folder, for its agents and terminals |
+| Updates          | on                                         | off, for the app and for the agents                                          |
+| Usage data       | your choice                                | off                                                                          |
 
 Left over, because macOS or Orca decides:
 
