@@ -11,6 +11,7 @@ const NEAR_EDGE = 20
 const LEAST_STEP = 20
 const MOST_STEP = 60
 const MOST_STEPS = 8
+const FURTHER_THAN_ANY_LIST = 100_000
 
 type Area = { top: number; bottom: number; pinned: number }
 
@@ -114,14 +115,21 @@ export function useBloodArrowKeys(args: {
     }
     event.preventDefault()
     let top = topOf(from)
+    const area = areaAt(now, (top + bottomOf(from)) / 2, box.height, names)
     const next = (): BloodControl | undefined => {
       const stops = stopsOf(now, names).filter((stop) => stop.id !== from.id)
       return down
-        ? stops.find((stop) => topOf(stop) > top)
-        : stops.findLast((stop) => topOf(stop) < top)
+        ? stops.find((stop) => topOf(stop) > Math.max(top, area ? area.top - 1 : top))
+        : stops.findLast((stop) => topOf(stop) < Math.min(top, area ? area.bottom : top))
     }
     let to = next()
-    const area = areaAt(now, (top + bottomOf(from)) / 2, box.height, names)
+    const entered = !area && to && areaAt(now, (topOf(to) + bottomOf(to)) / 2, box.height, names)
+    if (entered) {
+      // Else what is scrolled out of view there would be passed by.
+      const by = down ? -FURTHER_THAN_ANY_LIST : FURTHER_THAN_ANY_LIST
+      now = blood.scrollRows((entered.top + entered.bottom) / 2, by)
+      to = next()
+    }
     if (area) {
       const free = area.bottom - area.top - area.pinned
       const step = Math.min(MOST_STEP, Math.max(LEAST_STEP, free / 2))
