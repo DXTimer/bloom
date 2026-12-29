@@ -8,7 +8,7 @@ import {
   occurrenceKeyed,
   type NativeChatTask,
   type NativeChatTaskList
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import { useNativeChatDisclosure } from '../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTimelineRightSlot } from '../messages/events/native-chat-timeline-row'
 import { nativeChatTaskStatusLabel } from '../tools/tasks/NativeChatTaskList'
@@ -63,45 +63,44 @@ export function NativeChatPlanCard({
   const t = useTranslate()
   const { open, setOpen } = useNativeChatDisclosure(disclosureKey, initialOpen)
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={setOpen}
-      data-native-chat-plan-card=""
-      className={NATIVE_CHAT_CARD_CLASS}
-    >
-      <CollapsibleTrigger className={NATIVE_CHAT_CARD_HEAD_CLASS}>
-        <ClipboardList aria-hidden className="size-4 shrink-0 text-primary" />
-        <span className="font-semibold text-chat-foreground-strong">
-          {t('studio.chat.plan', 'Plan')}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-chat-foreground-faint">
-          {open
-            ? null
-            : t('studio.chat.tasksDone', '{{completed}} of {{count}} tasks done', {
-                completed: nativeChatCompletedTaskCount(list),
-                count: list.tasks.length,
-                defaultValue_one: '{{completed}} of {{count}} task done'
-              })}
-        </span>
-        <NativeChatTimelineRightSlot
-          kind="chevron"
-          revealOnHover={false}
-          open={open}
-          className="ms-0 size-4"
-        />
-      </CollapsibleTrigger>
-      <CollapsibleContent animation="height">
-        <ol className="flex flex-wrap gap-x-6 gap-y-2 px-3.5 pb-3 text-sm text-chat-foreground">
-          {occurrenceKeyed(list.tasks, (task) => task.content).map(([task, key], index) => (
-            <PlanStep key={key} task={task} number={index + 1} />
-          ))}
-        </ol>
-        {list.explanation ? (
-          <p className="whitespace-pre-wrap break-words px-3.5 pb-3 text-xs text-chat-foreground-faint">
-            {list.explanation}
-          </p>
-        ) : null}
-      </CollapsibleContent>
+    <Collapsible open={open} onOpenChange={setOpen} asChild>
+      <div data-native-chat-plan-card="" className={NATIVE_CHAT_CARD_CLASS}>
+        <CollapsibleTrigger asChild>
+          <button type="button" className={NATIVE_CHAT_CARD_HEAD_CLASS}>
+            <ClipboardList aria-hidden className="size-4 shrink-0 text-primary" />
+            <span className="font-semibold text-chat-foreground-strong">
+              {t('studio.chat.plan', 'Plan')}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-chat-foreground-faint">
+              {open
+                ? null
+                : t('studio.chat.tasksDone', '{{completed}} of {{count}} tasks done', {
+                    completed: nativeChatCompletedTaskCount(list),
+                    count: list.tasks.length,
+                    defaultValue_one: '{{completed}} of {{count}} task done'
+                  })}
+            </span>
+            <NativeChatTimelineRightSlot
+              kind="chevron"
+              revealOnHover={false}
+              open={open}
+              className="ms-0 size-4"
+            />
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent animation="height">
+          <ol className="flex flex-wrap gap-x-6 gap-y-2 px-3.5 pb-3 text-sm text-chat-foreground">
+            {occurrenceKeyed(list.tasks, (task) => task.content).map(([task, key], index) => (
+              <PlanStep key={key} task={task} number={index + 1} />
+            ))}
+          </ol>
+          {list.explanation ? (
+            <p className="whitespace-pre-wrap break-words px-3.5 pb-3 text-xs text-chat-foreground-faint">
+              {list.explanation}
+            </p>
+          ) : null}
+        </CollapsibleContent>
+      </div>
     </Collapsible>
   )
 }

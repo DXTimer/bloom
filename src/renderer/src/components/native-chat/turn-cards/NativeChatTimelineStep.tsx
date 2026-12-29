@@ -6,7 +6,7 @@ import {
   nativeChatTaskLabel,
   occurrenceKeyed,
   type NativeChatTask
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
 import type { NativeChatStepState } from './native-chat-step-state'
 
@@ -20,7 +20,8 @@ function stepStateLabel(state: NativeChatStepState, t: Translate): string | null
       return t('studio.chat.stepStopped', 'Stopped')
     case 'running':
       return t('studio.chat.stepRunning', 'Running')
-    default:
+    case 'next':
+    case 'said':
       return null
   }
 }

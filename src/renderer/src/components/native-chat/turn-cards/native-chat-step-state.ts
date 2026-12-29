@@ -1,30 +1,30 @@
-import { diffNativeChatTaskLists } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import { diffNativeChatTaskLists } from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import {
   buildNativeChatTaskListRows,
   nativeChatTaskListPredecessors,
   type NativeChatTaskListPredecessors,
   type NativeChatTaskListRow
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-history'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list-history'
 import {
   isToolCallBlock,
   type NativeChatBlock,
   type NativeChatMessage
-} from '../../../../../shared/native-chat/native-chat-types'
+} from '#shared/native-chat/native-chat-types'
 import {
   isRenderableSubagentGroup,
   normalizeSubagentState
-} from '../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-summary'
-import { nativeChatToolCategory } from '../../../../../shared/native-chat/tools/native-chat-tool-icon'
-import { nativeChatToolRunOutcome } from '../../../../../shared/native-chat/tools/native-chat-tool-run-outcome'
-import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
-import { nativeChatWorkRunEntries } from '../../../../../shared/native-chat/transcript/folding/native-chat-work-run'
-import { nativeChatToolRunHeader } from '../../../../../shared/native-chat/tools/native-chat-tool-run-header'
-import { isActionableStructuredAgentSessionPrompt } from '../../../../../shared/agent-session/view/structured-agent-session-live-turn'
+} from '#shared/native-chat/transcript/subagents/native-chat-subagent-summary'
+import { nativeChatToolCategory } from '#shared/native-chat/tools/native-chat-tool-icon'
+import { nativeChatToolRunOutcome } from '#shared/native-chat/tools/native-chat-tool-run-outcome'
+import { deriveNativeChatRowContent } from '#shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatWorkRunEntries } from '#shared/native-chat/transcript/folding/native-chat-work-run'
+import { nativeChatToolRunHeader } from '#shared/native-chat/tools/native-chat-tool-run-header'
+import { isActionableStructuredAgentSessionPrompt } from '#shared/agent-session/view/structured-agent-session-live-turn'
 import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
 } from '../conversation/slots/native-chat-transcript-slots'
-import type { NativeChatStepsView } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { nativeChatRowIsTaskList, nativeChatRowOnlyPlans } from './native-chat-turn-cards'
 
 /** `said`: the agent's words or thoughts, which neither run nor finish. */

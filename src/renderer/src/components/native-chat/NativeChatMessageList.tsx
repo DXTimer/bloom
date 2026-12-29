@@ -52,7 +52,7 @@ import { useNativeChatReaderScrollInput } from './viewport/scroll/native-chat-re
 import { useNativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
 
-import { nativeChatLiveLineOnlyWorks } from '../../../../shared/native-chat/transcript/row-content/native-chat-live-line'
+import { nativeChatLiveLineOnlyWorks } from '#shared/native-chat/transcript/row-content/native-chat-live-line'
 import { NativeChatTurnLiveTail } from './turn-cards/NativeChatTurnLiveTail'
 import { useNativeChatTurnDiffs } from './tools/diffs/use-native-chat-turn-diffs'
 import { useNativeChatTurnOpenedPullRequests } from './tools/pull-requests/use-native-chat-turn-opened-pull-requests'

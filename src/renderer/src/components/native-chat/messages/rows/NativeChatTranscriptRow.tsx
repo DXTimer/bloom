@@ -14,11 +14,9 @@ import type { NativeChatTaskListPredecessors } from '../../../../../../shared/na
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
 import { nativeChatBarDrawsJoin } from '../../conversation/slots/native-chat-turn-bar-joins'
-import type { NativeChatStepsView } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { useTranslate } from '@/i18n/use-translate'
-import { nativeChatTurnWasInstant } from '../../turn-cards/native-chat-turn-cards'
-import { NativeChatAgentHead } from '../../turn-cards/NativeChatSpeakerHead'
-import { NativeChatTurnCardHead, NativeChatTurnCardStep } from '../../turn-cards/NativeChatTurnCard'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
+import { NativeChatTurnCardStep } from '../../turn-cards/NativeChatTurnCard'
+import { NativeChatTurnOpening } from '../../turn-cards/NativeChatTurnOpening'
 import type { NativeChatTimedRow } from '../../conversation/slots/native-chat-timed-rows'
 import type {
   NativeChatDiffReveal,
@@ -104,7 +102,6 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
   const fork = useContext(NativeChatForkContext)
-  const t = useTranslate()
   const { expandSignal, onScrollMessageToTop, runtimeContext } = context
   const renderUpdate = useCallback(
     (update: NativeChatMessage) => (
@@ -244,50 +241,13 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     />
   )
   const { turnHead, turnCard, turnCardRow } = slot
-  const instant = nativeChatTurnWasInstant(status)
   // A card's rows touch; the negative margin takes back the window's whole row gap.
   const cardContinues = turnCardRow
     ? !turnCardRow.last
     : turnCard !== undefined && !turnCard.above && !turnCard.closed
-  const speaker = turnHead ? (
-    <NativeChatAgentHead
-      bot={context.turnBot}
-      agent={context.agent}
-      name={context.agentName ?? ''}
-      timestamp={slot.turnHeadAt ?? null}
-    >
-      {turnCard?.executes || !status || (instant && !slot.turnFolds) ? null : (
-        <NativeChatWorkingStatus
-          pendingLabel={instant ? t('studio.chat.details', 'Details') : undefined}
-          startedAt={status.startedAt}
-          workedSeconds={status.workedSeconds}
-          verdict={status.verdict}
-          expanded={expanded === true}
-          onToggleExpanded={
-            slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
-          }
-        />
-      )}
-    </NativeChatAgentHead>
-  ) : null
-  const card = turnCard ? (
-    <NativeChatTurnCardHead
-      card={turnCard}
-      status={status}
-      turnKey={turnKey}
-      worktreeId={context.runtimeContext?.worktreeId}
-      expanded={expanded === true}
-      onToggleExpanded={
-        slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
-      }
-    />
-  ) : null
   const turnOpening =
-    speaker || card ? (
-      <div className={cn('flex flex-col gap-3', turnCard?.above && !turnCard.closed && '-mb-4')}>
-        {speaker}
-        {card}
-      </div>
+    turnHead || turnCard ? (
+      <NativeChatTurnOpening slot={slot} context={context} expanded={expanded === true} />
     ) : (
       statusRow
     )

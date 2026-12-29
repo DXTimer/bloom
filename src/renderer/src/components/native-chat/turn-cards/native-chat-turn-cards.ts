@@ -1,30 +1,30 @@
 // The Studio look draws a turn's work as one card. Its rows stay the transcript's own slots, so windowing, find,
 // jumps and folding keep working; this only says which slot draws which part of the card.
-import { isToolCallBlock } from '../../../../../shared/native-chat/native-chat-types'
-import type {
-  NativeChatBlock,
-  NativeChatMessage
-} from '../../../../../shared/native-chat/native-chat-types'
+import { isToolCallBlock } from '#shared/native-chat/native-chat-types'
+import type { NativeChatBlock, NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import {
   nativeChatTaskListTool,
   type NativeChatTask,
   type NativeChatTaskList
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import {
   nativeChatDockedTaskList,
   nativeChatTaskListFromCall
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-state'
-import { planDocumentChecklist } from '../../../../../shared/native-chat/input/task-lists/native-chat-plan-checklist'
-import { removedTaskListPlanId } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-frames'
-import { pairToolBlocks } from '../../../../../shared/native-chat/tools/native-chat-tool-pairs'
-import { isNativeChatAskCall } from '../../../../../shared/native-chat/input/questions/native-chat-ask-row'
-import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
-import { nativeChatRowRendersProse } from '../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
-import { nativeChatToolRunOutcome } from '../../../../../shared/native-chat/tools/native-chat-tool-run-outcome'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list-state'
+import { planDocumentChecklist } from '#shared/native-chat/input/task-lists/native-chat-plan-checklist'
+import { removedTaskListPlanId } from '#shared/native-chat/input/task-lists/native-chat-task-list-frames'
+import { pairToolBlocks } from '#shared/native-chat/tools/native-chat-tool-pairs'
+import { isNativeChatAskCall } from '#shared/native-chat/input/questions/native-chat-ask-row'
+import {
+  deriveNativeChatRowContent,
+  nativeChatRowRendersContent
+} from '#shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatRowRendersProse } from '#shared/native-chat/transcript/folding/native-chat-trailing-run'
+import { nativeChatToolRunOutcome } from '#shared/native-chat/tools/native-chat-tool-run-outcome'
 import {
   describeNativeChatTurnStatus,
   type NativeChatTurnStatus
-} from '../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+} from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import { nativeChatMessageSlotHeight } from '../conversation/slots/native-chat-message-slot-height'
 import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
 import type {
@@ -178,6 +178,26 @@ export function nativeChatTurnWork(
     })
   }
   return turns
+}
+
+/** Closed turns that hide more than their cards show anyway: only these have something to unfold. */
+export function nativeChatTurnsThatFoldMore(
+  foldedRows: ReadonlySet<number>,
+  {
+    messages,
+    turnKeys,
+    shown
+  }: {
+    messages: readonly NativeChatMessage[]
+    turnKeys: readonly (string | undefined)[]
+    shown: (message: NativeChatMessage, index: number) => boolean
+  }
+): ReadonlySet<string | undefined> {
+  const hidden = [...foldedRows].filter((index) => {
+    const message = messages[index]!
+    return !shown(message, index) && nativeChatRowRendersContent(message.blocks)
+  })
+  return new Set(hidden.map((index) => turnKeys[index]))
 }
 
 /** `slots` less some rows; one that also draws its turn's bar or changed files keeps those. */

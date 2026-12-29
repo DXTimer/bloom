@@ -1,13 +1,14 @@
+import { occurrenceKeyed } from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import { useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   NativeChatBlock,
   NativeChatToolCallBlock,
   NativeChatToolResultBlock
-} from '../../../../../shared/native-chat/native-chat-types'
-import { diffForToolCallRow } from '../../../../../shared/native-chat/tools/native-chat-diff'
-import { nativeChatToolLineView } from '../../../../../shared/native-chat/tools/native-chat-tool-line-view'
-import { pairToolBlocks } from '../../../../../shared/native-chat/tools/native-chat-tool-pairs'
+} from '#shared/native-chat/native-chat-types'
+import { diffForToolCallRow } from '#shared/native-chat/tools/native-chat-diff'
+import { nativeChatToolLineView } from '#shared/native-chat/tools/native-chat-tool-line-view'
+import { pairToolBlocks } from '#shared/native-chat/tools/native-chat-tool-pairs'
 import { NativeChatDiffView } from '../tools/diffs/NativeChatDiffView'
 import {
   NativeChatCommandMetadata,
@@ -73,9 +74,11 @@ export function NativeChatLiveCallFrame({
   }, [blocks])
   return (
     <>
-      {shown.map(({ call, result }, index) => (
-        <CallFrame key={call.callId ?? index} call={call} result={result} />
-      ))}
+      {occurrenceKeyed(shown, ({ call }) => call.callId ?? call.name).map(
+        ([{ call, result }, key]) => (
+          <CallFrame key={key} call={call} result={result} />
+        )
+      )}
     </>
   )
 }

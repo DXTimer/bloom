@@ -1,16 +1,21 @@
 import { useContext } from 'react'
 import { Activity } from 'lucide-react'
-import { useStudioComputerName } from '@/components/looks/studio/studio-computers'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectWorktreeHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
   nativeChatCompletedTaskCount,
   type NativeChatTaskList
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+} from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import {
   describeNativeChatTurnStatus,
   type NativeChatTurnStatus
-} from '../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+} from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import { nativeChatTurnStatusLabel } from '../conversation/turns/NativeChatWorkingStatus'
 import { useNativeChatElapsedSeconds } from '../conversation/turns/use-native-chat-elapsed-seconds'
 import { NativeChatTimelineRightSlot } from '../messages/events/native-chat-timeline-row'
@@ -64,43 +69,54 @@ export function NativeChatExecutionHead({
   onToggleExpanded?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const computer = useStudioComputerName(worktreeId)
+  const computer = useAppStoreFields(
+    [...workspaceOwnerKeys, ...EXECUTION_HOST_LABEL_FIELDS],
+    (state) => (worktreeId ? selectWorktreeHostDisplayLabel(state, worktreeId) : null)
+  )
   const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
   const live = status !== undefined && status.workedSeconds == null
   const elapsedSeconds = useNativeChatElapsedSeconds(status?.startedAt ?? null, live)
-  const facts: React.ReactNode[] = []
+  const facts: { key: string; words: React.ReactNode }[] = []
   if (computer) {
-    facts.push(
-      card.running
+    facts.push({
+      key: 'place',
+      words: card.running
         ? t('studio.chat.runningOn', 'Running on {{computer}}', { computer })
         : t('studio.chat.ranOn', 'Ran on {{computer}}', { computer })
-    )
+    })
   }
   if (card.steps > 0) {
-    facts.push(
-      t('studio.chat.steps', '{{count}} steps', {
+    facts.push({
+      key: 'steps',
+      words: t('studio.chat.steps', '{{count}} steps', {
         count: card.steps,
         defaultValue_one: '{{count}} step'
       })
-    )
+    })
   }
   if (card.failed > 0) {
-    facts.push(
-      <span className="text-destructive">
-        {t('studio.chat.failedSteps', '{{count}} failed', { count: card.failed })}
-      </span>
-    )
+    facts.push({
+      key: 'failed',
+      words: (
+        <span className="text-destructive">
+          {t('studio.chat.failedSteps', '{{count}} failed', { count: card.failed })}
+        </span>
+      )
+    })
   }
   if (status && !nativeChatTurnWasInstant(status)) {
     const { key, duration } = describeNativeChatTurnStatus(
       { workedSeconds: status.workedSeconds, elapsedSeconds, verdict: status.verdict },
       t
     )
-    facts.push(
-      <span className={cn(key === 'failedAfter' && 'text-destructive')}>
-        {nativeChatTurnStatusLabel(key, duration, t)}
-      </span>
-    )
+    facts.push({
+      key: 'time',
+      words: (
+        <span className={cn(key === 'failedAfter' && 'text-destructive')}>
+          {nativeChatTurnStatusLabel(key, duration, t)}
+        </span>
+      )
+    })
   }
   const content = (
     <>
@@ -110,11 +126,9 @@ export function NativeChatExecutionHead({
           {t('studio.chat.execution', 'Execution')}
         </span>
         <span className="flex min-w-0 flex-wrap text-chat-foreground-faint tabular-nums">
-          {facts.map((fact, index) => (
-            // The facts keep their places for as long as the head is drawn.
-            // oxlint-disable-next-line react/no-array-index-key
-            <span key={index} className="not-last:after:mx-1.5 not-last:after:content-['·']">
-              {fact}
+          {facts.map((fact) => (
+            <span key={fact.key} className="not-last:after:mx-1.5 not-last:after:content-['·']">
+              {fact.words}
             </span>
           ))}
         </span>

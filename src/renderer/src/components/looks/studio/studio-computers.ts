@@ -69,16 +69,3 @@ export function useStudioComputers(): { computers: StudioComputer[]; showAll: ()
     showAll: () => appStoreActions.setWorkspaceHostScope(ALL_EXECUTION_HOSTS_SCOPE)
   }
 }
-
-/** The computer a workspace is on, as the Computer menu names it. */
-export function useStudioComputerName(worktreeId: string | null | undefined): string | null {
-  const t = useTranslate()
-  const { hostOptions } = useSidebarHostScopeOptions()
-  const hostId = useAppStore((state) =>
-    worktreeId ? getExecutionHostIdForWorktree(state, worktreeId) : null
-  )
-  const host = pickerExecutionHosts(hostOptions).find(
-    ({ id, aliasHostIds }) => id === hostId || (hostId && aliasHostIds?.includes(hostId))
-  )
-  return host ? translateHostDisplayLabel(host, t) : null
-}

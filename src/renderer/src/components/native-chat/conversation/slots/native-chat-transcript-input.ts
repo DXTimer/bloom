@@ -1,4 +1,4 @@
-import type { NativeChatStepsView } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'

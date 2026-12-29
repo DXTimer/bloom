@@ -1,6 +1,6 @@
 import { useContext } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { NativeChatStepsView } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { useWindowLook } from '../../looks/use-window-look'
 import { NativeChatInSubagentSheet } from '../subagents/native-chat-subagent-sheet-context'
 

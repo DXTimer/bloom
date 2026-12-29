@@ -57,6 +57,7 @@ import {
 } from '../../turn-cards/native-chat-step-state'
 import {
   markNativeChatTurnCards,
+  nativeChatTurnsThatFoldMore,
   nativeChatTurnWork,
   withoutNativeChatRows,
   type NativeChatTurnCard,
@@ -214,22 +215,17 @@ export function buildNativeChatTranscript(
   const turnWork = input.turnCards ? nativeChatTurnWork(messages, turnKeys) : null
   const leadRows = new Set([...(turnWork?.values() ?? [])].flatMap((turn) => turn.leads))
   const planCardRows = input.turnCards ? nativeChatPlanCardRows(input.turnCards, messages) : null
-  // A closed turn may hide only what its cards show anyway: nothing to unfold.
-  const foldsMore = turnWork
-    ? new Set(
-        [
-          ...nativeChatTurnFold({ rows: foldRows, settledTurnKeys, expandedTurnKeys: new Set() })
-            .foldedRows
-        ].flatMap((index) =>
-          leadRows.has(index) ||
-          planCardRows?.has(messages[index]!) ||
-          receipts.has(messages[index]!.id) ||
-          !nativeChatRowRendersContent(messages[index]!.blocks)
-            ? []
-            : [turnKeys[index]]
-        )
-      )
-    : null
+  const foldsMore =
+    planCardRows &&
+    nativeChatTurnsThatFoldMore(
+      nativeChatTurnFold({ rows: foldRows, settledTurnKeys, expandedTurnKeys: new Set() })
+        .foldedRows,
+      {
+        messages,
+        turnKeys,
+        shown: (row, index) => leadRows.has(index) || planCardRows.has(row) || receipts.has(row.id)
+      }
+    )
   const bars = nativeChatTurnBarRows(messages, turnKeys)
   const introTurn = nativeChatBotIntroTurn(input, messages)
   // Turn rows can interleave with other prompts; emit one rollup after their last row.

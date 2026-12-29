@@ -190,42 +190,44 @@ export function NativeChatTurnDiffRollup({
   ) : null
   if (turnCards) {
     return (
-      <Collapsible
-        open={card.open}
-        onOpenChange={card.setOpen}
-        data-native-chat-key-changes=""
-        className={cn(NATIVE_CHAT_HIDEABLE_CARD_CLASS, NATIVE_CHAT_CARD_CLASS)}
-      >
-        <div className="relative">
-          <CollapsibleTrigger className={NATIVE_CHAT_CARD_HEAD_CLASS}>
-            <CodeXml aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
-              <span className="font-semibold text-chat-foreground-strong">
-                {t('studio.chat.keyChanges', 'Key changes')}
-              </span>
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-chat-foreground-faint">
-                {fileCount}
-                <DiffLineCounts added={diff.added} removed={diff.removed} size="sm" />
-                {partial}
-              </span>
-            </span>
-            <NativeChatTimelineRightSlot
-              kind="chevron"
-              revealOnHover={false}
-              open={card.open}
-              className="size-4"
-            />
-          </CollapsibleTrigger>
-          <div className="absolute inset-y-0 right-10 flex items-center">{hideButton}</div>
-        </div>
-        <CollapsibleContent animation="height">
-          <div className="space-y-1.5 px-2 pb-3 text-xs text-chat-foreground-faint">
-            {files.map((file, index) => (
-              <TurnDiffFileRow key={file.path} file={file} headless initialOpen={index === 0} />
-            ))}
-            {more}
+      <Collapsible open={card.open} onOpenChange={card.setOpen} asChild>
+        <div
+          data-native-chat-key-changes=""
+          className={cn(NATIVE_CHAT_HIDEABLE_CARD_CLASS, NATIVE_CHAT_CARD_CLASS)}
+        >
+          <div className="relative">
+            <CollapsibleTrigger asChild>
+              <button type="button" className={NATIVE_CHAT_CARD_HEAD_CLASS}>
+                <CodeXml aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
+                <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+                  <span className="font-semibold text-chat-foreground-strong">
+                    {t('studio.chat.keyChanges', 'Key changes')}
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-chat-foreground-faint">
+                    {fileCount}
+                    <DiffLineCounts added={diff.added} removed={diff.removed} size="sm" />
+                    {partial}
+                  </span>
+                </span>
+                <NativeChatTimelineRightSlot
+                  kind="chevron"
+                  revealOnHover={false}
+                  open={card.open}
+                  className="size-4"
+                />
+              </button>
+            </CollapsibleTrigger>
+            <div className="absolute inset-y-0 right-10 flex items-center">{hideButton}</div>
           </div>
-        </CollapsibleContent>
+          <CollapsibleContent animation="height">
+            <div className="space-y-1.5 px-2 pb-3 text-xs text-chat-foreground-faint">
+              {files.map((file, index) => (
+                <TurnDiffFileRow key={file.path} file={file} headless initialOpen={index === 0} />
+              ))}
+              {more}
+            </div>
+          </CollapsibleContent>
+        </div>
       </Collapsible>
     )
   }

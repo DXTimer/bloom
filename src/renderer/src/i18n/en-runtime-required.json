@@ -121,6 +121,9 @@
     }
   },
   "auto": {
+    "App": {
+      "5096cbbc86": "Orca"
+    },
     "components": {
       "GitHubItemDialog": {
         "filesViewed_one": "{{viewed}} / {{count}} file viewed",
@@ -133,6 +136,9 @@
         "approvalsRemainingOfRequired_other": "{{count}} approvals remaining of {{required}} required",
         "approvalsRemaining_one": "{{count}} approval remaining",
         "approvalsRemaining_other": "{{count}} approvals remaining"
+      },
+      "Landing": {
+        "6ca6ff404e": "ORCA"
       },
       "NativeChatResumeOnRestartModal": {
         "activityMonitorCount_one": "Monitoring {{count}} background task",
@@ -3360,8 +3366,7 @@
   },
   "dashboard": {
     "sidebar": {
-      "closeActivity": "Turn off activity view",
-      "openActivity": "View activity"
+      "closeActivity": "Turn off activity view"
     }
   },
   "dashboardPopout": {
@@ -4256,6 +4261,16 @@
       "updatesNeedAttention_other": "{{count}} updates need attention",
       "wslUpdatesDeferred_one": "{{count}} update deferred",
       "wslUpdatesDeferred_other": "{{count}} updates deferred"
+    }
+  },
+  "studio": {
+    "chat": {
+      "planned_one": "Made a plan of {{count}} task",
+      "planned_other": "Made a plan of {{count}} tasks",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "tasksDone_one": "{{completed}} of {{count}} task done",
+      "tasksDone_other": "{{completed}} of {{count}} tasks done"
     }
   },
   "tabHoverCard": {

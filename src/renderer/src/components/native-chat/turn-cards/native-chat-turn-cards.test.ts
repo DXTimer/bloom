@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  NativeChatBlock,
-  NativeChatMessage
-} from '../../../../../shared/native-chat/native-chat-types'
+import type { NativeChatBlock, NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import {
   normalizeNativeChatAppearanceSettings,
   resetNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings,
   type NativeChatStepsView
-} from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+} from '#shared/native-chat/settings/native-chat-appearance-settings'
 import type { NativeChatTranscriptSlotsInput } from '../conversation/slots/native-chat-transcript-input'
 import { buildNativeChatTranscript } from '../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotIsCurrentStep } from './native-chat-step-state'
@@ -21,10 +18,14 @@ const says = (id: string, text: string, role: 'user' | 'assistant' = 'assistant'
   role,
   blocks: [{ type: 'text', text }]
 })
-const runs = (id: string, state: 'completed' | 'failed' | 'running' = 'completed'): Row => {
+const runs = (
+  id: string,
+  state: 'completed' | 'failed' | 'running' = 'completed',
+  name = 'Bash'
+): Row => {
   const call: NativeChatBlock = {
     type: 'tool-call',
-    name: 'Bash',
+    name,
     input: { command: `echo ${id}` },
     callId: id,
     state
@@ -40,7 +41,12 @@ const runs = (id: string, state: 'completed' | 'failed' | 'running' = 'completed
 }
 /** `marks`: one letter per task, c(ompleted), i(n progress), p(ending), f(ailed). */
 const plans = (id: string, marks: string, state: 'completed' | 'failed' = 'completed'): Row => {
-  const status = { c: 'completed', i: 'in_progress', p: 'pending', f: 'failed' }
+  const status: Record<string, string> = {
+    c: 'completed',
+    i: 'in_progress',
+    p: 'pending',
+    f: 'failed'
+  }
   return {
     id,
     role: 'assistant',
@@ -51,7 +57,7 @@ const plans = (id: string, marks: string, state: 'completed' | 'failed' = 'compl
         input: {
           steps: [...marks].map((mark, at) => ({
             title: `Task ${at + 1}`,
-            status: status[mark as keyof typeof status]
+            status: status[mark]
           }))
         },
         callId: id,
@@ -222,10 +228,9 @@ describe('the two versions of the steps', () => {
   })
 
   it('shows a helper once in Simple, as the current step while it works', () => {
-    const start = runs('start', 'running')
     const rows: Row[] = [
       says('ask', 'Go', 'user'),
-      { ...start, blocks: [{ ...start.blocks[0], name: 'Agent' } as NativeChatBlock] },
+      runs('start', 'running', 'Agent'),
       {
         id: 'helper',
         role: 'assistant',
@@ -267,9 +272,9 @@ describe('the two versions of the steps', () => {
   })
 
   it('keeps the changed files of a turn that ends on its task list', () => {
-    const diff = { files: [], added: 1, removed: 0 }
+    const diff = { files: [], added: 1, removed: 0, truncated: false }
     const slots = transcript([...TASK, plans('plan-3', 'ccc')], 'simple', {
-      turnDiffs: new Map([['ask', diff as never]])
+      turnDiffs: new Map([['ask', diff]])
     })
     expect(slots.at(-1)).toMatchObject({ drawsMessage: false, turnDiff: diff })
     expect(slots.at(-2)!.turnCardRow?.last).toBe(true)

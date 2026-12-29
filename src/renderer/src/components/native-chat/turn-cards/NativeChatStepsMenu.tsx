@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger
 } from '../../ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../ui/tooltip'
-import type { NativeChatStepsView } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { writeNativeChatAppearance } from '../appearance/native-chat-appearance-write'
 import { useNativeChatStepsView } from './use-native-chat-turn-cards'
 
