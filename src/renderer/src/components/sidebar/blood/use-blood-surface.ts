@@ -90,6 +90,10 @@ export function useBloodSurface(args: {
     let closed = false
     let stop = (): void => {}
     let observer: ResizeObserver | null = null
+    /** The next frame of the page; whatever happens before it is painted once. */
+    let nextFrame = 0
+    let wakeTimer: ReturnType<typeof setTimeout> | undefined
+    let followTimer: ReturnType<typeof setTimeout> | undefined
 
     const start = async (): Promise<void> => {
       const box = canvas.getBoundingClientRect()
@@ -114,10 +118,6 @@ export function useBloodSurface(args: {
       }
       forgetBloodText()
       let size = { width: box.width, height: box.height }
-      /** The next frame of the page; whatever happens before it is painted once. */
-      let nextFrame = 0
-      let wakeTimer: ReturnType<typeof setTimeout> | undefined
-      let followTimer: ReturnType<typeof setTimeout> | undefined
       let moves = false
       let wheel: { x: number; y: number; dx: number; dy: number } | null = null
       /** Where Blood last saw the pointer. */
@@ -340,6 +340,9 @@ export function useBloodSurface(args: {
     return () => {
       closed = true
       stop()
+      cancelAnimationFrame(nextFrame)
+      clearTimeout(wakeTimer)
+      clearTimeout(followTimer)
       observer?.disconnect()
       handle.current = null
       refeed.current = null

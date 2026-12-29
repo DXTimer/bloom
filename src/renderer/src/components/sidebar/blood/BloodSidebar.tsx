@@ -152,9 +152,21 @@ function Blood({
     }
   }
   const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
-  /** A folder's or the pins' own button folds it. */
-  const foldOf = ({ row }: BloodControl): boolean | undefined => {
-    const item = row?.kind === 'bot' ? feed.bots.items[row.at] : undefined
+  /** What these buttons fold, besides the arrows with a name of their own. */
+  const foldOf = ({ name, row }: BloodControl): boolean | undefined => {
+    if (!row) {
+      const done = feed.rows.find((each) => each.kind === 'done')
+      return new Map([
+        [feed.words.bots, feed.bots.open],
+        [feed.words.threads, feed.open],
+        [feed.words.done, done && !done.folded]
+      ]).get(name)
+    }
+    if (row.kind === 'project') {
+      const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === row.at)
+      return heading?.kind === 'heading' ? !heading.folded : undefined
+    }
+    const item = row.kind === 'bot' ? feed.bots.items[row.at] : undefined
     return item && item.kind !== 'bot' ? item.open : undefined
   }
   const nameOf = ({ name, row: subject }: BloodControl): string => {
@@ -273,6 +285,7 @@ function Blood({
         ids={shown.feed.threads}
         controls={controls}
         botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
+        onLeft={() => bots.current?.left()}
       />
       <BloodBellMark target={bell} />
       <BloodBots

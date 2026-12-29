@@ -89,8 +89,11 @@ export function useBotRows(args: {
   }, [book, onRows, view])
   useLayoutEffect(() => {
     if (probe.current) {
-      painter.current ??= createBotPainter(probe.current, book.changed)
-      painter.current.renew()
+      if (painter.current === null) {
+        painter.current = createBotPainter(probe.current, book.changed)
+      } else {
+        painter.current.renew()
+      }
       book.changed()
     }
   }, [book, look, probe])

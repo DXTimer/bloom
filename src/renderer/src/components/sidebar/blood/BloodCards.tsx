@@ -45,7 +45,8 @@ export function BloodCards({
   repoOf,
   namesHomeHosts,
   controls,
-  botTrigger
+  botTrigger,
+  onLeft
 }: {
   ref: RefObject<BloodCardsHandle | null>
   rows: readonly ThreadListRow[]
@@ -56,6 +57,8 @@ export function BloodCards({
   controls: readonly BloodControl[]
   /** Makes the row of a bot, or of a line under it, where Blood drew it. */
   botTrigger: (control: BloodControl) => Element | null
+  /** The card may close now. */
+  onLeft: () => void
 }): React.JSX.Element {
   // The one before stays a moment, so the pointer can cross a row on its way to the card.
   const [shown, setShown] = useState<readonly string[]>([])
@@ -74,10 +77,11 @@ export function BloodCards({
         }
         return
       }
+      now.current = null
       if (last?.trigger) {
         point(last.trigger, 'pointerout')
+        onLeft()
       }
-      now.current = null
       if (!control || key === null) {
         return
       }
@@ -119,6 +123,9 @@ export function BloodCards({
         point(trigger, 'pointerout')
       }
       now.current = null
+      if (trigger) {
+        onLeft()
+      }
       setShown((old) => (old.length > 0 ? [] : old))
     }
   }))

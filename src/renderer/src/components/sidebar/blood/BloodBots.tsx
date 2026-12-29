@@ -19,7 +19,6 @@ import { unfoldBotFolder } from '@/components/bots/folders/bot-folder-storage'
 import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
 import { BotSidebarSearchHost } from '@/components/bots/sidebar/BotSidebarSearch'
-import { botSidebarVirtualScrollers } from '@/components/bots/sidebar/rows/bot-sidebar-virtual-scroll'
 import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
 import { useBotSidebarSearch } from '@/components/bots/sidebar/use-bot-sidebar-search'
 import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
@@ -41,7 +40,7 @@ import type { BloodControl } from './blood-paint'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { BloodBotRow } from './BloodBotRow'
 import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
-import { botListOffset, spotKey } from './bot-list-offset'
+import { spotKey } from './bot-list-offset'
 import { notSelected } from './bot-not-selected'
 import { BotDragList, type BotDragListHandle } from './BotDragList'
 import type { GuestPlace } from './BotGuest'
@@ -50,12 +49,15 @@ import { BotRowsFacts, isActiveBotRow } from './BotRowsFacts'
 import { useBotInView } from './use-bot-in-view'
 import { useBotPress, type BotPress } from './use-bot-press'
 import { useBotRows } from './use-bot-rows'
+import { useBotScroll } from './use-bot-scroll'
 import { useBotFolderActions, usePinKeys, type BotFolderActions } from './use-pin-keys'
 
 export type BloodBotsHandle = {
   menuOf: (told: BloodTold) => BloodMenuSubject | null
   /** Makes Orca's own row where Blood drew it, and gives what opens its card. */
   cardTrigger: (control: BloodControl) => Element | null
+  /** The pointer or the focus left a row. */
+  left: () => void
   /** Has Orca's own list take over once this press moves. */
   grab: (control: BloodControl, press: GrabPoint) => void
   /** Moves the pin whose button has the focus. */
@@ -197,41 +199,15 @@ function BotRows({
     buttonRef.current = buttonOf(controls.find(({ name, row }) => !row && name === names.findBot))
   }, [buttonOf, buttonRef, controls, names.findBot])
 
-  const offsetNow = useCallback(
-    () => (listTop === undefined ? null : botListOffset(controls, spots.current, listTop)),
-    [controls, listTop, spots]
-  )
-  /** Scrolls no further than it must; false while the list is not there. */
-  const showRow = useCallback(
-    (at: number): boolean => {
-      const spot = spots.current.get(spotKey('bot', at))
-      const offset = offsetNow()
-      if (!spot || offset === null || listTop === undefined) {
-        return false
-      }
-      const over = spot.top - offset
-      const by = over < 0 ? over : Math.max(0, over + spot.height - listHeight)
-      if (by !== 0) {
-        scrollRows(listTop + 20, by)
-      }
-      return true
-    },
-    [listHeight, listTop, offsetNow, scrollRows, spots]
-  )
-  const sought = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const seek = (id: string): boolean => {
-      const at = shown.findIndex((entry) => entry.id === id)
-      sought.current = at !== -1 && !showRow(at) ? id : null
-      return at !== -1
-    }
-    if (stand.current) {
-      botSidebarVirtualScrollers.set(stand.current, seek)
-    }
-    if (sought.current) {
-      seek(sought.current)
-    }
-  }, [shown, showRow])
+  const { offsetNow, showRow } = useBotScroll({
+    stand,
+    shown,
+    controls,
+    spots,
+    top: listTop,
+    height: listHeight,
+    scrollRows
+  })
   const pinKey = usePinKeys({ actions: folderMenu, shown, controls, buttonOf, show: showRow })
 
   const controlOf = ({ kind, id }: GuestId): BloodControl | undefined => {
@@ -375,6 +351,7 @@ function BotRows({
       const row = guests.current?.ask(who, 'menu')
       return row ? { kind: 'bot', row } : null
     },
+    left: () => guests.current?.left(),
     grab: ({ row }, { clientX, clientY, pointerId, pointerType }) => {
       const who = row?.kind === 'bot' ? subjectOf(row) : null
       if (who && canReorder) {

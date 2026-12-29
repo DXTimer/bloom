@@ -7,13 +7,15 @@ const MIN_ROW_WIDTH = 40
 const PINNED_HEADING = 30
 /** A row this close to the edge of its list may be cut off, or have more behind it. */
 const NEAR_EDGE = 20
-const SCROLL_STEP = 60
+/** Small enough for a low list, where a longer one would take the row with the focus out of view. */
+const LEAST_STEP = 20
+const MOST_STEP = 60
+const MOST_STEPS = 8
 
 type Area = { top: number; bottom: number; pinned: number }
 
 const topOf = ({ rect }: BloodControl): number => rect[1]
 const bottomOf = ({ rect }: BloodControl): number => rect[1] + rect[3]
-const middleOf = ({ rect }: BloodControl): number => rect[1] + rect[3] / 2
 
 /** The two lists that scroll: the bots, down to the Threads header, and the threads under it. */
 function areaAt(
@@ -111,24 +113,39 @@ export function useBloodArrowKeys(args: {
       return
     }
     event.preventDefault()
-    let y = middleOf(from)
+    let top = topOf(from)
     const next = (): BloodControl | undefined => {
-      const stops = stopsOf(now, names)
-      return stops[stops.findLastIndex((stop) => topOf(stop) <= y) + (down ? 1 : -1)]
+      const stops = stopsOf(now, names).filter((stop) => stop.id !== from.id)
+      return down
+        ? stops.find((stop) => topOf(stop) > top)
+        : stops.findLast((stop) => topOf(stop) < top)
     }
-    const area = areaAt(now, y, box.height, names)
-    const near = next()
-    const atEdge =
-      !near ||
-      (down
-        ? area && bottomOf(near) > area.bottom - NEAR_EDGE
-        : area && topOf(near) < area.top + area.pinned + NEAR_EDGE)
-    if (area && atEdge) {
-      const before = now
-      now = blood.scrollRows((area.top + area.bottom) / 2, down ? SCROLL_STEP : -SCROLL_STEP)
-      y += movedBy(before, now)
+    let to = next()
+    const area = areaAt(now, (top + bottomOf(from)) / 2, box.height, names)
+    if (area) {
+      const free = area.bottom - area.top - area.pinned
+      const step = Math.min(MOST_STEP, Math.max(LEAST_STEP, free / 2))
+      const isWhole = (stop: BloodControl): boolean =>
+        down
+          ? topOf(stop) < area.bottom && bottomOf(stop) <= area.bottom - NEAR_EDGE
+          : topOf(stop) >= area.top + area.pinned && topOf(stop) < area.bottom
+      for (let steps = 1; !to || !isWhole(to); steps += 1) {
+        const before = now
+        now = blood.scrollRows((area.top + area.bottom) / 2, down ? step : -step)
+        const moved = movedBy(before, now)
+        const still = now.find((control) => control.id === from.id)
+        top = still ? topOf(still) : top + moved
+        to = next()
+        if (moved === 0) {
+          break
+        }
+        if (steps === MOST_STEPS) {
+          to = to && areaAt(now, topOf(to) + 1, box.height, names) ? to : still
+          break
+        }
+      }
+      to = to ?? now.find((control) => control.id === from.id)
     }
-    const to = next()
     if (to && !focus(to.id)) {
       waiting.current = to.id
     }

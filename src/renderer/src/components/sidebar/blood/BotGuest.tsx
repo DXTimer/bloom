@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 
 /** Where Blood drew the row, and how much of it the list's edges hide. */
@@ -9,40 +9,29 @@ export type GuestPlace = {
   hidden: readonly [above: number, below: number]
 }
 
-const LOOKS_EVERY_MS = 500
-/** A dialog that a menu opens may still have to load. */
-const AFTER_MENU_MS = 4000
-const OPEN_OVER_IT =
-  '[role="menu"], [role="dialog"], [role="alertdialog"], [data-slot="hover-card-content"]'
-
 /** Orca's own row for one bot or line, there only for its menu, a new name or its hover card. */
 export function BotGuest({
-  ref,
+  id,
   placeOf,
-  isHeld,
   onEditing,
-  onClose,
   children
 }: {
-  ref: RefObject<HTMLDivElement | null>
+  /** What BotGuests.tsx finds it by. */
+  id: string
   /** Null while Blood does not show the row. */
   placeOf: () => GuestPlace | null
-  /** Whether the pointer or the focus is on the row. */
-  isHeld: () => boolean
-  /** Its name is about to change. */
-  onEditing: () => void
-  onClose: () => void
+  /** Its name is about to change, or did. */
+  onEditing: (editing: boolean) => void
   children: ReactNode
 }): React.JSX.Element {
+  const holder = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState(false)
-  const latest = useRef({ isHeld, onEditing, onClose })
+  const latest = useRef(onEditing)
   useLayoutEffect(() => {
-    latest.current = { isHeld, onEditing, onClose }
+    latest.current = onEditing
     const place = placeOf()
-    const { current: box } = ref
-    if (box) {
-      box.toggleAttribute('data-away', !place)
-    }
+    const { current: box } = holder
+    box?.toggleAttribute('data-away', !place)
     if (box && place) {
       const { left, top, width, hidden } = place
       Object.assign(box.style, {
@@ -54,48 +43,36 @@ export function BotGuest({
     }
   })
   useEffect(() => {
-    const { current: box } = ref
+    const { current: box } = holder
     if (!box) {
       return undefined
     }
     let named = false
-    let until = performance.now() + LOOKS_EVERY_MS
     const read = (): void => {
       const now = box.querySelector('input') !== null
       if (now !== named) {
         named = now
         setEditing(now)
-        if (now) {
-          latest.current.onEditing()
-        }
+        latest.current(now)
       }
     }
     read()
     const observer = new MutationObserver(read)
     observer.observe(box, { subtree: true, childList: true })
-    const timer = setInterval(() => {
-      if (document.querySelector(OPEN_OVER_IT)) {
-        until = performance.now() + AFTER_MENU_MS
-      } else if (!named && performance.now() > until && !latest.current.isHeld()) {
-        latest.current.onClose()
-      }
-    }, LOOKS_EVERY_MS)
-    return () => {
-      observer.disconnect()
-      clearInterval(timer)
-    }
-  }, [ref])
+    return () => observer.disconnect()
+  }, [])
   useLayoutEffect(() => {
     if (editing) {
       // Unseen, it could not take the focus.
-      const input = ref.current?.querySelector('input')
+      const input = holder.current?.querySelector('input')
       input?.focus()
       input?.select()
     }
-  }, [editing, ref])
+  }, [editing])
   return (
     <div
-      ref={ref}
+      ref={holder}
+      data-bot-guest={id}
       inert={!editing}
       aria-hidden={!editing}
       className={cn(

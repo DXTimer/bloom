@@ -1,4 +1,13 @@
-import { useImperativeHandle, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { flushSync } from 'react-dom'
 import { BotGuest, type GuestPlace } from './BotGuest'
 
@@ -11,10 +20,17 @@ type Guest = GuestId & {
 export type BotGuestsHandle = {
   /** Makes Orca's row for this one, if it is not there, and gives its element. */
   ask: (who: GuestId, why: 'card' | 'menu') => HTMLElement | null
+  /** The pointer or the focus left a row. */
+  left: () => void
   close: () => void
 }
 
 const OWN_ROW = '[data-worktree-card-surface], [data-bot-folder-header], [data-bot-sidebar-chat]'
+const OPEN_OVER_IT =
+  '[role="menu"], [role="dialog"], [role="alertdialog"], [data-slot="hover-card-content"]'
+const AFTER_CARD_MS = 500
+/** A dialog that a menu opens may still have to load. */
+const AFTER_MENU_MS = 4000
 
 /** The few rows React makes at a time: normally none, and one for a hover card, a menu or a new name. */
 export function BotGuests({
@@ -29,15 +45,58 @@ export function BotGuests({
   /** A bot whose row must be there to take a new name. */
   renaming: string | null
   placeOf: (who: GuestId) => GuestPlace | null
+  /** Whether the pointer or the focus is on the row. */
   isHeld: (who: GuestId) => boolean
   onEditing: (who: GuestId) => void
   children: (who: GuestId) => ReactNode
 }): React.JSX.Element {
+  const holder = useRef<HTMLDivElement>(null)
   const [guests, setGuests] = useState<readonly Guest[]>([])
-  const boxes = useRef(new Map<string, RefObject<HTMLDivElement | null>>())
   if (renaming !== null && !guests.some(({ id }) => id === renaming)) {
     setGuests([...guests, { kind: 'bot', id: renaming, stays: true }])
   }
+  const elementOf = (id: string, inside: string): HTMLElement | null =>
+    holder.current?.querySelector<HTMLElement>(
+      `[data-bot-guest="${CSS.escape(id)}"] :is(${inside})`
+    ) ?? null
+
+  const latest = useRef({ guests, isHeld, elementOf })
+  useLayoutEffect(() => {
+    latest.current = { guests, isHeld, elementOf }
+  })
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const leave = useCallback((): void => {
+    clearTimeout(leaving.current)
+    if (latest.current.guests.length === 0) {
+      return
+    }
+    const wait = latest.current.guests.some(({ stays }) => stays) ? AFTER_MENU_MS : AFTER_CARD_MS
+    leaving.current = setTimeout(() => {
+      // What is open over it says so when it goes.
+      if (!document.querySelector(OPEN_OVER_IT)) {
+        const { isHeld, elementOf } = latest.current
+        setGuests((old) => {
+          const kept = old.filter((one) => isHeld(one) || elementOf(one.id, 'input'))
+          return kept.length < old.length ? kept : old
+        })
+      }
+    }, wait)
+  }, [])
+  const isThere = guests.length > 0
+  useEffect(() => {
+    if (!isThere) {
+      return undefined
+    }
+    leave()
+    // Menus, dialogs and cards come and go there.
+    const observer = new MutationObserver(leave)
+    observer.observe(document.body, { childList: true })
+    return () => {
+      observer.disconnect()
+      clearTimeout(leaving.current)
+    }
+  }, [isThere, leave])
+
   useImperativeHandle(ref, () => ({
     ask: ({ kind, id }, why) => {
       const old = guests.find((one) => one.id === id)
@@ -45,37 +104,30 @@ export function BotGuests({
         const others = guests.filter((one) => one.stays && one.id !== id)
         flushSync(() => setGuests([...others, { kind, id, stays: why === 'menu' }]))
       }
-      const row = boxes.current.get(id)?.current?.querySelector<HTMLElement>(OWN_ROW)
       // While its name changes a row has no card.
-      return row && !(why === 'card' && row.querySelector('input')) ? row : null
+      return why === 'card' && elementOf(id, 'input') ? null : elementOf(id, OWN_ROW)
     },
+    left: leave,
     close: () => setGuests((old) => (old.length > 0 ? [] : old))
   }))
   return (
-    <>
-      {guests.map((guest) => {
-        const { id } = guest
-        const box = boxes.current.get(id) ?? { current: null }
-        boxes.current.set(id, box)
-        return (
-          <BotGuest
-            key={id}
-            ref={box}
-            placeOf={() => placeOf(guest)}
-            isHeld={() => isHeld(guest)}
-            onEditing={() => {
-              setGuests((old) => old.map((one) => (one.id === id ? { ...one, stays: true } : one)))
+    <div ref={holder} className="contents">
+      {guests.map((guest) => (
+        <BotGuest
+          key={guest.id}
+          id={guest.id}
+          placeOf={() => placeOf(guest)}
+          onEditing={(editing) => {
+            if (editing) {
               onEditing(guest)
-            }}
-            onClose={() => {
-              boxes.current.delete(id)
-              setGuests((old) => old.filter((one) => one.id !== id))
-            }}
-          >
-            {children(guest)}
-          </BotGuest>
-        )
-      })}
-    </>
+            } else {
+              leave()
+            }
+          }}
+        >
+          {children(guest)}
+        </BotGuest>
+      ))}
+    </div>
   )
 }
