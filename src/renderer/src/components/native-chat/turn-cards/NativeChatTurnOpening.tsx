@@ -49,8 +49,8 @@ export function NativeChatTurnOpening({
           status={status}
           turnKey={turnKey}
           worktreeId={context.runtimeContext?.worktreeId}
-          expanded={expanded}
-          onToggleExpanded={onToggleExpanded}
+          waiting={turnCard.running && (context.actionablePromptIds?.length ?? 0) > 0}
+          onToggleFold={() => turnKey && context.onToggleFoldedCard(turnKey)}
         />
       ) : null}
     </div>

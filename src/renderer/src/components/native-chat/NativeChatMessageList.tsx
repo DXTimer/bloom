@@ -102,6 +102,7 @@ export function NativeChatMessageList({
   const transcriptKey = `${session.agent}:${session.sessionId ?? ''}:${subagentView?.agentId ?? ''}:${session.conversationKey ?? ''}`
   const [expandedTurnIds, toggleExpandedTurn, expandTurn] =
     useNativeChatExpandedTurns(transcriptKey)
+  const [foldedCards, toggleFoldedCard] = useNativeChatExpandedTurns(transcriptKey, 'folded-cards')
   // Find also expands turns, but its history hold must survive until navigation lands.
   const [turnToggleRevision, noteTurnToggle] = useReducer((value: number) => value + 1, 0)
   const onToggleExpandedTurn = useCallback(
@@ -110,6 +111,13 @@ export function NativeChatMessageList({
       noteTurnToggle()
     },
     [toggleExpandedTurn]
+  )
+  const onToggleFoldedCard = useCallback(
+    (key: string) => {
+      toggleFoldedCard(key)
+      noteTurnToggle()
+    },
+    [toggleFoldedCard]
   )
 
   const { hasMore, loadingEarlier: paging, loadEarlier } = session
@@ -194,6 +202,7 @@ export function NativeChatMessageList({
     turnDiffs,
     openedPullRequests: openedPullRequests.byTurn,
     expandedTurnKeys: expandedTurnIds,
+    foldedCards,
     isWorking: working,
     queueSendsNext: parentQueueSendsNext(subagentId, queueSendsNext),
     lifecycleWorking: subagentId === null && session.transcriptLifecycle?.state === 'working',
@@ -312,7 +321,11 @@ export function NativeChatMessageList({
       if (turnKey === undefined) {
         return false
       }
-      expandTurn(turnKey)
+      if (foldedCards.has(turnKey)) {
+        toggleFoldedCard(turnKey)
+      } else {
+        expandTurn(turnKey)
+      }
       return true
     }
   })
@@ -349,6 +362,7 @@ export function NativeChatMessageList({
     deliveryNotices,
     runtimeContext,
     onToggleExpandedTurn,
+    onToggleFoldedCard,
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
     onRevealDiff: navigation.revealDiff
@@ -407,6 +421,7 @@ export function NativeChatMessageList({
                     slots={slots}
                     busy={liveLine !== null || tailRow === 'awaiting-input'}
                     idle={liveLine !== null && nativeChatLiveLineOnlyWorks(liveLine)}
+                    keeps={liveLine === null || liveLine.retry != null || liveLine.stopping}
                     actionablePromptIds={rowContext.actionablePromptIds}
                   >
                     {liveLine ? (

@@ -150,6 +150,7 @@ function Rows({ expanded: initiallyExpanded }: { expanded: boolean }) {
       revealedDiff: null,
       taskListPredecessors: new Map(),
       expandedTurnIds: expanded,
+      onToggleFoldedCard: () => {},
       onToggleExpandedTurn: (turnKey) =>
         setExpanded((previous) => {
           const next = new Set(previous)
@@ -330,6 +331,7 @@ const staticContext: NativeChatTranscriptRowContext = {
   revealedDiff: null,
   taskListPredecessors: new Map(),
   expandedTurnIds: new Set(),
+  onToggleFoldedCard: () => {},
   onToggleExpandedTurn: () => {},
   onScrollMessageToTop: () => {},
   onRevealDiff: () => {}

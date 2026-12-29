@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import type { NativeChatBlock, NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { useAppStore } from '@/store'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { NativeChatToolRun } from '../tools/runs/NativeChatToolRun'
+import type {
+  NativeChatBlock,
+  NativeChatMessage,
+  NativeChatToolCallBlock
+} from '#shared/native-chat/native-chat-types'
 import {
   normalizeNativeChatAppearanceSettings,
   resetNativeChatAppearanceSettings,
@@ -11,7 +20,8 @@ import {
   buildNativeChatTranscript,
   type NativeChatTranscriptSlot
 } from '../conversation/slots/native-chat-transcript-slots'
-import { nativeChatSlotIsCurrentStep } from './native-chat-step-state'
+import { nativeChatCallStartedAt, nativeChatCallState } from './native-chat-call-state'
+import { nativeChatSlotIsCurrentStep, nativeChatStepState } from './native-chat-step-state'
 import { closeNativeChatTurnCard, nativeChatTurnWasInstant } from './native-chat-turn-cards'
 
 type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'>
@@ -169,7 +179,7 @@ describe('which cards a turn gets', () => {
   it('gives a turn that only kept a list nothing to unfold in Simple', () => {
     const rows = [says('ask', 'Plan it', 'user'), plans('plan', 'pp'), says('end', 'Planned')]
     const folds = (view: NativeChatStepsView) =>
-      transcript(rows, view, { expandedTurnKeys: new Set() })[0]!.turnFolds
+      cardOf(transcript(rows, view, { expandedTurnKeys: new Set() }))?.folds
     expect(folds('simple')).toBe(false)
     expect(folds('detailed')).toBe(true)
   })
@@ -258,7 +268,11 @@ describe('the two versions of the steps', () => {
     ]
     expect(drawnIds(transcript(rows, 'detailed', RUNNING))).toEqual(['ask', 'start', 'helper'])
     const closed = [...rows, says('end', 'Done')]
-    expect(transcript(closed, 'simple', { expandedTurnKeys: new Set() })[0]!.turnFolds).toBe(false)
+    expect(drawnIds(transcript(closed, 'simple', { expandedTurnKeys: new Set() }))).toEqual([
+      'ask',
+      'helper',
+      'end'
+    ])
     const simple = transcript(rows, 'simple', RUNNING)
     expect(drawnIds(simple)).toEqual(['ask', 'helper'])
     expect(nativeChatSlotIsCurrentStep(simple.at(-1), undefined)).toBe(true)
@@ -293,6 +307,146 @@ describe('the two versions of the steps', () => {
     })
     expect(slots.at(-1)).toMatchObject({ drawsMessage: false, turnDiff: diff })
     expect(slots.at(-2)!.turnCardRow?.last).toBe(true)
+  })
+})
+
+describe('one group of calls without a plan, drawn', () => {
+  const BLOCKS = [runs('one'), runs('two', 'failed'), runs('three')].flatMap(({ blocks }) => blocks)
+  afterEach(() => vi.restoreAllMocks())
+  const drawn = (steps: NativeChatStepsView): string => {
+    // Drawing to text reads the store's first state.
+    vi.spyOn(useAppStore, 'getInitialState').mockReturnValue({
+      ...useAppStore.getState(),
+      settings: {
+        ...getDefaultSettings('/home/test'),
+        experimentalUnifiedSidebar: true,
+        experimentalBloodSidebar: true,
+        bloodSidebarLayout: 'studio',
+        nativeChatAppearance: { steps }
+      }
+    })
+    return renderToStaticMarkup(
+      createElement(NativeChatToolRun, { blocks: BLOCKS, expandSignal: false })
+    )
+  }
+
+  it('is one line in Simple and a line with a result for every call in Detailed', () => {
+    const [simple, detailed] = [drawn('simple'), drawn('detailed')]
+    expect(simple).toContain('Ran 3 commands')
+    expect(simple).toContain('1 failed')
+    expect(simple).not.toContain('echo two')
+    expect(detailed).not.toContain('Ran 3 commands')
+    for (const id of ['one', 'two', 'three']) {
+      expect(detailed).toContain(`echo ${id}`)
+    }
+    expect(detailed.match(/data-native-chat-call-state="\w+"/g)).toEqual([
+      'data-native-chat-call-state="done"',
+      'data-native-chat-call-state="failed"',
+      'data-native-chat-call-state="done"'
+    ])
+    // Nobody said how long they took.
+    expect(detailed.replace(/<[^>]*>/g, ' ')).not.toMatch(/\d/)
+  })
+})
+
+describe('folding the Execution card', () => {
+  const FOLDED = { expandedTurnKeys: new Set<string>(), foldedCards: new Set(['ask']) }
+  const asks = (id: string): Row => ({
+    id,
+    role: 'assistant',
+    blocks: [
+      {
+        type: 'tool-call',
+        name: 'AskUserQuestion',
+        input: { questions: [{ question: 'Which one?', options: [{ label: 'A' }] }] },
+        callId: id,
+        state: 'running'
+      }
+    ]
+  })
+
+  it('starts open, running or finished, and stays so as steps arrive', () => {
+    const open = { expandedTurnKeys: new Set<string>(), foldedCards: new Set<string>() }
+    expect(drawnIds(transcript([...TASK, says('end', 'Done')], 'simple', open))).toEqual([
+      'ask',
+      'lead',
+      'read',
+      'edit',
+      'end'
+    ])
+    for (const rows of [TASK, [...TASK, runs('test', 'running')]]) {
+      expect(cardOf(transcript(rows, 'simple', { ...open, ...RUNNING }))).toMatchObject({
+        folds: true,
+        folded: false
+      })
+      expect(drawnIds(transcript(rows, 'simple', { ...FOLDED, ...RUNNING }))).toEqual([
+        'ask',
+        'lead'
+      ])
+    }
+  })
+
+  it('keeps the answer, the counts and the call it is at', () => {
+    const rows = [...TASK, runs('bad', 'failed')]
+    const finished = transcript([...rows, says('end', 'Done')], 'detailed', FOLDED)
+    expect(drawnIds(finished)).toEqual(['ask', 'lead', 'end'])
+    expect(cardOf(finished)).toMatchObject({ steps: 3, failed: 1, folded: true, closed: true })
+    expect(cardOf(finished)?.now).toBeUndefined()
+    const running = transcript([...rows, runs('test', 'running')], 'simple', {
+      ...FOLDED,
+      ...RUNNING
+    })
+    expect(cardOf(running)?.now?.callId).toBe('test')
+  })
+
+  it('leaves a question that waits under the folded head', () => {
+    const slots = transcript([...TASK, asks('question')], 'simple', { ...FOLDED, ...RUNNING })
+    expect(drawnIds(slots)).toEqual(['ask', 'lead', 'question'])
+    expect(slots.at(-1)?.turnCardRow).toMatchObject({ first: false, last: true })
+    expect(cardOf(slots)).toMatchObject({ folded: true, closed: false })
+  })
+})
+
+describe('a call that runs', () => {
+  const callOf = (row: Row): NativeChatToolCallBlock => {
+    const [block] = row.blocks
+    if (block?.type !== 'tool-call') {
+      throw new Error('no call')
+    }
+    return block
+  }
+
+  it('is over as soon as it ended, also while its turn works on', () => {
+    const states = (['running', 'completed', 'failed'] as const).map((state) => {
+      const slot = transcript([says('ask', 'Go', 'user'), runs('one', state)], 'simple', RUNNING)
+      return nativeChatStepState(slot.at(-1)!, undefined)
+    })
+    expect(states).toEqual(['running', 'done', 'failed'])
+    const stopped: NativeChatToolCallBlock = {
+      ...callOf(runs('one')),
+      state: 'failed',
+      endedAs: 'interrupted'
+    }
+    expect(nativeChatCallState(stopped, undefined, true)).toBe('stopped')
+    expect(nativeChatCallState(callOf(runs('one', 'running')), undefined, false)).toBeNull()
+    // Claude reports a stopped command as an error.
+    const cut = runs('cut', 'failed')
+    cut.blocks[1] = {
+      type: 'tool-result',
+      output: 'Exit code 137\n[Request interrupted by user for tool use]',
+      callId: 'cut',
+      isError: true
+    }
+    const slots = transcript([says('ask', 'Go', 'user'), runs('one'), cut], 'simple')
+    expect(nativeChatStepState(slots.at(-1)!, undefined)).toBe('stopped')
+    expect(cardOf(slots)).toMatchObject({ steps: 2, failed: 0 })
+  })
+
+  it('counts from its own start, not from the first call of its group', () => {
+    const rows = [says('ask', 'Go', 'user'), runs('one'), runs('two', 'running')]
+    const group = transcript(rows, 'simple', RUNNING).at(-1)!
+    expect(group.workRun).toHaveLength(2)
+    expect(nativeChatCallStartedAt(callOf(rows[2]!), group.workRun!)).toBe(2)
   })
 })
 

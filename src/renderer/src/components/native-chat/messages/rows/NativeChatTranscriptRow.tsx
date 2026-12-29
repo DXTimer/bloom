@@ -61,6 +61,8 @@ export type NativeChatTranscriptRowContext = {
   structuredAttachments?: boolean
   runtimeContext?: RuntimeFileOperationArgs | null
   onToggleExpandedTurn: (turnKey: string) => void
+  /** Folds or unfolds a turn's Execution card. */
+  onToggleFoldedCard: (turnKey: string) => void
   /** Opens a subagent's own view; absent where the transcript has none to open. */
   onOpenSubagent?: (agentId: string) => void
   onScrollMessageToTop: (element: HTMLElement) => void

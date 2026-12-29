@@ -1,5 +1,6 @@
 import { useContext } from 'react'
 import { Activity } from 'lucide-react'
+import { describeLatestToolCall } from '#shared/native-chat/tools/native-chat-tool-activity'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -10,6 +11,7 @@ import {
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import {
   nativeChatCompletedTaskCount,
+  nativeChatTaskLabel,
   type NativeChatTaskList
 } from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import {
@@ -22,7 +24,12 @@ import { NativeChatTimelineRightSlot } from '../messages/events/native-chat-time
 import { NativeChatTranscriptScrollContext } from '../viewport/scroll/native-chat-transcript-scroll-context'
 import { NATIVE_CHAT_CARD_CLASS, NATIVE_CHAT_CARD_HEAD_CLASS } from './native-chat-card-class'
 import { NativeChatStepsMenu } from './NativeChatStepsMenu'
-import { nativeChatTurnWasInstant, type NativeChatTurnCard } from './native-chat-turn-cards'
+import {
+  nativeChatTasksUnderWay,
+  nativeChatTurnWasInstant,
+  type NativeChatTurnCard
+} from './native-chat-turn-cards'
+import { NativeChatStepSpinner } from './NativeChatStepSpinner'
 
 function TaskProgress({ list }: { list: NativeChatTaskList }): React.JSX.Element {
   const t = useTranslate()
@@ -58,15 +65,16 @@ export function NativeChatExecutionHead({
   card,
   status,
   worktreeId,
-  expanded,
-  onToggleExpanded
+  waiting,
+  onToggleFold
 }: {
   card: NativeChatTurnCard
   /** Absent for an old turn whose time nobody recorded. */
   status: NativeChatTurnStatus | undefined
   worktreeId: string | null | undefined
-  expanded: boolean
-  onToggleExpanded?: () => void
+  /** The turn waits for the person, which a row below says. */
+  waiting: boolean
+  onToggleFold: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const computer = useAppStoreFields(
@@ -118,9 +126,22 @@ export function NativeChatExecutionHead({
       )
     })
   }
+  const [task] = nativeChatTasksUnderWay(card.plan)
+  const now =
+    card.folded && card.running && !waiting
+      ? card.now
+        ? describeLatestToolCall(card.now).label
+        : task
+          ? nativeChatTaskLabel(task)
+          : t('components.native-chat.status.working', 'Working…')
+      : null
   const content = (
     <>
-      <Activity aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
+      {now === null ? (
+        <Activity aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
+      ) : (
+        <NativeChatStepSpinner className="mt-0.5 self-start" />
+      )}
       <span className="me-7 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
         <span className="font-semibold text-chat-foreground-strong">
           {t('studio.chat.execution', 'Execution')}
@@ -132,6 +153,16 @@ export function NativeChatExecutionHead({
             </span>
           ))}
         </span>
+        {now === null ? null : (
+          <span
+            data-native-chat-execution-now=""
+            dir="auto"
+            title={now}
+            className="w-full min-w-0 truncate text-chat-foreground"
+          >
+            {now}
+          </span>
+        )}
       </span>
     </>
   )
@@ -141,24 +172,24 @@ export function NativeChatExecutionHead({
       className={cn(NATIVE_CHAT_CARD_CLASS, !card.closed && 'rounded-b-none border-b-0')}
     >
       <div className="relative">
-        {onToggleExpanded && !live ? (
+        {card.folds ? (
           <button
             type="button"
-            data-native-chat-turn-status="settled"
-            aria-expanded={expanded}
+            data-native-chat-turn-status={live ? 'active' : 'settled'}
+            aria-expanded={!card.folded}
             className={NATIVE_CHAT_CARD_HEAD_CLASS}
             onClick={() => {
-              if (!expanded) {
+              if (card.folded && !live) {
                 transcriptScroll?.readerLeavesEnd()
               }
-              onToggleExpanded()
+              onToggleFold()
             }}
           >
             {content}
             <NativeChatTimelineRightSlot
               kind="chevron"
               revealOnHover={false}
-              open={expanded}
+              open={!card.folded}
               className="ms-0 size-4"
             />
           </button>
@@ -173,7 +204,7 @@ export function NativeChatExecutionHead({
         <div
           className={cn(
             'absolute inset-y-0 flex items-center',
-            onToggleExpanded && !live ? 'right-9' : 'right-2.5'
+            card.folds ? 'right-9' : 'right-2.5'
           )}
         >
           <NativeChatStepsMenu />

@@ -37076,7 +37076,8 @@
       "stepDone": "Done",
       "stepFailed": "Failed",
       "stepStopped": "Stopped",
-      "stepRunning": "Running"
+      "stepRunning": "Running",
+      "noOutputYet": "No output yet"
     }
   }
 }

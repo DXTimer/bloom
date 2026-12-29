@@ -5,6 +5,7 @@ import type { NativeChatTaskListRow } from '#shared/native-chat/input/task-lists
 import type { NativeChatTurnStatus } from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatMessageSlot } from '../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatTranscriptRowContext } from '../messages/rows/NativeChatTranscriptRow'
+import { NativeChatStepRunContext } from './native-chat-call-state'
 import { nativeChatTaskChangeLabel } from '../tools/tasks/NativeChatTaskList'
 import { NativeChatExecutionHead } from './NativeChatExecutionHead'
 import { NativeChatPlanCard } from './NativeChatPlanCard'
@@ -27,15 +28,16 @@ export function NativeChatTurnCardHead({
   status,
   turnKey,
   worktreeId,
-  expanded,
-  onToggleExpanded
+  waiting,
+  onToggleFold
 }: {
   card: NativeChatTurnCard
   status: NativeChatTurnStatus | undefined
   turnKey: string | undefined
   worktreeId: string | null | undefined
-  expanded: boolean
-  onToggleExpanded?: () => void
+  /** The turn waits for the person. */
+  waiting: boolean
+  onToggleFold: () => void
 }): React.JSX.Element {
   return (
     <>
@@ -51,8 +53,8 @@ export function NativeChatTurnCardHead({
           card={card}
           status={status}
           worktreeId={worktreeId}
-          expanded={expanded}
-          onToggleExpanded={onToggleExpanded}
+          waiting={waiting}
+          onToggleFold={onToggleFold}
         />
       ) : null}
     </>
@@ -81,10 +83,7 @@ export function NativeChatTurnCardStep({
 }: {
   slot: NativeChatMessageSlot
   row: NativeChatTurnCardRow
-  context: Pick<
-    NativeChatTranscriptRowContext,
-    'actionablePromptIds' | 'taskListPredecessors' | 'stepsView'
-  >
+  context: Pick<NativeChatTranscriptRowContext, 'actionablePromptIds' | 'taskListPredecessors'>
   /** The "New" line, when it opens this row. */
   marker: ReactNode
   /** Rows from outside the conversation that came right after this one. */
@@ -100,6 +99,11 @@ export function NativeChatTurnCardStep({
     [message, predecessors]
   )
   const current = nativeChatSlotIsCurrentStep(slot, context.actionablePromptIds)
+  const waiting = (context.actionablePromptIds?.length ?? 0) > 0
+  const run = useMemo(
+    () => ({ messages: slot.workRun ?? [message], waiting }),
+    [slot.workRun, message, waiting]
+  )
   const words = updates?.flatMap((update) => planUpdateWords(update, t))
   return (
     <>
@@ -115,7 +119,7 @@ export function NativeChatTurnCardStep({
             : nativeChatStepState(slot, context.actionablePromptIds)
         }
         timestamp={message.timestamp}
-        when={current && context.stepsView === 'simple' ? t('studio.chat.now', 'Now') : undefined}
+        moving={!waiting}
         first={row.first && !marker}
         last={row.last}
       >
@@ -127,7 +131,7 @@ export function NativeChatTurnCardStep({
               : t('components.native-chat.taskList.unchanged', 'Tasks unchanged')}
           </p>
         ) : (
-          children
+          <NativeChatStepRunContext value={run}>{children}</NativeChatStepRunContext>
         )}
         {after}
       </NativeChatTimelineStep>

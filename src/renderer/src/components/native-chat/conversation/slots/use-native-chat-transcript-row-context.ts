@@ -34,6 +34,7 @@ export function useNativeChatTranscriptRowContext({
   runtimeContext,
   structuredAttachments,
   onToggleExpandedTurn,
+  onToggleFoldedCard,
   onOpenSubagent,
   onScrollMessageToTop,
   onRevealDiff
@@ -59,6 +60,7 @@ export function useNativeChatTranscriptRowContext({
       runtimeContext,
       structuredAttachments,
       onToggleExpandedTurn,
+      onToggleFoldedCard,
       onOpenSubagent,
       onScrollMessageToTop,
       onRevealDiff
@@ -80,7 +82,8 @@ export function useNativeChatTranscriptRowContext({
       onScrollMessageToTop,
       taskListPredecessors,
       onOpenSubagent,
-      onToggleExpandedTurn
+      onToggleExpandedTurn,
+      onToggleFoldedCard
     ]
   )
 }

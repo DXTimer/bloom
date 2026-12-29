@@ -9,8 +9,9 @@ import {
 } from '#shared/native-chat/input/task-lists/native-chat-task-list'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
 import type { NativeChatStepState } from './native-chat-step-state'
+import { NativeChatStepSpinner } from './NativeChatStepSpinner'
 
-function stepStateLabel(state: NativeChatStepState, t: Translate): string | null {
+export function nativeChatStepStateLabel(state: NativeChatStepState, t: Translate): string | null {
   switch (state) {
     case 'done':
       return t('studio.chat.stepDone', 'Done')
@@ -26,7 +27,13 @@ function stepStateLabel(state: NativeChatStepState, t: Translate): string | null
   }
 }
 
-function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element {
+function StepMark({
+  state,
+  moving
+}: {
+  state: NativeChatStepState
+  moving: boolean
+}): React.JSX.Element {
   const Icon = { done: Check, failed: X, stopped: Minus, running: null, next: null, said: null }[
     state
   ]
@@ -39,11 +46,13 @@ function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element 
         state === 'done' && 'bg-agent-done text-popover',
         state === 'failed' && 'bg-destructive text-popover',
         state === 'stopped' && 'bg-muted-foreground text-popover',
-        state === 'running' && 'border-2 border-primary',
+        state === 'running' && !moving && 'border-2 border-primary',
         state === 'next' && 'border-[1.5px] border-muted-foreground/60'
       )}
     >
-      {Icon ? (
+      {state === 'running' && moving ? (
+        <NativeChatStepSpinner />
+      ) : Icon ? (
         <Icon className="size-3" strokeWidth={3} />
       ) : state === 'said' ? (
         <span className="size-1.5 rounded-full bg-muted-foreground/60" />
@@ -75,6 +84,7 @@ export function NativeChatTasksUnderWay({
 /** One entry of the Execution card. Each brings its own piece of the card's sides, so the card spans windowed rows. */
 export function NativeChatTimelineStep({
   state,
+  moving = false,
   timestamp,
   when,
   first = false,
@@ -84,6 +94,8 @@ export function NativeChatTimelineStep({
 }: {
   /** Absent where the content has its own mark. */
   state?: NativeChatStepState
+  /** Turns the mark of a running entry. */
+  moving?: boolean
   timestamp?: number | null
   /** Stands in the time's place. */
   when?: ReactNode
@@ -94,7 +106,7 @@ export function NativeChatTimelineStep({
   children: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const label = state && stepStateLabel(state, t)
+  const label = state && nativeChatStepStateLabel(state, t)
   const time =
     when ?? (timestamp == null ? null : <NativeChatMessageTimestamp timestamp={timestamp} />)
   return (
@@ -114,7 +126,7 @@ export function NativeChatTimelineStep({
           continues ? 'before:top-0' : 'before:top-5'
         )}
       >
-        {state ? <StepMark state={state} /> : null}
+        {state ? <StepMark state={state} moving={moving} /> : null}
         {label ? <span className="sr-only">{label}</span> : null}
       </div>
       <div className="col-start-2 text-xs leading-6 text-chat-foreground-faint tabular-nums @max-[36rem]/native-chat-scroll:empty:hidden">

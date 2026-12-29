@@ -1,7 +1,11 @@
 // The Studio look draws a turn's work as one card. Its rows stay the transcript's own slots, so windowing, find,
 // jumps and folding keep working; this only says which slot draws which part of the card.
 import { isToolCallBlock } from '#shared/native-chat/native-chat-types'
-import type { NativeChatBlock, NativeChatMessage } from '#shared/native-chat/native-chat-types'
+import type {
+  NativeChatBlock,
+  NativeChatMessage,
+  NativeChatToolCallBlock
+} from '#shared/native-chat/native-chat-types'
 import {
   nativeChatTaskListTool,
   type NativeChatTask,
@@ -25,6 +29,7 @@ import {
   describeNativeChatTurnStatus,
   type NativeChatTurnStatus
 } from '#shared/native-chat/transcript/turns/native-chat-turn-status'
+import { nativeChatCallCounts, nativeChatRunningCalls } from './native-chat-call-state'
 import { nativeChatMessageSlotHeight } from '../conversation/slots/native-chat-message-slot-height'
 import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
 import type {
@@ -46,6 +51,12 @@ export type NativeChatTurnCard = {
   executes: boolean
   /** Nothing of the card is drawn under its head. */
   closed: boolean
+  /** It has steps to fold away. */
+  folds: boolean
+  /** The reader folded it: only its head and a question that waits are drawn. */
+  folded: boolean
+  /** The call a running turn is at. */
+  now?: NativeChatToolCallBlock
 }
 
 /** A slot's place in its turn's card. `last` closes the card; a running turn's live tail does that instead. */
@@ -94,10 +105,7 @@ function workOf(message: NativeChatMessage): RowWork {
     const { tools, subagentGroups, backgroundTasks } = deriveNativeChatRowContent(message.blocks)
     const own = tools.filter((block) => !isTaskListCall(block) && !isNativeChatAskCall(block))
     const calls = own.filter(isToolCallBlock)
-    const { failedCallCount: failed } = nativeChatToolRunOutcome(
-      tools.filter((block) => !isNativeChatAskCall(block)),
-      {}
-    )
+    const { failed } = nativeChatCallCounts(tools.filter((block) => !isNativeChatAskCall(block)))
     let plan = listDocumentOf(message)
     for (const { call, result } of pairToolBlocks(tools)) {
       if (call && call.state !== 'failed' && !result?.isError) {
@@ -259,6 +267,29 @@ export function nativeChatTasksUnderWay(
   return plan?.tasks.filter(({ status }) => status === 'in_progress') ?? []
 }
 
+/** The newest call that runs, for a card too folded to draw it. */
+function runningCallOf(
+  { from, to }: NativeChatTurnWork,
+  turnKey: string | undefined,
+  messages: readonly NativeChatMessage[],
+  turnKeys: readonly (string | undefined)[]
+): NativeChatToolCallBlock | undefined {
+  for (let index = to; index >= from; index -= 1) {
+    const message = messages[index]
+    if (message && turnKeys[index] === turnKey && message.role !== 'user') {
+      const { tools } = deriveNativeChatRowContent(message.blocks)
+      const calls = nativeChatRunningCalls(
+        tools.filter((block) => !isTaskListCall(block) && !isNativeChatAskCall(block)),
+        true
+      )
+      if (calls.length > 0) {
+        return calls.at(-1)?.call
+      }
+    }
+  }
+  return undefined
+}
+
 function drawsAgentRow(slot: NativeChatMessageSlot): boolean {
   return (
     slot.drawsMessage &&
@@ -267,6 +298,63 @@ function drawsAgentRow(slot: NativeChatMessageSlot): boolean {
     slot.itemNotes === undefined &&
     (slot.message.role !== 'user' || slot.message.from !== undefined)
   )
+}
+
+function isCardRow(slot: NativeChatTranscriptSlot): boolean {
+  return slot.kind === 'message' && slot.turnCardRow !== undefined
+}
+
+/** Leaves out the steps of cards the reader folded, less a question that waits. */
+export function foldNativeChatTurnCards(
+  slots: readonly NativeChatTranscriptSlot[],
+  foldedCards: ReadonlySet<string>,
+  waits: (slot: NativeChatMessageSlot) => boolean,
+  typography: NativeChatRowTypography | undefined
+): NativeChatTranscriptSlot[] {
+  if (foldedCards.size === 0) {
+    return [...slots]
+  }
+  let card: NativeChatTurnCard | null = null
+  let lastKept: NativeChatTurnCardRow | null = null
+  /** The row kept last is the card's head or one of its rows. */
+  let joins = false
+  const kept: NativeChatTranscriptSlot[] = []
+  for (const slot of slots) {
+    let row = slot
+    if (slot.kind === 'message' && slot.turnCard) {
+      const folded = slot.turnCard.folds && foldedCards.has(slot.turnKey ?? '')
+      card = folded ? { ...slot.turnCard, folded, closed: true } : null
+      lastKept = null
+      // A missed row it hides is marked at its head, as with a folded turn's bar.
+      row = card ? { ...slot, turnCard: card, turnFolds: true } : slot
+      joins = true
+    }
+    if (row.kind !== 'message' || !card || !row.turnCardRow) {
+      joins = row.kind === 'message' && row.turnCard !== undefined
+      kept.push(row)
+      continue
+    }
+    if (waits(row)) {
+      if (joins && lastKept) {
+        lastKept.last = false
+      } else if (joins) {
+        card.closed = false
+      }
+      lastKept = { ...row.turnCardRow, first: !joins, last: true }
+      joins = true
+      kept.push({ ...row, turnCardRow: lastKept })
+      continue
+    }
+    if (row.turnCard || row.turnDiff || row.openedPullRequests) {
+      const bare = { ...row, turnCardRow: undefined, drawsMessage: false, folded: true }
+      bare.estimatedHeight =
+        nativeChatMessageSlotHeight(bare.message, bare, typography) +
+        nativeChatTurnCardPx(bare, typography)
+      joins = row.turnCard !== undefined
+      kept.push(bare)
+    }
+  }
+  return kept
 }
 
 /** Moves the bar under the agent's first words and joins the work below it. */
@@ -376,7 +464,10 @@ export function markNativeChatTurnCards(
       latest: opener.turnKey === latest,
       running,
       executes,
-      closed: !joinsHead
+      closed: !joinsHead,
+      folds: executes && (running || slots.slice(at, end + 1).some(isCardRow)),
+      folded: false,
+      now: running ? runningCallOf(turn, opener.turnKey, messages, turnKeys) : undefined
     }
   }
   for (const slot of slots) {

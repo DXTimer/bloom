@@ -27,7 +27,11 @@ import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRu
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
 import { useNativeChatCommandFind } from '../../viewport/find/use-native-chat-command-find'
 import { NativeChatLiveCallFrame } from '../../turn-cards/NativeChatLiveCallFrame'
-import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
+import {
+  nativeChatCallCounts,
+  nativeChatRunningCalls
+} from '../../turn-cards/native-chat-call-state'
+import { useNativeChatStepsView } from '../../turn-cards/use-native-chat-turn-cards'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
@@ -94,7 +98,9 @@ export function NativeChatToolRun({
   runtimeContext?: RuntimeFileOperationArgs | null
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const turnCards = useNativeChatTurnCards()
+  const stepsView = useNativeChatStepsView()
+  const turnCards = stepsView !== null
+  const detailed = stepsView === 'detailed'
   const spacing = followsProse ? 'mt-2' : undefined
   // Key reader overrides by controlling disclosure state so returning restores them without mid-render store writes.
   const runKey =
@@ -127,7 +133,7 @@ export function NativeChatToolRun({
     asks,
     work: headerBlocks,
     askIsActive,
-    live,
+    live: worksOn,
     callCount,
     fallbackLabel: fallbackKey,
     latestCallLabel,
@@ -140,9 +146,14 @@ export function NativeChatToolRun({
     () => nativeChatToolRunHeader(blocks, { activeTurnIsWorking, trailing }),
     [activeTurnIsWorking, blocks, trailing]
   )
+  // Studio says a call ended as soon as it did, also while its agent works on.
+  const live = turnCards
+    ? nativeChatRunningCalls(headerBlocks, activeTurnIsWorking).length > 0
+    : worksOn
+  const cards = turnCards ? nativeChatCallCounts(headerBlocks) : null
   // A finished lone command names itself instead of "Ran 1 command"; a running one keeps the count, so another call changes no shape.
   const loneCommand = useMemo(() => nativeChatLoneRunCommand(headerBlocks), [headerBlocks])
-  const commandWords = live ? null : loneCommand?.text || null
+  const commandWords = worksOn ? null : loneCommand?.text || null
   const rowWords = commandWords ?? latestCallLabel
   // An opened read, search or list line leaves its command out, so Find still needs it in the header.
   const openLineHasCommand = useMemo(() => {
@@ -157,7 +168,9 @@ export function NativeChatToolRun({
   const viewedImages = useMemo(() => nativeChatToolRunViewedImages(headerBlocks), [headerBlocks])
   const hasAskCall = asks.length > 0
   const askSubject = hasAskCall ? nativeChatAskRunSubject(asks) : null
-  const showsHeader = !hasAskCall || callCount > 0
+  const showsWork = !hasAskCall || callCount > 0
+  // Detailed lists every call itself.
+  const showsHeader = showsWork && !detailed
   // Its words read translate(), so key it on `t`.
   const runSentence = recomputeOn([t], () => nativeChatToolRunSentence(headerBlocks, { live }))
   const fallbackLabel =
@@ -232,8 +245,8 @@ export function NativeChatToolRun({
               {(commandWords && found) || commandWords || (runSentence ?? fallbackLabel)}
             </span>
             <NativeChatToolRunCallCounts
-              failed={failedCallCount}
-              interrupted={interruptedCallCount}
+              failed={cards?.failed ?? failedCallCount}
+              interrupted={cards?.stopped ?? interruptedCallCount}
             />
             {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
             {!live && runSucceeded && !turnCards ? (
@@ -256,7 +269,9 @@ export function NativeChatToolRun({
           <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
         </div>
       )}
-      {turnCards && live && !open ? <NativeChatLiveCallFrame blocks={headerBlocks} /> : null}
+      {turnCards && !detailed && worksOn && !open ? (
+        <NativeChatLiveCallFrame blocks={headerBlocks} turnIsWorking={activeTurnIsWorking} />
+      ) : null}
       {/* A read's result is the image the agent saw, so it shows without opening the run. */}
       <NativeChatImageAttachments
         blocks={viewedImages}
@@ -264,11 +279,13 @@ export function NativeChatToolRun({
         className="mb-0 mt-1"
       />
       <NativeChatMcpApps blocks={headerBlocks} />
-      <NativeChatExpandable deferMount={deferToolRunMount} open={open && showsHeader}>
+      <NativeChatExpandable deferMount={deferToolRunMount} open={showsWork && (open || detailed)}>
         <NativeChatToolRunMemberList
           blocks={blocks}
           headerBlocks={headerBlocks}
-          openedCommand={loneCommand?.call}
+          openedCommand={detailed ? undefined : loneCommand?.call}
+          stepsView={stepsView}
+          turnIsWorking={activeTurnIsWorking}
           asides={asides}
           previousTodoWrite={previousTodoWrite}
           previousUpdatePlan={previousUpdatePlan}

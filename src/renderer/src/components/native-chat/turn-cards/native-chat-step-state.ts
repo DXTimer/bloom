@@ -25,6 +25,7 @@ import type {
   NativeChatTranscriptSlot
 } from '../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
+import { nativeChatCallCounts, nativeChatRunningCalls } from './native-chat-call-state'
 import { nativeChatRowIsTaskList, nativeChatRowOnlyPlans } from './native-chat-turn-cards'
 
 /** `said`: the agent's words or thoughts, which neither run nor finish. */
@@ -97,23 +98,6 @@ export function nativeChatPlanCardRows(
   return new Set(view === 'simple' ? [...documents, ...quietPlanRows(messages)] : documents)
 }
 
-/** Rows that only start helpers of a turn that has the helpers' own rows. */
-export function nativeChatHelperStartRows(
-  messages: readonly NativeChatMessage[],
-  turnKeys: readonly (string | undefined)[]
-): ReadonlySet<NativeChatMessage> {
-  const helped = new Set(turnKeys.filter((_, index) => drawsHelpers(messages[index]!)))
-  return new Set(
-    helped.size === 0
-      ? []
-      : messages.filter(
-          (message, index) =>
-            helped.has(turnKeys[index]) &&
-            onlyStartsHelpers(message, deriveNativeChatRowContent(message.blocks).tools)
-        )
-  )
-}
-
 /** Which rows the steps leave out: the Plan card's and, in Simple, the start of helpers with own rows. */
 export function nativeChatStepsLeaveOut(
   view: NativeChatStepsView,
@@ -157,9 +141,11 @@ function helperState(slot: NativeChatMessageSlot): NativeChatStepState {
           : 'done'
 }
 
-export function nativeChatStepState(
+/** `held`: whether the row stays the turn's step between two calls. */
+function stepState(
   slot: NativeChatMessageSlot,
-  actionablePromptIds: readonly string[] | undefined
+  actionablePromptIds: readonly string[] | undefined,
+  held: boolean
 ): NativeChatStepState {
   if (slot.receipt) {
     return isActionableStructuredAgentSessionPrompt(slot.message.id, actionablePromptIds)
@@ -170,20 +156,35 @@ export function nativeChatStepState(
   if (blocks.length === 0) {
     return helperState(slot)
   }
-  const { live, askIsActive, failedCallCount, interruptedCallCount } = nativeChatToolRunHeader(
-    blocks,
-    { activeTurnIsWorking: slot.activeTurnIsWorking, trailing: slot.trailingRun }
-  )
-  return live || askIsActive
-    ? 'running'
-    : failedCallCount > 0
-      ? 'failed'
-      : interruptedCallCount > 0
-        ? 'stopped'
-        : 'done'
+  const { live, work, askIsActive } = nativeChatToolRunHeader(blocks, {
+    activeTurnIsWorking: slot.activeTurnIsWorking,
+    trailing: slot.trailingRun
+  })
+  const { failed, stopped } = nativeChatCallCounts(work)
+  const runs = held ? live : nativeChatRunningCalls(work, slot.activeTurnIsWorking).length > 0
+  return runs || askIsActive ? 'running' : failed > 0 ? 'failed' : stopped > 0 ? 'stopped' : 'done'
 }
 
-/** Whether this row is what its running turn does now, so the live tail need not say it again. */
+/** How the row stands right now: a call that ended is over, also while its agent works on. */
+export function nativeChatStepState(
+  slot: NativeChatMessageSlot,
+  actionablePromptIds: readonly string[] | undefined
+): NativeChatStepState {
+  return stepState(slot, actionablePromptIds, false)
+}
+
+/** Whether the row asks the person something they have not answered. */
+export function nativeChatSlotWaits(slot: NativeChatMessageSlot): boolean {
+  const blocks = stepBlocks(slot)
+  return (
+    slot.receipt?.resolution.state === 'pending' ||
+    (blocks.length > 0 &&
+      nativeChatToolRunHeader(blocks, { activeTurnIsWorking: slot.activeTurnIsWorking })
+        .askIsActive)
+  )
+}
+
+/** Whether this row is the step its running turn is at, so the live tail need not name it again. */
 export function nativeChatSlotIsCurrentStep(
   slot: NativeChatTranscriptSlot | undefined,
   actionablePromptIds: readonly string[] | undefined
@@ -195,6 +196,6 @@ export function nativeChatSlotIsCurrentStep(
     !nativeChatRowOnlyPlans(slot.message) &&
     // A background task runs beside what the agent does.
     deriveNativeChatRowContent(slot.message.blocks).backgroundTasks.length === 0 &&
-    nativeChatStepState(slot, actionablePromptIds) === 'running'
+    stepState(slot, actionablePromptIds, true) === 'running'
   )
 }

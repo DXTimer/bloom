@@ -293,6 +293,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
     taskListPredecessors: new Map(),
     expandedTurnIds: expandedKeys,
     onToggleExpandedTurn: toggleExpanded,
+    // A group's turns draw Orca's rows, not cards.
+    onToggleFoldedCard: () => {},
     onOpenSubagent: scope.open,
     onScrollMessageToTop: scrollMessageToTop,
     onRevealDiff: () => {},
