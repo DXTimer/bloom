@@ -26,7 +26,10 @@ import {
   nativeChatTimelineChevronStateClass,
   NativeChatTimelineRightSlot
 } from '../../messages/events/native-chat-timeline-row'
+import { nativeChatEditFilePatchText } from '#shared/native-chat/tools/native-chat-edit-cards'
+import type { NativeChatEditFile } from '#shared/native-chat/tools/native-chat-edit-model'
 import { nativeChatEditFileBaseName } from '../../../../../../shared/native-chat/tools/native-chat-edit-model'
+import { NativeChatCopyButton } from '../../messages/actions/NativeChatCopyButton'
 import { NATIVE_CHAT_TURN_DIFF_SHOWN_FILES } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import {
   nativeChatTurnDiffEditFile,
@@ -34,6 +37,13 @@ import {
   type NativeChatTurnDiffFile
 } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
+
+/** The file's one change, when its row says all its header would: a rename, a cut or a second edit needs that header. */
+function headlessPatch(file: NativeChatTurnDiffFile): NativeChatEditFile | undefined {
+  const [edit, ...others] = file.edits
+  const patch = edit && others.length === 0 ? nativeChatTurnDiffEditFile(edit) : undefined
+  return patch && patch.lines.length > 0 && !patch.truncated && !patch.oldPath ? patch : undefined
+}
 
 function TurnDiffFilePatches({
   file,
@@ -50,14 +60,7 @@ function TurnDiffFilePatches({
           <NativeChatDiffCard
             key={`${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
             file={patch}
-            // Its header alone says a rename or a cut.
-            headless={
-              headless &&
-              file.edits.length === 1 &&
-              patch.lines.length > 0 &&
-              !patch.truncated &&
-              !patch.oldPath
-            }
+            headless={headless && headlessPatch(file) !== undefined}
             initialOpen
             disclosureKey={`turn-diff-card:${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
           />
@@ -85,6 +88,7 @@ function TurnDiffFileRow({
   const disclosureKey = `turn-diff:${file.edits[0]?.target.messageId}:${file.path}`
   const { open, setOpen } = useNativeChatDisclosure(disclosureKey, initialOpen)
   // Deleted by this turn: nothing to open, though the chevron still shows what it removed.
+  const sole = headless && open ? headlessPatch(file) : undefined
   const openAction = useNativeChatChangedFileOpen(file.path, !file.deleted)
   const worktreePath = useNativeChatFileOpen()?.worktreePath ?? null
   // Agents often name files absolutely; the chat's own directory is noise in a narrow row.
@@ -108,6 +112,12 @@ function TurnDiffFileRow({
           action={openAction}
         />
         {hideButton}
+        {sole ? (
+          <NativeChatCopyButton
+            text={nativeChatEditFilePatchText(sole.lines)}
+            label={t('components.native-chat.tool.copyDiff', 'Copy diff')}
+          />
+        ) : null}
         <Button
           variant="ghost"
           size="icon-xs"
