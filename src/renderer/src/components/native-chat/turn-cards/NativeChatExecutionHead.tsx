@@ -1,0 +1,155 @@
+import { useContext } from 'react'
+import { Activity } from 'lucide-react'
+import { useStudioComputerName } from '@/components/looks/studio/studio-computers'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import {
+  nativeChatCompletedTaskCount,
+  type NativeChatTaskList
+} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import {
+  describeNativeChatTurnStatus,
+  type NativeChatTurnStatus
+} from '../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
+import { nativeChatTurnStatusLabel } from '../conversation/turns/NativeChatWorkingStatus'
+import { useNativeChatElapsedSeconds } from '../conversation/turns/use-native-chat-elapsed-seconds'
+import { NativeChatTimelineRightSlot } from '../messages/events/native-chat-timeline-row'
+import { NativeChatTranscriptScrollContext } from '../viewport/scroll/native-chat-transcript-scroll-context'
+import { NATIVE_CHAT_CARD_CLASS, NATIVE_CHAT_CARD_HEAD_CLASS } from './native-chat-card-class'
+import type { NativeChatTurnCard } from './native-chat-turn-cards'
+
+function TaskProgress({ list }: { list: NativeChatTaskList }): React.JSX.Element {
+  const t = useTranslate()
+  const done = nativeChatCompletedTaskCount(list)
+  const count = list.tasks.length
+  const words = t('studio.chat.tasksDone', '{{completed}} of {{count}} tasks done', {
+    completed: done,
+    count,
+    defaultValue_one: '{{completed}} of {{count}} task done'
+  })
+  return (
+    <div className="flex items-center gap-3 pr-3.5 pb-3 pl-10 text-xs text-chat-foreground-faint">
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={count}
+        aria-valuenow={done}
+        aria-valuetext={words}
+        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+          style={{ width: `${(done / count) * 100}%` }}
+        />
+      </div>
+      <span className="shrink-0 tabular-nums">{words}</span>
+    </div>
+  )
+}
+
+/** Where a turn ran, how much it did and for how long: the turn's bar as the head of its card. */
+export function NativeChatExecutionHead({
+  card,
+  status,
+  worktreeId,
+  expanded,
+  onToggleExpanded
+}: {
+  card: NativeChatTurnCard
+  /** Absent for an old turn whose time nobody recorded. */
+  status: NativeChatTurnStatus | undefined
+  worktreeId: string | null | undefined
+  expanded: boolean
+  onToggleExpanded?: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const computer = useStudioComputerName(worktreeId)
+  const transcriptScroll = useContext(NativeChatTranscriptScrollContext)
+  const live = status !== undefined && status.workedSeconds == null
+  const elapsedSeconds = useNativeChatElapsedSeconds(status?.startedAt ?? null, live)
+  const facts: React.ReactNode[] = []
+  if (computer) {
+    facts.push(
+      card.running
+        ? t('studio.chat.runningOn', 'Running on {{computer}}', { computer })
+        : t('studio.chat.ranOn', 'Ran on {{computer}}', { computer })
+    )
+  }
+  if (card.steps > 0) {
+    facts.push(
+      t('studio.chat.steps', '{{count}} steps', {
+        count: card.steps,
+        defaultValue_one: '{{count}} step'
+      })
+    )
+  }
+  if (card.failed > 0) {
+    facts.push(
+      <span className="text-destructive">
+        {t('studio.chat.failedSteps', '{{count}} failed', { count: card.failed })}
+      </span>
+    )
+  }
+  if (status) {
+    const { key, duration } = describeNativeChatTurnStatus(
+      { workedSeconds: status.workedSeconds, elapsedSeconds, verdict: status.verdict },
+      t
+    )
+    facts.push(
+      <span className={cn(key === 'failedAfter' && 'text-destructive')}>
+        {nativeChatTurnStatusLabel(key, duration, t)}
+      </span>
+    )
+  }
+  const content = (
+    <>
+      <Activity aria-hidden className="size-4 shrink-0 text-primary" />
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+        <span className="font-semibold text-chat-foreground-strong">
+          {t('studio.chat.execution', 'Execution')}
+        </span>
+        <span className="flex min-w-0 flex-wrap text-chat-foreground-faint tabular-nums">
+          {facts.map((fact, index) => (
+            // The facts keep their places for as long as the head is drawn.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} className="not-first:before:mx-1.5 not-first:before:content-['·']">
+              {fact}
+            </span>
+          ))}
+        </span>
+      </span>
+    </>
+  )
+  return (
+    <div
+      data-native-chat-execution-card=""
+      className={cn(NATIVE_CHAT_CARD_CLASS, !card.closed && 'rounded-b-none border-b-0')}
+    >
+      {onToggleExpanded && !live ? (
+        <button
+          type="button"
+          data-native-chat-turn-status="settled"
+          aria-expanded={expanded}
+          className={NATIVE_CHAT_CARD_HEAD_CLASS}
+          onClick={() => {
+            if (!expanded) {
+              transcriptScroll?.readerLeavesEnd()
+            }
+            onToggleExpanded()
+          }}
+        >
+          {content}
+          <NativeChatTimelineRightSlot kind="chevron" open={expanded} className="ms-0 size-4" />
+        </button>
+      ) : (
+        <div
+          data-native-chat-turn-status={live ? 'active' : 'settled'}
+          className={NATIVE_CHAT_CARD_HEAD_CLASS}
+        >
+          {content}
+        </div>
+      )}
+      {card.plan && card.plan.tasks.length > 0 ? <TaskProgress list={card.plan} /> : null}
+    </div>
+  )
+}

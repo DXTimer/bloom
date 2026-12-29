@@ -25,7 +25,7 @@ import {
   type NativeChatTaskList as TaskList
 } from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
 
-function statusLabel(task: NativeChatTask, t: Translate = translate): string {
+export function nativeChatTaskStatusLabel(task: NativeChatTask, t: Translate = translate): string {
   if (task.status === 'completed') {
     return t('components.native-chat.taskList.completed', 'Completed')
   }
@@ -41,7 +41,10 @@ function statusLabel(task: NativeChatTask, t: Translate = translate): string {
   return t('components.native-chat.taskList.pending', 'Pending')
 }
 
-function changeLabel(change: NativeChatTaskChange, t: Translate = translate): string {
+export function nativeChatTaskChangeLabel(
+  change: NativeChatTaskChange,
+  t: Translate = translate
+): string {
   const { key, task } = nativeChatTaskChangeWords(change)
   switch (key) {
     case 'added':
@@ -98,7 +101,7 @@ function TaskRow({
         aria-hidden
         className={cn('mt-0.5 size-3.5 shrink-0', task.status === 'failed' && 'text-destructive')}
       />
-      <span className="sr-only">{statusLabel(task, t)}: </span>
+      <span className="sr-only">{nativeChatTaskStatusLabel(task, t)}: </span>
       {renderLabel ? (
         <div className="min-w-0 flex-1">{renderLabel(text)}</div>
       ) : (
@@ -224,7 +227,7 @@ export function NativeChatTaskList({
                 <TaskRow
                   key={`${change.kind}:${index}`}
                   task={change.task}
-                  label={changeLabel(change, t)}
+                  label={nativeChatTaskChangeLabel(change, t)}
                 />
               ))}
             </ul>

@@ -1,0 +1,287 @@
+// The Studio look draws a turn's work as one card. Its rows stay the transcript's own slots, so windowing, find,
+// jumps and folding keep working; this only says which slot draws which part of the card.
+import { isToolCallBlock } from '../../../../../shared/native-chat/native-chat-types'
+import type {
+  NativeChatBlock,
+  NativeChatMessage
+} from '../../../../../shared/native-chat/native-chat-types'
+import {
+  nativeChatTaskListTool,
+  type NativeChatTaskList
+} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import {
+  nativeChatDockedTaskList,
+  nativeChatTaskListFromCall
+} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-state'
+import { isNativeChatAskCall } from '../../../../../shared/native-chat/input/questions/native-chat-ask-row'
+import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import { nativeChatRowRendersProse } from '../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
+import { nativeChatToolRunOutcome } from '../../../../../shared/native-chat/tools/native-chat-tool-run-outcome'
+import { nativeChatMessageSlotHeight } from '../conversation/slots/native-chat-message-slot-height'
+import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
+import type {
+  NativeChatMessageSlot,
+  NativeChatTranscriptSlot
+} from '../conversation/slots/native-chat-transcript-slots'
+
+export type NativeChatTurnCard = {
+  /** Drawn above its row; else below it. */
+  above: boolean
+  /** Tool calls the turn made; its task list updates and questions are not steps. */
+  steps: number
+  failed: number
+  plan: NativeChatTaskList | null
+  /** The conversation's newest turn, whose cards start open. */
+  latest: boolean
+  running: boolean
+  /** Nothing of the card is drawn under its head. */
+  closed: boolean
+}
+
+/** A slot's place in its turn's card. `last` closes the card; a running turn's live tail does that instead. */
+export type NativeChatTurnCardRow = { first: boolean; last: boolean }
+
+export type NativeChatTurnWork = {
+  steps: number
+  failed: number
+  plan: NativeChatTaskList | null
+  /** The first and last rows that did work. */
+  from: number
+  to: number
+  /** The agent's words before its first work: they stay above the card. */
+  leads: number[]
+}
+
+type RowWork = { steps: number; failed: number; works: boolean; plan: NativeChatTaskList | null }
+
+const rowWork = new WeakMap<NativeChatMessage, RowWork>()
+
+function isTaskListCall(block: NativeChatBlock): boolean {
+  return isToolCallBlock(block) && nativeChatTaskListTool(block.name) !== null
+}
+
+function workOf(message: NativeChatMessage): RowWork {
+  let work = rowWork.get(message)
+  if (!work) {
+    const { tools, subagentGroups, backgroundTasks } = deriveNativeChatRowContent(message.blocks)
+    const own = tools.filter((block) => !isTaskListCall(block) && !isNativeChatAskCall(block))
+    const calls = own.filter(isToolCallBlock)
+    let plan: NativeChatTaskList | null = null
+    for (const block of tools) {
+      if (isToolCallBlock(block) && block.state !== 'failed') {
+        plan = nativeChatTaskListFromCall(block) ?? plan
+      }
+    }
+    work = {
+      steps: calls.length,
+      failed: calls.length > 0 ? nativeChatToolRunOutcome(own, {}).failedCallCount : 0,
+      works:
+        calls.length > 0 ||
+        plan !== null ||
+        subagentGroups.length > 0 ||
+        backgroundTasks.length > 0,
+      plan
+    }
+    rowWork.set(message, work)
+  }
+  return work
+}
+
+/** Whether the row only updates the task list: the timeline words the change, the Plan card shows the list. */
+export function nativeChatRowOnlyPlans(message: NativeChatMessage): boolean {
+  const { hasText, hasImages, tools, subagentGroups, backgroundTasks } = deriveNativeChatRowContent(
+    message.blocks
+  )
+  return (
+    message.role === 'assistant' &&
+    !hasText &&
+    !hasImages &&
+    subagentGroups.length === 0 &&
+    backgroundTasks.length === 0 &&
+    tools.some(isToolCallBlock) &&
+    tools.every((block) => !isToolCallBlock(block) || nativeChatTaskListFromCall(block) !== null)
+  )
+}
+
+export function nativeChatTurnWork(
+  messages: readonly NativeChatMessage[],
+  turnKeys: readonly (string | undefined)[]
+): ReadonlyMap<string, NativeChatTurnWork> {
+  const turns = new Map<string, NativeChatTurnWork>()
+  const said = new Map<string, number[]>()
+  for (const [index, message] of messages.entries()) {
+    const turnKey = turnKeys[index]
+    if (turnKey === undefined || message.role === 'user') {
+      continue
+    }
+    const work = workOf(message)
+    const turn = turns.get(turnKey)
+    if (!work.works) {
+      if (!turn && message.role === 'assistant' && nativeChatRowRendersProse(message)) {
+        said.set(turnKey, [...(said.get(turnKey) ?? []), index])
+      }
+      continue
+    }
+    turns.set(turnKey, {
+      steps: (turn?.steps ?? 0) + work.steps,
+      failed: (turn?.failed ?? 0) + work.failed,
+      plan: work.plan ?? turn?.plan ?? null,
+      from: turn?.from ?? index,
+      to: index,
+      leads: turn?.leads ?? said.get(turnKey) ?? []
+    })
+  }
+  return turns
+}
+
+/** The list docked above the message bar, unless the newest turn's own Plan card shows it. */
+export function nativeChatPlanAboveComposer(
+  messages: readonly NativeChatMessage[],
+  turnKeys: readonly (string | undefined)[]
+): NativeChatTaskList | null {
+  const docked = nativeChatDockedTaskList(messages, turnKeys)
+  const latest = turnKeys.findLast((key) => key !== undefined)
+  return docked &&
+    !messages.some(
+      (message, index) => turnKeys[index] === latest && workOf(message).plan === docked
+    )
+    ? docked
+    : null
+}
+
+function drawsAgentRow(slot: NativeChatMessageSlot): boolean {
+  return (
+    slot.drawsMessage &&
+    slot.updates === undefined &&
+    slot.needsYou === undefined &&
+    slot.itemNotes === undefined &&
+    (slot.message.role !== 'user' || slot.message.from !== undefined)
+  )
+}
+
+/** Moves the bar under the agent's first words and joins the work below it. */
+export function markNativeChatTurnCards(
+  slots: readonly NativeChatTranscriptSlot[],
+  {
+    messages,
+    turnKeys,
+    work,
+    workingTurnKey,
+    typography
+  }: {
+    messages: readonly NativeChatMessage[]
+    turnKeys: readonly (string | undefined)[]
+    work: ReadonlyMap<string, NativeChatTurnWork>
+    /** The turn still running, whose card its live tail closes. */
+    workingTurnKey: string | undefined
+    typography: NativeChatRowTypography | undefined
+  }
+): void {
+  const rowOf = new Map(messages.map((message, index) => [message.id, index]))
+  const latest = turnKeys.findLast((key) => key !== undefined)
+  const elsewhere = nativeChatPlanAboveComposer(messages, turnKeys)
+  const lastSlotOf = new Map(
+    slots.flatMap((slot, at) => (slot.turnKey === undefined ? [] : [[slot.turnKey, at] as const]))
+  )
+  for (const [at, opener] of slots.entries()) {
+    if (opener.kind !== 'message' || opener.turnHead === undefined) {
+      continue
+    }
+    const end = lastSlotOf.get(opener.turnKey!) ?? at
+    if (opener.turnHead === 'below' && !opener.status && end === at) {
+      // Nobody has answered yet.
+      opener.turnHead = undefined
+      continue
+    }
+    const answer = slots
+      .slice(opener.turnHead === 'above' ? at : at + 1, end + 1)
+      .find(
+        (slot) => slot.kind === 'message' && slot.turnKey === opener.turnKey && drawsAgentRow(slot)
+      )
+    opener.turnHeadAt =
+      (answer?.kind === 'message' ? answer.message.timestamp : null) ??
+      opener.status?.startedAt ??
+      null
+    const turn = work.get(opener.turnKey!)
+    if (!turn) {
+      continue
+    }
+    const lead = messages[turn.leads.at(-1) ?? -1]
+    const leadAt = slots.findIndex((slot) => slot.kind === 'message' && slot.message === lead)
+    const holder = slots[leadAt]
+    const underLead = holder?.kind === 'message' && leadAt >= at
+    const head = underLead ? holder : opener
+    const headAt = underLead ? leadAt : at
+    if (head !== opener) {
+      head.status = opener.status
+      opener.status = undefined
+      for (const moved of [opener, head]) {
+        moved.estimatedHeight = nativeChatMessageSlotHeight(moved.message, moved, typography)
+      }
+    }
+    const above = !underLead && opener.turnHead === 'above'
+    head.statusAbove = above && head.status !== undefined
+    const running = opener.turnKey === workingTurnKey
+    let row: NativeChatTurnCardRow | undefined
+    let joinsHead = !above && running && headAt === end
+    // A head above its own row has that row under it.
+    for (let index = above ? headAt : headAt + 1; index <= end; index += 1) {
+      const slot = slots[index]!
+      const joins =
+        slot.kind === 'message' &&
+        slot.turnKey === opener.turnKey &&
+        drawsAgentRow(slot) &&
+        (running || (rowOf.get(slot.message.id) ?? 0) <= turn.to)
+      if (!joins) {
+        if (row) {
+          row.last = true
+        }
+        row = undefined
+        continue
+      }
+      const underHead = index === (above ? headAt : headAt + 1)
+      joinsHead ||= underHead
+      row = { first: !underHead && row === undefined, last: false }
+      slot.turnCardRow = row
+    }
+    if (row && !running) {
+      row.last = true
+    }
+    head.turnCard = {
+      above,
+      steps: turn.steps,
+      failed: turn.failed,
+      plan: turn.plan === elsewhere ? null : turn.plan,
+      latest: opener.turnKey === latest,
+      running,
+      closed: !joinsHead
+    }
+  }
+  for (const slot of slots) {
+    slot.estimatedHeight += nativeChatTurnCardPx(slot, typography)
+  }
+}
+
+/** What the card parts add to a slot's estimate; opening or folding one measures it again. */
+export function nativeChatTurnCardPx(
+  slot: NativeChatTranscriptSlot,
+  typography: NativeChatRowTypography | undefined
+): number {
+  if (slot.kind !== 'message') {
+    return 0
+  }
+  const { turnHead, turnCard, turnCardRow } = slot
+  const px =
+    (turnHead ? 32 : 0) +
+    (turnCard ? (turnCard.plan ? 128 : 48) : 0) +
+    (turnCardRow ? (turnCardRow.last ? 16 : -8) : 0)
+  return px * (typography?.spacingScale ?? 1)
+}
+
+/** Whether the live tail below the last slot continues its turn's card. */
+export function nativeChatTurnCardStaysOpen(slot: NativeChatTranscriptSlot | undefined): boolean {
+  return (
+    slot?.kind === 'message' &&
+    (slot.turnCardRow ? !slot.turnCardRow.last : slot.turnCard?.closed === false)
+  )
+}

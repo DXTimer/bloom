@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 import { NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS } from './appearance/native-chat-appearance-style'
+import { useNativeChatTurnCards } from './turn-cards/use-native-chat-turn-cards'
 
 /** Every transcript draws its rows here: composer-wide, and the region Find in chat searches. */
 export function NativeChatTranscriptColumn({
@@ -14,13 +15,19 @@ export function NativeChatTranscriptColumn({
   botFindUnfolded?: boolean
   children: ReactNode
 }): React.JSX.Element {
+  const turnCards = useNativeChatTurnCards()
   return (
     <div
       ref={ref}
       data-native-chat-transcript-column
+      data-native-chat-turn-cards={turnCards || undefined}
       data-native-chat-bot-find-unfolded={botFindUnfolded}
       // Shares the composer's maximum width; rail clearance and the 5px inner inset narrow constrained panes.
-      className={cn(NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS, className)}
+      className={cn(
+        NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS,
+        turnCards && 'pl-[calc(var(--chat-speaker-gutter)+5px)]',
+        className
+      )}
     >
       {children}
     </div>

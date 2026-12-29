@@ -14,6 +14,8 @@ import type { NativeChatTaskListPredecessors } from '../../../../../../shared/na
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
 import { nativeChatBarDrawsJoin } from '../../conversation/slots/native-chat-turn-bar-joins'
+import { NativeChatAgentHead } from '../../turn-cards/NativeChatSpeakerHead'
+import { NativeChatTurnCardHead, NativeChatTurnCardStep } from '../../turn-cards/NativeChatTurnCard'
 import type { NativeChatTimedRow } from '../../conversation/slots/native-chat-timed-rows'
 import type {
   NativeChatDiffReveal,
@@ -32,6 +34,10 @@ import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYo
 /** Memoize shared context so unchanged rows keep their props during transcript updates. */
 export type NativeChatTranscriptRowContext = {
   turnBot?: BotChatIdentity | null
+  /** The agent's id, for its icon. */
+  agent?: string
+  /** Turns draw as Studio's cards. */
+  turnCards?: boolean
   agentName?: string
   /** The agent's English name as its host writes it, for matching host words. */
   hostAgentName?: string
@@ -166,6 +172,123 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     ) : (
       bar
     )
+  const body = updates ? (
+    <NativeChatBotUpdateFold
+      updates={updates}
+      foldKey={slot.botUpdateKey}
+      revealedMember={revealedMember}
+      renderUpdate={renderUpdate}
+    />
+  ) : needsYou ? (
+    <NativeChatBotNeedsYouCards items={needsYou} ownerBotId={message.botItemNote?.owner?.botId} />
+  ) : itemNotes ? (
+    <div className="flex flex-col gap-1.5">
+      {itemNotes.map((note) => (
+        <MessageRow
+          key={note.id}
+          message={note}
+          expandSignal={context.expandSignal}
+          onScrollMessageToTop={context.onScrollMessageToTop}
+        />
+      ))}
+    </div>
+  ) : receipt ? (
+    <NativeChatResolutionReceipt
+      body={receipt}
+      disclosureId={message.id}
+      runtimeContext={context.runtimeContext}
+      awaiting={isActionableStructuredAgentSessionPrompt(message.id, context.actionablePromptIds)}
+    />
+  ) : (
+    <MessageRow
+      message={message}
+      agentName={context.agentName}
+      hostAgentName={context.hostAgentName}
+      previousTodoWrite={predecessors?.todowrite}
+      previousUpdatePlan={predecessors?.update_plan}
+      revealedDiff={
+        context.revealedDiff &&
+        (workRun ?? [message]).some((member) => member.id === context.revealedDiff?.messageId)
+          ? (context.revealedDiff ?? undefined)
+          : undefined
+      }
+      expandSignal={context.expandSignal}
+      activeTurnIsWorking={slot.activeTurnIsWorking}
+      trailingRun={slot.trailingRun}
+      continuesTurn={slot.continuesTurn}
+      inAutomationTurn={slot.inAutomationTurn === true}
+      inActingTurn={slot.inActingTurn === true}
+      endsResponse={slot.endsResponse}
+      latestResponse={slot.latestResponse === true}
+      onScrollMessageToTop={context.onScrollMessageToTop}
+      deliveryNotice={deliveryNotice}
+      onOpenSubagent={context.onOpenSubagent}
+      runtimeContext={context.runtimeContext}
+      structuredAttachments={context.structuredAttachments}
+      rewind={
+        nativeChatRowOffersRewind(message, { depth: 0, turnKey }, deliveryNotice !== undefined) &&
+        (!rewind?.eligibleItemIds || rewind.eligibleItemIds.has(message.id))
+          ? rewind
+          : undefined
+      }
+      fork={
+        fork && nativeChatSlotOffersFork(slot, { chat: fork, latestTurnKey: context.latestTurnKey })
+          ? fork.rowAction
+          : undefined
+      }
+      workRun={workRun}
+    />
+  )
+  const { turnHead, turnCard, turnCardRow } = slot
+  // A card's rows touch; the negative margin takes back the window's whole row gap.
+  const cardContinues = turnCardRow
+    ? !turnCardRow.last
+    : turnCard !== undefined && !turnCard.above && !turnCard.closed
+  const speaker = turnHead ? (
+    <NativeChatAgentHead
+      bot={context.turnBot}
+      agent={context.agent}
+      name={context.agentName ?? ''}
+      timestamp={slot.turnHeadAt ?? null}
+    >
+      {turnCard || !status ? null : (
+        <NativeChatWorkingStatus
+          startedAt={status.startedAt}
+          workedSeconds={status.workedSeconds}
+          verdict={status.verdict}
+          expanded={expanded === true}
+          onToggleExpanded={
+            slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
+          }
+        />
+      )}
+    </NativeChatAgentHead>
+  ) : null
+  const card = turnCard ? (
+    <NativeChatTurnCardHead
+      card={turnCard}
+      status={status}
+      turnKey={turnKey}
+      worktreeId={context.runtimeContext?.worktreeId}
+      expanded={expanded === true}
+      onToggleExpanded={
+        slot.turnFolds && turnKey ? () => context.onToggleExpandedTurn(turnKey) : undefined
+      }
+    />
+  ) : null
+  const turnOpening =
+    speaker || card ? (
+      <div className={cn('flex flex-col gap-3', turnCard?.above && !turnCard.closed && '-mb-4')}>
+        {speaker}
+        {card}
+      </div>
+    ) : (
+      statusRow
+    )
+  const timed = members.flatMap(
+    (member) =>
+      context.timedRows?.get(member.id)?.map(({ key, node }) => <div key={key}>{node}</div>) ?? []
+  )
   const row = (
     // The negative margin shortens the measured row, which is what moves the next one up: the
     // agent's next step sits the small gap (8px) below. A row that holds its response's actions
@@ -174,7 +297,9 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     <div
       className={cn(
         'flex flex-col gap-4',
-        slot.continuesTurn &&
+        cardContinues && '-mb-4',
+        !context.turnCards &&
+          slot.continuesTurn &&
           !slot.endsBlock &&
           !(slot.endsResponse && !slot.activeTurnIsWorking) &&
           !newRowsMarkerBelow &&
@@ -184,89 +309,24 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
         joinsActivityAbove && '-mt-2.5'
       )}
     >
-      {newRowsMarker?.place === 'above-row' ? marker : null}
+      {newRowsMarker?.place === 'above-row' && !turnCardRow ? marker : null}
       {/* A turn with no user bubble carries its bar above its first row. */}
-      {slot.statusAbove ? statusRow : null}
-      {!slot.drawsMessage ? null : updates ? (
-        <NativeChatBotUpdateFold
-          updates={updates}
-          foldKey={slot.botUpdateKey}
-          revealedMember={revealedMember}
-          renderUpdate={renderUpdate}
-        />
-      ) : needsYou ? (
-        <NativeChatBotNeedsYouCards
-          items={needsYou}
-          ownerBotId={message.botItemNote?.owner?.botId}
-        />
-      ) : itemNotes ? (
-        <div className="flex flex-col gap-1.5">
-          {itemNotes.map((note) => (
-            <MessageRow
-              key={note.id}
-              message={note}
-              expandSignal={context.expandSignal}
-              onScrollMessageToTop={context.onScrollMessageToTop}
-            />
-          ))}
-        </div>
-      ) : receipt ? (
-        <NativeChatResolutionReceipt
-          body={receipt}
-          disclosureId={message.id}
-          runtimeContext={context.runtimeContext}
-          awaiting={isActionableStructuredAgentSessionPrompt(
-            message.id,
-            context.actionablePromptIds
-          )}
-        />
+      {turnHead === 'above' || slot.statusAbove ? turnOpening : null}
+      {!slot.drawsMessage ? null : turnCardRow ? (
+        <NativeChatTurnCardStep
+          slot={slot}
+          row={turnCardRow}
+          context={context}
+          marker={newRowsMarker?.place === 'above-row' ? marker : null}
+          after={timed}
+        >
+          {body}
+        </NativeChatTurnCardStep>
       ) : (
-        <MessageRow
-          message={message}
-          agentName={context.agentName}
-          hostAgentName={context.hostAgentName}
-          previousTodoWrite={predecessors?.todowrite}
-          previousUpdatePlan={predecessors?.update_plan}
-          revealedDiff={
-            context.revealedDiff &&
-            (workRun ?? [message]).some((member) => member.id === context.revealedDiff?.messageId)
-              ? (context.revealedDiff ?? undefined)
-              : undefined
-          }
-          expandSignal={context.expandSignal}
-          activeTurnIsWorking={slot.activeTurnIsWorking}
-          trailingRun={slot.trailingRun}
-          continuesTurn={slot.continuesTurn}
-          inAutomationTurn={slot.inAutomationTurn === true}
-          inActingTurn={slot.inActingTurn === true}
-          endsResponse={slot.endsResponse}
-          latestResponse={slot.latestResponse === true}
-          onScrollMessageToTop={context.onScrollMessageToTop}
-          deliveryNotice={deliveryNotice}
-          onOpenSubagent={context.onOpenSubagent}
-          runtimeContext={context.runtimeContext}
-          structuredAttachments={context.structuredAttachments}
-          rewind={
-            nativeChatRowOffersRewind(
-              message,
-              { depth: 0, turnKey },
-              deliveryNotice !== undefined
-            ) &&
-            (!rewind?.eligibleItemIds || rewind.eligibleItemIds.has(message.id))
-              ? rewind
-              : undefined
-          }
-          fork={
-            fork &&
-            nativeChatSlotOffersFork(slot, { chat: fork, latestTurnKey: context.latestTurnKey })
-              ? fork.rowAction
-              : undefined
-          }
-          workRun={workRun}
-        />
+        body
       )}
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
-      {slot.statusAbove ? null : statusRow}
+      {turnHead === 'above' || slot.statusAbove ? null : turnOpening}
       {turnDiff ? <NativeChatTurnDiffRollup diff={turnDiff} /> : null}
       {openedPullRequests ? (
         <NativeChatOpenedPullRequestCard
@@ -274,11 +334,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
           timestamp={message.timestamp}
         />
       ) : null}
-      {members.flatMap(
-        (member) =>
-          context.timedRows?.get(member.id)?.map(({ key, node }) => <div key={key}>{node}</div>) ??
-          []
-      )}
+      {turnCardRow && slot.drawsMessage ? null : timed}
     </div>
   )
   return leavesWhole ? <NativeChatQuietTurnLeave gap="row">{row}</NativeChatQuietTurnLeave> : row

@@ -1,0 +1,12 @@
+/* The Studio chat: names and pictures in a gutter, and a turn's work as cards. */
+[data-native-chat-turn-cards] {
+  --chat-speaker-picture: calc(var(--spacing) * 8);
+  --chat-speaker-gutter: calc(var(--spacing) * 10.5);
+}
+
+@container native-chat-scroll (width < 480px) {
+  [data-native-chat-turn-cards] {
+    --chat-speaker-picture: calc(var(--spacing) * 6);
+    --chat-speaker-gutter: 0px;
+  }
+}

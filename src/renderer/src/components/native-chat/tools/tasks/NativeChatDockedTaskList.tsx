@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { nativeChatDockedTaskList } from '../../../../../../shared/native-chat/input/task-lists/native-chat-task-list-state'
 import { useNativeChatComposerTasksSlot } from '../../composer/tray/NativeChatComposerTrayStack'
+import { nativeChatPlanAboveComposer } from '../../turn-cards/native-chat-turn-cards'
+import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
 import { NativeChatTaskList } from './NativeChatTaskList'
 
 export function NativeChatDockedTaskList({
@@ -19,7 +21,11 @@ export function NativeChatDockedTaskList({
   /** Keep inline (subagent sheets, standalone fixtures) rather than portaling into the tray stack. */
   inline?: boolean
 }): React.JSX.Element | null {
-  const list = useMemo(() => nativeChatDockedTaskList(messages, turnKeys), [messages, turnKeys])
+  const turnCards = useNativeChatTurnCards()
+  const list = useMemo(
+    () => (turnCards ? nativeChatPlanAboveComposer : nativeChatDockedTaskList)(messages, turnKeys),
+    [messages, turnKeys, turnCards]
+  )
   const traySlot = useNativeChatComposerTasksSlot()
   if (!list) {
     return null

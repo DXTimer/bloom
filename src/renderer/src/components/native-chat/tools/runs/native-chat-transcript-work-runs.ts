@@ -12,20 +12,22 @@ import {
   nativeChatRowContentMetrics,
   nativeChatWorkRunContentMetrics
 } from '../../viewport/virtualization/native-chat-row-height-estimate'
+import { nativeChatRowOnlyPlans } from '../../turn-cards/native-chat-turn-cards'
 import type {
   NativeChatMessageSlot,
   NativeChatTranscriptSlot
 } from '../../conversation/slots/native-chat-transcript-slots'
 
-function workRunRow(slot: NativeChatTranscriptSlot): NativeChatWorkRunRow {
+function workRunRow(slot: NativeChatTranscriptSlot, plansApart: boolean): NativeChatWorkRunRow {
   if (slot.kind !== 'message') {
     return { member: null, draws: true, scope: undefined }
   }
   return {
-    member: slot.drawsMessage
-      ? // The live line owns the open thought.
-        nativeChatWorkRunMember(slot.message, slot.receipt !== undefined, false)
-      : null,
+    member:
+      slot.drawsMessage && !(plansApart && nativeChatRowOnlyPlans(slot.message))
+        ? // The live line owns the open thought.
+          nativeChatWorkRunMember(slot.message, slot.receipt !== undefined, false)
+        : null,
     draws: true,
     scope: `${agentJournalItemSubagentId(slot.message)}:${slot.turnKey}`
   }
@@ -64,9 +66,11 @@ function workRunSlot(
 
 export function nativeChatTranscriptWorkRuns(
   slots: readonly NativeChatTranscriptSlot[],
-  typography?: NativeChatRowTypography
+  typography?: NativeChatRowTypography,
+  /** A task list update is a row of its own. */
+  plansApart = false
 ): NativeChatTranscriptSlot[] {
-  const rows = slots.map(workRunRow)
+  const rows = slots.map((slot) => workRunRow(slot, plansApart))
   const spans = nativeChatWorkRunSpans(rows)
   if (spans.length === 0) {
     return [...slots]
