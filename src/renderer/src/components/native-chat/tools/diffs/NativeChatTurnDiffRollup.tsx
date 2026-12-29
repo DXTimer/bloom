@@ -191,16 +191,23 @@ export function NativeChatTurnDiffRollup({
       >
         <div className="relative">
           <CollapsibleTrigger className={NATIVE_CHAT_CARD_HEAD_CLASS}>
-            <CodeXml aria-hidden className="size-4 shrink-0 text-primary" />
-            <span className="font-semibold text-chat-foreground-strong">
-              {t('studio.chat.keyChanges', 'Key changes')}
+            <CodeXml aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+              <span className="font-semibold text-chat-foreground-strong">
+                {t('studio.chat.keyChanges', 'Key changes')}
+              </span>
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-chat-foreground-faint">
+                {fileCount}
+                <DiffLineCounts added={diff.added} removed={diff.removed} size="sm" />
+                {partial}
+              </span>
             </span>
-            <span className="flex min-w-0 items-baseline gap-2 truncate text-chat-foreground-faint">
-              {fileCount}
-              <DiffLineCounts added={diff.added} removed={diff.removed} size="sm" />
-              {partial}
-            </span>
-            <NativeChatTimelineRightSlot kind="chevron" open={card.open} className="size-4" />
+            <NativeChatTimelineRightSlot
+              kind="chevron"
+              revealOnHover={false}
+              open={card.open}
+              className="size-4"
+            />
           </CollapsibleTrigger>
           <div className="absolute inset-y-0 right-10 flex items-center">{hideButton}</div>
         </div>

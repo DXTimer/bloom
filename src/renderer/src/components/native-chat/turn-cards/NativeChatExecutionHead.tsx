@@ -28,14 +28,14 @@ function TaskProgress({ list }: { list: NativeChatTaskList }): React.JSX.Element
     defaultValue_one: '{{completed}} of {{count}} task done'
   })
   return (
-    <div className="flex items-center gap-3 pr-3.5 pb-3 pl-10 text-xs text-chat-foreground-faint">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pr-3.5 pb-3 pl-10 text-xs text-chat-foreground-faint">
       <div
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={count}
         aria-valuenow={done}
         aria-valuetext={words}
-        className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
+        className="h-1.5 min-w-0 flex-[1_1_8rem] overflow-hidden rounded-full bg-border"
       >
         <div
           className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
@@ -103,7 +103,7 @@ export function NativeChatExecutionHead({
   }
   const content = (
     <>
-      <Activity aria-hidden className="size-4 shrink-0 text-primary" />
+      <Activity aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
         <span className="font-semibold text-chat-foreground-strong">
           {t('studio.chat.execution', 'Execution')}
@@ -112,7 +112,7 @@ export function NativeChatExecutionHead({
           {facts.map((fact, index) => (
             // The facts keep their places for as long as the head is drawn.
             // oxlint-disable-next-line react/no-array-index-key
-            <span key={index} className="not-first:before:mx-1.5 not-first:before:content-['·']">
+            <span key={index} className="not-last:after:mx-1.5 not-last:after:content-['·']">
               {fact}
             </span>
           ))}
@@ -139,7 +139,12 @@ export function NativeChatExecutionHead({
           }}
         >
           {content}
-          <NativeChatTimelineRightSlot kind="chevron" open={expanded} className="ms-0 size-4" />
+          <NativeChatTimelineRightSlot
+            kind="chevron"
+            revealOnHover={false}
+            open={expanded}
+            className="ms-0 size-4"
+          />
         </button>
       ) : (
         <div

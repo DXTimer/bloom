@@ -177,6 +177,7 @@ export function NativeChatUserMessageRow({
     (Boolean(markdown) || message.timestamp !== null || rewindAction !== undefined)
   // A connector's asker has a tag with their own picture.
   const headed = turnCards && !from && !message.asker
+  const typedBy = headed ? undefined : typist
   const meta = showsMeta ? (
     <UserMessageMeta
       markdown={markdown}
@@ -209,7 +210,9 @@ export function NativeChatUserMessageRow({
         </NativeChatPersonHead>
       ) : null}
       {!from && message.asker ? <NativeChatConnectorAskerTag asker={message.asker} /> : null}
-      {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
+      {!from &&
+      !message.asker &&
+      (message.itemOwner || typedBy || slackPost?.state === 'posted') ? (
         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
           {message.itemOwner ? (
             <NativeChatAgentMessageSenders
@@ -219,7 +222,7 @@ export function NativeChatUserMessageRow({
               queued
             />
           ) : null}
-          {typist ? <NativeChatTypedByTag typist={typist} /> : null}
+          {typedBy ? <NativeChatTypedByTag typist={typedBy} /> : null}
           {slackPost?.state === 'posted' ? (
             <NativeChatSlackMirrorTag nameless={typist !== undefined} />
           ) : null}

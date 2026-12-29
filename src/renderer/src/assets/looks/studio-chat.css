@@ -16,6 +16,6 @@
 }
 
 :root[data-look='studio'] [data-composer-control='model'] button {
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--muted-foreground) 35%, transparent);
   border-radius: var(--radius-md);
 }

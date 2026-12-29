@@ -83,7 +83,12 @@ export function NativeChatPlanCard({
                 defaultValue_one: '{{completed}} of {{count}} task done'
               })}
         </span>
-        <NativeChatTimelineRightSlot kind="chevron" open={open} className="ms-0 size-4" />
+        <NativeChatTimelineRightSlot
+          kind="chevron"
+          revealOnHover={false}
+          open={open}
+          className="ms-0 size-4"
+        />
       </CollapsibleTrigger>
       <CollapsibleContent animation="height">
         <ol className="flex flex-wrap gap-x-6 gap-y-2 px-3.5 pb-3 text-sm text-chat-foreground">
