@@ -26,6 +26,8 @@ import { NativeChatAwaitingInputRow } from '../../prompts/NativeChatAwaitingInpu
 import { NativeChatBackgroundTaskRun } from '../tasks/NativeChatBackgroundTaskRun'
 import { NativeChatSubagentRun } from '../../subagents/NativeChatSubagentRun'
 import { useNativeChatCommandFind } from '../../viewport/find/use-native-chat-command-find'
+import { NativeChatLiveCallFrame } from '../../turn-cards/NativeChatLiveCallFrame'
+import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
 import { NativeChatToolRunIcon } from '../lines/NativeChatToolIcon'
 import { NativeChatToolRunCallCounts } from './NativeChatToolRunCallCounts'
 import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
@@ -92,6 +94,7 @@ export function NativeChatToolRun({
   runtimeContext?: RuntimeFileOperationArgs | null
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const turnCards = useNativeChatTurnCards()
   const spacing = followsProse ? 'mt-2' : undefined
   // Key reader overrides by controlling disclosure state so returning restores them without mid-render store writes.
   const runKey =
@@ -238,7 +241,7 @@ export function NativeChatToolRun({
                 <Check aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
               </span>
             ) : null}
-            {latestCallLabel ? (
+            {latestCallLabel && !(turnCards && !open) ? (
               <span
                 className={cn(
                   'min-w-0 font-sans text-sm text-chat-foreground-faint',
@@ -253,6 +256,7 @@ export function NativeChatToolRun({
           <NativeChatBrowserRunPageButton calls={headerBlocks.filter(isToolCallBlock)} />
         </div>
       )}
+      {turnCards && live && !open ? <NativeChatLiveCallFrame blocks={headerBlocks} /> : null}
       {/* A read's result is the image the agent saw, so it shows without opening the run. */}
       <NativeChatImageAttachments
         blocks={viewedImages}

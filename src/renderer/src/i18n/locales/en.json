@@ -37065,7 +37065,9 @@
       "planned_other": "Made a plan of {{count}} tasks",
       "now": "Now",
       "next": "Next",
-      "moreTasks": "+{{count}} more"
+      "moreTasks": "+{{count}} more",
+      "keyChanges": "Key changes",
+      "tool": "Tool:"
     }
   }
 }
