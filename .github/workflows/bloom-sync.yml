@@ -41,7 +41,9 @@ jobs:
     env:
       TAG: ${{ needs.discover.outputs.tag }}
       ORCA_BACKGROUND_LAUNCH: '1'
+      ORCA_PREFETCH_SKILL_HISTORY: '1'
     outputs:
+      preflight: ${{ steps.preflight.outcome }}
       tree: ${{ steps.candidate.outputs.tree }}
       upstream: ${{ steps.candidate.outputs.upstream }}
     steps:
@@ -64,10 +66,14 @@ jobs:
           if ! git diff --quiet HEAD^1 HEAD -- mobile; then
             pnpm -C mobile install --frozen-lockfile --ignore-scripts
           fi
-          pnpm check:changed --base=HEAD^1 --max-workers=2
+      - id: preflight
+        run: pnpm check:changed --base=HEAD^1 --max-workers=2
 
   publish:
     needs: [discover, check]
+    if: >-
+      !cancelled() && (needs.check.outputs.preflight == 'success' ||
+      needs.check.outputs.preflight == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -75,6 +81,7 @@ jobs:
       pull-requests: write
     env:
       TAG: ${{ needs.discover.outputs.tag }}
+      CHECK_STATE: ${{ needs.check.outputs.preflight }}
       CHECKED_TREE: ${{ needs.check.outputs.tree }}
       UPSTREAM: ${{ needs.check.outputs.upstream }}
     steps:

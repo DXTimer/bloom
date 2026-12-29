@@ -42,6 +42,7 @@ function releaseSnapshot(commit) {
     const paths = git('ls-tree', '-r', '-z', '--name-only', commit, '--', '.github/workflows')
     if (paths) {
       run('git', ['update-index', '--force-remove', '-z', '--stdin'], { env, input: paths })
+      index('read-tree', '--prefix=.github/orca-workflows/', `${commit}:.github/workflows`)
     }
     return git('commit-tree', index('write-tree'), '-m', 'Temporary Orca snapshot')
   })

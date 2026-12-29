@@ -17,13 +17,15 @@ node .bloom/sync.mjs check
 
 ## Scheduled review
 
+The hosted schedule is paused while the owner account has a GitHub Actions billing lock. The local macOS watcher runs the queue instead. Its isolated Linux checks use the same release selector and candidate builder. Keep only one scheduler active.
+
 [Bloom upstream sync](https://github.com/DXTimer/bloom/actions/workflows/bloom-sync.yml) checks public Orca releases at minute 17 of each hour. GitHub may delay scheduled runs. Use Run workflow on `fork/main` to check immediately. The queue selects the oldest unreviewed stable vX.Y.Z above the pinned version. It ignores drafts, prereleases and mobile tags. One open sync PR pauses the queue. Merge using a merge commit to keep both parents. Closing without merging skips that tag. To revisit a skipped release, reopen its PR before accepting a newer one.
 
 The check job builds a local candidate and runs the repository preflight against its first parent with read-only permissions. The publisher starts fresh on the original Bloom revision, regenerates the merge without running candidate code and compares the Git tree and upstream commit. Only the publish step receives a write token. A matching branch left by a failed PR creation can be reused. A different branch is never overwritten. Review the linked run and recheck any subsequent edits separately.
 
-A conflict, failed check, or changed base blocks publication. Inspect the first failed step in Actions, fix the cause and dispatch a fresh run. A recurring failure blocks later releases. If a newer release supersedes a broken one, use the manual process below to advance to the reviewed version. Disable this workflow to pause polling. The repository must allow Actions to create pull requests. Bloom never enables automatic approval, merging or deployment in this workflow.
+A failed preflight creates a draft PR with the result for inspection. A conflict, failed setup or changed base blocks publication. Inspect the first failed step in Actions, fix the cause and dispatch a fresh run. A recurring failure blocks later releases. If a newer release supersedes a broken one, use the manual process below to advance to the reviewed version. Disable this workflow to pause polling. The repository must allow Actions to create pull requests. Bloom never enables automatic approval, merging or deployment in this workflow.
 
-The fork owns `.github/workflows/`. Orca's original workflow definitions remain in the upstream commits and are removed from both release snapshots before merging. This keeps inherited release and deployment jobs out of Bloom. Review workflow changes separately when updating Bloom CI.
+The fork owns `.github/workflows/`. Orca's original workflow definitions remain in the upstream commits and are mapped to `.github/orca-workflows/` in both snapshots. The test registry and moved-file checks consult those inactive definitions. This keeps inherited release and deployment jobs out of Bloom. Review workflow changes separately when updating Bloom CI.
 
 ## Manual release review
 

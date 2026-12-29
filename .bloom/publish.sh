@@ -17,13 +17,15 @@ if [[ -n $(git ls-remote origin "refs/heads/$ref") ]]; then
 else
   git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "$ref:refs/heads/$ref"
 fi
-gh pr create --repo "$repo" --base fork/main --head "$ref" --title "Sync Orca $TAG" --body "$(cat <<BODY
+args=()
+if [[ $CHECK_STATE == failure ]]; then args+=(--draft); fi
+gh pr create "${args[@]}" --repo "$repo" --base fork/main --head "$ref" --title "Sync Orca $TAG" --body "$(cat <<BODY
 Bring [Orca $TAG](https://github.com/stablyai/orca/releases/tag/$TAG) into Bloom for review.
 
 - Upstream commit $UPSTREAM
 - Bloom base $GITHUB_SHA
 - Verified tree $CHECKED_TREE
-- [Changed-file checks and merge diagnostics](https://github.com/$repo/actions/runs/$GITHUB_RUN_ID)
+- Preflight **$CHECK_STATE**. [Changed-file checks and merge diagnostics](https://github.com/$repo/actions/runs/$GITHUB_RUN_ID)
 
 Review the upstream changes and any overlapping Bloom paths. The sync preserves Bloom's workflow directory. Provider behavior still requires live testing where applicable.
 

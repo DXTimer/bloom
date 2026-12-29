@@ -236,8 +236,8 @@ workflow fails before building if any of these is missing:
 
 ## Android Release
 
-Android ships as `dev.orca.app` (iOS keeps `com.stably.orca.mobile`). Pushing an `android-v<version>`
-tag, or running `.github/workflows/mobile-android-release.yml` by hand, does this:
+Upstream Orca Android ships as `dev.orca.app` (iOS keeps `com.stably.orca.mobile`). Pushing an `android-v<version>`
+tag or running the Android workflow in Orca does the following. Bloom keeps an inactive copy in `.github/orca-workflows/mobile-android-release.yml`.
 
 - builds the AAB with the upload key and uploads it to Play's internal testing track
 - downloads Google's signed universal APK for that versionCode (`fastlane android download_signed_apk`)

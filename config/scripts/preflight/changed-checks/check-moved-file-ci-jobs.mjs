@@ -28,7 +28,13 @@ import {
 const ROUTING = 'config/scripts/workflow/source-routing'
 const NODE_SERVER_WORKFLOW = '.github/workflows/node-server-tests.yml'
 const PR_WORKFLOW = '.github/workflows/pr.yml'
-const RULE_PATHS = ['.github/workflows', ROUTING, 'package.json', '.oxfmtrc.json']
+const RULE_PATHS = [
+  '.github/workflows',
+  '.github/orca-workflows',
+  ROUTING,
+  'package.json',
+  '.oxfmtrc.json'
+]
 const OVERRIDE_ENV = 'ORCA_ALLOW_LOST_CI_JOBS'
 const OVERRIDE_LABEL = 'allow-lost-ci-jobs'
 
@@ -63,10 +69,13 @@ export async function loadJobSelector(root, routingRoot = root) {
   const load = (file) => import(pathToFileURL(path.join(routingRoot, ROUTING, file)).href)
   const { classifyPrJobs, PR_CHECK_JOBS } = await load('pr-code-change-scope.mjs')
   const { hasWslSourceChange, selectPrE2eSpecs } = await load('pr-e2e-source-routing.mjs')
-  const workflows = globSync('*.{yml,yaml}', { cwd: path.join(root, '.github/workflows') })
+  const directory = existsSync(path.join(root, '.github/orca-workflows/pr.yml'))
+    ? '.github/orca-workflows'
+    : '.github/workflows'
+  const workflows = globSync('*.{yml,yaml}', { cwd: path.join(root, directory) })
     .map((name) => {
       const file = `.github/workflows/${name}`
-      const workflow = parse(readFileSync(path.join(root, file), 'utf8'))
+      const workflow = parse(readFileSync(path.join(root, directory, name), 'utf8'))
       return { file, workflow, trigger: pullRequestTrigger(workflow) }
     })
     .filter(({ trigger }) => trigger)
