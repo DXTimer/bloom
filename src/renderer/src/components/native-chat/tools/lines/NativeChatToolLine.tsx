@@ -30,6 +30,8 @@ import { NativeChatExpandable } from '../../messages/disclosure/NativeChatExpand
 import { useNativeChatDisclosure } from '../../messages/disclosure/native-chat-disclosure-store'
 import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
 import { NativeChatToolOutput } from './NativeChatToolOutput'
+import type { NativeChatCallState } from '../../turn-cards/native-chat-call-state'
+import { NativeChatCallOutcome } from '../../turn-cards/NativeChatCallOutcome'
 
 const TARGET_CLASS =
   'min-w-0 truncate text-chat-foreground transition-colors group-hover/tool-line:text-chat-foreground-strong'
@@ -82,6 +84,8 @@ export function NativeChatToolLine({
   result,
   hasDiffRow,
   disclosureKey,
+  callState,
+  showsCommand = false,
   defaultOpen = false
 }: {
   block: NativeChatBlock
@@ -91,6 +95,10 @@ export function NativeChatToolLine({
   hasDiffRow: boolean
   /** Identity this line's open state is remembered under while it is unmounted. */
   disclosureKey?: string
+  /** With turn cards: how the call ended, null where nobody said. */
+  callState?: NativeChatCallState | null
+  /** Draws the command under the agent's words for it. */
+  showsCommand?: boolean
   defaultOpen?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -198,12 +206,30 @@ export function NativeChatToolLine({
               {found ?? label?.target ?? resultPreview}
             </span>
           ) : null}
-          {isCall ? <NativeChatCommandMetadata block={block} /> : null}
+          {!isCall ? null : callState === undefined ? (
+            <NativeChatCommandMetadata block={block} />
+          ) : (
+            <NativeChatCallOutcome call={block} state={callState} />
+          )}
         </span>
         {hasDetail ? (
-          <NativeChatTimelineRightSlot kind="chevron" open={expanded} className="ms-0 size-3.5" />
+          <NativeChatTimelineRightSlot
+            kind="chevron"
+            open={expanded}
+            revealOnHover={callState === undefined}
+            className="ms-0 size-3.5"
+          />
         ) : null}
       </button>
+      {showsCommand && label?.described && command && !expanded ? (
+        <p
+          dir="auto"
+          aria-hidden
+          className="mb-1 ml-5 truncate font-mono text-xs text-chat-foreground-faint"
+        >
+          {command}
+        </p>
+      ) : null}
       {hasDetail ? (
         <NativeChatExpandable open={expanded}>
           <ToolLineDetail

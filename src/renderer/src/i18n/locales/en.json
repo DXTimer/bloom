@@ -37049,6 +37049,34 @@
     "computers": "Computers",
     "computerTip": "{{state}}. Click to list or hide its sessions.",
     "sessions": "Recent sessions",
-    "projects": "Projects"
+    "projects": "Projects",
+    "chat": {
+      "tasksDone_one": "{{completed}} of {{count}} task done",
+      "tasksDone_other": "{{completed}} of {{count}} tasks done",
+      "runningOn": "Running on {{computer}}",
+      "ranOn": "Ran on {{computer}}",
+      "steps_one": "{{count}} step",
+      "steps_other": "{{count}} steps",
+      "failedSteps": "{{count}} failed",
+      "execution": "Execution",
+      "plan": "Plan",
+      "you": "You",
+      "planned_one": "Made a plan of {{count}} task",
+      "planned_other": "Made a plan of {{count}} tasks",
+      "now": "Now",
+      "next": "Next",
+      "moreTasks": "+{{count}} more",
+      "keyChanges": "Key changes",
+      "details": "Details",
+      "stepsSettings": "Execution settings",
+      "stepsSimple": "Simple",
+      "stepsDetailed": "Detailed",
+      "stepsShown": "Steps",
+      "stepDone": "Done",
+      "stepFailed": "Failed",
+      "stepStopped": "Stopped",
+      "stepRunning": "Running",
+      "noOutputYet": "No output yet"
+    }
   }
 }

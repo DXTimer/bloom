@@ -24,6 +24,8 @@ import { NativeChatBotFindUnfoldedContext } from '../../viewport/find/native-cha
 import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
 import { NativeChatAgentMessageSenders } from '../agent-senders/NativeChatAgentMessageSenders'
 import { NativeChatConnectorAskerTag } from '../../NativeChatConnectorAskerTag'
+import { NativeChatPersonHead } from '../../turn-cards/NativeChatSpeakerHead'
+import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
 import { NativeChatTypedByTag, useOtherPersonTypist } from '../../NativeChatTypedByTag'
 import {
   NativeChatSlackMirrorPostLine,
@@ -47,7 +49,8 @@ function UserMessageMeta({
   messageId,
   timestamp,
   replyable,
-  rewind
+  rewind,
+  inHead = false
 }: {
   markdown: string
   messageId: string
@@ -55,18 +58,24 @@ function UserMessageMeta({
   /** Delivered, so its id is the message's own: a sending or not-sent row's id goes away. */
   replyable: boolean
   rewind?: { itemId: string; surface: NativeChatRewindSurface }
+  /** Beside the sender's name, which has the time already. */
+  inHead?: boolean
 }): React.JSX.Element {
   return (
     <div
       // Hover-only, so find skips it.
       data-native-chat-find-skip
-      className={cn('mt-0.5 flex h-6 select-none items-center gap-1', USER_META_REVEAL)}
+      className={cn(
+        'flex h-6 select-none items-center gap-1',
+        inHead ? 'ml-auto' : 'mt-0.5',
+        USER_META_REVEAL
+      )}
     >
       {markdown ? <NativeChatCopyButton text={markdown} /> : null}
       {markdown && replyable ? (
         <NativeChatReplyAction source={{ messageId, author: 'user', text: markdown }} />
       ) : null}
-      <NativeChatMessageTimestamp timestamp={timestamp} focusable />
+      {inHead ? null : <NativeChatMessageTimestamp timestamp={timestamp} focusable />}
       {rewind ? <NativeChatRewindAction itemId={rewind.itemId} rewind={rewind.surface} /> : null}
     </div>
   )
@@ -139,6 +148,7 @@ export function NativeChatUserMessageRow({
   deliveryNotice?: NativeChatDeliveryNotice
 }): React.JSX.Element {
   const t = useTranslate()
+  const turnCards = useNativeChatTurnCards()
   // Agent-authored input belongs to the turn but uses a left-aligned sender row instead of the person’s bubble.
   const from = message.from
   const sending = deliveryNotice?.sending === true
@@ -165,6 +175,19 @@ export function NativeChatUserMessageRow({
     !from &&
     !(sending && deliveryNotice?.text !== undefined) &&
     (Boolean(markdown) || message.timestamp !== null || rewindAction !== undefined)
+  // A connector's asker has a tag with their own picture.
+  const headed = turnCards && !from && !message.asker
+  const typedBy = headed ? undefined : typist
+  const meta = showsMeta ? (
+    <UserMessageMeta
+      markdown={markdown}
+      messageId={message.id}
+      timestamp={message.timestamp}
+      replyable={replyable}
+      inHead={headed}
+      {...(rewindAction ? { rewind: rewindAction } : {})}
+    />
+  ) : null
   return (
     <div
       ref={rowRef}
@@ -178,11 +201,18 @@ export function NativeChatUserMessageRow({
       className={cn(
         'group relative flex flex-col gap-0.5',
         NATIVE_CHAT_ROW_LANDING_RING,
-        from ? 'items-start' : 'items-end'
+        from || turnCards ? 'items-start' : 'items-end'
       )}
     >
+      {headed ? (
+        <NativeChatPersonHead name={typist?.name} timestamp={message.timestamp}>
+          {meta}
+        </NativeChatPersonHead>
+      ) : null}
       {!from && message.asker ? <NativeChatConnectorAskerTag asker={message.asker} /> : null}
-      {!from && !message.asker && (message.itemOwner || typist || slackPost?.state === 'posted') ? (
+      {!from &&
+      !message.asker &&
+      (message.itemOwner || typedBy || slackPost?.state === 'posted') ? (
         <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
           {message.itemOwner ? (
             <NativeChatAgentMessageSenders
@@ -192,7 +222,7 @@ export function NativeChatUserMessageRow({
               queued
             />
           ) : null}
-          {typist ? <NativeChatTypedByTag typist={typist} /> : null}
+          {typedBy ? <NativeChatTypedByTag typist={typedBy} /> : null}
           {slackPost?.state === 'posted' ? (
             <NativeChatSlackMirrorTag nameless={typist !== undefined} />
           ) : null}
@@ -265,15 +295,7 @@ export function NativeChatUserMessageRow({
             : t('components.native-chat.steer.notAnswered', 'Not answered')}
         </p>
       ) : null}
-      {showsMeta ? (
-        <UserMessageMeta
-          markdown={markdown}
-          messageId={message.id}
-          timestamp={message.timestamp}
-          replyable={replyable}
-          {...(rewindAction ? { rewind: rewindAction } : {})}
-        />
-      ) : null}
+      {headed ? null : meta}
       {from ? null : <NativeChatSlackMirrorPostLine itemId={message.id} post={slackPost} />}
       {deliveryNotice?.text !== undefined && deliveryNotice.signIn ? (
         <NativeChatTranscriptSignInNotice

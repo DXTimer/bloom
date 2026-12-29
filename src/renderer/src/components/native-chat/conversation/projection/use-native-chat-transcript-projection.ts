@@ -8,6 +8,7 @@ import type { NativeChatMessage } from '../../../../../../shared/native-chat/nat
 import type { AgentSessionLatestTurn } from '../../../../../../shared/agent-session/agent-session-wire'
 import { createNativeChatMessageListProjection } from './native-chat-message-list-projection'
 import { createNativeChatConversationProjection } from './native-chat-conversation-projection'
+import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import {
   noteStreamedTextDerivation,
@@ -24,11 +25,13 @@ export function useNativeChatTranscriptProjection(
   messages: NativeChatMessage[]
   subagentRows: ReadonlyMap<string, readonly NativeChatSubagentRow[]>
 } {
+  // The timeline gives each call its own time and place.
+  const callsApart = useNativeChatTurnCards()
   const projectMessages = useMemo(
-    () => createNativeChatMessageListProjection(),
+    () => createNativeChatMessageListProjection(callsApart),
     // Rebound sessions must release the previous transcript's cached rows.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session.agent, session.sessionId]
+    [session.agent, session.sessionId, callsApart]
   )
   const projection = useMemo(() => {
     const projected = projectMessages(

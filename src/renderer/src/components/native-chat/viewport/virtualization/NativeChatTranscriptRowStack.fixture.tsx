@@ -55,6 +55,7 @@ const context: NativeChatTranscriptRowContext = {
   revealedDiff: null,
   taskListPredecessors: new Map(),
   expandedTurnIds: new Set(),
+  onToggleFoldedCard: () => {},
   onToggleExpandedTurn: () => {},
   onScrollMessageToTop: () => {},
   onRevealDiff: () => {}

@@ -2,6 +2,9 @@ import type { NativeChatSendShortcut } from '../input/composer/native-chat-send-
 import type { NativeChatProviderChoices } from './native-chat-providers'
 import type { PromptSuggestionPredictorConfig } from '../prompt-suggestions/prompt-suggestion-predictor-config'
 
+/** `simple`: what the agent did; `detailed`: every change to its task list too. */
+export type NativeChatStepsView = 'simple' | 'detailed'
+
 export type NativeChatAppearanceSettings = {
   /** Absent: the system UI font while the IDE font is the default, else the IDE font. */
   fontFamily?: string
@@ -17,6 +20,8 @@ export type NativeChatAppearanceSettings = {
   contrast?: number
   /** Follow the terminal interface font and theme; absent = false. */
   matchTerminalInterface?: boolean
+  /** What the Studio look's Execution card lists; absent = simple. */
+  steps?: NativeChatStepsView
 }
 
 export type AgentDefaultSurface = 'chat' | 'terminal'
@@ -115,7 +120,8 @@ const APPEARANCE_SETTING_KEYS = new Set([
   'lineHeight',
   'width',
   'contrast',
-  'matchTerminalInterface'
+  'matchTerminalInterface',
+  'steps'
 ])
 
 export function clampNativeChatFontSize(value: number): number {
@@ -175,7 +181,8 @@ export function normalizeNativeChatAppearanceSettings(
     ...(lineHeight !== DEFAULT_NATIVE_CHAT_LINE_HEIGHT ? { lineHeight } : {}),
     ...(width ? { width } : {}),
     ...(contrast !== DEFAULT_NATIVE_CHAT_CONTRAST ? { contrast } : {}),
-    ...(matchTerminalInterface ? { matchTerminalInterface } : {})
+    ...(matchTerminalInterface ? { matchTerminalInterface } : {}),
+    ...('steps' in value && value.steps === 'detailed' ? { steps: value.steps } : {})
   }
   return Object.keys(normalized).length ? normalized : undefined
 }
@@ -191,7 +198,8 @@ export function resolveNativeChatAppearanceSettings(
     lineHeight: normalized?.lineHeight ?? DEFAULT_NATIVE_CHAT_LINE_HEIGHT,
     width: normalized?.width ?? 'comfortable',
     contrast: normalized?.contrast ?? DEFAULT_NATIVE_CHAT_CONTRAST,
-    matchTerminalInterface: normalized?.matchTerminalInterface ?? false
+    matchTerminalInterface: normalized?.matchTerminalInterface ?? false,
+    steps: normalized?.steps ?? 'simple'
   }
 }
 

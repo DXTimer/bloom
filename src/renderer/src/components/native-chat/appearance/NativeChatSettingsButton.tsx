@@ -1,4 +1,4 @@
-import { Minus, Plus, RotateCcw, Settings } from 'lucide-react'
+import { Minus, Plus, RotateCcw, Settings, SlidersHorizontal } from 'lucide-react'
 import { useShallow } from '@/store/shallow'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { formatPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
@@ -10,6 +10,7 @@ import {
   resolveNativeChatAppearanceSettings,
   resolveNativeChatFontSizes
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { useWindowLook } from '../../looks/use-window-look'
 import { Button } from '../../ui/button'
 import {
   DropdownMenu,
@@ -121,8 +122,17 @@ function NativeChatSettingsMenuItems(): React.JSX.Element {
   )
 }
 
-export function NativeChatSettingsButton(): React.JSX.Element {
+/** Studio keeps it in the message bar; the other looks in the pane's header. */
+export function NativeChatSettingsButton({
+  place = 'header'
+}: {
+  place?: 'header' | 'composer'
+}): React.JSX.Element | null {
   const t = useTranslate()
+  const inComposer = useWindowLook() === 'studio'
+  if (inComposer !== (place === 'composer')) {
+    return null
+  }
   const label = t('components.native-chat.settings', 'Chat settings')
 
   return (
@@ -132,12 +142,16 @@ export function NativeChatSettingsButton(): React.JSX.Element {
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="pane-title"
-              size="icon-xs"
+              variant={inComposer ? 'ghost' : 'pane-title'}
+              size={inComposer ? 'icon-sm' : 'icon-xs'}
               aria-label={label}
               onClick={(event) => event.stopPropagation()}
             >
-              <Settings className="size-3" />
+              {inComposer ? (
+                <SlidersHorizontal className="size-4" />
+              ) : (
+                <Settings className="size-3" />
+              )}
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

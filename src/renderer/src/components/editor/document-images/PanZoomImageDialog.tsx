@@ -9,7 +9,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
-import { cn } from '@/lib/class-names'
 import {
   clipboardImageCopyErrorDescription,
   imageCopyFailedMessage
@@ -32,7 +31,7 @@ type PanZoomImageDialogProps = Omit<
   /** For an image with no intrinsic size, like an SVG sized only by its viewBox; read on load otherwise. */
   size?: PanZoomSize | null
   title: string
-  /** Shows the title in the corner; otherwise only screen readers hear it. */
+  /** Shows the title under the image; otherwise only screen readers hear it. */
   showTitle?: boolean
   background?: string
   /** Shown instead of the image while it has no source or after it fails to load. */
@@ -53,8 +52,6 @@ type PanZoomImageDialogProps = Omit<
   stepStatus?: React.ReactNode
   /** Stays mounted while images change, e.g. a live region that announces each step. */
   liveContent?: React.ReactNode
-  /** Steps across a chat's images: keeps room for the title and wraps toolbar controls on narrow windows. */
-  gallery?: boolean
   canCopy?: boolean
   /** The image failed to load or decode; it shows `fallback` from then on. */
   onImageError?: () => void
@@ -92,7 +89,7 @@ function ToolbarButton({
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4}>
+      <TooltipContent side="top" sideOffset={4}>
         {label}
       </TooltipContent>
     </Tooltip>
@@ -116,7 +113,6 @@ export function PanZoomImageDialog({
   imageKey,
   stepStatus,
   liveContent,
-  gallery = false,
   canCopy = true,
   onImageError,
   onImageLoad,
@@ -195,7 +191,6 @@ export function PanZoomImageDialog({
           onPrevious={onPrevious}
           onNext={onNext}
           stepStatus={stepStatus}
-          gallery={gallery}
           canCopy={canCopy}
           onImageError={onImageError}
           onImageLoad={onImageLoad}
@@ -221,7 +216,6 @@ function PanZoomImageCanvas({
   onPrevious,
   onNext,
   stepStatus,
-  gallery,
   canCopy,
   onImageError,
   onImageLoad,
@@ -241,7 +235,6 @@ function PanZoomImageCanvas({
   | 'onPrevious'
   | 'onNext'
   | 'stepStatus'
-  | 'gallery'
   | 'canCopy'
   | 'onImageError'
   | 'onImageLoad'
@@ -255,10 +248,10 @@ function PanZoomImageCanvas({
   const imageSrc = src && src !== failedSrc ? src : null
   const loading = loadingFallback !== undefined && imageSrc !== null && imageSrc !== settledSrc
   const content = size ?? (loaded && loaded.src === imageSrc ? loaded.size : null)
-  // Fitted images stay clear of the toolbar row above them.
+  // Fitted images stay clear of the native window controls.
   const panZoom = usePanZoomViewport({
     content,
-    fitPadding: 96,
+    fitPadding: 48,
     actualSizeClickZoom: 2,
     zoomedDragPans: true,
     onClickOutsideContent: closeOnBackdrop ? onClose : undefined
@@ -266,66 +259,61 @@ function PanZoomImageCanvas({
   useViewerZoomCommands(panZoom, 'popup')
 
   return (
-    <>
-      <PanZoomImageSurface
-        panZoom={panZoom}
-        src={imageSrc}
-        alt={title}
-        content={content}
-        className="absolute inset-0"
-        background={background}
-        backdrop
-        fallback={fallback}
-        onLoad={(event) => {
-          const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-          const intrinsic = width > 0 && height > 0 ? { width, height } : undefined
-          if (imageSrc && intrinsic) {
-            setLoaded({ src: imageSrc, size: intrinsic })
-          }
-          if (imageSrc) {
+    <div className="absolute inset-0 flex flex-col">
+      <div className="relative min-h-0 flex-1">
+        <PanZoomImageSurface
+          panZoom={panZoom}
+          src={imageSrc}
+          alt={title}
+          content={content}
+          className="absolute inset-0"
+          background={background}
+          backdrop
+          fallback={fallback}
+          onLoad={(event) => {
+            const { naturalWidth: width, naturalHeight: height } = event.currentTarget
+            const intrinsic = width > 0 && height > 0 ? { width, height } : undefined
+            if (imageSrc && intrinsic) {
+              setLoaded({ src: imageSrc, size: intrinsic })
+            }
+            if (imageSrc) {
+              setSettledSrc(imageSrc)
+              onImageLoad?.(intrinsic)
+            }
+          }}
+          onError={() => {
             setSettledSrc(imageSrc)
-            onImageLoad?.(intrinsic)
-          }
-        }}
-        onError={() => {
-          setSettledSrc(imageSrc)
-          setFailedSrc(imageSrc)
-          onImageError?.()
-        }}
-      />
-      {loading ? (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          {loadingFallback}
-        </div>
-      ) : null}
+            setFailedSrc(imageSrc)
+            onImageError?.()
+          }}
+        />
+        {loading ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            {loadingFallback}
+          </div>
+        ) : null}
+      </div>
       {/* These dialogs can open outside the app tooltip provider. */}
       <TooltipProvider>
-        {/* Below the titlebar, clear of native window controls. */}
+        {/* In the image's column, not over it: a zoomed image is cut off above this. */}
         <div
-          className={cn(
-            'pointer-events-none absolute inset-x-3 top-12 flex items-start gap-3',
-            // Narrow windows move the toolbar under the title rather than squeeze the name away.
-            gallery && 'flex-wrap justify-end'
-          )}
+          className="flex shrink-0 flex-col items-center gap-2 px-3 pt-2 pb-4"
+          onClick={(event) => {
+            if (closeOnBackdrop && event.target === event.currentTarget) {
+              onClose()
+            }
+          }}
         >
           {showTitle ? (
             <span
               aria-hidden
-              // A hit target, so a click on the title never reaches the canvas and closes it.
-              className={cn(
-                'pointer-events-auto truncate rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground shadow-xs',
-                gallery ? 'mr-auto min-w-[10ch]' : 'min-w-0'
-              )}
+              title={title}
+              className="max-w-[min(100%,40rem)] truncate rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground shadow-xs"
             >
               {title}
             </span>
           ) : null}
-          <div
-            className={cn(
-              'pointer-events-auto ml-auto flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-background p-0.5 shadow-xs',
-              gallery && 'max-w-full overflow-x-auto'
-            )}
-          >
+          <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-background p-0.5 shadow-xs">
             {onPrevious !== undefined || onNext !== undefined ? (
               <>
                 <ToolbarButton
@@ -395,6 +383,6 @@ function PanZoomImageCanvas({
           </div>
         </div>
       </TooltipProvider>
-    </>
+    </div>
   )
 }

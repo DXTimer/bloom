@@ -89,6 +89,9 @@ say "4/7 Building Orca; the Blood sidebar in it is ready-made"
 step="building Orca"
 quiet node config/scripts/workspace-package-build/build-workspace-packages.mjs
 quiet node config/scripts/desktop-build/execution/run-electron-vite-build.mjs
+# Not "pnpm build:cli": that also puts a link in /usr/local/bin.
+quiet node config/scripts/cli-build/build-cli.mjs
+quiet node config/scripts/cli-build/verify-cli-bin.mjs --fix-executable --fix-package-json
 ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
 
 say "5/7 Making $name.app, shown as $shown"
@@ -121,6 +124,7 @@ quiet node --input-type=module -e "
 say "6/7 Giving it folders of its own"
 step="making its folders"
 own_folders "$root" "$real" "$person_path"
+own_cli "$root" "$code" "$root/tools/$tar/bin/node" "$app"
 echo "   $(own_claude "$root" "$real" "$person_path")"
 for agent in codex gemini opencode cursor-agent copilot droid grok; do
   theirs=$(PATH=$person_path command -v "$agent") || continue

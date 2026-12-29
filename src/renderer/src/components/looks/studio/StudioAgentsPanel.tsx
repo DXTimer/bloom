@@ -63,7 +63,9 @@ function AgentRow({
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="truncate text-[13px] font-semibold">{name}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">{detail}</span>
+          <span className="max-w-1/2 shrink-0 truncate text-xs text-muted-foreground">
+            {detail}
+          </span>
         </span>
         {line ? <span className="truncate text-xs">{line}</span> : null}
       </span>

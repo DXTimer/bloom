@@ -10,12 +10,18 @@ import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/
 import type { NativeChatToolRunAsides } from './NativeChatToolRun'
 import { buildNativeChatToolRunRows, type NativeChatToolRunRow } from './native-chat-tool-run-rows'
 import { NativeChatToolRunMembers } from './NativeChatToolRunMembers'
+import { isToolCallBlock } from '#shared/native-chat/native-chat-types'
+import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
+import { nativeChatCallState } from '../../turn-cards/native-chat-call-state'
+import { NativeChatLiveCall } from '../../turn-cards/NativeChatLiveCallFrame'
 
 /** Mount only while expanded so collapsed runs avoid member pairing and diff work. */
 export function NativeChatToolRunMemberList({
   blocks,
   headerBlocks,
   openedCommand,
+  stepsView = null,
+  turnIsWorking,
   previousTodoWrite,
   previousUpdatePlan,
   revealedDiff,
@@ -28,6 +34,9 @@ export function NativeChatToolRunMemberList({
   headerBlocks: NativeChatBlock[]
   /** The run's one command, which opens with the run. */
   openedCommand?: NativeChatToolCallBlock
+  /** Studio's steps, whose calls say how they ended. */
+  stepsView?: NativeChatStepsView | null
+  turnIsWorking?: boolean
   /** Rows the transcript draws among the calls, such as the thoughts between them. */
   asides?: NativeChatToolRunAsides
   previousTodoWrite?: NativeChatToolCallBlock
@@ -85,9 +94,20 @@ export function NativeChatToolRunMemberList({
               }
             />
           ))
-        case 'line':
+        case 'line': {
+          const call = stepsView !== null && isToolCallBlock(row.block) ? row.block : null
+          const state = call && nativeChatCallState(call, row.result, turnIsWorking)
+          if (call && state === 'running') {
+            return (
+              <div className="pb-1.5">
+                <NativeChatLiveCall call={call} result={row.result} turnIsWorking={turnIsWorking} />
+              </div>
+            )
+          }
           return (
             <NativeChatToolLine
+              callState={call ? state : undefined}
+              showsCommand={stepsView === 'detailed'}
               block={row.block}
               result={row.result}
               hasDiffRow={row.hasDiffRow}
@@ -97,15 +117,17 @@ export function NativeChatToolRunMemberList({
               }
             />
           )
+        }
       }
     },
-    [disclosureId, onRevealDiff, openedRowKey, revealedDiff]
+    [disclosureId, onRevealDiff, openedRowKey, revealedDiff, stepsView, turnIsWorking]
   )
 
   return (
     <NativeChatToolRunMembers
       rows={rows}
       renderRow={renderRow}
+      flush={stepsView === 'detailed'}
       measurementKey={disclosureId}
       revealRowKey={revealedDiff ? `edit:${revealedDiff.editKey}` : undefined}
     />

@@ -14,7 +14,7 @@ import { useNativeChatElapsedSeconds } from './use-native-chat-elapsed-seconds'
 import { NativeChatTimelineRightSlot } from '../../messages/events/native-chat-timeline-row'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
-function turnStatusLabel(
+export function nativeChatTurnStatusLabel(
   key: ReturnType<typeof describeNativeChatTurnStatus>['key'],
   duration: string,
   t: Translate = translate
@@ -81,7 +81,7 @@ export function NativeChatWorkingStatus({
     { workedSeconds, elapsedSeconds, verdict },
     t
   )
-  const label = pendingLabel ?? turnStatusLabel(key, duration, t)
+  const label = pendingLabel ?? nativeChatTurnStatusLabel(key, duration, t)
   const detailsLabel = t(
     'components.native-chat.status.toggleDetails',
     NATIVE_CHAT_TURN_STATUS_COPY.toggleDetails

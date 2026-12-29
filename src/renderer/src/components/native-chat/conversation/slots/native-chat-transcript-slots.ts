@@ -51,6 +51,20 @@ import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
+import {
+  nativeChatPlanCardRows,
+  nativeChatSlotWaits,
+  nativeChatStepsLeaveOut
+} from '../../turn-cards/native-chat-step-state'
+import {
+  foldNativeChatTurnCards,
+  markNativeChatTurnCards,
+  nativeChatTurnsThatFoldMore,
+  nativeChatTurnWork,
+  withoutNativeChatRows,
+  type NativeChatTurnCard,
+  type NativeChatTurnCardRow
+} from '../../turn-cards/native-chat-turn-cards'
 
 export type NativeChatTranscriptSlot = NativeChatMessageSlot | NativeChatSubagentHeadSlot
 
@@ -113,6 +127,15 @@ export type NativeChatMessageSlot = {
   itemNotes?: readonly NativeChatMessage[]
   /** Opens on an activity row right below the slot before's: drawn 4 px below it, not a row gap below. */
   followsActivity?: boolean
+  /** With turn cards: the agent's name and time, above or below this row. */
+  turnHead?: 'above' | 'below'
+  /** When the agent's answer began. */
+  turnHeadAt?: number | null
+  /** With turn cards: this row's bar is the head of its turn's card. */
+  turnCard?: NativeChatTurnCard
+  /** Its changed files are the newest turn's, which Studio starts open. */
+  latestDiff?: boolean
+  turnCardRow?: NativeChatTurnCardRow
 } & BotChatSlotFields
 
 const NO_SUBAGENT_HEADS: readonly NativeChatSubagentHead[] = []
@@ -182,6 +205,23 @@ export function buildNativeChatTranscript(
       !undrawn.rows.has(i) &&
       nativeChatRowSpeaksOrActs(row, nativeChatRowRendersProse(row), receipts)
   )
+  const turnWork = input.turnCards ? nativeChatTurnWork(messages, turnKeys) : null
+  const bars = nativeChatTurnBarRows(messages, turnKeys)
+  const introTurn = nativeChatBotIntroTurn(input, messages)
+  // An Execution card folds as a card, not as its turn.
+  const cardTurns = new Set(
+    [...(turnWork ?? [])].flatMap(([turnKey, { executes }]) =>
+      executes &&
+      turnKey !== introTurn &&
+      bars.has(turnKey) &&
+      !quiet.turns.has(turnKey) &&
+      !leaving.turns.has(turnKey)
+        ? [turnKey]
+        : []
+    )
+  )
+  const openTurnKeys =
+    cardTurns.size > 0 ? new Set([...expandedTurnKeys, ...cardTurns]) : expandedTurnKeys
   // Share row rendering facts with fold selection so answer detection agrees with visible prose.
   const foldRows = messages.map((message, index) =>
     nativeChatTurnFoldRow(message, turnKeys[index], receipts.get(message.id), input.botAnswers)
@@ -189,10 +229,21 @@ export function buildNativeChatTranscript(
   const { foldedRows, foldableTurnKeys } = nativeChatTurnFold({
     rows: foldRows,
     settledTurnKeys,
-    expandedTurnKeys
+    expandedTurnKeys: openTurnKeys
   })
-  const bars = nativeChatTurnBarRows(messages, turnKeys)
-  const introTurn = nativeChatBotIntroTurn(input, messages)
+  const leadRows = new Set([...(turnWork?.values() ?? [])].flatMap((turn) => turn.leads))
+  const planCardRows = input.turnCards ? nativeChatPlanCardRows(input.turnCards, messages) : null
+  const foldsMore =
+    planCardRows &&
+    nativeChatTurnsThatFoldMore(
+      nativeChatTurnFold({ rows: foldRows, settledTurnKeys, expandedTurnKeys: new Set() })
+        .foldedRows,
+      {
+        messages,
+        turnKeys,
+        shown: (row, index) => leadRows.has(index) || planCardRows.has(row) || receipts.has(row.id)
+      }
+    )
   // Turn rows can interleave with other prompts; emit one rollup after their last row.
   const lastRowByTurn = new Map<string, number>()
   turnKeys.forEach((turnKey, index) => {
@@ -237,7 +288,9 @@ export function buildNativeChatTranscript(
     const turnDiff = endsTurn && turnKey !== unsettledTurnKey ? turnDiffs.get(turnKey) : undefined
     const openedPullRequests = endsTurn ? openedPullRequestsByTurn?.get(turnKey) : undefined
     // An undrawn answer draws only its bar, as a folded row does.
-    const folded = !input.unfoldBotUpdates && (foldedRows.has(index) || undrawn.rows.has(index))
+    const folded =
+      !input.unfoldBotUpdates &&
+      ((foldedRows.has(index) && !leadRows.has(index)) || undrawn.rows.has(index))
     // Exclude nondrawing folded rows so virtualized estimates cannot leave empty gaps.
     const drawsRow =
       receipt !== undefined ||
@@ -256,12 +309,22 @@ export function buildNativeChatTranscript(
         receipt,
         status: status ?? undefined,
         statusAbove: bar?.above === true && status !== undefined,
+        ...(turnWork &&
+          bar?.index === index &&
+          !quiet.turns.has(turnKey!) &&
+          !leaving.turns.has(turnKey!) && {
+            turnHead: bar.above ? ('above' as const) : ('below' as const)
+          }),
         ...(!input.unfoldBotUpdates && leaving.rows.has(index)
           ? { leaving: 'row' as const }
           : status !== undefined && leaving.turns.has(turnKey!) && { leaving: 'bar' as const }),
         folded,
         drawsMessage: drawsRow,
-        turnFolds: turnKey !== undefined && foldableTurnKeys.has(turnKey),
+        turnFolds:
+          turnKey !== undefined &&
+          !cardTurns.has(turnKey) &&
+          foldableTurnKeys.has(turnKey) &&
+          foldsMore?.has(turnKey) !== false,
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         turnDiff,
@@ -276,13 +339,25 @@ export function buildNativeChatTranscript(
   }
   pushHeadsBefore(undefined)
   // Item notes cluster; a bot's chat folds its background updates instead.
-  const drawn = nativeChatGroupedSlots(nativeChatTranscriptWorkRuns(slots, typography), input)
+  const grouped = nativeChatGroupedSlots(
+    nativeChatTranscriptWorkRuns(slots, typography, turnWork !== null),
+    input
+  )
+  // After grouping, so both versions of the steps group calls alike.
+  const steps =
+    input.turnCards && planCardRows
+      ? withoutNativeChatRows(
+          grouped,
+          nativeChatStepsLeaveOut(input.turnCards, planCardRows, grouped),
+          typography
+        )
+      : grouped
   // One action holder per turn: its last drawn response with words, else (when folding hid them)
   // its last drawn image response. Tools and thoughts never hold them.
   const lastWordsByTurn = new Map<string, NativeChatMessageSlot>()
   const lastImageByTurn = new Map<string, NativeChatMessageSlot>()
   let newestOffered: NativeChatMessageSlot | undefined
-  for (const slot of drawn) {
+  for (const slot of steps) {
     if (slot.kind !== 'message') {
       continue
     }
@@ -313,7 +388,7 @@ export function buildNativeChatTranscript(
       slot.endsResponse = true
     }
   }
-  const latestResponse = drawn.findLast(
+  const latestResponse = steps.findLast(
     (slot) =>
       slot.kind === 'message' &&
       slot.drawsMessage &&
@@ -325,23 +400,51 @@ export function buildNativeChatTranscript(
   if (latestResponse?.kind === 'message' && !undrawn.inLaterTurn(latestResponse)) {
     latestResponse.latestResponse = true
   }
+  if (turnWork) {
+    markNativeChatTurnCards(steps, {
+      messages,
+      turnKeys,
+      work: turnWork,
+      workingTurnKey: working ? liveTurnKey : undefined,
+      typography
+    })
+  }
+  const drawn =
+    turnWork && input.foldedCards
+      ? foldNativeChatTurnCards(steps, input.foldedCards, nativeChatSlotWaits, typography)
+      : steps
   // A settled turn the reader has not opened shows only what it keeps (subagent and task rows) above its answer.
   markNativeChatTurnContinuations(
     drawn,
-    (turnKey) => !settledTurnKeys.has(turnKey) || expandedTurnKeys.has(turnKey),
+    (turnKey) => !settledTurnKeys.has(turnKey) || openTurnKeys.has(turnKey),
     typography
   )
   if (input.inSubagentSheet !== true) {
     chargeNativeChatResponseControls(drawn, typography)
   }
-  markNativeChatActivityJoins(drawn, typography)
-  markNativeChatTurnBarJoins(drawn, typography)
+  // Cards space their own rows.
+  if (!turnWork) {
+    markNativeChatActivityJoins(drawn, typography)
+    markNativeChatTurnBarJoins(drawn, typography)
+  }
   return {
     slots: drawn,
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,
     foldedTurnOf: (messageId) => {
       const index = messages.findIndex(({ id }) => id === messageId)
-      return !input.unfoldBotUpdates && foldedRows.has(index) ? turnKeys[index] : undefined
+      const turnKey = turnKeys[index]
+      if (drawn !== steps && turnKey !== undefined && input.foldedCards?.has(turnKey)) {
+        const holds = (slot: NativeChatTranscriptSlot): boolean =>
+          slot.kind === 'message' &&
+          slot.drawsMessage &&
+          (slot.workRun ?? [slot.message]).some(({ id }) => id === messageId)
+        if (steps.some(holds) && !drawn.some(holds)) {
+          return turnKey
+        }
+      }
+      return !input.unfoldBotUpdates && foldedRows.has(index) && !leadRows.has(index)
+        ? turnKeys[index]
+        : undefined
     },
     forkPoint: forkOffer ? undrawn.forkPoint(newestOffered, forkOffer, working) : null
   }

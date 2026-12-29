@@ -7,12 +7,13 @@ import { toggleNativeChatExpandedKey } from './native-chat-expanded-keys'
 
 const NO_EXPANDED_TURNS: ReadonlySet<string> = new Set()
 
-/** A transcript's expanded turns, kept with its chat tab so a released view returns with them open. */
+/** A transcript's turns the reader opened, or in `folded-cards` folded, kept with its chat tab so a released view returns with them. */
 export function useNativeChatExpandedTurns(
-  transcriptKey: string
+  transcriptKey: string,
+  slot: 'expanded-turns' | 'folded-cards' = 'expanded-turns'
 ): [ReadonlySet<string>, (turnKey: string) => void, (turnKey: string) => void] {
   const [expanded, setExpanded] = useNativeChatViewState(
-    `expanded-turns:${transcriptKey}`,
+    `${slot}:${transcriptKey}`,
     NO_EXPANDED_TURNS,
     KEPT_TRANSCRIPTS_PER_TAB
   )

@@ -5,6 +5,7 @@ import {
   selectNativeChatLiveReasoning,
   type NativeChatLiveReasoning
 } from './native-chat-reasoning-row'
+import { describeNativeChatActiveTurnLabel } from '../turns/native-chat-turn-status'
 import type { NativeChatMessage } from '../../native-chat-types'
 
 export type NativeChatLiveLine = {
@@ -21,6 +22,12 @@ export type NativeChatLiveLine = {
   delivering?: boolean
   /** The open block the line discloses; its row draws nothing meanwhile. */
   reasoning: NativeChatLiveReasoning | null
+}
+
+/** Whether the line reads "Working…" and discloses nothing. */
+export function nativeChatLiveLineOnlyWorks(line: NativeChatLiveLine): boolean {
+  const label = describeNativeChatActiveTurnLabel(line)
+  return line.reasoning === null && label.source === 'status' && label.key === 'working'
 }
 
 export function nativeChatLiveLine(input: {
