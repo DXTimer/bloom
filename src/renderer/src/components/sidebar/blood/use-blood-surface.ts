@@ -44,6 +44,26 @@ async function loadIcons(surface: BloodSurface): Promise<Map<number, CanvasImage
   return icons
 }
 
+/** One wait at a time. */
+function createWait() {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const clear = (): void => {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  return {
+    clear,
+    isOn: (): boolean => timer !== undefined,
+    start: (work: () => void, ms: number): void => {
+      clear()
+      timer = setTimeout(() => {
+        timer = undefined
+        work()
+      }, ms)
+    }
+  }
+}
+
 export type BloodHandle = {
   send: (kind: number, clientX: number, clientY: number) => void
   leave: () => void
@@ -73,6 +93,7 @@ export function useBloodSurface(args: {
   })
   const handle = useRef<BloodHandle | null>(null)
   const refeed = useRef<(() => void) | null>(null)
+  const repaint = useRef<(() => void) | null>(null)
   const [controls, setControls] = useState<readonly BloodControl[]>([])
   const [failure, setFailure] = useState<unknown>(null)
   if (failure) {
@@ -92,8 +113,8 @@ export function useBloodSurface(args: {
     let observer: ResizeObserver | null = null
     /** The next frame of the page; whatever happens before it is painted once. */
     let nextFrame = 0
-    let wakeTimer: ReturnType<typeof setTimeout> | undefined
-    let followTimer: ReturnType<typeof setTimeout> | undefined
+    const wakes = createWait()
+    const follows = createWait()
 
     const start = async (): Promise<void> => {
       const box = canvas.getBoundingClientRect()
@@ -129,9 +150,8 @@ export function useBloodSurface(args: {
 
       stop = () => {
         cancelAnimationFrame(nextFrame)
-        clearTimeout(wakeTimer)
-        clearTimeout(followTimer)
-        document.fonts.removeEventListener('loadingdone', onFonts)
+        wakes.clear()
+        follows.clear()
       }
       const attempt = (work: () => void): void => {
         if (!surface) {
@@ -145,10 +165,15 @@ export function useBloodSurface(args: {
           setFailure(error)
         }
       }
+      const followSoon = (): void => {
+        if (!follows.isOn()) {
+          follows.start(() => attempt(publish), FOLLOW_MS)
+        }
+      }
       const ask = (): void => {
         if (document.hidden) {
           // An unseen window may get no frames, but its buttons are still used.
-          followTimer ??= setTimeout(() => attempt(publish), FOLLOW_MS)
+          followSoon()
         }
         nextFrame ||= requestAnimationFrame(() => {
           nextFrame = 0
@@ -163,12 +188,12 @@ export function useBloodSurface(args: {
         })
       }
       const step = (kind?: number, a?: number, b?: number, mods?: number): void => {
-        clearTimeout(wakeTimer)
+        wakes.clear()
         const wake = opened.step(kind, a, b, mods)
         latestControls = null
         moves = wake === 'now'
         if (typeof wake === 'number') {
-          wakeTimer = setTimeout(() => attempt(() => step()), Math.max(0, wake - performance.now()))
+          wakes.start(() => attempt(() => step()), Math.max(0, wake - performance.now()))
         }
         ask()
         for (let told = opened.told(); told; told = opened.told()) {
@@ -206,8 +231,7 @@ export function useBloodSurface(args: {
         return latestControls ?? []
       }
       const publish = (): void => {
-        clearTimeout(followTimer)
-        followTimer = undefined
+        follows.clear()
         onlyScrolled = true
         const now = controlsNow()
         const next = JSON.stringify(now)
@@ -232,17 +256,13 @@ export function useBloodSurface(args: {
         if (!onlyScrolled || canvas.parentElement?.contains(document.activeElement)) {
           publish()
         } else {
-          followTimer ??= setTimeout(() => attempt(publish), FOLLOW_MS)
+          followSoon()
         }
         if (moves) {
           ask()
         }
       }
-      const onFonts = (): void => {
-        forgetBloodText()
-        ask()
-      }
-      document.fonts.addEventListener('loadingdone', onFonts)
+      repaint.current = ask
       const resize = (): void => {
         const { width, height } = canvas.getBoundingClientRect()
         if (!width || !height) {
@@ -341,14 +361,24 @@ export function useBloodSurface(args: {
       closed = true
       stop()
       cancelAnimationFrame(nextFrame)
-      clearTimeout(wakeTimer)
-      clearTimeout(followTimer)
+      wakes.clear()
+      follows.clear()
       observer?.disconnect()
       handle.current = null
       refeed.current = null
+      repaint.current = null
       surface?.close()
     }
   }, [canvasRef])
+
+  useEffect(() => {
+    const onFonts = (): void => {
+      forgetBloodText()
+      repaint.current?.()
+    }
+    document.fonts.addEventListener('loadingdone', onFonts)
+    return () => document.fonts.removeEventListener('loadingdone', onFonts)
+  }, [])
 
   useEffect(() => refeed.current?.(), [feed, pictures])
   return { controls, handle }
