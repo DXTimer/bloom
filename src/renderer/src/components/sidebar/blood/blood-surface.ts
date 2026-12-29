@@ -99,14 +99,16 @@ const PLANE_NAMES: readonly PlaneName[] = [
 ]
 
 /** Views into Blood's memory, valid until the next call into it. */
-export type BloodFrame = Record<PlaneName, DataView> & {
-  /** When Blood wants to run again: now, at a time in ms, or not at all. */
-  wake: 'now' | number | null
-}
+export type BloodFrame = Record<PlaneName, DataView>
+/** When Blood wants to run again: now, at a time in ms, or not at all. */
+export type BloodWake = 'now' | number | null
 
 export type BloodSurface = {
-  step: (kind?: number, a?: number, b?: number, mods?: number) => BloodFrame
-  feed: (feed: BloodFeed) => void
+  step: (kind?: number, a?: number, b?: number, mods?: number) => BloodWake
+  /** What the last step drew. */
+  frame: () => BloodFrame
+  /** Whether Blood has something new to draw. */
+  feed: (feed: BloodFeed) => boolean
   told: () => BloodTold | null
   iconSvg: (slot: number) => string
   close: () => void
@@ -129,7 +131,7 @@ export async function openBloodSurface(width: number, height: number): Promise<B
   const header = e.blood_alloc(HEADER_WORDS * 4, 16) >>> 0
   const rooms = new Map<PlaneName, { at: number; items: number }>()
 
-  const readPlane = (name: PlaneName, items: number): DataView => {
+  const readPlane = (name: PlaneName, items: number): void => {
     const [stride] = PLANES[name]
     let room = rooms.get(name)
     if (!room || room.items < items) {
@@ -143,32 +145,51 @@ export async function openBloodSurface(width: number, height: number): Promise<B
     if (items > 0) {
       e[`read_surface_${name}`](surface, room.at, room.items)
     }
-    return new DataView(e.memory.buffer, room.at, items * stride)
   }
 
-  const wakeOf = (view: DataView): BloodFrame['wake'] => {
+  const wakeOf = (view: DataView): BloodWake => {
     const flags = view.getUint32(4, true)
     return flags & 4 ? 'now' : flags & 8 ? Number(view.getBigUint64(64, true)) / 1e6 : null
+  }
+
+  let head = new DataView(new ArrayBuffer(HEADER_WORDS * 4))
+  let unread = false
+  const itemsOf = (name: PlaneName): number => head.getUint32(PLANES[name][1] * 4, true)
+
+  let fed: BloodFeed | null = null
+  /** The thread Blood shows as open; it marks a clicked one by itself. */
+  let front = ''
+  const sent = new Map<string, { value: unknown; text: string }>()
+  /** Keeps what a part of the feed is, and says whether that is new to Blood. */
+  const isNews = (part: string, value: unknown): boolean => {
+    const old = sent.get(part)
+    if (old?.value === value) {
+      return false
+    }
+    const text = JSON.stringify(value)
+    sent.set(part, { value, text })
+    return text !== old?.text
   }
 
   return {
     step(kind = BLOOD_EVENT.none, a = 0, b = 0, mods = 0) {
       const now = BigInt(Math.round(performance.now() * 1e6))
       const ok = e.step_surface(surface, now, kind, mods, a, b, header, HEADER_WORDS)
-      const head = new DataView(e.memory.buffer.slice(header, header + HEADER_WORDS * 4))
+      head = new DataView(e.memory.buffer.slice(header, header + HEADER_WORDS * 4))
       if (!ok || head.getUint32(0, true) !== ABI_VERSION) {
         throw new Error('The Blood sidebar did not draw')
       }
-      for (const name of PLANE_NAMES) {
-        readPlane(name, head.getUint32(PLANES[name][1] * 4, true))
+      unread = true
+      return wakeOf(head)
+    },
+    frame() {
+      if (unread) {
+        PLANE_NAMES.forEach((name) => readPlane(name, itemsOf(name)))
+        unread = false
       }
-      // Growing one plane can move Blood's memory, so take the views once all are read.
+      // Any call can move Blood's memory, so the views are always new.
       const view = (name: PlaneName): DataView =>
-        new DataView(
-          e.memory.buffer,
-          rooms.get(name)!.at,
-          head.getUint32(PLANES[name][1] * 4, true) * PLANES[name][0]
-        )
+        new DataView(e.memory.buffer, rooms.get(name)?.at ?? 0, itemsOf(name) * PLANES[name][0])
       return {
         quads: view('quads'),
         runs: view('runs'),
@@ -177,12 +198,29 @@ export async function openBloodSurface(width: number, height: number): Promise<B
         clips: view('clips'),
         text: view('text'),
         controls: view('controls'),
-        names: view('names'),
-        wake: wakeOf(head)
+        names: view('names')
       }
     },
     feed(feed) {
-      const bytes = encoder.encode(JSON.stringify(feed))
+      const { threads, projects, rows, words, look, bots, ...rest } = feed
+      const list = Object.entries({ threads, projects, rows })
+      const others = Object.entries({ words, look, bots })
+      const news = [
+        // The rows point into the other two, so these three go together.
+        ...(list.filter(([part, value]) => isNews(part, value)).length > 0 ? list : []),
+        ...others.filter(([part, value]) => isNews(part, value))
+      ].map(([part]) => `"${part}":${sent.get(part)?.text},`)
+      const same =
+        news.length === 0 &&
+        front === feed.front &&
+        fed?.open === feed.open &&
+        fed.detailed === feed.detailed
+      fed = feed
+      if (same) {
+        return false
+      }
+      front = feed.front
+      const bytes = encoder.encode(`{${news.join('')}${JSON.stringify(rest).slice(1)}`)
       const at = e.blood_alloc(bytes.length, 16) >>> 0
       new Uint8Array(e.memory.buffer, at, bytes.length).set(bytes)
       const taken = e.feed_surface(surface, at, bytes.length)
@@ -190,10 +228,18 @@ export async function openBloodSurface(width: number, height: number): Promise<B
       if (!taken) {
         throw new Error('The Blood sidebar refused its rows')
       }
+      return true
     },
     told() {
       const word = e.take_told(surface)
-      return word === 0n ? null : { what: Number(word >> 32n), at: Number(word & 0xffffffffn) }
+      if (word === 0n) {
+        return null
+      }
+      const told = { what: Number(word >> 32n), at: Number(word & 0xffffffffn) }
+      if (told.what === BLOOD_TOLD.open) {
+        front = fed?.threads[told.at]?.id ?? front
+      }
+      return told
     },
     iconSvg(slot) {
       const room = 8192

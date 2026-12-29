@@ -1,4 +1,4 @@
-import type React from 'react'
+import { useMemo } from 'react'
 import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor } from 'lucide-react'
 import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import {
@@ -110,10 +110,14 @@ function StudioSessions(): React.JSX.Element | null {
   const { active } = useListedThreads()
   const open = useUnifiedThreads((state) => state.actions?.open)
   const front = useFrontSession()
-  const recent = active
-    .filter((thread) => !thread.plainTerminal)
-    .toSorted((a, b) => b.latestTimestamp - a.latestTimestamp)
-    .slice(0, RECENT)
+  const recent = useMemo(
+    () =>
+      active
+        .filter((thread) => !thread.plainTerminal)
+        .toSorted((a, b) => b.latestTimestamp - a.latestTimestamp)
+        .slice(0, RECENT),
+    [active]
+  )
   return recent.length === 0 ? null : (
     <StudioGroup icon={<Clock />} title={t('studio.sessions', 'Recent sessions')}>
       {recent.map((thread) => (

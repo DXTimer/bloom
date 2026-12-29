@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { BloodFeed } from './blood-feed'
 import type { BloodRingsHandle } from './BloodRings'
 import {
+  forgetBloodText,
   paintBloodFrame,
   readBloodControls,
   readBloodRings,
@@ -21,6 +22,8 @@ const ICON_SLOTS = 27
 // The one agent icon that is a picture, not a drawing; its slot is in blood/sidebar/icons.blood.
 const GEMINI_SLOT = 22
 const POINTS = 16
+/** How often the page's buttons follow a scroll; React needs longer for them than Blood for a frame. */
+const FOLLOW_MS = 100
 
 async function loadIcons(surface: BloodSurface): Promise<Map<number, CanvasImageSource>> {
   const icons = new Map<number, CanvasImageSource>()
@@ -85,10 +88,8 @@ export function useBloodSurface(args: {
     }
     let surface: BloodSurface | null = null
     let closed = false
-    let cancelWake = (): void => {}
+    let stop = (): void => {}
     let observer: ResizeObserver | null = null
-    let shown = ''
-    let latestControls: readonly BloodControl[] = []
 
     const start = async (): Promise<void> => {
       const box = canvas.getBoundingClientRect()
@@ -111,88 +112,196 @@ export function useBloodSurface(args: {
           return latest.current.pictures
         }
       }
-      const run = (kind?: number, a?: number, b?: number, mods?: number): void => {
+      forgetBloodText()
+      let size = { width: box.width, height: box.height }
+      /** The next frame of the page; whatever happens before it is painted once. */
+      let nextFrame = 0
+      let wakeTimer: ReturnType<typeof setTimeout> | undefined
+      let followTimer: ReturnType<typeof setTimeout> | undefined
+      let moves = false
+      let wheel: { x: number; y: number; dx: number; dy: number } | null = null
+      /** Where Blood last saw the pointer. */
+      let pointer = ''
+      let latestControls: readonly BloodControl[] | null = null
+      let published = ''
+      /** Only a scroll happened since the buttons were last right. */
+      let onlyScrolled = false
+
+      stop = () => {
+        cancelAnimationFrame(nextFrame)
+        clearTimeout(wakeTimer)
+        clearTimeout(followTimer)
+        document.fonts.removeEventListener('loadingdone', onFonts)
+      }
+      const attempt = (work: () => void): void => {
+        if (!surface) {
+          return
+        }
         try {
-          cancelWake()
-          const { width, height } = canvas.getBoundingClientRect()
-          const scale = window.devicePixelRatio
-          const frame = opened.step(kind, a, b, mods)
-          paintBloodFrame(painter, frame, width, height, scale)
-          latest.current.rings.current?.show(readBloodRings(frame))
-          latestControls = readBloodControls(frame)
-          const next = JSON.stringify(latestControls)
-          if (next !== shown) {
-            shown = next
-            setControls(latestControls)
-          }
-          schedule(frame.wake)
-          for (let told = opened.told(); told; told = opened.told()) {
-            latest.current.onTold(told)
-          }
+          work()
         } catch (error) {
           surface = null
+          stop()
           setFailure(error)
         }
       }
-      const schedule = (wake: 'now' | number | null): void => {
-        if (wake === null) {
-          return
+      const ask = (): void => {
+        if (document.hidden) {
+          // An unseen window may get no frames, but its buttons are still used.
+          followTimer ??= setTimeout(() => attempt(publish), FOLLOW_MS)
         }
-        if (wake === 'now') {
-          const frame = requestAnimationFrame(() => run())
-          cancelWake = () => cancelAnimationFrame(frame)
-          return
-        }
-        const timer = setTimeout(() => run(), Math.max(0, wake - performance.now()))
-        cancelWake = () => clearTimeout(timer)
+        nextFrame ||= requestAnimationFrame(() => {
+          nextFrame = 0
+          attempt(() => {
+            if (wheel) {
+              flushWheel()
+            } else if (moves) {
+              step()
+            }
+            paint()
+          })
+        })
       }
+      const step = (kind?: number, a?: number, b?: number, mods?: number): void => {
+        clearTimeout(wakeTimer)
+        const wake = opened.step(kind, a, b, mods)
+        latestControls = null
+        moves = wake === 'now'
+        if (typeof wake === 'number') {
+          wakeTimer = setTimeout(() => attempt(() => step()), Math.max(0, wake - performance.now()))
+        }
+        ask()
+        for (let told = opened.told(); told; told = opened.told()) {
+          latest.current.onTold(told)
+        }
+      }
+      const move = (x: number, y: number): void => {
+        const at = [Math.round(x * POINTS), Math.round(y * POINTS)] as const
+        if (pointer !== at.join()) {
+          pointer = at.join()
+          step(BLOOD_EVENT.move, ...at)
+        }
+      }
+      const flushWheel = (): void => {
+        if (wheel) {
+          const { x, y, dx, dy } = wheel
+          wheel = null
+          move(x, y)
+          step(BLOOD_EVENT.scroll, Math.round(-dx * POINTS), Math.round(-dy * POINTS))
+          // Another row is under the pointer now, which Blood only sees by a move.
+          pointer = ''
+          move(x, y)
+        }
+      }
+      const run = (work: () => void): void =>
+        attempt(() => {
+          flushWheel()
+          onlyScrolled = false
+          work()
+        })
+      const controlsNow = (): readonly BloodControl[] => {
+        attempt(() => {
+          latestControls ??= readBloodControls(opened.frame())
+        })
+        return latestControls ?? []
+      }
+      const publish = (): void => {
+        clearTimeout(followTimer)
+        followTimer = undefined
+        onlyScrolled = true
+        const now = controlsNow()
+        const next = JSON.stringify(now)
+        if (next !== published) {
+          published = next
+          setControls(now)
+        }
+      }
+      const paint = (): void => {
+        cancelAnimationFrame(nextFrame)
+        nextFrame = 0
+        const { width, height } = size
+        const scale = window.devicePixelRatio
+        const pixels = [Math.round(width * scale), Math.round(height * scale)] as const
+        if (canvas.width !== pixels[0] || canvas.height !== pixels[1]) {
+          ;[canvas.width, canvas.height] = pixels
+        }
+        const frame = opened.frame()
+        paintBloodFrame(painter, frame, width, height, scale)
+        latest.current.rings.current?.show(readBloodRings(frame))
+        // A focus ring or a name being changed has to stay on its row.
+        if (!onlyScrolled || canvas.parentElement?.contains(document.activeElement)) {
+          publish()
+        } else {
+          followTimer ??= setTimeout(() => attempt(publish), FOLLOW_MS)
+        }
+        if (moves) {
+          ask()
+        }
+      }
+      const onFonts = (): void => {
+        forgetBloodText()
+        ask()
+      }
+      document.fonts.addEventListener('loadingdone', onFonts)
       const resize = (): void => {
         const { width, height } = canvas.getBoundingClientRect()
         if (!width || !height) {
           return
         }
-        canvas.width = Math.round(width * window.devicePixelRatio)
-        canvas.height = Math.round(height * window.devicePixelRatio)
-        run(BLOOD_EVENT.resize, Math.round(width * POINTS), Math.round(height * POINTS))
-        // The list learns its height from this one.
-        run(BLOOD_EVENT.scroll, 0, 0)
+        size = { width, height }
+        run(() => {
+          step(BLOOD_EVENT.resize, Math.round(width * POINTS), Math.round(height * POINTS))
+          // The list learns its height from this one.
+          step(BLOOD_EVENT.scroll, 0, 0)
+          // A new size empties the canvas, so this cannot wait for the next frame.
+          paint()
+        })
       }
       const at = (clientX: number, clientY: number): [number, number] => {
         const { left, top } = canvas.getBoundingClientRect()
         return [clientX - left, clientY - top]
       }
-      const send = (kind: number, clientX: number, clientY: number): void => {
-        const [x, y] = at(clientX, clientY)
-        run(kind, Math.round(x * POINTS), Math.round(y * POINTS))
-      }
       const under = (clientX: number, clientY: number): readonly BloodControl[] => {
         const [x, y] = at(clientX, clientY)
-        return latestControls.filter(
+        attempt(flushWheel)
+        return controlsNow().filter(
           ({ rect: [left, top, width, height] }) =>
             x >= left && x < left + width && y >= top && y < top + height
         )
       }
       handle.current = {
-        send,
-        leave: () => run(BLOOD_EVENT.move, -POINTS, -POINTS),
+        send: (kind, clientX, clientY) => {
+          const [x, y] = at(clientX, clientY)
+          run(() => {
+            move(x, y)
+            if (kind !== BLOOD_EVENT.move) {
+              step(kind, Math.round(x * POINTS), Math.round(y * POINTS))
+            }
+          })
+        },
+        leave: () => run(() => move(-1, -1)),
         scroll: ({ clientX, clientY, deltaX, deltaY, deltaMode }) => {
-          const step = deltaMode === 1 ? 24 : 1
-          send(BLOOD_EVENT.move, clientX, clientY)
-          run(
-            BLOOD_EVENT.scroll,
-            Math.round(-deltaX * step * POINTS),
-            Math.round(-deltaY * step * POINTS)
-          )
+          const lines = deltaMode === 1 ? 24 : 1
+          const [x, y] = at(clientX, clientY)
+          wheel = {
+            x,
+            y,
+            dx: (wheel?.dx ?? 0) + deltaX * lines,
+            dy: (wheel?.dy ?? 0) + deltaY * lines
+          }
+          ask()
         },
         scrollRows: (y, by) => {
-          const { width } = canvas.getBoundingClientRect()
-          run(BLOOD_EVENT.move, Math.round((width / 2) * POINTS), Math.round(y * POINTS))
-          run(BLOOD_EVENT.scroll, 0, Math.round(-by * POINTS))
-          run(BLOOD_EVENT.move, -POINTS, -POINTS)
-          return latestControls
+          run(() => {
+            move(size.width / 2, y)
+            step(BLOOD_EVENT.scroll, 0, Math.round(-by * POINTS))
+            move(-1, -1)
+          })
+          return controlsNow()
         },
-        controls: () => latestControls,
-        press: ({ press: [low, high] }) => run(BLOOD_EVENT.access, low, high, BLOOD_ACCESS_PRESS),
+        controls: controlsNow,
+        press: ({ press: [low, high] }) =>
+          run(() => step(BLOOD_EVENT.access, low, high, BLOOD_ACCESS_PRESS)),
         hit: (clientX, clientY) => under(clientX, clientY).findLast(({ row }) => row !== null),
         bare: (clientX, clientY) => {
           const all = under(clientX, clientY)
@@ -202,24 +311,27 @@ export function useBloodSurface(args: {
             : null
         }
       }
-      refeed.current = () => {
-        try {
-          const { feed: next } = latest.current
-          opened.feed(next)
-          run()
+      let drawn = latest.current.pictures
+      refeed.current = () =>
+        run(() => {
+          const { feed: next, pictures: nextPictures } = latest.current
+          if (opened.feed(next)) {
+            step()
+          } else if (nextPictures !== drawn) {
+            ask()
+          }
+          drawn = nextPictures
           if (next.look !== colors) {
             colors = next.look
-            void loadIcons(opened).then((drawn) => {
+            void loadIcons(opened).then((loaded) => {
               if (surface && colors === next.look) {
-                icons = drawn
-                run()
+                icons = loaded
+                ask()
               }
             }, setFailure)
           }
-        } catch (error) {
-          setFailure(error)
-        }
-      }
+        })
+      step()
       refeed.current()
       observer = new ResizeObserver(resize)
       observer.observe(canvas)
@@ -227,7 +339,7 @@ export function useBloodSurface(args: {
     void start().catch(setFailure)
     return () => {
       closed = true
-      cancelWake()
+      stop()
       observer?.disconnect()
       handle.current = null
       refeed.current = null

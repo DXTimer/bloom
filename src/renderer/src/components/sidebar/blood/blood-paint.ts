@@ -48,46 +48,37 @@ function colorAt(view: DataView, at: number): string | null {
   return `rgb(${channel(0)} ${channel(2)} ${channel(4)} / ${Math.min(1, alpha)})`
 }
 
-function clipTo(
-  context: CanvasRenderingContext2D,
-  clip: Rect,
-  radii: number[] | null = null
-): void {
-  if (clip.every((side) => side === 0)) {
+/** What an item may be painted in, as numbers; two items with the same ones share a clip. */
+type Clip = readonly number[]
+
+function clipOf(frame: BloodFrame, view: DataView, at: number, slot: number | null): Clip {
+  if (slot === null) {
+    return rectAt(view, at + 16)
+  }
+  const from = slot * 32
+  return from + 32 <= frame.clips.byteLength
+    ? [...rectAt(frame.clips, from), ...rectAt(frame.clips, from + 16)]
+    : []
+}
+
+function clipTo(context: CanvasRenderingContext2D, [x, y, w, h, ...radii]: Clip): void {
+  if (!x && !y && !w && !h) {
     return
   }
   context.beginPath()
-  if (radii) {
-    context.roundRect(...clip, radii)
+  if (radii.some(Boolean)) {
+    context.roundRect(x, y, w, h, radii)
   } else {
-    context.rect(...clip)
+    context.rect(x, y, w, h)
   }
   context.clip()
 }
 
-function clipToSlot(context: CanvasRenderingContext2D, frame: BloodFrame, slot: number): void {
-  const at = slot * 32
-  if (at + 32 <= frame.clips.byteLength) {
-    clipTo(context, rectAt(frame.clips, at), rectAt(frame.clips, at + 16))
-  }
-}
-
-const clipOf = (
-  context: CanvasRenderingContext2D,
-  frame: BloodFrame,
-  view: DataView,
-  at: number,
-  flags: number
-): void =>
-  flags & 32 ? clipToSlot(context, frame, flags >>> 16) : clipTo(context, rectAt(view, at + 16))
-
-function paintQuad({ context }: BloodPainter, frame: BloodFrame, at: number, flags: number): void {
-  const { quads } = frame
+function paintQuad({ context }: BloodPainter, { quads }: BloodFrame, at: number): void {
   const fill = colorAt(quads, at + 56)
   if (!fill || quads.getUint32(at + 32, true) !== 0) {
     return
   }
-  clipOf(context, frame, quads, at, flags)
   context.fillStyle = fill
   context.beginPath()
   context.roundRect(
@@ -97,22 +88,67 @@ function paintQuad({ context }: BloodPainter, frame: BloodFrame, at: number, fla
   context.fill()
 }
 
+const drawings = new WeakMap<HTMLImageElement, Map<string, OffscreenCanvas>>()
+/** An icon stands at few places between two pixels; past this a zoom or a resize left old ones. */
+const MOST_DRAWINGS = 24
+
+/** An SVG is drawn anew at every paint, so its pixels are kept for each place between two pixels. */
+function drawingOf(
+  image: HTMLImageElement,
+  [w, h]: [number, number],
+  [left, top]: [number, number]
+): OffscreenCanvas {
+  const kept = drawings.get(image) ?? new Map<string, OffscreenCanvas>()
+  drawings.set(image, kept)
+  const key = `${w} ${h} ${left} ${top}`
+  let drawing = kept.get(key)
+  if (!drawing) {
+    if (kept.size >= MOST_DRAWINGS) {
+      kept.clear()
+    }
+    drawing = new OffscreenCanvas(Math.ceil(w + left), Math.ceil(h + top))
+    drawing.getContext('2d')?.drawImage(image, left, top, w, h)
+    kept.set(key, drawing)
+  }
+  return drawing
+}
+
 function paintImage(
   { context, icons, pictures }: BloodPainter,
-  frame: BloodFrame,
+  { images }: BloodFrame,
   at: number,
-  flags: number
+  scale: number
 ): void {
-  const { images } = frame
   const id = images.getUint32(at + 56, true)
   const icon = icons.get(id - 1) ?? pictures.get(id)
   const alpha = half(images, at + 54)
   if (!icon || alpha <= 0) {
     return
   }
-  clipOf(context, frame, images, at, flags)
+  const [x, y, w, h] = rectAt(images, at)
+  if (w <= 0 || h <= 0) {
+    return
+  }
   context.globalAlpha = Math.min(1, alpha)
-  context.drawImage(icon, ...rectAt(images, at))
+  if (icon instanceof HTMLImageElement) {
+    const [left, top] = [Math.floor(x * scale), Math.floor(y * scale)]
+    const part = (place: number, whole: number): number => Math.round((place - whole) * 8) / 8
+    const drawing = drawingOf(
+      icon,
+      [w * scale, h * scale],
+      [part(x * scale, left), part(y * scale, top)]
+    )
+    context.drawImage(
+      drawing,
+      left / scale,
+      top / scale,
+      drawing.width / scale,
+      drawing.height / scale
+    )
+  } else {
+    context.drawImage(icon, x, y, w, h)
+  }
+  context.globalAlpha = 1
 }
 
 export type BloodRing = { x: number; y: number; size: number; clip: Rect | null }
@@ -199,28 +235,54 @@ function wrap(
 
 const decoder = new TextDecoder()
 
-type Run = { at: number; band: number }
+type Setting = { lines: string[]; drop: number }
+const settings = new Map<string, Setting>()
+const MOST_SETTINGS = 2000
 
-function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at }: Run): void {
+/** Measuring is most of the work of a text, so it is kept. Forget it when a font arrives. */
+export const forgetBloodText = (): void => settings.clear()
+
+/** Wants `font` set on the context. */
+function settingOf(
+  context: CanvasRenderingContext2D,
+  font: string,
+  words: string,
+  w: number,
+  h: number
+): Setting {
+  const key = `${font} ${w} ${h} ${words}`
+  let setting = settings.get(key)
+  if (!setting) {
+    if (settings.size >= MOST_SETTINGS) {
+      settings.clear()
+    }
+    const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText('')
+    setting = {
+      // A box Blood sized to the text itself is only its guess of the width.
+      lines:
+        h > 24 || w > 60
+          ? wrap(context, words, w, Math.max(1, Math.round(h / LINE_HEIGHT)))
+          : [words],
+      // As the page centres a line: on the font's whole-pixel ascent and descent.
+      drop: (Math.round(fontBoundingBoxAscent) - Math.round(fontBoundingBoxDescent)) / 2
+    }
+    settings.set(key, setting)
+  }
+  return setting
+}
+
+function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, at: number): void {
   const { runs, text } = frame
   const [x, y, w, h] = rectAt(runs, at)
-  const align = runs.getUint8(at + 43)
   const size = runs.getUint16(at + 40, true) / POINTS
-  if (align & 64) {
-    clipToSlot(context, frame, runs.getUint32(at + 16, true))
-  } else {
-    clipTo(context, rectAt(runs, at + 16))
-  }
   const [red, green, blue, alpha] = [44, 45, 46, 47].map((offset) => runs.getUint8(at + offset))
   context.fillStyle = `rgb(${red} ${green} ${blue} / ${alpha / 255})`
-  context.font = `${FACE_WEIGHT[runs.getUint8(at + 42)] ?? 400} ${size}px ${fontFamily}`
+  const font = `${FACE_WEIGHT[runs.getUint8(at + 42)] ?? 400} ${size}px ${fontFamily}`
+  context.font = font
   context.letterSpacing = LETTER_SPACING
   // Places letters between pixels, as the page's own text is; else each one jumps to a whole pixel.
   context.textRendering = 'geometricPrecision'
   context.textBaseline = 'alphabetic'
-  const { fontBoundingBoxAscent, fontBoundingBoxDescent } = context.measureText('')
-  // As the page centres a line: on the font's whole-pixel ascent and descent.
-  const drop = (Math.round(fontBoundingBoxAscent) - Math.round(fontBoundingBoxDescent)) / 2
   const words = decoder.decode(
     new Uint8Array(
       text.buffer,
@@ -228,11 +290,9 @@ function paintRun({ context, fontFamily }: BloodPainter, frame: BloodFrame, { at
       runs.getUint32(at + 36, true)
     )
   )
-  const side = align & 3
+  const side = runs.getUint8(at + 43) & 3
   context.textAlign = side === 1 ? 'center' : side === 2 ? 'right' : 'left'
-  const count = Math.max(1, Math.round(h / LINE_HEIGHT))
-  // A box Blood sized to the text itself is only its guess of the width.
-  const lines = h > 24 || w > 60 ? wrap(context, words, w, count) : [words]
+  const { lines, drop } = settingOf(context, font, words, w, h)
   const top = y + h / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2
   lines.forEach((line, index) =>
     context.fillText(line, x + (side * w) / 2, top + drop + index * LINE_HEIGHT)
@@ -249,26 +309,49 @@ export function paintBloodFrame(
 ): void {
   const { context } = painter
   const { quads, images, runs } = frame
-  type Item = { band: number; paint: () => void }
+  type Item = { band: number; clip: Clip; paint: () => void }
   const items: Item[] = []
+  const slotIn = (flags: number): number | null => (flags & 32 ? flags >>> 16 : null)
   for (let at = 0; at < quads.byteLength; at += 80) {
     const flags = quads.getUint32(at + 36, true)
-    items.push({ band: (flags >> 8) & 255, paint: () => paintQuad(painter, frame, at, flags) })
+    items.push({
+      band: (flags >> 8) & 255,
+      clip: clipOf(frame, quads, at, slotIn(flags)),
+      paint: () => paintQuad(painter, frame, at)
+    })
   }
   for (let at = 0; at < images.byteLength; at += 64) {
     const flags = images.getUint32(at + 60, true)
-    items.push({ band: (flags >> 8) & 255, paint: () => paintImage(painter, frame, at, flags) })
+    items.push({
+      band: (flags >> 8) & 255,
+      clip: clipOf(frame, images, at, slotIn(flags)),
+      paint: () => paintImage(painter, frame, at, scale)
+    })
   }
   for (let at = 0; at < runs.byteLength; at += 64) {
-    const banded = (runs.getUint8(at + 43) & 72) === 72
-    const run = { at, band: banded ? runs.getUint8(at + 20) : 0 }
-    items.push({ band: run.band, paint: () => paintRun(painter, frame, run) })
+    const align = runs.getUint8(at + 43)
+    items.push({
+      band: (align & 72) === 72 ? runs.getUint8(at + 20) : 0,
+      clip: clipOf(frame, runs, at, align & 64 ? runs.getUint32(at + 16, true) : null),
+      paint: () => paintRun(painter, frame, at)
+    })
   }
   context.setTransform(scale, 0, 0, scale, 0, 0)
   context.clearRect(0, 0, width, height)
-  for (const { paint } of items.toSorted((a, b) => a.band - b.band)) {
-    context.save()
-    paint()
+  let clip: Clip | null = null
+  for (const item of items.toSorted((a, b) => a.band - b.band)) {
+    const { clip: next } = item
+    if (clip?.length !== next.length || next.some((side, at) => side !== clip?.[at])) {
+      if (clip) {
+        context.restore()
+      }
+      context.save()
+      clipTo(context, next)
+      clip = next
+    }
+    item.paint()
+  }
+  if (clip) {
     context.restore()
   }
 }
