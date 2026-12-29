@@ -62,43 +62,46 @@ export function BotGuests({
       `[data-bot-guest="${CSS.escape(id)}"] :is(${inside})`
     ) ?? null
 
-  const latest = useRef({ guests, isHeld, elementOf })
+  const latest = useRef({ isHeld, elementOf })
   useLayoutEffect(() => {
-    latest.current = { guests, isHeld, elementOf }
+    latest.current = { isHeld, elementOf }
   })
-  /** Has the rows go that nobody uses any more, in a moment. */
-  const leave = useRef<() => void>(undefined)
+  /** Counts what may have ended a row's use; each time the wait for the sweep starts again. */
+  const [ended, setEnded] = useState(0)
   const isThere = guests.length > 0
+  const stays = guests.some((one) => one.stays)
+  const leave = (): void => {
+    if (isThere) {
+      setEnded((count) => count + 1)
+    }
+  }
   useEffect(() => {
     if (!isThere) {
       return undefined
     }
-    let leaving: ReturnType<typeof setTimeout> | undefined
-    const sweep = (): void => {
-      // What is open over it says so when it goes.
-      if (!document.querySelector(OPEN_OVER_IT)) {
-        const { isHeld, elementOf } = latest.current
-        setGuests((old) => {
-          const kept = old.filter((one) => isHeld(one) || elementOf(one.id, 'input'))
-          return kept.length < old.length ? kept : old
-        })
-      }
+    const sweep = setTimeout(
+      () => {
+        // What is open over it says so when it goes.
+        if (!document.querySelector(OPEN_OVER_IT)) {
+          const { isHeld, elementOf } = latest.current
+          setGuests((old) => {
+            const kept = old.filter((one) => isHeld(one) || elementOf(one.id, 'input'))
+            return kept.length < old.length ? kept : old
+          })
+        }
+      },
+      stays ? AFTER_MENU_MS : AFTER_CARD_MS
+    )
+    return () => clearTimeout(sweep)
+  }, [isThere, stays, ended])
+  useEffect(() => {
+    if (!isThere) {
+      return undefined
     }
-    const later = (): void => {
-      clearTimeout(leaving)
-      const stays = latest.current.guests.some((one) => one.stays)
-      leaving = setTimeout(sweep, stays ? AFTER_MENU_MS : AFTER_CARD_MS)
-    }
-    leave.current = later
-    later()
     // Menus, dialogs and cards come and go there.
-    const observer = new MutationObserver(later)
+    const observer = new MutationObserver(() => setEnded((count) => count + 1))
     observer.observe(document.body, { childList: true })
-    return () => {
-      leave.current = undefined
-      observer.disconnect()
-      clearTimeout(leaving)
-    }
+    return () => observer.disconnect()
   }, [isThere])
 
   useImperativeHandle(ref, () => ({
@@ -113,7 +116,7 @@ export function BotGuests({
       // While its name changes a row has no card.
       return why === 'card' && elementOf(id, 'input') ? null : elementOf(id, OWN_ROW)
     },
-    left: () => leave.current?.(),
+    left: leave,
     close: () => setGuests((old) => (old.length > 0 ? [] : old))
   }))
   return (
@@ -127,7 +130,7 @@ export function BotGuests({
             if (editing) {
               onEditing(guest)
             } else {
-              leave.current?.()
+              leave()
             }
           }}
         >
