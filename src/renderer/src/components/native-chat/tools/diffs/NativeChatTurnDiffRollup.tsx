@@ -35,7 +35,13 @@ import {
 } from '../../../../../../shared/native-chat/tools/native-chat-turn-diffs'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
 
-function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.JSX.Element {
+function TurnDiffFilePatches({
+  file,
+  headless = false
+}: {
+  file: NativeChatTurnDiffFile
+  headless?: boolean
+}): React.JSX.Element {
   return (
     <div className="pl-1.5">
       {file.edits.map((edit) => {
@@ -44,6 +50,7 @@ function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.
           <NativeChatDiffCard
             key={`${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
             file={patch}
+            headless={headless && file.edits.length === 1}
             initialOpen
             disclosureKey={`turn-diff-card:${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
           />
@@ -55,10 +62,13 @@ function TurnDiffFilePatches({ file }: { file: NativeChatTurnDiffFile }): React.
 
 function TurnDiffFileRow({
   file,
+  headless,
   initialOpen = false,
   hideButton
 }: {
   file: NativeChatTurnDiffFile
+  /** Its row already names the file, so one change needs no header. */
+  headless?: boolean
   /** Its change shows at once, cut short. */
   initialOpen?: boolean
   hideButton?: React.ReactNode
@@ -114,10 +124,10 @@ function TurnDiffFileRow({
       <NativeChatExpandable open={open}>
         {initialOpen ? (
           <div className="max-h-60 overflow-y-auto scrollbar-sleek">
-            <TurnDiffFilePatches file={file} />
+            <TurnDiffFilePatches file={file} headless={headless} />
           </div>
         ) : (
-          <TurnDiffFilePatches file={file} />
+          <TurnDiffFilePatches file={file} headless={headless} />
         )}
       </NativeChatExpandable>
     </div>
@@ -179,7 +189,7 @@ export function NativeChatTurnDiffRollup({
         data-native-chat-key-changes=""
         className={cn(NATIVE_CHAT_HIDEABLE_CARD_CLASS, NATIVE_CHAT_CARD_CLASS)}
       >
-        <div className="flex items-center pr-3.5">
+        <div className="relative">
           <CollapsibleTrigger className={NATIVE_CHAT_CARD_HEAD_CLASS}>
             <CodeXml aria-hidden className="size-4 shrink-0 text-primary" />
             <span className="font-semibold text-chat-foreground-strong">
@@ -192,12 +202,12 @@ export function NativeChatTurnDiffRollup({
             </span>
             <NativeChatTimelineRightSlot kind="chevron" open={card.open} className="size-4" />
           </CollapsibleTrigger>
-          {hideButton}
+          <div className="absolute inset-y-0 right-10 flex items-center">{hideButton}</div>
         </div>
         <CollapsibleContent animation="height">
           <div className="space-y-1.5 px-2 pb-3 text-xs text-chat-foreground-faint">
             {files.map((file, index) => (
-              <TurnDiffFileRow key={file.path} file={file} initialOpen={index === 0} />
+              <TurnDiffFileRow key={file.path} file={file} headless initialOpen={index === 0} />
             ))}
             {more}
           </div>

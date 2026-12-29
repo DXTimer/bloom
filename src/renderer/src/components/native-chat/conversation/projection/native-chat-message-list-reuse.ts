@@ -18,7 +18,6 @@ import {
   groupNativeChatFoldUnitMembers,
   type NativeChatFoldUnit
 } from '../../../../../../shared/native-chat/transcript/folding/native-chat-fold-units'
-import { nativeChatToolFoldKind } from '../../../../../../shared/native-chat/tools/native-chat-tool-fold'
 import { isOrphanRowId } from '../../../../../../shared/native-chat/tools/native-chat-folded-tool-results'
 import { subagentItemBlock } from '../../../../../../shared/native-chat/transcript/subagents/native-chat-subagent-items'
 import { stripNoiseMessages } from '../../../../../../shared/native-chat/transcript/messages/native-chat-noise'
@@ -67,7 +66,7 @@ export function reuseUnits(
       joinsAutomationRunFold(message) ||
       // A conversation user row opens the turns subagent rows are grouped by.
       (subagents && message.role === 'user') ||
-      state.kinds.get(prior) !== nativeChatToolFoldKind(message)
+      state.kinds.get(prior) !== state.kindOf(message)
     ) {
       return null
     }
@@ -192,7 +191,7 @@ export function reuseUnits(
   const appendTo = (index: number, added: readonly NativeChatMessage[]): boolean => {
     const scope = edit(index)
     for (const message of added) {
-      state.kinds.set(message, nativeChatToolFoldKind(message))
+      state.kinds.set(message, state.kindOf(message))
       state.ids.add(message.id)
       scope.ids.add(message.id)
     }

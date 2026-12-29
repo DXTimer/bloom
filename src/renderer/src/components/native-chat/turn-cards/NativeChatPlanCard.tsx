@@ -75,11 +75,13 @@ export function NativeChatPlanCard({
           {t('studio.chat.plan', 'Plan')}
         </span>
         <span className="min-w-0 flex-1 truncate text-chat-foreground-faint">
-          {t('studio.chat.tasksDone', '{{completed}} of {{count}} tasks done', {
-            completed: nativeChatCompletedTaskCount(list),
-            count: list.tasks.length,
-            defaultValue_one: '{{completed}} of {{count}} task done'
-          })}
+          {open
+            ? null
+            : t('studio.chat.tasksDone', '{{completed}} of {{count}} tasks done', {
+                completed: nativeChatCompletedTaskCount(list),
+                count: list.tasks.length,
+                defaultValue_one: '{{completed}} of {{count}} task done'
+              })}
         </span>
         <NativeChatTimelineRightSlot kind="chevron" open={open} className="ms-0 size-4" />
       </CollapsibleTrigger>

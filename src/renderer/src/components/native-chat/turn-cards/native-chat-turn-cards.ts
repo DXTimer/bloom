@@ -229,7 +229,7 @@ export function markNativeChatTurnCards(
       const slot = slots[index]!
       const joins =
         slot.kind === 'message' &&
-        slot.turnKey === opener.turnKey &&
+        (slot.turnKey === opener.turnKey || slot.turnKey === undefined) &&
         drawsAgentRow(slot) &&
         (running || (rowOf.get(slot.message.id) ?? 0) <= turn.to)
       if (!joins) {

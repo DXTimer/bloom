@@ -14,3 +14,8 @@
 :root[data-look='studio'] [data-native-chat-composer-primary] {
   border-radius: var(--radius-lg);
 }
+
+:root[data-look='studio'] [data-composer-control='model'] button {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}

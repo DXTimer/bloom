@@ -57,12 +57,25 @@ function CallFrame({
   )
 }
 
-/** The call a running step is at, with what it has returned so far. */
+/** The call a running step is at; until that returns something, the last output stays above it. */
 export function NativeChatLiveCallFrame({
   blocks
 }: {
   blocks: readonly NativeChatBlock[]
-}): React.JSX.Element | null {
-  const latest = useMemo(() => pairToolBlocks(blocks).findLast(({ call }) => call), [blocks])
-  return latest?.call ? <CallFrame call={latest.call} result={latest.result} /> : null
+}): React.JSX.Element {
+  const shown = useMemo(() => {
+    const pairs = pairToolBlocks(blocks).filter(({ call }) => call)
+    const latest = pairs.at(-1)
+    const answered = latest?.result ? undefined : pairs.findLast(({ result }) => result)
+    return [answered, latest].flatMap((pair) =>
+      pair?.call ? [{ call: pair.call, result: pair.result }] : []
+    )
+  }, [blocks])
+  return (
+    <>
+      {shown.map(({ call, result }, index) => (
+        <CallFrame key={call.callId ?? index} call={call} result={result} />
+      ))}
+    </>
+  )
 }

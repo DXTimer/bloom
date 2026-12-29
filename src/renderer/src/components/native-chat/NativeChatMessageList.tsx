@@ -400,7 +400,10 @@ export function NativeChatMessageList({
                     isFollowingEnd={transcriptScroll.isFollowingEnd}
                     newRowsMarker={newRows.marker}
                   />
-                  <NativeChatTurnLiveTail slots={slots}>
+                  <NativeChatTurnLiveTail
+                    slots={slots}
+                    busy={liveLine !== null || tailRow === 'awaiting-input'}
+                  >
                     {liveLine ? (
                       <NativeChatTurnActivityLine line={liveLine} context={rowContext} />
                     ) : tailRow === 'awaiting-input' ? (

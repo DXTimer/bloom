@@ -236,7 +236,7 @@ export function NativeChatToolRun({
               interrupted={interruptedCallCount}
             />
             {/* Mark only stated success after settlement; idle gaps between live calls are not completion. */}
-            {!live && runSucceeded ? (
+            {!live && runSucceeded && !turnCards ? (
               <span className="flex h-[1lh] shrink-0 items-center self-start">
                 <Check aria-hidden className="size-3 shrink-0 text-chat-foreground-faint" />
               </span>

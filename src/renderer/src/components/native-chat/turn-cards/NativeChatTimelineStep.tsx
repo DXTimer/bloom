@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Check, Minus, X } from 'lucide-react'
-import { useIntlLocale } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
 
 /** `said`: the agent's words or thoughts, which neither run nor finish. */
 export type NativeChatStepState = 'done' | 'failed' | 'stopped' | 'running' | 'next' | 'said'
@@ -32,16 +32,6 @@ function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element 
   )
 }
 
-function StepTime({ timestamp }: { timestamp: number }): React.JSX.Element {
-  const locale = useIntlLocale()
-  const date = new Date(timestamp)
-  return (
-    <time dateTime={date.toISOString()}>
-      {date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-    </time>
-  )
-}
-
 /** One entry of the Execution card. Each brings its own piece of the card's sides, so the card spans windowed rows. */
 export function NativeChatTimelineStep({
   state,
@@ -60,11 +50,12 @@ export function NativeChatTimelineStep({
   last?: boolean
   children: ReactNode
 }): React.JSX.Element {
-  const time = when ?? (timestamp == null ? null : <StepTime timestamp={timestamp} />)
+  const time =
+    when ?? (timestamp == null ? null : <NativeChatMessageTimestamp timestamp={timestamp} />)
   return (
     <div
       className={cn(
-        'grid grid-cols-[1rem_minmax(0,1fr)] gap-x-3 border-x border-border bg-popover px-3.5 @min-[36rem]/native-chat-scroll:grid-cols-[1rem_2.75rem_minmax(0,1fr)]',
+        'grid grid-cols-[1rem_minmax(0,1fr)] gap-x-3 border-x border-border bg-popover px-3.5 @min-[36rem]/native-chat-scroll:grid-cols-[1rem_3.75rem_minmax(0,1fr)]',
         first && 'rounded-t-xl border-t pt-3',
         last && 'rounded-b-xl border-b'
       )}

@@ -1,4 +1,7 @@
-import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
+import {
+  isToolCallBlock,
+  type NativeChatMessage
+} from '../../../../../../shared/native-chat/native-chat-types'
 import {
   projectNativeChatTranscript,
   type NativeChatSubagentRow,
@@ -56,7 +59,8 @@ const sameSubagentRow = (a: NativeChatSubagentRow, b: NativeChatSubagentRow): bo
 function projectFully(
   messages: readonly NativeChatMessage[],
   journal: NativeChatTurnJournal | null | undefined,
-  previous: NativeChatListState | null
+  previous: NativeChatListState | null,
+  kindOf: NativeChatListState['kindOf']
 ): NativeChatListState {
   const ids = new Set(messages.map((message) => message.id))
   if (ids.size !== messages.length) {
@@ -72,6 +76,7 @@ function projectFully(
       scopes: [],
       place: new Map(),
       kinds: new Map(),
+      kindOf,
       turnKeys: null,
       ordered: false
     }
@@ -101,7 +106,7 @@ function projectFully(
     const grouped = foldSubagentItems(rows)
     for (let index = 0; index < grouped.length; index += 1) {
       const source = grouped[index]!
-      kinds.set(source, previous?.kinds.get(source) ?? nativeChatToolFoldKind(source))
+      kinds.set(source, previous?.kinds.get(source) ?? kindOf(source))
     }
     const ids = new Set(grouped.map((row) => row.id))
     const units = buildNativeChatFoldUnits(grouped, kinds, held, stripNoiseMessages, ids).map(
@@ -151,6 +156,7 @@ function projectFully(
     scopes,
     place,
     kinds,
+    kindOf,
     turnKeys:
       journal && hostStatesTurnScopes(journal.items)
         ? projected.subagentRows.size > 0
@@ -203,15 +209,30 @@ function sameTurnJournalBesideStreamedText(
   )
 }
 
-export function createNativeChatMessageListProjection(): (
+/** A journal's call row holds its own result, so it can stand apart from the words before it. */
+function kindWithCallsApart(message: NativeChatMessage): NativeChatToolFoldKind {
+  const kind = nativeChatToolFoldKind(message)
+  return kind === 'tool' &&
+    message.role === 'assistant' &&
+    message.journalPosition &&
+    message.blocks.some(isToolCallBlock)
+    ? 'assistant'
+    : kind
+}
+
+export function createNativeChatMessageListProjection(
+  callsApart = false
+): (
   messages: NativeChatMessage[],
   journal?: NativeChatTurnJournal | null
 ) => NativeChatTranscriptProjection {
+  const kindOf = callsApart ? kindWithCallsApart : nativeChatToolFoldKind
   let state: NativeChatListState | null = null
   return (messages, journal) => {
     const previous = state
     state =
-      (state && reuseUnits(state, messages, journal)) ?? projectFully(messages, journal, state)
+      (state && reuseUnits(state, messages, journal)) ??
+      projectFully(messages, journal, state, kindOf)
     // A subagent's streaming reply changes only text, so scans that read none (turn diffs, opened
     // pull requests) keep what they built for the rows it revised.
     if (

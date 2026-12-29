@@ -54,6 +54,7 @@ export type NativeChatListState = {
   scopes: NativeChatListScope[]
   place: Map<NativeChatMessage, { scope: number; unit: number }>
   kinds: Map<NativeChatMessage, NativeChatToolFoldKind>
+  kindOf: (message: NativeChatMessage) => NativeChatToolFoldKind
   /** Subagent rows' turn keys by journal turn, when the host states turn scopes. */
   turnKeys: Map<string, string | undefined> | null
   /** Input arrived in display order, every row journal-placed and ordinarily ranked, so appends can follow it. */

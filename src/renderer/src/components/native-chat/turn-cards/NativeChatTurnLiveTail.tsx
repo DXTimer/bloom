@@ -14,9 +14,12 @@ const SHOWN_NEXT_TASKS = 5
 /** What a running turn does now and next; closes its card. Without a card, just the live row. */
 export function NativeChatTurnLiveTail({
   slots,
+  busy,
   children
 }: {
   slots: readonly NativeChatTranscriptSlot[]
+  /** `children` draws a live row. */
+  busy: boolean
   children: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -30,6 +33,11 @@ export function NativeChatTurnLiveTail({
     tasks.filter(({ status }) => status === 'pending'),
     SHOWN_NEXT_TASKS
   )
+  if (!busy && current.length === 0 && next.length === 0) {
+    return (
+      <div className="rounded-b-xl border-x border-b border-border bg-popover pb-1">{children}</div>
+    )
+  }
   return (
     <div data-native-chat-turn-live-tail="">
       <NativeChatTimelineStep
