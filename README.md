@@ -175,7 +175,7 @@ After each build the script compares 21 settings files and links of your own wit
 
 ## Speed
 
-**Ostra is about as fast as Orca, not faster overall, and scrolling takes more of the graphics card.** Both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Ostra at commit `507a01c7`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
+**Ostra is about as fast as Orca, not faster overall, and scrolling takes more of the graphics card.** Both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Ostra at commit `ec911843`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
 
 | Measured                              | Orca      | Ostra     | Result               |
 | ------------------------------------- | --------- | --------- | -------------------- |
