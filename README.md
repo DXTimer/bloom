@@ -1,6 +1,6 @@
 # Ostra
 
-Ostra is a private, independent copy of [Orca](https://github.com/stablyai/orca), the app for working with coding agents, with its own Studio design and a sidebar drawn by [Blood](https://github.com/anomalyco/blood).
+Ostra is a personal, independent copy of [Orca](https://github.com/stablyai/orca), the app for working with coding agents, with its own Studio design and a sidebar drawn by [Blood](https://github.com/anomalyco/blood).
 
 <p>
 <picture>
@@ -208,7 +208,7 @@ For the bots, Orca's own rows still run out of sight, and Blood draws what they 
 
 ## Not tested, or missing
 
-- The new chat was tested with a stand-in agent, not yet with a signed-in Claude or Codex.
+- The new chat was tested with a stand-in agent, and only briefly with a signed-in Claude. It was not tested with a signed-in Codex.
 - Ostra was not tested with remote computers or with Orca's phone app.
 - There is no script for Windows, Linux or a Mac with an Intel chip.
 - The sidebar cannot select several bots at once, and has no Collapse all button for bots.
