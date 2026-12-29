@@ -9,7 +9,7 @@ own_folders() {
   printf '#!/bin/sh\necho "security: this copy does not use the keychain; the item could not be found." >&2\nexit 44\n' > "$root/bin/security"
   chmod 755 "$root/bin/security"
   # The system's own start-up files put /usr/bin first again, so the terminals repeat the copy's search path.
-  local line="export PATH='$root/bin:$path'"
+  local line="export PATH='$root/data/cli/bin:$root/bin:$path'"
   for file in .zprofile .bash_profile; do printf '%s\n' "$line" > "$root/home/$file"; done
   printf '%s\n' "PROMPT='%1~ %# '" > "$root/home/.zshrc"
   if [ -f "$real/.gitconfig" ] && [ ! -f "$root/home/.gitconfig" ]; then
@@ -69,6 +69,24 @@ END
     rm -f "$file"
   fi
   echo "claude: does NOT start with the copy's home folder; try: HOME='$root/home' '$theirs' --version"
+}
+
+# The command agents and terminals reach this copy with, as orca-dev and as orca. Orca's development start makes it;
+# the copy starts without that. It talks to this copy's data only, so never to an installed Orca.
+#   own_cli ROOT CODE NODE APP
+own_cli() {
+  local bin=$1/data/cli/bin cli=$2/out/cli/index.js name
+  mkdir -p "$bin"
+  for name in orca-dev orca; do
+    {
+      printf '#!/bin/sh\n# Made by Orca Blood.\n'
+      printf 'export ORCA_USER_DATA_PATH=%s ORCA_CLI_COMMAND=%s ORCA_APP_EXECUTABLE=%s ORCA_DEV_CLI_INVOCATION=1\n' \
+        "$(quoted "$1/data")" "$(quoted "$bin/orca-dev")" "$(quoted "$4/Contents/MacOS/orca-blood")"
+      printf 'unset ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT ORCA_OPEN_COMMAND\n'
+      printf 'exec %s %s "$@"\n' "$(quoted "$3")" "$(quoted "$cli")"
+    } > "$bin/$name"
+    chmod 755 "$bin/$name"
+  done
 }
 
 quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
