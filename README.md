@@ -175,7 +175,9 @@ After each build the script compares 21 settings files and links of your own wit
 
 ## Speed
 
-**Ostra is about as fast as Orca, not faster overall, and scrolling takes more of the graphics card.** Both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Ostra at commit `ec911843`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
+**Ostra is about as fast as Orca. Scrolling a list without projects takes more of the graphics card; a long list in projects scrolls better than in Orca.** There were two tests, both of the same two versions.
+
+In the first, both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Ostra at commit `ec911843`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
 
 | Measured                              | Orca      | Ostra     | Result               |
 | ------------------------------------- | --------- | --------- | -------------------- |
@@ -194,6 +196,21 @@ After each build the script compares 21 settings files and links of your own wit
 Processor use is a share of one core. The two windows did not show the same amount: about 10 rows of the list in Studio, against 18 in Orca.
 
 The graphics figure is the time the card worked in each second, and that depends on how fast the card runs at that moment. In separate runs with hidden windows, Ostra took about 70 to 87 ms and Orca 28 to 56 ms with the card at its lowest speed. With the card held at its highest speed, they took 14 to 17 ms and 16 to 21 ms. So compare these figures only within one test.
+
+The second test used a larger window, 1800 by 1043 points, with projects, a bot, an open chat and a terminal. It also had four rounds each.
+
+| Measured                                | Orca       | Ostra     | Result              |
+| --------------------------------------- | ---------- | --------- | ------------------- |
+| Scrolling 118 threads, processor        | 87%        | 59%       | Ostra uses less     |
+| Scrolling 118 threads, graphics card    | 101.3 ms/s | 79.6 ms/s | Ostra uses less     |
+| Scrolling 118 threads, slow frames      | 4.19%      | 0.00%     | Ostra has fewer     |
+| Scrolling a long chat, processor        | 83%        | 86%       | no clear difference |
+| Cold start until the open chat is there | 1,931 ms   | 1,961 ms  | no clear difference |
+| Memory at rest, with a long chat open   | 1,559 MB   | 1,482 MB  | Ostra uses less     |
+
+Ostra put out 115.8 frames a second while scrolling the threads, and Orca 120.0.
+
+The processor figures at rest and with a chat at work are left out, because Ostra kept drawing in three of its four rounds. In repeated runs with hidden windows that happened only while Orca's own "Meet the App rail" card was open: its moving picture runs until the card is closed. Orca has the same card at the same cost, and shows it once per profile.
 
 ## How it is built
 
