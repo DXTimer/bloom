@@ -22,7 +22,7 @@ import {
 import { useNativeChatAntigravityAuth } from '../../antigravity-auth/native-chat-antigravity-auth'
 import { antigravityNoticeOffersAuthRecovery } from '../../antigravity-auth/NativeChatAntigravityAuthRecovery'
 import { NativeChatInSubagentSheet } from '../../subagents/native-chat-subagent-sheet-context'
-import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
+import { useNativeChatStepsView } from '../../turn-cards/use-native-chat-turn-cards'
 import { nativeChatUsageLimitNoticeDraws } from './native-chat-usage-limit-notice-row'
 import { useNativeChatOrcaStopView } from '../../messages/notices/native-chat-orca-stop-context'
 import { nativeChatTranscriptUsageLimitTurnItemId } from '../../usage/native-chat-usage-limit-dock-state'
@@ -60,7 +60,7 @@ export function useNativeChatTranscriptSlots(
   const { line, structureMessages, agentName } = input
   const visualOwner = useContext(NativeChatVisualOwnerContext)
   const inSubagentSheet = useContext(NativeChatInSubagentSheet)
-  const turnCards = useNativeChatTurnCards()
+  const turnCards = useNativeChatStepsView()
   const antigravityAuth = useNativeChatAntigravityAuth()
   const authDetection = antigravityAuth?.detection ?? null
   const authKeyAndAdc = antigravityAuth?.keyAndAdc ?? false

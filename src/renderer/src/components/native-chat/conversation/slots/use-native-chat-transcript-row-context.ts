@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { agentHostName } from '../../../../../../shared/agent-launch/catalog/agent-host-name'
-import { useNativeChatTurnCards } from '../../turn-cards/use-native-chat-turn-cards'
+import { useNativeChatStepsView } from '../../turn-cards/use-native-chat-turn-cards'
 import type { NativeChatLiveSession } from '../../session/terminal/read/native-chat-live-session-contract'
 import type { NativeChatTranscriptRowContext } from '../../messages/rows/NativeChatTranscriptRow'
 import type { StructuredAgentSessionHostWork } from '../../session/structured/use-structured-agent-session-transport-state'
@@ -9,7 +9,7 @@ import type { StructuredAgentSessionHostWork } from '../../session/structured/us
 type NativeChatTranscriptRowContextInput = Omit<
   NativeChatTranscriptRowContext,
   | 'agent'
-  | 'turnCards'
+  | 'stepsView'
   | 'agentName'
   | 'hostAgentName'
   | 'actionablePromptIds'
@@ -39,12 +39,12 @@ export function useNativeChatTranscriptRowContext({
   onRevealDiff
 }: NativeChatTranscriptRowContextInput): NativeChatTranscriptRowContext {
   const actionablePromptIds = hostWork?.actionablePromptIds
-  const turnCards = useNativeChatTurnCards()
+  const stepsView = useNativeChatStepsView()
   return useMemo<NativeChatTranscriptRowContext>(
     () => ({
       turnBot,
       agent,
-      turnCards,
+      stepsView,
       agentName: structuredAgentLabel(agent),
       hostAgentName: agentHostName(agent),
       heldTextSession: sessionId ?? undefined,
@@ -65,7 +65,7 @@ export function useNativeChatTranscriptRowContext({
     }),
     [
       agent,
-      turnCards,
+      stepsView,
       sessionId,
       turnBot,
       actionablePromptIds,

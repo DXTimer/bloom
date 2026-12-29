@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest'
+import type {
+  NativeChatBlock,
+  NativeChatMessage
+} from '../../../../../shared/native-chat/native-chat-types'
+import {
+  normalizeNativeChatAppearanceSettings,
+  resetNativeChatAppearanceSettings,
+  resolveNativeChatAppearanceSettings,
+  type NativeChatStepsView
+} from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { NativeChatTranscriptSlotsInput } from '../conversation/slots/native-chat-transcript-input'
+import { buildNativeChatTranscript } from '../conversation/slots/native-chat-transcript-slots'
+import { nativeChatSlotIsCurrentStep } from './native-chat-step-state'
+import { nativeChatTurnWasInstant } from './native-chat-turn-cards'
+
+type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'>
+
+const says = (id: string, text: string, role: 'user' | 'assistant' = 'assistant'): Row => ({
+  id,
+  role,
+  blocks: [{ type: 'text', text }]
+})
+const runs = (id: string, state: 'completed' | 'failed' | 'running' = 'completed'): Row => {
+  const call: NativeChatBlock = {
+    type: 'tool-call',
+    name: 'Bash',
+    input: { command: `echo ${id}` },
+    callId: id,
+    state
+  }
+  return {
+    id,
+    role: 'assistant',
+    blocks:
+      state === 'running'
+        ? [call]
+        : [call, { type: 'tool-result', output: id, callId: id, isError: state === 'failed' }]
+  }
+}
+/** `marks`: one letter per task, c(ompleted), i(n progress), p(ending), f(ailed). */
+const plans = (id: string, marks: string, state: 'completed' | 'failed' = 'completed'): Row => {
+  const status = { c: 'completed', i: 'in_progress', p: 'pending', f: 'failed' }
+  return {
+    id,
+    role: 'assistant',
+    blocks: [
+      {
+        type: 'tool-call',
+        name: 'update_steps',
+        input: {
+          steps: [...marks].map((mark, at) => ({
+            title: `Task ${at + 1}`,
+            status: status[mark as keyof typeof status]
+          }))
+        },
+        callId: id,
+        state
+      }
+    ]
+  }
+}
+
+function transcript(
+  rows: readonly Row[],
+  view: NativeChatStepsView | null,
+  over: Partial<NativeChatTranscriptSlotsInput> = {}
+) {
+  let turn: string | undefined
+  const turnKeys = rows.map(({ id, role }) => (role === 'user' ? (turn = id) : (turn ??= 'opened')))
+  const working = over.isWorking === true
+  const time = { startedAt: 0, thinking: false }
+  return buildNativeChatTranscript({
+    messages: rows.map((row, at) => ({ timestamp: at, source: 'transcript' as const, ...row })),
+    turnKeys,
+    liveTurnKey: turn,
+    receipts: new Map(),
+    turnStatuses: {
+      active: { ...time, workedSeconds: working ? null : 9 },
+      completedByTurn: Object.fromEntries(
+        turnKeys.map((key) => [key, { ...time, workedSeconds: 9 }])
+      )
+    },
+    turnDiffs: new Map(),
+    expandedTurnKeys: new Set(turnKeys),
+    isWorking: false,
+    lifecycleWorking: working,
+    turnCards: view,
+    ...over
+  }).slots.flatMap((slot) => (slot.kind === 'message' ? [slot] : []))
+}
+type Slots = ReturnType<typeof transcript>
+const drawnIds = (slots: Slots): string[] =>
+  slots.filter((slot) => slot.drawsMessage).map((slot) => slot.message.id)
+const cardOf = (slots: Slots) => slots.find((slot) => slot.turnCard)?.turnCard
+const RUNNING = { isWorking: true }
+
+const TASK = [
+  says('ask', 'Fix it', 'user'),
+  says('lead', 'I will fix it.'),
+  plans('plan-1', 'ipp'),
+  runs('read'),
+  plans('plan-2', 'cip'),
+  runs('edit')
+]
+
+describe('which cards a turn gets', () => {
+  it('gives a plain answer none', () => {
+    const slots = transcript([says('ask', 'Hi', 'user'), says('answer', 'Hello')], 'simple')
+    expect(cardOf(slots)).toBeUndefined()
+    expect(slots.some((slot) => slot.turnCardRow)).toBe(false)
+    expect(slots.some((slot) => slot.turnHead)).toBe(true)
+  })
+
+  it('gives work without a task list an Execution card and no plan', () => {
+    const slots = transcript(
+      [says('ask', 'Go', 'user'), runs('one'), runs('bad', 'failed')],
+      'simple'
+    )
+    expect(cardOf(slots)).toMatchObject({ steps: 2, failed: 1, plan: null })
+  })
+
+  it('shows the newest task list, and does not count its updates as steps', () => {
+    const card = cardOf(transcript(TASK, 'simple'))
+    expect(card).toMatchObject({ steps: 2, failed: 0, latest: true })
+    expect(card?.plan?.tasks.map(({ status }) => status)).toEqual([
+      'completed',
+      'in_progress',
+      'pending'
+    ])
+  })
+
+  it('leaves the other looks as they are', () => {
+    const slots = transcript(TASK, null)
+    expect(slots.some((slot) => slot.turnCard || slot.turnCardRow || slot.turnHead)).toBe(false)
+  })
+})
+
+describe('the two versions of the steps', () => {
+  it('drops only the task list updates from Simple', () => {
+    expect(drawnIds(transcript(TASK, 'detailed'))).toEqual(TASK.map(({ id }) => id))
+    expect(drawnIds(transcript(TASK, 'simple'))).toEqual(['ask', 'lead', 'read', 'edit'])
+  })
+
+  it('counts and groups the same work in both', () => {
+    const [simple, detailed] = (['simple', 'detailed'] as const).map((view) => {
+      const slots = transcript(TASK, view)
+      const { steps, failed, plan } = cardOf(slots)!
+      return { steps, failed, plan, runs: slots.filter((slot) => slot.workRun).length }
+    })
+    expect(simple).toEqual(detailed)
+  })
+
+  it('keeps failures in Simple: a failed call, a failed update and a task that failed', () => {
+    const rows = [
+      says('ask', 'Go', 'user'),
+      plans('plan-1', 'ip'),
+      plans('refused', 'ci', 'failed'),
+      plans('task-failed', 'fi'),
+      plans('plan-2', 'fc'),
+      runs('bad', 'failed')
+    ]
+    expect(drawnIds(transcript(rows, 'simple'))).toEqual(['ask', 'refused', 'task-failed', 'bad'])
+  })
+
+  it('shows a helper once in Simple, as the current step while it works', () => {
+    const start = runs('start', 'running')
+    const rows: Row[] = [
+      says('ask', 'Go', 'user'),
+      { ...start, blocks: [{ ...start.blocks[0], name: 'Agent' } as NativeChatBlock] },
+      {
+        id: 'helper',
+        role: 'assistant',
+        blocks: [
+          {
+            type: 'subagent-group',
+            groupId: 'g',
+            agents: [{ id: 'a', label: 'Read the code', state: 'working' }]
+          }
+        ]
+      }
+    ]
+    expect(drawnIds(transcript(rows, 'detailed', RUNNING))).toEqual(['ask', 'start', 'helper'])
+    const simple = transcript(rows, 'simple', RUNNING)
+    expect(drawnIds(simple)).toEqual(['ask', 'helper'])
+    expect(nativeChatSlotIsCurrentStep(simple.at(-1), undefined)).toBe(true)
+  })
+
+  it('names the current task on the running row, once', () => {
+    for (const view of ['simple', 'detailed'] as const) {
+      const slots = transcript([...TASK, runs('test', 'running')], view, RUNNING)
+      const last = slots.at(-1)!
+      expect(last.turnCardRow?.underWay?.map(({ content }) => content)).toEqual(['Task 2'])
+      expect(slots.filter((slot) => nativeChatSlotIsCurrentStep(slot, undefined))).toEqual([last])
+      expect(last.turnCardRow?.last).toBe(false)
+    }
+  })
+
+  it('leaves the current task to the tail while no row runs', () => {
+    const slots = transcript([...TASK, plans('plan-3', 'cci')], 'detailed', RUNNING)
+    expect(nativeChatSlotIsCurrentStep(slots.at(-1), undefined)).toBe(false)
+  })
+
+  it('keeps the card whole when a turn without a prompt opens on its task list', () => {
+    const slots = transcript([plans('plan-1', 'ip'), runs('read')], 'simple')
+    const [head, step] = slots
+    expect(head).toMatchObject({ drawsMessage: false, turnCard: { above: false, closed: false } })
+    expect(step!.turnCardRow).toMatchObject({ first: false, last: true })
+  })
+
+  it('keeps the changed files of a turn that ends on its task list', () => {
+    const diff = { files: [], added: 1, removed: 0 }
+    const slots = transcript([...TASK, plans('plan-3', 'ccc')], 'simple', {
+      turnDiffs: new Map([['ask', diff as never]])
+    })
+    expect(slots.at(-1)).toMatchObject({ drawsMessage: false, turnDiff: diff })
+    expect(slots.at(-2)!.turnCardRow?.last).toBe(true)
+  })
+})
+
+describe('the stored choice', () => {
+  it('is Simple until Detailed is saved, and ignores values it cannot name', () => {
+    expect(resolveNativeChatAppearanceSettings(undefined).steps).toBe('simple')
+    expect(resolveNativeChatAppearanceSettings({ steps: 'detailed' }).steps).toBe('detailed')
+    expect(resolveNativeChatAppearanceSettings({ steps: 'tiny' }).steps).toBe('simple')
+  })
+
+  it('survives a save beside the other chat settings', () => {
+    const saved = normalizeNativeChatAppearanceSettings({ width: 'wide', steps: 'detailed' })
+    expect(JSON.parse(JSON.stringify(saved))).toEqual({ width: 'wide', steps: 'detailed' })
+    expect(resetNativeChatAppearanceSettings(saved)).toBeUndefined()
+  })
+})
+
+it('leaves the time out only for a turn that took none and went well', () => {
+  const time = { startedAt: 0, thinking: false }
+  expect(nativeChatTurnWasInstant({ ...time, workedSeconds: 0 })).toBe(true)
+  expect(nativeChatTurnWasInstant({ ...time, workedSeconds: 1 })).toBe(false)
+  expect(nativeChatTurnWasInstant({ ...time, workedSeconds: 0, verdict: 'failure' })).toBe(false)
+  expect(nativeChatTurnWasInstant({ ...time, workedSeconds: null })).toBe(false)
+})

@@ -7,6 +7,7 @@ import type {
 } from '../../../../../shared/native-chat/native-chat-types'
 import {
   nativeChatTaskListTool,
+  type NativeChatTask,
   type NativeChatTaskList
 } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
 import {
@@ -17,6 +18,10 @@ import { isNativeChatAskCall } from '../../../../../shared/native-chat/input/que
 import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 import { nativeChatRowRendersProse } from '../../../../../shared/native-chat/transcript/folding/native-chat-trailing-run'
 import { nativeChatToolRunOutcome } from '../../../../../shared/native-chat/tools/native-chat-tool-run-outcome'
+import {
+  describeNativeChatTurnStatus,
+  type NativeChatTurnStatus
+} from '../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import { nativeChatMessageSlotHeight } from '../conversation/slots/native-chat-message-slot-height'
 import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
 import type {
@@ -39,7 +44,12 @@ export type NativeChatTurnCard = {
 }
 
 /** A slot's place in its turn's card. `last` closes the card; a running turn's live tail does that instead. */
-export type NativeChatTurnCardRow = { first: boolean; last: boolean }
+export type NativeChatTurnCardRow = {
+  first: boolean
+  last: boolean
+  /** On a running turn's newest row: the tasks its agent works on. */
+  underWay?: readonly NativeChatTask[]
+}
 
 export type NativeChatTurnWork = {
   steps: number
@@ -99,6 +109,8 @@ export function nativeChatRowOnlyPlans(message: NativeChatMessage): boolean {
     subagentGroups.length === 0 &&
     backgroundTasks.length === 0 &&
     tools.some(isToolCallBlock) &&
+    // A failed update shows as the failed call it is.
+    nativeChatToolRunOutcome(tools, {}).failedCallCount === 0 &&
     tools.every((block) => !isToolCallBlock(block) || nativeChatTaskListFromCall(block) !== null)
   )
 }
@@ -134,6 +146,33 @@ export function nativeChatTurnWork(
   return turns
 }
 
+/** `slots` less some rows; one that also draws its turn's bar or changed files keeps those. */
+export function withoutNativeChatRows(
+  slots: readonly NativeChatTranscriptSlot[],
+  leavesOut: (slot: NativeChatMessageSlot) => boolean,
+  typography: NativeChatRowTypography | undefined
+): NativeChatTranscriptSlot[] {
+  return slots.flatMap((slot) => {
+    if (slot.kind !== 'message' || !slot.drawsMessage || !leavesOut(slot)) {
+      return [slot]
+    }
+    if (!slot.status && !slot.turnHead && !slot.turnDiff && !slot.openedPullRequests) {
+      return []
+    }
+    const bare = { ...slot, drawsMessage: false, folded: true }
+    bare.estimatedHeight = nativeChatMessageSlotHeight(bare.message, bare, typography)
+    return [bare]
+  })
+}
+
+/** A finished turn too short for its time to say anything. */
+export function nativeChatTurnWasInstant(status: NativeChatTurnStatus | undefined): boolean {
+  return (
+    status?.workedSeconds === 0 &&
+    describeNativeChatTurnStatus({ ...status, elapsedSeconds: 0 }).key === 'workedFor'
+  )
+}
+
 /** The list docked above the message bar, unless the newest turn's own Plan card shows it. */
 export function nativeChatPlanAboveComposer(
   messages: readonly NativeChatMessage[],
@@ -147,6 +186,12 @@ export function nativeChatPlanAboveComposer(
     )
     ? docked
     : null
+}
+
+export function nativeChatTasksUnderWay(
+  plan: NativeChatTaskList | null | undefined
+): readonly NativeChatTask[] {
+  return plan?.tasks.filter(({ status }) => status === 'in_progress') ?? []
 }
 
 function drawsAgentRow(slot: NativeChatMessageSlot): boolean {
@@ -219,7 +264,8 @@ export function markNativeChatTurnCards(
         moved.estimatedHeight = nativeChatMessageSlotHeight(moved.message, moved, typography)
       }
     }
-    const above = !underLead && opener.turnHead === 'above'
+    // A head whose own row draws nothing stands on the rows after it.
+    const above = !underLead && opener.turnHead === 'above' && opener.drawsMessage
     head.statusAbove = above && head.status !== undefined
     const running = opener.turnKey === workingTurnKey
     let row: NativeChatTurnCardRow | undefined
@@ -244,14 +290,18 @@ export function markNativeChatTurnCards(
       row = { first: !underHead && row === undefined, last: false }
       slot.turnCardRow = row
     }
-    if (row && !running) {
-      row.last = true
+    const plan = turn.plan === elsewhere ? null : turn.plan
+    if (row) {
+      row.last = !running
+      if (running) {
+        row.underWay = nativeChatTasksUnderWay(plan)
+      }
     }
     head.turnCard = {
       above,
       steps: turn.steps,
       failed: turn.failed,
-      plan: turn.plan === elsewhere ? null : turn.plan,
+      plan,
       latest: opener.turnKey === latest,
       running,
       closed: !joinsHead

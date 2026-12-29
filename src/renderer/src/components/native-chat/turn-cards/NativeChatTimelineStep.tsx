@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 import { Check, Minus, X } from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import {
+  nativeChatTaskLabel,
+  occurrenceKeyed,
+  type NativeChatTask
+} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
-
-/** `said`: the agent's words or thoughts, which neither run nor finish. */
-export type NativeChatStepState = 'done' | 'failed' | 'stopped' | 'running' | 'next' | 'said'
+import type { NativeChatStepState } from './native-chat-step-state'
 
 function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element {
   const Icon = { done: Check, failed: X, stopped: Minus, running: null, next: null, said: null }[
@@ -32,6 +35,26 @@ function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element 
   )
 }
 
+/** The name of what the agent works on, over the step that does it. */
+export function NativeChatTasksUnderWay({
+  tasks
+}: {
+  tasks: readonly NativeChatTask[]
+}): React.JSX.Element {
+  return (
+    <>
+      {occurrenceKeyed(tasks, ({ content }) => content).map(([task, key]) => (
+        <p
+          key={key}
+          className="text-sm leading-6 font-semibold break-words text-chat-foreground-strong"
+        >
+          {nativeChatTaskLabel(task)}
+        </p>
+      ))}
+    </>
+  )
+}
+
 /** One entry of the Execution card. Each brings its own piece of the card's sides, so the card spans windowed rows. */
 export function NativeChatTimelineStep({
   state,
@@ -39,6 +62,7 @@ export function NativeChatTimelineStep({
   when,
   first = false,
   last = false,
+  continues = false,
   children
 }: {
   /** Absent where the content has its own mark. */
@@ -48,6 +72,8 @@ export function NativeChatTimelineStep({
   when?: ReactNode
   first?: boolean
   last?: boolean
+  /** More of the entry above. */
+  continues?: boolean
   children: ReactNode
 }): React.JSX.Element {
   const time =
@@ -65,7 +91,8 @@ export function NativeChatTimelineStep({
           'relative row-span-2 flex justify-center pt-1',
           // The dotted line runs through to the next entry.
           !last &&
-            'before:absolute before:top-5 before:bottom-0 before:border-l before:border-dashed before:border-muted-foreground/50'
+            'before:absolute before:bottom-0 before:border-l before:border-dashed before:border-muted-foreground/50',
+          continues ? 'before:top-0' : 'before:top-5'
         )}
       >
         {state ? <StepMark state={state} /> : null}

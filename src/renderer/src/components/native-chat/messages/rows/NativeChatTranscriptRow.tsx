@@ -14,6 +14,9 @@ import type { NativeChatTaskListPredecessors } from '../../../../../../shared/na
 import type { NativeChatTranscriptSlot } from '../../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotLeavesWhole } from '../../conversation/slots/native-chat-quiet-turn-rows'
 import { nativeChatBarDrawsJoin } from '../../conversation/slots/native-chat-turn-bar-joins'
+import type { NativeChatStepsView } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import { useTranslate } from '@/i18n/use-translate'
+import { nativeChatTurnWasInstant } from '../../turn-cards/native-chat-turn-cards'
 import { NativeChatAgentHead } from '../../turn-cards/NativeChatSpeakerHead'
 import { NativeChatTurnCardHead, NativeChatTurnCardStep } from '../../turn-cards/NativeChatTurnCard'
 import type { NativeChatTimedRow } from '../../conversation/slots/native-chat-timed-rows'
@@ -36,8 +39,8 @@ export type NativeChatTranscriptRowContext = {
   turnBot?: BotChatIdentity | null
   /** The agent's id, for its icon. */
   agent?: string
-  /** Turns draw as Studio's cards. */
-  turnCards?: boolean
+  /** How much Studio's cards list; absent where turns draw as Orca's chat. */
+  stepsView?: NativeChatStepsView | null
   agentName?: string
   /** The agent's English name as its host writes it, for matching host words. */
   hostAgentName?: string
@@ -101,6 +104,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   // Offered only on the conversation's own turn-opening prompts (`nativeChatRowOffersRewind`).
   const rewind = useContext(NativeChatRewindContext)
   const fork = useContext(NativeChatForkContext)
+  const t = useTranslate()
   const { expandSignal, onScrollMessageToTop, runtimeContext } = context
   const renderUpdate = useCallback(
     (update: NativeChatMessage) => (
@@ -240,6 +244,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     />
   )
   const { turnHead, turnCard, turnCardRow } = slot
+  const instant = nativeChatTurnWasInstant(status)
   // A card's rows touch; the negative margin takes back the window's whole row gap.
   const cardContinues = turnCardRow
     ? !turnCardRow.last
@@ -251,8 +256,9 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       name={context.agentName ?? ''}
       timestamp={slot.turnHeadAt ?? null}
     >
-      {turnCard || !status ? null : (
+      {turnCard || !status || (instant && !slot.turnFolds) ? null : (
         <NativeChatWorkingStatus
+          pendingLabel={instant ? t('studio.chat.details', 'Details') : undefined}
           startedAt={status.startedAt}
           workedSeconds={status.workedSeconds}
           verdict={status.verdict}
@@ -298,7 +304,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       className={cn(
         'flex flex-col gap-4',
         cardContinues && '-mb-4',
-        !context.turnCards &&
+        !context.stepsView &&
           slot.continuesTurn &&
           !slot.endsBlock &&
           !(slot.endsResponse && !slot.activeTurnIsWorking) &&

@@ -51,9 +51,11 @@ import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
+import { nativeChatSimpleStepsLeaveOut } from '../../turn-cards/native-chat-step-state'
 import {
   markNativeChatTurnCards,
   nativeChatTurnWork,
+  withoutNativeChatRows,
   type NativeChatTurnCard,
   type NativeChatTurnCardRow
 } from '../../turn-cards/native-chat-turn-cards'
@@ -299,10 +301,15 @@ export function buildNativeChatTranscript(
   }
   pushHeadsBefore(undefined)
   // Item notes cluster; a bot's chat folds its background updates instead.
-  const drawn = nativeChatGroupedSlots(
+  const grouped = nativeChatGroupedSlots(
     nativeChatTranscriptWorkRuns(slots, typography, turnWork !== null),
     input
   )
+  // After grouping, so both versions of the steps group calls alike.
+  const drawn =
+    input.turnCards === 'simple'
+      ? withoutNativeChatRows(grouped, nativeChatSimpleStepsLeaveOut(messages, grouped), typography)
+      : grouped
   // One action holder per turn: its last drawn response with words, else (when folding hid them)
   // its last drawn image response. Tools and thoughts never hold them.
   const lastWordsByTurn = new Map<string, NativeChatMessageSlot>()

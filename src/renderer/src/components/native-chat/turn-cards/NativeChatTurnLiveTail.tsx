@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { visibleWithOverflow } from '../../../../../shared/list-overflow'
-import {
-  nativeChatTaskLabel,
-  occurrenceKeyed
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
+import { occurrenceKeyed } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
 import type { NativeChatTranscriptSlot } from '../conversation/slots/native-chat-transcript-slots'
-import { NativeChatTimelineStep } from './NativeChatTimelineStep'
-import { nativeChatTurnCardStaysOpen } from './native-chat-turn-cards'
+import { NativeChatTasksUnderWay, NativeChatTimelineStep } from './NativeChatTimelineStep'
+import { nativeChatSlotIsCurrentStep } from './native-chat-step-state'
+import { nativeChatTasksUnderWay, nativeChatTurnCardStaysOpen } from './native-chat-turn-cards'
 
 const SHOWN_NEXT_TASKS = 5
 
@@ -15,11 +13,16 @@ const SHOWN_NEXT_TASKS = 5
 export function NativeChatTurnLiveTail({
   slots,
   busy,
+  idle,
+  actionablePromptIds,
   children
 }: {
   slots: readonly NativeChatTranscriptSlot[]
   /** `children` draws a live row. */
   busy: boolean
+  /** That row says only that the agent works. */
+  idle: boolean
+  actionablePromptIds: readonly string[] | undefined
   children: ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -27,36 +30,36 @@ export function NativeChatTurnLiveTail({
     return <>{children}</>
   }
   const holder = slots.findLast((slot) => slot.kind === 'message' && slot.turnCard)
-  const tasks = (holder?.kind === 'message' && holder.turnCard?.plan?.tasks) || []
-  const current = tasks.filter(({ status }) => status === 'in_progress')
+  const plan = holder?.kind === 'message' ? holder.turnCard?.plan : null
+  const shownAbove = nativeChatSlotIsCurrentStep(slots.at(-1), actionablePromptIds)
   const { visible: next, hiddenCount } = visibleWithOverflow(
-    tasks.filter(({ status }) => status === 'pending'),
+    (plan?.tasks ?? []).filter(({ status }) => status === 'pending'),
     SHOWN_NEXT_TASKS
   )
-  if (!busy && current.length === 0 && next.length === 0) {
+  const nothingNow = shownAbove ? idle : !busy && nativeChatTasksUnderWay(plan).length === 0
+  if (nothingNow && next.length === 0) {
     return (
       <div className="relative -mt-0.5 min-h-3.5 rounded-b-xl border-x border-b border-border bg-popover">
-        {children}
+        {shownAbove ? null : children}
       </div>
     )
   }
   return (
     <div data-native-chat-turn-live-tail="">
-      <NativeChatTimelineStep
-        state="running"
-        when={t('studio.chat.now', 'Now')}
-        last={next.length === 0}
-      >
-        {occurrenceKeyed(current, ({ content }) => content).map(([task, key]) => (
-          <p
-            key={key}
-            className="text-sm leading-6 font-semibold break-words text-chat-foreground-strong"
-          >
-            {nativeChatTaskLabel(task)}
-          </p>
-        ))}
-        {children}
-      </NativeChatTimelineStep>
+      {!shownAbove ? (
+        <NativeChatTimelineStep
+          state="running"
+          when={t('studio.chat.now', 'Now')}
+          last={next.length === 0}
+        >
+          <NativeChatTasksUnderWay tasks={nativeChatTasksUnderWay(plan)} />
+          {children}
+        </NativeChatTimelineStep>
+      ) : idle ? null : (
+        <NativeChatTimelineStep continues last={next.length === 0}>
+          {children}
+        </NativeChatTimelineStep>
+      )}
       {occurrenceKeyed(next, ({ content }) => content).map(([task, key], index) => (
         <NativeChatTimelineStep
           key={key}

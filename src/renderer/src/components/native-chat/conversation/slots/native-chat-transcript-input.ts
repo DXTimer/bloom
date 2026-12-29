@@ -1,3 +1,4 @@
+import type { NativeChatStepsView } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { NativeChatTurnStatus } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatResolvedPrompt } from '../../../../../../shared/native-chat/input/questions/native-chat-resolution-receipt'
@@ -52,7 +53,7 @@ export type NativeChatTranscriptSlotsInput = {
   /** A subagent's sheet: read-only history whose replies draw no action row. */
   inSubagentSheet?: boolean
   /** The Studio look: each turn's work is one card (`markNativeChatTurnCards`). */
-  turnCards?: boolean
+  turnCards?: NativeChatStepsView | null
   foldedRequestMail?: ReadonlySet<string>
   /** Ask messages whose live items no longer wait on that ask, so they fold with updates. */
   resolvedAskMessageIds?: ReadonlySet<string>

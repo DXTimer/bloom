@@ -1,23 +1,20 @@
 import { useMemo, type ReactNode } from 'react'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { diffNativeChatTaskLists } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
-import {
-  buildNativeChatTaskListRows,
-  type NativeChatTaskListPredecessors,
-  type NativeChatTaskListRow
-} from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-history'
-import type { NativeChatBlock } from '../../../../../shared/native-chat/native-chat-types'
-import { deriveNativeChatRowContent } from '../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
-import { nativeChatWorkRunEntries } from '../../../../../shared/native-chat/transcript/folding/native-chat-work-run'
-import { nativeChatToolRunHeader } from '../../../../../shared/native-chat/tools/native-chat-tool-run-header'
-import { isActionableStructuredAgentSessionPrompt } from '../../../../../shared/agent-session/view/structured-agent-session-live-turn'
+import type { NativeChatTaskListRow } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list-history'
 import type { NativeChatTurnStatus } from '../../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 import type { NativeChatMessageSlot } from '../conversation/slots/native-chat-transcript-slots'
 import type { NativeChatTranscriptRowContext } from '../messages/rows/NativeChatTranscriptRow'
 import { nativeChatTaskChangeLabel } from '../tools/tasks/NativeChatTaskList'
 import { NativeChatExecutionHead } from './NativeChatExecutionHead'
 import { NativeChatPlanCard } from './NativeChatPlanCard'
-import { NativeChatTimelineStep, type NativeChatStepState } from './NativeChatTimelineStep'
+import { NativeChatTasksUnderWay, NativeChatTimelineStep } from './NativeChatTimelineStep'
+import {
+  nativeChatPlanUpdates,
+  nativeChatPlanUpdateState,
+  nativeChatSlotIsCurrentStep,
+  nativeChatStepState
+} from './native-chat-step-state'
 import {
   nativeChatRowOnlyPlans,
   type NativeChatTurnCard,
@@ -60,13 +57,6 @@ export function NativeChatTurnCardHead({
   )
 }
 
-function planUpdates(
-  blocks: readonly NativeChatBlock[],
-  predecessors: NativeChatTaskListPredecessors | undefined
-): NativeChatTaskListRow[] {
-  return [...buildNativeChatTaskListRows(blocks, predecessors).rows.values()]
-}
-
 function planUpdateWords({ list, previous }: NativeChatTaskListRow, t: Translate): string[] {
   return previous
     ? diffNativeChatTaskLists(previous, list).map((change) => nativeChatTaskChangeLabel(change, t))
@@ -76,41 +66,6 @@ function planUpdateWords({ list, previous }: NativeChatTaskListRow, t: Translate
           defaultValue_one: 'Made a plan of {{count}} task'
         })
       ]
-}
-
-function planUpdateState(updates: readonly NativeChatTaskListRow[]): NativeChatStepState {
-  const kinds = updates.flatMap(({ list, previous }) =>
-    previous ? diffNativeChatTaskLists(previous, list).map(({ kind }) => kind) : []
-  )
-  return kinds.includes('failed') ? 'failed' : kinds.includes('completed') ? 'done' : 'said'
-}
-
-function stepState(
-  slot: NativeChatMessageSlot,
-  actionablePromptIds: readonly string[] | undefined
-): NativeChatStepState {
-  if (slot.receipt) {
-    return isActionableStructuredAgentSessionPrompt(slot.message.id, actionablePromptIds)
-      ? 'running'
-      : 'done'
-  }
-  const blocks = slot.workRun
-    ? nativeChatWorkRunEntries(slot.workRun).blocks
-    : deriveNativeChatRowContent(slot.message.blocks).tools
-  if (blocks.length === 0) {
-    return 'said'
-  }
-  const { live, askIsActive, failedCallCount, interruptedCallCount } = nativeChatToolRunHeader(
-    blocks,
-    { activeTurnIsWorking: slot.activeTurnIsWorking, trailing: slot.trailingRun }
-  )
-  return live || askIsActive
-    ? 'running'
-    : failedCallCount > 0
-      ? 'failed'
-      : interruptedCallCount > 0
-        ? 'stopped'
-        : 'done'
 }
 
 /** One transcript row as an entry of its turn's Execution card. */
@@ -124,7 +79,10 @@ export function NativeChatTurnCardStep({
 }: {
   slot: NativeChatMessageSlot
   row: NativeChatTurnCardRow
-  context: Pick<NativeChatTranscriptRowContext, 'actionablePromptIds' | 'taskListPredecessors'>
+  context: Pick<
+    NativeChatTranscriptRowContext,
+    'actionablePromptIds' | 'taskListPredecessors' | 'stepsView'
+  >
   /** The "New" line, when it opens this row. */
   marker: ReactNode
   /** Rows from outside the conversation that came right after this one. */
@@ -135,9 +93,11 @@ export function NativeChatTurnCardStep({
   const { message } = slot
   const predecessors = context.taskListPredecessors.get(message.id)
   const updates = useMemo(
-    () => (nativeChatRowOnlyPlans(message) ? planUpdates(message.blocks, predecessors) : null),
+    () =>
+      nativeChatRowOnlyPlans(message) ? nativeChatPlanUpdates(message.blocks, predecessors) : null,
     [message, predecessors]
   )
+  const current = nativeChatSlotIsCurrentStep(slot, context.actionablePromptIds)
   const words = updates?.flatMap((update) => planUpdateWords(update, t))
   return (
     <>
@@ -147,11 +107,17 @@ export function NativeChatTurnCardStep({
         </div>
       ) : null}
       <NativeChatTimelineStep
-        state={updates ? planUpdateState(updates) : stepState(slot, context.actionablePromptIds)}
+        state={
+          updates
+            ? nativeChatPlanUpdateState(updates)
+            : nativeChatStepState(slot, context.actionablePromptIds)
+        }
         timestamp={message.timestamp}
+        when={current && context.stepsView === 'simple' ? t('studio.chat.now', 'Now') : undefined}
         first={row.first && !marker}
         last={row.last}
       >
+        {current ? <NativeChatTasksUnderWay tasks={row.underWay ?? []} /> : null}
         {words ? (
           <p className="text-sm leading-6 break-words text-chat-foreground-faint">
             {words.length > 0

@@ -16,7 +16,8 @@ import { useNativeChatElapsedSeconds } from '../conversation/turns/use-native-ch
 import { NativeChatTimelineRightSlot } from '../messages/events/native-chat-timeline-row'
 import { NativeChatTranscriptScrollContext } from '../viewport/scroll/native-chat-transcript-scroll-context'
 import { NATIVE_CHAT_CARD_CLASS, NATIVE_CHAT_CARD_HEAD_CLASS } from './native-chat-card-class'
-import type { NativeChatTurnCard } from './native-chat-turn-cards'
+import { NativeChatStepsMenu } from './NativeChatStepsMenu'
+import { nativeChatTurnWasInstant, type NativeChatTurnCard } from './native-chat-turn-cards'
 
 function TaskProgress({ list }: { list: NativeChatTaskList }): React.JSX.Element {
   const t = useTranslate()
@@ -90,7 +91,7 @@ export function NativeChatExecutionHead({
       </span>
     )
   }
-  if (status) {
+  if (status && !nativeChatTurnWasInstant(status)) {
     const { key, duration } = describeNativeChatTurnStatus(
       { workedSeconds: status.workedSeconds, elapsedSeconds, verdict: status.verdict },
       t
@@ -104,7 +105,7 @@ export function NativeChatExecutionHead({
   const content = (
     <>
       <Activity aria-hidden className="mt-0.5 size-4 shrink-0 self-start text-primary" />
-      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+      <span className="me-7 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
         <span className="font-semibold text-chat-foreground-strong">
           {t('studio.chat.execution', 'Execution')}
         </span>
@@ -125,35 +126,45 @@ export function NativeChatExecutionHead({
       data-native-chat-execution-card=""
       className={cn(NATIVE_CHAT_CARD_CLASS, !card.closed && 'rounded-b-none border-b-0')}
     >
-      {onToggleExpanded && !live ? (
-        <button
-          type="button"
-          data-native-chat-turn-status="settled"
-          aria-expanded={expanded}
-          className={NATIVE_CHAT_CARD_HEAD_CLASS}
-          onClick={() => {
-            if (!expanded) {
-              transcriptScroll?.readerLeavesEnd()
-            }
-            onToggleExpanded()
-          }}
-        >
-          {content}
-          <NativeChatTimelineRightSlot
-            kind="chevron"
-            revealOnHover={false}
-            open={expanded}
-            className="ms-0 size-4"
-          />
-        </button>
-      ) : (
+      <div className="relative">
+        {onToggleExpanded && !live ? (
+          <button
+            type="button"
+            data-native-chat-turn-status="settled"
+            aria-expanded={expanded}
+            className={NATIVE_CHAT_CARD_HEAD_CLASS}
+            onClick={() => {
+              if (!expanded) {
+                transcriptScroll?.readerLeavesEnd()
+              }
+              onToggleExpanded()
+            }}
+          >
+            {content}
+            <NativeChatTimelineRightSlot
+              kind="chevron"
+              revealOnHover={false}
+              open={expanded}
+              className="ms-0 size-4"
+            />
+          </button>
+        ) : (
+          <div
+            data-native-chat-turn-status={live ? 'active' : 'settled'}
+            className={NATIVE_CHAT_CARD_HEAD_CLASS}
+          >
+            {content}
+          </div>
+        )}
         <div
-          data-native-chat-turn-status={live ? 'active' : 'settled'}
-          className={NATIVE_CHAT_CARD_HEAD_CLASS}
+          className={cn(
+            'absolute inset-y-0 flex items-center',
+            onToggleExpanded && !live ? 'right-9' : 'right-2.5'
+          )}
         >
-          {content}
+          <NativeChatStepsMenu />
         </div>
-      )}
+      </div>
       {card.plan && card.plan.tasks.length > 0 ? <TaskProgress list={card.plan} /> : null}
     </div>
   )
