@@ -16,7 +16,7 @@ export function useBotInView(args: {
   pick: { entryId: string } | null
   /** Only while its row is out of view. */
   renaming: { at: number } | null
-  /** The bots' rows in view. */
+  /** The rows and lines of bots in view. */
   drawn: readonly BloodControl[]
   /** Where the list starts; undefined while the search is over it. */
   top: number | undefined
@@ -39,7 +39,7 @@ export function useBotInView(args: {
       return
     }
     const at = wanted ? arranged.findIndex(({ id }) => id === wanted.entryId) : (renaming?.at ?? -1)
-    const there = drawn.find(({ row }) => row?.at === at)
+    const there = drawn.find(({ row }) => row?.kind === 'bot' && row.at === at)
     if (at === -1) {
       // In a folded folder, which may still be opening; once the request is over that is no reason to scroll.
       if (!pick) {

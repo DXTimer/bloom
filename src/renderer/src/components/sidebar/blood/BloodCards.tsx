@@ -101,7 +101,7 @@ export function BloodCards({
       const mine: Pointed = { key, trigger: null, at }
       now.current = mine
       const show = (): void => {
-        if (now.current !== mine) {
+        if (now.current !== mine || botOf(control) !== key) {
           return
         }
         const trigger = botTrigger(control)

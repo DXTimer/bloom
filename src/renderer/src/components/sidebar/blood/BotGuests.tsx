@@ -131,7 +131,7 @@ export function BotGuests({
             }
           }}
         >
-          {children(guest) ?? guest.made}
+          {children(guest) ?? (guest.stays ? guest.made : null)}
         </BotGuest>
       ))}
     </div>

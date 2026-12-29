@@ -45,7 +45,8 @@ export function BloodBotRow({
   drag,
   onReview,
   onManageMembers,
-  rename
+  rename,
+  open
 }: {
   entry: ReturnType<typeof useBotSidebarList>['rows'][number]
   index: number
@@ -57,6 +58,8 @@ export function BloodBotRow({
   drag: BotDrag | null
   onReview: ReturnType<typeof useReviewFolder>
   onManageMembers: (group: BotGroup) => void
+  /** Whether the section is; folded, nobody else reads what a bot is for. */
+  open: boolean
   rename?: Pick<ComponentProps<typeof BotRow>, 'beginRename' | 'onBeginRenameConsumed'>
 }): React.JSX.Element {
   const deleteGroup = useBotGroupDelete()
@@ -107,8 +110,8 @@ export function BloodBotRow({
     </BotSidebarDragFrame>
   ) : null
   return (
-    // BotFacts.tsx has read the purpose already.
-    <KnownBotPurposes value={purposeOf}>
+    // Unfolded, BotFacts.tsx has read the purpose already.
+    <KnownBotPurposes value={open ? purposeOf : null}>
       <div data-bot-parent-folder={folderId} className={folderId && 'pl-3'}>
         {row}
       </div>

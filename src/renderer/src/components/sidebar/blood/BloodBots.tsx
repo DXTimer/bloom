@@ -221,9 +221,12 @@ function BotRows({
   // Just unfolded, the faces in the header may still be there.
   const drawn = controls.filter(
     ({ row, rect }) =>
-      row?.kind === 'bot' && listTop !== undefined && rect[1] + rect[3] > listTop + 1
+      (row?.kind === 'bot' || row?.kind === 'line') &&
+      listTop !== undefined &&
+      rect[1] + rect[3] > listTop + 1
   )
-  const renameShown = renameId && drawn.some(({ row }) => row?.at === renameAt)
+  const renameShown =
+    renameId && drawn.some(({ row }) => row?.kind === 'bot' && row.at === renameAt)
   const renaming = useMemo(
     () => (renameAt === -1 || renameShown ? null : { at: renameAt }),
     [renameAt, renameShown]
@@ -286,6 +289,7 @@ function BotRows({
       isActive={isActiveBotRow(entry, activeId, activeGroupId)}
       onReview={review}
       onManageMembers={setEditingGroup}
+      open={open}
       {...more}
     />
   )
