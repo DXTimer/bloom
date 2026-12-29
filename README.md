@@ -204,7 +204,7 @@ Ostra is Orca's code with these parts added:
 
 The Blood code is compiled to WebAssembly and draws on a canvas in Orca's page. The compiled file is in the repository, so you do not need Blood to build Ostra. [`blood/tools/build-web.sh`](blood/tools/build-web.sh) makes it again.
 
-For the bots, Orca's own rows still run out of sight, and Blood draws what they say. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of Orca.
+For the bots, Orca's code works out what each row says, and Blood draws it. Orca's own row appears only where it is needed: one for a bot's menu, hover card or new name, and the list while you drag a bot. [`blood/FULL-APP.md`](blood/FULL-APP.md) says what React still does. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of Orca.
 
 ## Not tested, or missing
 
