@@ -3,6 +3,8 @@ import { NativeChatComposerDraftNotSavedIcon } from '../../drafts/NativeChatComp
 import { NativeChatRoomContext } from '../../native-chat-room-context'
 import { memo, useContext } from 'react'
 import { ArrowUp, CircleStop, CornerDownRight, ListEnd, Loader2, Save, Square } from 'lucide-react'
+import { useWindowLook } from '@/components/looks/use-window-look'
+import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -117,6 +119,7 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
 }: NativeChatComposerActionsProps): React.JSX.Element {
   const t = useTranslate()
   useUiLanguageRevision()
+  const studio = useWindowLook() === 'studio'
   const sendShortcut = useAppStoreKey('settings', nativeChatSendShortcut)
   const saveReason =
     editSession && sendDisabled && saveReasonId ? editSession.saveBlockedReason : undefined
@@ -333,6 +336,9 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
             )
           }
         ]
+      : []),
+    ...(studio
+      ? [{ id: 'settings', priority: 1, content: <NativeChatSettingsButton place="composer" /> }]
       : []),
     { id: 'dictation', priority: 2, content: dictation },
     ...(draftNotSaved

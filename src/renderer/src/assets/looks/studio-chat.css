@@ -10,3 +10,7 @@
     --chat-speaker-gutter: 0px;
   }
 }
+
+:root[data-look='studio'] [data-native-chat-composer-primary] {
+  border-radius: var(--radius-lg);
+}

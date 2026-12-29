@@ -14,6 +14,7 @@ export function NativeChatComposerPrimaryButton({
   return (
     <Button
       type="button"
+      data-native-chat-composer-primary=""
       variant={variant}
       size={size === 'compact' ? 'icon-round-compact' : 'icon-round'}
       {...props}
