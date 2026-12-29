@@ -37,7 +37,6 @@ export function NativeChatVisualImageDialog({
       imageKey={String(index)}
       title={title}
       showTitle
-      gallery
       fallback={<NativeChatImageUnavailable />}
       data-native-chat-copy-image-src={copyableNativeChatImageSrc(image?.src)}
       onInteractOutside={keepPreviewOpenForChatMenu}

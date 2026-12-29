@@ -236,7 +236,6 @@ export function NativeChatImageGalleryDialog({
 
   return (
     <PanZoomImageDialog
-      gallery
       canCopy={Boolean(loadedOriginal)}
       data-native-chat-image-gallery=""
       aria-describedby={descriptionId}
