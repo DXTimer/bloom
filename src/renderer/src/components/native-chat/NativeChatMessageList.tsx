@@ -53,6 +53,7 @@ import { useNativeChatMessageListHandle } from './messages/actions/use-native-ch
 import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
 
 import { nativeChatLiveLineOnlyWorks } from '#shared/native-chat/transcript/row-content/native-chat-live-line'
+import { closeNativeChatTurnCard } from './turn-cards/native-chat-turn-cards'
 import { NativeChatTurnLiveTail } from './turn-cards/NativeChatTurnLiveTail'
 import { useNativeChatTurnDiffs } from './tools/diffs/use-native-chat-turn-diffs'
 import { useNativeChatTurnOpenedPullRequests } from './tools/pull-requests/use-native-chat-turn-opened-pull-requests'
@@ -210,7 +211,7 @@ export function NativeChatMessageList({
   })
   useNativeChatSideChatForkPointReport(forkPoint)
   // A message waiting behind the live turn draws after that turn's live activity, not inside it.
-  const { slots, waitingSlots } = useMemo(
+  const { slots: shownSlots, waitingSlots } = useMemo(
     () =>
       splitNativeChatSlotsWaitingBehindLiveTurn(
         allSlots,
@@ -221,6 +222,7 @@ export function NativeChatMessageList({
       ),
     [allSlots, journalItems, stopping, journalSubmissions, latestTurn, hostWork]
   )
+  const slots = useMemo(() => closeNativeChatTurnCard(shownSlots), [shownSlots])
   const navigationRequest = useNativeChatNavigationRequest(slots, transcriptKey, isVisible)
   const newRows = useNativeChatNewRowsMarker(
     slots,

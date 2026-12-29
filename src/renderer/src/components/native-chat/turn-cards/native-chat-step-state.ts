@@ -67,22 +67,22 @@ function stepBlocks(slot: NativeChatMessageSlot): NativeChatBlock[] {
     : deriveNativeChatRowContent(slot.message.blocks).tools
 }
 
-function drawsHelpers(slot: NativeChatMessageSlot): boolean {
-  return deriveNativeChatRowContent(slot.message.blocks).subagentGroups.some(
-    isRenderableSubagentGroup
-  )
+function drawsHelpers(message: NativeChatMessage): boolean {
+  return deriveNativeChatRowContent(message.blocks).subagentGroups.some(isRenderableSubagentGroup)
 }
 
 /** Whether the row only says that helpers were started, which their own rows say too. */
-function onlyStartsHelpers(slot: NativeChatMessageSlot): boolean {
-  const blocks = stepBlocks(slot)
+function onlyStartsHelpers(
+  message: NativeChatMessage,
+  blocks: readonly NativeChatBlock[]
+): boolean {
   const calls = blocks.filter(isToolCallBlock)
-  const { hasText, hasImages } = deriveNativeChatRowContent(slot.message.blocks)
+  const { hasText, hasImages } = deriveNativeChatRowContent(message.blocks)
   return (
     !hasText &&
     !hasImages &&
     calls.length > 0 &&
-    !drawsHelpers(slot) &&
+    !drawsHelpers(message) &&
     calls.every(({ name }) => nativeChatToolCategory(name) === 'subAgentActivity') &&
     nativeChatToolRunOutcome(blocks, {}).failedCallCount === 0
   )
@@ -97,6 +97,23 @@ export function nativeChatPlanCardRows(
   return new Set(view === 'simple' ? [...documents, ...quietPlanRows(messages)] : documents)
 }
 
+/** Rows that only start helpers of a turn that has the helpers' own rows. */
+export function nativeChatHelperStartRows(
+  messages: readonly NativeChatMessage[],
+  turnKeys: readonly (string | undefined)[]
+): ReadonlySet<NativeChatMessage> {
+  const helped = new Set(turnKeys.filter((_, index) => drawsHelpers(messages[index]!)))
+  return new Set(
+    helped.size === 0
+      ? []
+      : messages.filter(
+          (message, index) =>
+            helped.has(turnKeys[index]) &&
+            onlyStartsHelpers(message, deriveNativeChatRowContent(message.blocks).tools)
+        )
+  )
+}
+
 /** Which rows the steps leave out: the Plan card's and, in Simple, the start of helpers with own rows. */
 export function nativeChatStepsLeaveOut(
   view: NativeChatStepsView,
@@ -108,11 +125,16 @@ export function nativeChatStepsLeaveOut(
     slots.flatMap((slot) => (slot.kind === 'message' && slot.turnHead ? [slot.turnKey] : []))
   )
   const helped = new Set(
-    slots.flatMap((slot) => (slot.kind === 'message' && drawsHelpers(slot) ? [slot.turnKey] : []))
+    slots.flatMap((slot) =>
+      slot.kind === 'message' && drawsHelpers(slot.message) ? [slot.turnKey] : []
+    )
   )
   return (slot) =>
     (planCardRows.has(slot.message) && headed.has(slot.turnKey)) ||
-    (view === 'simple' && helped.has(slot.turnKey) && !slot.receipt && onlyStartsHelpers(slot))
+    (view === 'simple' &&
+      helped.has(slot.turnKey) &&
+      !slot.receipt &&
+      onlyStartsHelpers(slot.message, stepBlocks(slot)))
 }
 
 function helperState(slot: NativeChatMessageSlot): NativeChatStepState {

@@ -7,9 +7,12 @@ import {
   type NativeChatStepsView
 } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import type { NativeChatTranscriptSlotsInput } from '../conversation/slots/native-chat-transcript-input'
-import { buildNativeChatTranscript } from '../conversation/slots/native-chat-transcript-slots'
+import {
+  buildNativeChatTranscript,
+  type NativeChatTranscriptSlot
+} from '../conversation/slots/native-chat-transcript-slots'
 import { nativeChatSlotIsCurrentStep } from './native-chat-step-state'
-import { nativeChatTurnWasInstant } from './native-chat-turn-cards'
+import { closeNativeChatTurnCard, nativeChatTurnWasInstant } from './native-chat-turn-cards'
 
 type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'>
 
@@ -179,6 +182,12 @@ describe('which cards a turn gets', () => {
     }
     const rows = [says('ask', 'Plan it', 'user'), plan, says('end', 'Planned')]
     expect(cardOf(transcript(rows, 'detailed'))).toMatchObject({ executes: false })
+    const [name, words] = transcript(
+      [says('ask', 'Plan it', 'user'), says('lead', 'I will plan.'), plan, says('end', 'Planned')],
+      'simple'
+    )
+    expect(name!.status).toBeDefined()
+    expect(words).toMatchObject({ status: undefined, turnCard: { executes: false } })
     // Without a recorded time the plan still has its card.
     const untimed = transcript([says('ask', 'Plan it', 'user'), plan], 'detailed', {
       turnStatuses: { active: null, completedByTurn: {} }
@@ -191,7 +200,11 @@ describe('which cards a turn gets', () => {
     const slots = transcript(rows, 'simple', { ...RUNNING, liveTurnKey: 'ask' })
     expect(cardOf(slots)).toMatchObject({ latest: true, running: true })
     expect(cardOf(slots)?.plan?.tasks).toHaveLength(3)
-    expect(slots.find(({ message }) => message.id === 'edit')?.turnCardRow?.last).toBe(true)
+    const edit = (slot: NativeChatTranscriptSlot) =>
+      slot.kind === 'message' && slot.message.id === 'edit' && slot.turnCardRow?.last === true
+    expect(closeNativeChatTurnCard(slots).some(edit)).toBe(true)
+    // The live tail closes it once the waiting message is drawn apart.
+    expect(closeNativeChatTurnCard(slots.slice(0, -1)).some(edit)).toBe(false)
   })
 
   it('leaves the other looks as they are', () => {
@@ -244,6 +257,8 @@ describe('the two versions of the steps', () => {
       }
     ]
     expect(drawnIds(transcript(rows, 'detailed', RUNNING))).toEqual(['ask', 'start', 'helper'])
+    const closed = [...rows, says('end', 'Done')]
+    expect(transcript(closed, 'simple', { expandedTurnKeys: new Set() })[0]!.turnFolds).toBe(false)
     const simple = transcript(rows, 'simple', RUNNING)
     expect(drawnIds(simple)).toEqual(['ask', 'helper'])
     expect(nativeChatSlotIsCurrentStep(simple.at(-1), undefined)).toBe(true)

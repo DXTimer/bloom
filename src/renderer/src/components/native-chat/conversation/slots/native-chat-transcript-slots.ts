@@ -52,6 +52,7 @@ import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
 import {
+  nativeChatHelperStartRows,
   nativeChatPlanCardRows,
   nativeChatStepsLeaveOut
 } from '../../turn-cards/native-chat-step-state'
@@ -215,6 +216,8 @@ export function buildNativeChatTranscript(
   const turnWork = input.turnCards ? nativeChatTurnWork(messages, turnKeys) : null
   const leadRows = new Set([...(turnWork?.values() ?? [])].flatMap((turn) => turn.leads))
   const planCardRows = input.turnCards ? nativeChatPlanCardRows(input.turnCards, messages) : null
+  const helperStarts =
+    input.turnCards === 'simple' ? nativeChatHelperStartRows(messages, turnKeys) : null
   const foldsMore =
     planCardRows &&
     nativeChatTurnsThatFoldMore(
@@ -223,7 +226,11 @@ export function buildNativeChatTranscript(
       {
         messages,
         turnKeys,
-        shown: (row, index) => leadRows.has(index) || planCardRows.has(row) || receipts.has(row.id)
+        shown: (row, index) =>
+          leadRows.has(index) ||
+          planCardRows.has(row) ||
+          helperStarts?.has(row) === true ||
+          receipts.has(row.id)
       }
     )
   const bars = nativeChatTurnBarRows(messages, turnKeys)

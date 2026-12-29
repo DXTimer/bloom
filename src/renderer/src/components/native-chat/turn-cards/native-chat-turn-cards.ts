@@ -319,13 +319,16 @@ export function markNativeChatTurnCards(
     if (!turn) {
       continue
     }
+    const running = opener.turnKey === workingTurnKey
+    const executes = running || turn.executes
     const lead = messages[turn.leads.at(-1) ?? -1]
     const leadAt = slots.findIndex((slot) => slot.kind === 'message' && slot.message === lead)
     const holder = slots[leadAt]
     const underLead = holder?.kind === 'message' && leadAt >= at
     const head = underLead ? holder : opener
     const headAt = underLead ? leadAt : at
-    if (head !== opener) {
+    // Without an Execution card the time stays beside the agent's name.
+    if (head !== opener && executes) {
       head.status = opener.status
       opener.status = undefined
       for (const moved of [opener, head]) {
@@ -335,12 +338,8 @@ export function markNativeChatTurnCards(
     // A head whose own row draws nothing stands on the rows after it.
     const above = !underLead && opener.turnHead === 'above' && opener.drawsMessage
     head.statusAbove = above && head.status !== undefined
-    const running = opener.turnKey === workingTurnKey
-    const executes = running || turn.executes
-    // The live tail closes the card only from right below it.
-    const tailCloses = running && end === slots.length - 1
     let row: NativeChatTurnCardRow | undefined
-    let joinsHead = !above && tailCloses && headAt === end
+    let joinsHead = !above && running && headAt === end
     // A head above its own row has that row under it.
     for (let index = above ? headAt : headAt + 1; index <= end; index += 1) {
       const slot = slots[index]!
@@ -364,7 +363,7 @@ export function markNativeChatTurnCards(
     }
     const plan = turn.plan === elsewhere ? null : turn.plan
     if (row) {
-      row.last = !tailCloses
+      row.last = !running
       if (running) {
         row.underWay = nativeChatTasksUnderWay(plan)
       }
@@ -415,6 +414,25 @@ export function nativeChatTurnCardPx(
         nativeChatMessageSlotHeight(slot.message, { ...slot, turnDiff: undefined }, typography)
       : 0
   return px * scale - files
+}
+
+/** Closes a running card that something follows, such as a message still waiting for its turn: the live tail cannot. */
+export function closeNativeChatTurnCard(
+  slots: readonly NativeChatTranscriptSlot[]
+): readonly NativeChatTranscriptSlot[] {
+  const at = slots.findLastIndex(
+    (slot) => slot.kind === 'message' && (slot.turnCardRow || slot.turnCard)
+  )
+  const slot = slots[at]
+  if (slot?.kind !== 'message' || at === slots.length - 1 || !nativeChatTurnCardStaysOpen(slot)) {
+    return slots
+  }
+  return slots.with(at, {
+    ...slot,
+    ...(slot.turnCardRow
+      ? { turnCardRow: { ...slot.turnCardRow, last: true } }
+      : slot.turnCard && { turnCard: { ...slot.turnCard, closed: true } })
+  })
 }
 
 /** Whether the live tail below the last slot continues its turn's card. */
