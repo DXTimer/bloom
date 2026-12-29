@@ -15,6 +15,8 @@ export type GuestId = { kind: 'bot' | 'line'; id: string }
 type Guest = GuestId & {
   /** One for a hover card makes way for the next. */
   stays: boolean
+  /** As it was made, for a menu that is open when its row goes. */
+  made: ReactNode
 }
 export type BotGuestsHandle = {
   /** Makes Orca's row for this one, if it is not there, and gives its element. */
@@ -25,8 +27,9 @@ export type BotGuestsHandle = {
 }
 
 const OWN_ROW = '[data-worktree-card-surface], [data-bot-folder-header], [data-bot-sidebar-chat]'
+/** Not a dialog inside a pane of the page itself. */
 const OPEN_OVER_IT =
-  '[role="menu"], [role="dialog"], [role="alertdialog"], [data-slot="hover-card-content"]'
+  ':is([role="menu"], [role="dialog"], [role="alertdialog"], [data-slot="hover-card-content"]):not(#root *)'
 const AFTER_CARD_MS = 500
 /** A dialog that a menu opens may still have to load. */
 const AFTER_MENU_MS = 4000
@@ -52,7 +55,7 @@ export function BotGuests({
   const holder = useRef<HTMLDivElement>(null)
   const [guests, setGuests] = useState<readonly Guest[]>([])
   if (renaming !== null && !guests.some(({ id }) => id === renaming)) {
-    setGuests([...guests, { kind: 'bot', id: renaming, stays: true }])
+    setGuests([...guests, { kind: 'bot', id: renaming, stays: true, made: null }])
   }
   const elementOf = (id: string, inside: string): HTMLElement | null =>
     holder.current?.querySelector<HTMLElement>(
@@ -103,7 +106,9 @@ export function BotGuests({
       const old = guests.find((one) => one.id === id)
       if (!old || (why === 'menu' && !old.stays)) {
         const others = guests.filter((one) => one.stays && one.id !== id)
-        flushSync(() => setGuests([...others, { kind, id, stays: why === 'menu' }]))
+        flushSync(() =>
+          setGuests([...others, { kind, id, stays: why === 'menu', made: children({ kind, id }) }])
+        )
       }
       // While its name changes a row has no card.
       return why === 'card' && elementOf(id, 'input') ? null : elementOf(id, OWN_ROW)
@@ -126,7 +131,7 @@ export function BotGuests({
             }
           }}
         >
-          {children(guest)}
+          {children(guest) ?? guest.made}
         </BotGuest>
       ))}
     </div>

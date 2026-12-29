@@ -19,6 +19,7 @@ import type { Bot } from '#shared/bot-types'
 import { parseExecutionHostId } from '#shared/execution-host/execution-host'
 import { getWorktreeLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import type { attachedLineCard } from '../AttachedWorktreeCards'
+import WorktreeCard from '../workspace-card/surface/WorktreeCard'
 import {
   useWorktreeCardController,
   type WorktreeCardController
@@ -64,7 +65,8 @@ const PLAIN = {
   dimmed: false,
   size: 12,
   foldName: '',
-  open: false
+  open: false,
+  is: ''
 } satisfies Partial<LineFacts>
 
 function useSaidLine(book: BotFactsBook, id: string, facts: LineFacts, act: BotAct): void {
@@ -158,17 +160,14 @@ export function ChatLineFacts({
   return null
 }
 
-/** Tells what one workspace's line says; draws nothing. */
+/** Tells what one workspace's line says; draws nothing. The card's parts are apart, so an unchanged line rests. */
 export const WorkerLineFacts = memo(function WorkerLineFacts({
   book,
   id,
-  card: props,
-  row
-}: {
+  ...props
+}: ReturnType<typeof attachedLineCard> & {
   book: BotFactsBook
   id: string
-  card: ReturnType<typeof attachedLineCard>
-  row: () => ReactNode
 }): React.JSX.Element {
   const card = useWorktreeCardController({
     ...props,
@@ -185,7 +184,7 @@ export const WorkerLineFacts = memo(function WorkerLineFacts({
   const sleeping = useIsSleepingWorktree(card.worktree.id) && !card.windowMarkerOwnerKey
   return (
     <WorktreeCardTitleStatusProvider card={card} sleeping={sleeping}>
-      <WorkerLineSaid book={book} id={id} card={card} row={row} />
+      <WorkerLineSaid book={book} id={id} card={card} row={() => <WorktreeCard {...props} />} />
     </WorktreeCardTitleStatusProvider>
   )
 })
@@ -342,7 +341,7 @@ function WorkerLineWithStatus({
       active,
       bold: unread,
       quiet: mark === null && !unread && !active,
-      dimmed: card.isDeleting || card.isRuntimeDisconnected,
+      dimmed: card.isDeleting || (card.isRuntimeDisconnected && !card.windowMarkerOwnerKey),
       foldName: fold
         ? botRowFoldLabel(t, { open: !card.lineageCollapsed, name: card.visibleCardTitle })
         : '',

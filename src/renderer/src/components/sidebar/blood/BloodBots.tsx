@@ -54,6 +54,8 @@ import { useBotFolderActions, usePinKeys, type BotFolderActions } from './use-pi
 
 export type BloodBotsHandle = {
   menuOf: (told: BloodTold) => BloodMenuSubject | null
+  /** What names the bot or line there, also once its row has moved. */
+  nameOf: (control: BloodControl) => string | null
   /** Makes Orca's own row where Blood drew it, and gives what opens its card. */
   cardTrigger: (control: BloodControl) => Element | null
   /** The pointer or the focus left a row. */
@@ -313,6 +315,7 @@ function BotRows({
   }
 
   useImperativeHandle(ref, () => ({
+    nameOf: ({ row }) => subjectOf(row)?.id ?? null,
     cardTrigger: ({ row }) => {
       const who = subjectOf(row)
       if (!who || lifted || !book.actOf(who.id)?.hasCard) {
@@ -351,7 +354,10 @@ function BotRows({
       const row = guests.current?.ask(who, 'menu')
       return row ? { kind: 'bot', row } : null
     },
-    left: () => guests.current?.left(),
+    left: () => {
+      visited.current = null
+      guests.current?.left()
+    },
     grab: ({ row }, { clientX, clientY, pointerId, pointerType }) => {
       const who = row?.kind === 'bot' ? subjectOf(row) : null
       if (who && canReorder) {

@@ -50,7 +50,8 @@ export function worktreeLineEnd(
     fold,
     mark,
     showCount: fold !== null && lineageCollapsed,
-    stateShown: hasState && display.status,
+    // Open in another window: only its state shows, before the window icon.
+    stateShown: hasState && display.status && (mark !== null || !windowMarkerOwnerKey),
     // Empty, the slot keeps marks and the fold arrow lined up.
     hasTimeSlot: !windowMarkerOwnerKey && (display.timestamp || display.status || fold !== null),
     at: display.timestamp ? status.at : null
@@ -80,7 +81,6 @@ export function WorktreeCardLineEnd({
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
       : mark && getWorktreeStatusLabel(mark)
   const foldDescribedBy = [showCount && countId, mark && markId].filter(Boolean).join(' ')
-  // Open in another window: only its state shows, before the window icon.
   if (card.windowMarkerOwnerKey && !mark) {
     return null
   }

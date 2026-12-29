@@ -56,6 +56,8 @@ type FeedRow =
 
 /** A row's arrow; no name means it has none. */
 export type FeedFold = { foldName: string; open: boolean }
+/** For who does not see it: a line that folds what is under it, or one that is only text. */
+export type LineIs = '' | 'fold' | 'text'
 /** A chat, a worker's workspace or a link under a bot, measured from the bot's top left. */
 export type FeedBotLine = FeedFold & {
   /** Its number among all bots' lines. */
@@ -84,6 +86,7 @@ export type FeedBotLine = FeedFold & {
   quiet: boolean
   dimmed: boolean
   size: number
+  is: LineIs
 }
 type FeedBot = FeedFold & {
   /** A folder, or the heading over pinned rows. */

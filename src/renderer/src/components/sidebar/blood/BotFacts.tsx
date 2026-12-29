@@ -295,7 +295,7 @@ function EmptyFolderFacts({
     <LinkFacts
       book={book}
       id={key}
-      look={filtered ? { height: 24, text: 10, size: 12 } : ADD_BOTS}
+      look={filtered ? { height: 24, text: 10, size: 12, is: 'text' } : ADD_BOTS}
       title={
         filtered
           ? t('bots.options.noneMatch', 'No bots match these filters.')

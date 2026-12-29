@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useSyncExternalStore } from 'react'
 import { createListenerSet } from '../../../../../shared/collections/listener-set'
 
 // Each listed bot row's purpose line (its SOUL.md description), as the row last showed it.
@@ -41,6 +41,9 @@ export function setBotPurpose(key: string, purpose: string | null): void {
   }
   publish()
 }
+
+/** Set around rows that are there for a moment, which take the purpose from here and read nothing. */
+export const KnownBotPurposes = createContext<typeof getBotPurpose | null>(null)
 
 function read(): typeof getBotPurpose {
   return reader

@@ -45,6 +45,7 @@ export function BloodCards({
   repoOf,
   namesHomeHosts,
   controls,
+  botOf,
   botTrigger,
   onLeft
 }: {
@@ -55,6 +56,8 @@ export function BloodCards({
   repoOf: (worktree: Worktree) => Repo | undefined
   namesHomeHosts: boolean
   controls: readonly BloodControl[]
+  /** What names a bot or a line under it, wherever its row is. */
+  botOf: (control: BloodControl) => string | null
   /** Makes the row of a bot, or of a line under it, where Blood drew it. */
   botTrigger: (control: BloodControl) => Element | null
   /** The card may close now. */
@@ -68,7 +71,7 @@ export function BloodCards({
     over: (control, at) => {
       const row = control?.row
       const id = row?.kind === 'thread' ? ids[row.at]?.id : undefined
-      const key = id ?? (row && row.kind !== 'project' ? `${row.kind}:${row.at}` : null)
+      const key = id ?? (control && botOf(control))
       const last = now.current
       if (last && last.key === key) {
         last.at = at

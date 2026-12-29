@@ -151,6 +151,7 @@ function Blood({
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
+  const lineAt = (at: number) => feed.bots.items.flatMap(({ lines }) => lines)[at]
   const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
   /** What these buttons fold, besides the arrows with a name of their own. */
   const foldOf = ({ name, row }: BloodControl): boolean | undefined => {
@@ -170,6 +171,10 @@ function Blood({
       const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === row.at)
       return heading?.kind === 'heading' ? !heading.folded : undefined
     }
+    if (row.kind === 'line') {
+      const line = lineAt(row.at)
+      return line?.is === 'fold' ? line.open : undefined
+    }
     const item = row.kind === 'bot' ? feed.bots.items[row.at] : undefined
     return item && item.kind !== 'bot' ? item.open : undefined
   }
@@ -182,7 +187,7 @@ function Blood({
       return bot ? [bot.name, bot.line, bot.age].filter(Boolean).join(', ') : ''
     }
     if (subject.kind === 'line') {
-      const line = feed.bots.items.flatMap(({ lines }) => lines)[subject.at]
+      const line = lineAt(subject.at)
       return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
     }
     if (subject.kind === 'project') {
@@ -250,6 +255,9 @@ function Blood({
             aria-describedby={isBell(control) ? bellId : undefined}
             aria-current={control.selected || undefined}
             aria-expanded={foldOf(control)}
+            aria-disabled={
+              (control.row?.kind === 'line' && lineAt(control.row.at)?.is === 'text') || undefined
+            }
             data-thread-target={control.row?.kind === 'thread' ? '' : undefined}
             className="absolute rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
             style={{
@@ -288,6 +296,7 @@ function Blood({
         {...subjects}
         ids={shown.feed.threads}
         controls={controls}
+        botOf={(control) => bots.current?.nameOf(control) ?? null}
         botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
         onLeft={() => bots.current?.left()}
       />

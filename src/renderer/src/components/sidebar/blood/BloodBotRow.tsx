@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import { KnownBotPurposes, useBotPurposeReader } from '@/components/bots/create/bot-purpose-cache'
 import { BotFolderRow } from '@/components/bots/folders/BotFolderRow'
 import { useBotGroupDelete } from '@/components/bots/groups/use-bot-group-delete'
 import type { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
@@ -9,11 +10,29 @@ import { BotRow } from '@/components/bots/sidebar/rows/BotRow'
 import { BotSidebarEntry } from '@/components/bots/sidebar/rows/BotSidebarEntry'
 import type { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
 import { botRefKey } from '@/lib/bot-hosts'
+import {
+  getSidebarWorkspaceMarkerWindowKey,
+  useWindowOwnershipIndex
+} from '@/lib/workspace/ownership/window-ownership-index'
 import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { botGroupMemberBots } from '#shared/bots/groups/bot-group-roster'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { BotDrag } from './BotDragList'
 
 const nothing = (): void => {}
+
+type RowProps = Omit<ComponentProps<typeof BotRow>, 'windowMarkerKey'>
+
+/** A bot's row without its lines; open in another window, it is that window's, as in BotSidebarEntry.tsx. */
+function LoneBotRow(props: RowProps): React.JSX.Element {
+  const { bot, home } = props
+  const markerKey = getSidebarWorkspaceMarkerWindowKey(
+    folderWorkspaceKey(home.id),
+    bot.hostId,
+    useWindowOwnershipIndex()
+  )
+  return <BotRow {...props} windowMarkerKey={markerKey} />
+}
 
 /** One of Orca's own rows, put together as SidebarBotsSectionContent.tsx does. */
 export function BloodBotRow({
@@ -41,6 +60,7 @@ export function BloodBotRow({
   rename?: Pick<ComponentProps<typeof BotRow>, 'beginRename' | 'onBeginRenameConsumed'>
 }): React.JSX.Element {
   const deleteGroup = useBotGroupDelete()
+  const purposeOf = useBotPurposeReader()
   if (entry.kind === 'folder') {
     const canDrag =
       drag && ((list.grouped?.rootIds.length ?? 0) > 1 || window.api?.ownership?.dropTarget)
@@ -69,7 +89,7 @@ export function BloodBotRow({
     drag ? (
       <BotSidebarEntry {...bot} dragIndex={dragIndex} />
     ) : (
-      <BotRow {...bot} />
+      <LoneBotRow {...bot} />
     )
   ) : entry.kind === 'group' ? (
     <BotSidebarDragFrame id={entry.id} dragIndex={dragIndex}>
@@ -87,8 +107,11 @@ export function BloodBotRow({
     </BotSidebarDragFrame>
   ) : null
   return (
-    <div data-bot-parent-folder={folderId} className={folderId && 'pl-3'}>
-      {row}
-    </div>
+    // BotFacts.tsx has read the purpose already.
+    <KnownBotPurposes value={purposeOf}>
+      <div data-bot-parent-folder={folderId} className={folderId && 'pl-3'}>
+        {row}
+      </div>
+    </KnownBotPurposes>
   )
 }

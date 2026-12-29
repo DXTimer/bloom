@@ -33,13 +33,13 @@ Blood draws the bots from data, and no hidden copy of Orca's rows stays in the p
 
 React still does this for the bots:
 
-- **Always**: for each bot, chat and workspace line that Orca itself would show, a component without anything in the page runs Orca's hooks and passes on what changed. So a new message still costs React work, about as much as in Orca's own sidebar.
+- **Always**: for each listed bot, and each chat and workspace line that is not folded away, a component without anything in the page runs Orca's hooks and passes on what changed. So a new message still costs React work, about as much as in Orca's own sidebar. Orca does this only for rows in or near view; here it is done for all, so with very many bots there are more reads of their SOUL.md at the start and when the window gets the focus.
 - **Once for each picture**: agent and mascot icons are drawn by Orca's components outside the page, then kept as an image.
 - **One of Orca's own rows** while a bot has its hover card, its menu or its name being changed. It is made when the pointer has rested on the row for 80 ms, and goes half a second after the card, or four seconds after a menu or a new name.
 - **Orca's own list of bots during a drag**, from the fourth pixel of movement until the drop, Escape, or a lost window or pointer. It lies over Blood's list, so where a bot may land, the marks and the scrolling at the edge are Orca's.
 - **The search field with its results, and the dialogs**, laid over the room Blood leaves for them.
 
-One thing is not taken over: in Orca, the chats under a bot stay as they are while the pointer is in the list; here an older chat may make way under it.
+One thing is not taken over: in Orca, the chats under a bot stay as they are while the pointer or the focus is in the list; here a chat that becomes an older one may make way then. A menu that is open on it stays.
 
 ## What still happens twice
 

@@ -15,7 +15,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
 import { botSidebarWorkerPagingLabel } from '#shared/bots/sidebar/bot-sidebar-tree'
 import { attachedLineCard, useAttachedCardFamilies } from '../AttachedWorktreeCards'
-import WorktreeCard from '../workspace-card/surface/WorktreeCard'
 import { WORKTREE_CARD_SURFACE_MARGIN } from '../worktree-list/rows/indentation'
 import type { LineMark } from './bot-art'
 import type { BotFactsBook, LinePlace } from './bot-facts'
@@ -74,16 +73,7 @@ function workerLines(
         left: WORKER_LEFT + left + WORKTREE_CARD_SURFACE_MARGIN,
         below: closing + after
       })
-      const card = cardOf(family, at)
-      return (
-        <WorkerLineFacts
-          key={key}
-          book={book}
-          id={key}
-          card={card}
-          row={() => <WorktreeCard {...card} />}
-        />
-      )
+      return <WorkerLineFacts key={key} {...cardOf(family, at)} book={book} id={key} />
     })
   )
   return { places, lines }
@@ -239,7 +229,14 @@ function BotChatsFacts({
         key={key}
         book={book}
         id={key}
-        look={{ height: 24, text: 22, size: 11, marks: [open ? OLDER_OPEN : OLDER_SHUT] }}
+        look={{
+          height: 24,
+          text: 22,
+          size: 11,
+          marks: [open ? OLDER_OPEN : OLDER_SHUT],
+          is: 'fold',
+          open
+        }}
         title={
           open
             ? t('bots.chats.hideOlder', 'Hide older')
@@ -273,8 +270,10 @@ const HEADING = {
   size: 11,
   marks: [icon('branch', 10)],
   endMarks: [icon('down', 10)],
-  endWidth: 14
-}
+  endWidth: 14,
+  is: 'fold',
+  open: true
+} satisfies Partial<React.ComponentProps<typeof LinkFacts>['look']>
 
 /** A bot without chats: its workspaces under a heading that folds it. */
 function BotWorkspacesFacts({

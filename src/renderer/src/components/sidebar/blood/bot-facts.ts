@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { FeedFold } from './blood-feed'
+import type { FeedFold, LineIs } from './blood-feed'
 import type { BadgeArt, LineMark, RowArt } from './bot-art'
 
 export type RowFacts = FeedFold & {
@@ -39,6 +39,7 @@ export type LineFacts = FeedFold & {
   quiet: boolean
   dimmed: boolean
   size: number
+  is: LineIs
 }
 
 /** Where a line stands: the room over it, how far in, and the room it keeps under it. */

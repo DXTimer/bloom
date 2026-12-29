@@ -1,3 +1,4 @@
+import { use } from 'react'
 import { Circle, House, Laptop, Loader2, Pause, Server, Unplug } from 'lucide-react'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
@@ -26,6 +27,8 @@ import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotHoverNeedsYou } from '../../needs-you/BotHoverNeedsYou'
 import { BotHoverLatestLine, botHostDownText, useBotRowLine } from './BotRowActivityLine'
 import { useBotSoulDescription } from '../../settings-view/bot-soul-description'
+import { KnownBotPurposes } from '../../create/bot-purpose-cache'
+import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { useBotHostLabel } from '../../hosts/use-bot-host-label'
 import { BotHoverShareLine, useBotShareLine } from '../../sharing/BotShareMark'
 import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
@@ -41,7 +44,12 @@ export function useBotRowDetails(
   const hostLabel = useBotHostLabel(bot.hostId)
   const down = useBotHostDown(bot.hostId)
   const offline = down !== null
-  const description = useBotSoulDescription({ bot, folderPath: home.folderPath }, skipHostReads)
+  const knownOf = use(KnownBotPurposes)
+  const read = useBotSoulDescription(
+    { bot, folderPath: home.folderPath },
+    skipHostReads || knownOf !== null
+  )
+  const description = knownOf ? knownOf(botSidebarEntryKey(bot)) : read
   const activity = useBotRowLine(bot, home, undefined, {
     ...options,
     skipIdleTicks: true
