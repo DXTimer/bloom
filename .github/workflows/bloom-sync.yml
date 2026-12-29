@@ -1,0 +1,89 @@
+name: Bloom upstream sync
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: bloom-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.repository == 'DXTimer/bloom' && github.ref == 'refs/heads/fork/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: .bloom
+          sparse-checkout-cone-mode: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .bloom/discover.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  check:
+    needs: discover
+    if: needs.discover.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.discover.outputs.tag }}
+      ORCA_BACKGROUND_LAUNCH: '1'
+    outputs:
+      tree: ${{ steps.candidate.outputs.tree }}
+      upstream: ${{ steps.candidate.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - id: candidate
+        run: bash .bloom/prepare.sh
+      - name: Check the proposed integration
+        run: |
+          git switch --detach "sync/orca-$TAG"
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm rebuild bun
+          pnpm run --if-present build:packages
+          if ! git diff --quiet HEAD^1 HEAD -- mobile; then
+            pnpm -C mobile install --frozen-lockfile --ignore-scripts
+          fi
+          pnpm check:changed --base=HEAD^1 --max-workers=2
+
+  publish:
+    needs: [discover, check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      TAG: ${{ needs.discover.outputs.tag }}
+      CHECKED_TREE: ${{ needs.check.outputs.tree }}
+      UPSTREAM: ${{ needs.check.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Recreate candidate from trusted Bloom code
+        run: bash .bloom/prepare.sh
+      - name: Publish only the checked tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .bloom/publish.sh

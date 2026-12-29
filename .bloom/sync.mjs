@@ -24,12 +24,31 @@ function version(tag) {
   return tag.slice(1).split('.').map(Number)
 }
 
-function createCandidate(head, tree, tag, commit) {
+function withIndex(tree, callback) {
   const dir = mkdtempSync(join(tmpdir(), 'bloom-index-'))
   const env = { ...process.env, GIT_INDEX_FILE: join(dir, 'index') }
   const index = (...args) => run('git', args, { env })
   try {
     index('read-tree', tree)
+    return callback(index, env)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+// Compare release snapshots without importing Orca's automation into Bloom.
+function releaseSnapshot(commit) {
+  return withIndex(commit, (index, env) => {
+    const paths = git('ls-tree', '-r', '-z', '--name-only', commit, '--', '.github/workflows')
+    if (paths) {
+      run('git', ['update-index', '--force-remove', '-z', '--stdin'], { env, input: paths })
+    }
+    return git('commit-tree', index('write-tree'), '-m', 'Temporary Orca snapshot')
+  })
+}
+
+function createCandidate(head, tree, tag, commit) {
+  withIndex(tree, (index) => {
     const input = `${JSON.stringify({ tag, commit }, null, 2)}\n`
     const blob = run('git', ['hash-object', '-w', '--stdin'], { input })
     index('update-index', '--add', '--cacheinfo', '100644', blob, pin)
@@ -48,9 +67,7 @@ function createCandidate(head, tree, tag, commit) {
     const branch = `sync/orca-${tag}`
     git('update-ref', `refs/heads/${branch}`, candidate, '')
     console.log('Local candidate:', branch, candidate)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
+  })
 }
 
 function main() {
@@ -97,26 +114,29 @@ function main() {
       throw new Error('Local fork/main differs from origin')
     }
   }
-  const ours = files(base.commit, head)
-  const theirs = files(base.commit, commit)
+  const previous = releaseSnapshot(base.commit)
+  const next = releaseSnapshot(commit)
+  const ours = files(previous, head)
+  const theirs = files(previous, next)
   const overlap = [...ours].filter((path) => theirs.has(path))
   console.log('Bloom paths:', ours.size, 'Upstream paths:', theirs.size, 'Overlap:', overlap.length)
   for (const path of overlap) {
     console.log('Review:', path)
   }
-  if (theirs.has(pin)) {
-    throw new Error('Upstream now uses the Bloom pin path')
+  if ([...theirs].some((path) => path.startsWith('.bloom/'))) {
+    throw new Error('Upstream changed reserved Bloom paths')
   }
   let tree
   try {
-    tree = git('merge-tree', '--write-tree', `--merge-base=${base.commit}`, head, commit)
+    tree = git('merge-tree', '--write-tree', `--merge-base=${previous}`, head, next)
   } catch (error) {
     if (error.stdout) {
       console.error(error.stdout)
     }
     throw new Error('Merge failed. No candidate created.')
   }
-  const retained = files(commit, tree)
+  git('diff', '--exit-code', '--quiet', head, tree, '--', '.github/workflows', '.bloom')
+  const retained = files(next, tree)
   const lost = [...ours].filter((path) => !retained.has(path))
   if (lost.length) {
     throw new Error(`Review disappearing Bloom changes: ${lost.join(', ')}`)
