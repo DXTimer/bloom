@@ -1,5 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useWindowLook } from '@/components/looks/use-window-look'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -9,7 +10,7 @@ import {
 } from '../threads/unified/unified-threads-store'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
 import { BloodBellMark } from './BloodBellMark'
-import { BloodBots, NO_BOT_ROWS, type BloodBotRows, type BloodBotsHandle } from './BloodBots'
+import { BloodBots, type BloodBotsHandle } from './BloodBots'
 import { BloodCards, type BloodCardsHandle } from './BloodCards'
 import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
@@ -21,6 +22,7 @@ import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
 import { useBloodSurface } from './use-blood-surface'
+import { NO_BOT_ROWS, type BloodBotRows } from './use-bot-feed'
 
 /** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. */
 export default function BloodSidebar(): React.JSX.Element | null {
@@ -52,6 +54,7 @@ function Blood({
   const [mirror, setMirror] = useState<HTMLDivElement | null>(null)
   const [menu, setMenu] = useState<BloodMenuTarget | null>(null)
   const bots = useRef<BloodBotsHandle | null>(null)
+  const [dragging, setDragging] = useState(false)
   const [botRows, setBotRows] = useState<BloodBotRows>(NO_BOT_ROWS)
   const cards = useRef<BloodCardsHandle | null>(null)
   const {
@@ -131,12 +134,29 @@ function Blood({
     [handle]
   )
 
+  const onDrag = useCallback(
+    (now: boolean): void => {
+      setDragging(now)
+      if (now) {
+        // The press became a drag, so it must not end as a click.
+        cards.current?.dismiss(true)
+        handle.current?.leave()
+        handle.current?.send(BLOOD_EVENT.up, -1, -1)
+      }
+    },
+    [handle]
+  )
   const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
     if (row) {
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
   const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
+  /** A folder's or the pins' own button folds it. */
+  const foldOf = ({ row }: BloodControl): boolean | undefined => {
+    const item = row?.kind === 'bot' ? feed.bots.items[row.at] : undefined
+    return item && item.kind !== 'bot' ? item.open : undefined
+  }
   const nameOf = ({ name, row: subject }: BloodControl): string => {
     if (!subject) {
       return name
@@ -159,11 +179,11 @@ function Blood({
   }
 
   return (
-    <div ref={setHost} className="relative min-h-0 flex-1" data-blood-sidebar="">
+    <div ref={setHost} className="relative isolate min-h-0 flex-1" data-blood-sidebar="">
       <canvas
         ref={canvasRef}
         aria-hidden
-        className="absolute inset-0 size-full"
+        className={cn('absolute inset-0 size-full', dragging && 'pointer-events-none')}
         onPointerMove={(event) => {
           handle.current?.send(BLOOD_EVENT.move, event.clientX, event.clientY)
           const row = handle.current?.bare(event.clientX, event.clientY)
@@ -178,7 +198,11 @@ function Blood({
           pointer.current = { x: event.clientX, y: event.clientY }
           if (event.button === 0) {
             event.currentTarget.setPointerCapture(event.pointerId)
+            const row = handle.current?.bare(event.clientX, event.clientY)
             handle.current?.send(BLOOD_EVENT.down, event.clientX, event.clientY)
+            if (row) {
+              bots.current?.grab(row, event)
+            }
           }
         }}
         onPointerUp={(event) => {
@@ -209,6 +233,7 @@ function Blood({
             aria-label={nameOf(control)}
             aria-describedby={isBell(control) ? bellId : undefined}
             aria-current={control.selected || undefined}
+            aria-expanded={foldOf(control)}
             data-thread-target={control.row?.kind === 'thread' ? '' : undefined}
             className="absolute rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
             style={{
@@ -224,6 +249,7 @@ function Blood({
               }
             }}
             onBlur={() => cards.current?.over(null, { clientX: 0, clientY: 0, buttons: 0 })}
+            onKeyDown={(event) => bots.current?.pinKey(control.row, event)}
             onClick={(event) => {
               const { left, bottom } = event.currentTarget.getBoundingClientRect()
               pointer.current = { x: left, y: bottom }
@@ -257,6 +283,7 @@ function Blood({
         names={feed.words}
         scrollRows={scrollRows}
         onRows={setBotRows}
+        onDrag={onDrag}
       />
       <BloodDialogs projects={projects} />
       {menu ? (

@@ -42,6 +42,8 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .OpenLine(at) => (25, at)
         .FoldLine(at) => (26, at)
         .FindBot => (28, 0)
+        .FolderMenu(at) => (29, at)
+        .Review(at) => (30, at)
         _ => (15, 0)
     }
 }
@@ -135,6 +137,10 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
         let under = b.field("lines")?
         while under.next_elem()? is .Some(l) { lines.push(read_line(l)?) }
         items.push(BotRow {
+            kind: match b.str_or("kind", "")? { "folder" => .Folder, "pins" => .Pins, _ => .Bot }
+            above: b.f64_or("above", 0.0)?.to_f32()
+            indent: b.f64_or("indent", 0.0)?.to_f32()
+            menu: b.str_or("menuName", "")?
             name: b.str_or("name", "")?
             line: b.str_or("line", "")?
             age: b.str_or("age", "")?

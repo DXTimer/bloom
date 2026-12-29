@@ -22,11 +22,12 @@ export type BloodCardsHandle = {
   /** The pointer is on this row, or on none. */
   over: (control: BloodControl | null, point: Point) => void
   /** Closes the card at once, as a click or a scroll does. */
-  dismiss: () => void
+  /** `held`: while the mouse button is down. */
+  dismiss: (held?: boolean) => void
 }
 
 /** Orca's cards open by the pointer on their trigger, which here lies unseen where Blood drew the row. */
-function point(trigger: Element, type: string, at?: Point): void {
+function point(trigger: Element, type: string, at?: PointerEventInit): void {
   trigger.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...at }))
 }
 
@@ -91,10 +92,15 @@ export function BloodCards({
         point(trigger, 'pointermove', at)
       }
     },
-    dismiss: () => {
+    dismiss: (held = false) => {
       const trigger = now.current?.trigger
       if (trigger) {
-        point(trigger, 'pointerdown')
+        // Not the main button, which would take hold of the row for a drag.
+        point(trigger, 'pointerdown', { button: 2 })
+        if (!held) {
+          // Else Orca keeps the order of the bots as during a press.
+          point(trigger, 'pointerup', { button: 2 })
+        }
         point(trigger, 'pointerout')
       }
       now.current = null

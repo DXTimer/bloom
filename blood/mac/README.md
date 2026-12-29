@@ -43,7 +43,7 @@ The script says what it does in seven steps. If one fails it stops, names the st
 
 ## What to expect
 
-- **One window**, with the sidebar as a loose panel on the left. Settings > Appearance > Sidebar shape offers Floating and Attached. The panel is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **One window**, with the sidebar as a loose panel on the left. Settings > Appearance > Window look offers Attached, Floating and Studio. The panel is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
 - **Bots**: the copy starts without any and shows "New bot". A bot needs an agent that is signed in inside the copy. Your bots in the installed Orca do not appear here.
 - **Without signing in** you can still try it: open a terminal in the practice project. Plain terminals are listed only after you switch on "Plain terminals" in the sidebar's filter menu, as in Orca itself.
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
@@ -59,8 +59,8 @@ Up and Down step through the sidebar once something in it has the focus, and Ent
 
 The sidebar shows no button for what is missing:
 
-- **Bots**: folders, the options menu and Collapse all in the header, the small marks for shared, muted and paired-server bots, and the button with three dots on a chat; a right-click on the chat opens the same menu.
-- **Threads**: drag and drop and workspace cards.
+- **Bots**: selecting several at once, the options menu and Collapse all in the header, the small marks for shared, muted and paired-server bots, and the button with three dots on a chat; a right-click on the chat opens the same menu.
+- **Threads**: dragging projects to another place, and workspace cards. Orca's own sidebar cannot drag threads either.
 
 Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A working thread costs about 6% of a core on an M5 Pro; see FULL-APP.md.
 

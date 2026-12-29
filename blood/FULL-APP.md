@@ -7,7 +7,7 @@
 - **Floating (the default)**: a rounded panel that lies loose in the window, 8 px from the edges and the content.
 - **Attached**: the same sidebar against the edge of the window, where the React one is.
 
-Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. Orca's own code works out the rows, so the list and its order are Orca's. Settings > Appearance > Sidebar shape switches between the two; Settings > Experimental switches back to React.
+Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. Orca's own code works out the rows, so the list and its order are Orca's. Settings > Appearance > Window look switches between them and Studio; Settings > Experimental switches back to React.
 
 **The native figures in [SPEED.md](SPEED.md) do not hold for this route.** Electron's start and memory are already paid, and Chromium draws.
 
@@ -29,7 +29,7 @@ All are screenshots of the running app on Linux. The threads and bots are test c
 
 ## How the bots work
 
-Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The same goes for the chats and workspaces under a bot: Blood places each line where Orca's own hidden line stands. The search field and its results are Orca's, laid over the room Blood leaves for them. The price is that React's work for the bots is not saved, which counts in any speed comparison.
+Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The same goes for the chats and workspaces under a bot: Blood places each line where Orca's own hidden line stands. The search field and its results are Orca's, laid over the room Blood leaves for them. Folders, pins and the order are Orca's and stored where Orca stores them. While a bot or folder is dragged, Orca's own list lies visibly over Blood's, so where it may land, the marks, scrolling at the edge and Escape are Orca's too. The price is that React's work for the bots is not saved, which counts in any speed comparison.
 
 ## What was proved, and how
 

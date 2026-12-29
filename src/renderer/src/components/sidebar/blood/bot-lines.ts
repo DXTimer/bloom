@@ -2,6 +2,8 @@ import type { FeedBotLine, FeedFold } from './blood-feed'
 import { partPicture } from './bot-picture'
 
 const SURFACE = '[data-worktree-card-surface]'
+/** The row that stands for a bot, a group or a folder itself. */
+export const OWN_ROW = `${SURFACE}, [data-bot-folder-header]`
 const CHAT = '[data-bot-sidebar-chat]'
 const ROW = `${CHAT}, [data-bot-sidebar-line] ${SURFACE}`
 const WORKER_TITLE = '[data-worktree-title-inline-rename]'
@@ -77,8 +79,10 @@ export function readBotLines(
   onReady: () => void
 ): { lines: FeedBotLine[]; rows: HTMLElement[]; pictures: [number, HTMLCanvasElement][] } {
   const home = entry.getBoundingClientRect()
-  const own = entry.querySelector(SURFACE)
-  const rows = [...entry.querySelectorAll<HTMLElement>(`${ROW}, button`)].filter(
+  const own = entry.querySelector(OWN_ROW)
+  const rows = [
+    ...entry.querySelectorAll<HTMLElement>(`${ROW}, button, [data-bot-folder] p`)
+  ].filter(
     (row) =>
       row.matches(ROW) ||
       (!own?.contains(row) && row.closest(`${CHAT}, ${SURFACE}`) === null && isShown(row))

@@ -87,6 +87,13 @@ export type FeedBotLine = FeedFold & {
   size: number
 }
 type FeedBot = FeedFold & {
+  /** A folder, or the heading over pinned rows. */
+  kind: 'bot' | 'folder' | 'pins'
+  /** Room above it, part of its height. */
+  above: number
+  indent: number
+  /** The name of a folder's options button. */
+  menuName: string
   /** With its lines. */
   height: number
   lines: FeedBotLine[]
@@ -238,7 +245,7 @@ export function buildBloodRows(args: {
       settings: t('auto.components.sidebar.SidebarToolbar.settings', 'Settings'),
       bots: t('bots.section.title', 'Bots'),
       newBot: t('bots.section.newBot', 'New bot'),
-      newBotMenu: t('bots.section.new', 'New bot or group'),
+      newBotMenu: t('bots.folders.createMenu', 'New bot, group chat or folder'),
       findBot: t('bots.search.open', 'Search bots')
     },
     bots: NO_FEED_BOTS,

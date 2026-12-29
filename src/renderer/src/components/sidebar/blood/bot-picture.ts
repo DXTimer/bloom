@@ -29,7 +29,8 @@ function markImage(svg: SVGElement, onReady: () => void): HTMLImageElement | nul
     image.addEventListener('load', onReady, { once: true })
     return null
   }
-  return image
+  // Drawing one that failed to load throws.
+  return image.naturalWidth > 0 ? image : null
 }
 
 const pixels = (value: string, whole: number): number =>
@@ -141,7 +142,12 @@ function canvasOf(
 }
 
 /** The row's picture with its corner mark, as the page shows it. The turning ring is left to Blood. */
-export function botPicture(picture: Element, onReady: () => void): HTMLCanvasElement | null {
+export function botPicture(
+  picture: Element,
+  onReady: () => void,
+  /** A folder's icon stands on a fill of its own. */
+  withFill = false
+): HTMLCanvasElement | null {
   const made = canvasOf(PICTURE)
   if (!made) {
     return null
@@ -149,7 +155,7 @@ export function botPicture(picture: Element, onReady: () => void): HTMLCanvasEle
   const [canvas, context] = made
   const { x, y } = picture.getBoundingClientRect()
   context.translate(-x, -y)
-  for (const part of picture.children) {
+  for (const part of withFill ? [picture] : picture.children) {
     drawElement(context, part, onReady, true)
   }
   return canvas

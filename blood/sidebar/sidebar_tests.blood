@@ -120,3 +120,30 @@ test "detailed cards sit where the original's do" {
     let at = r.w.rect_of(list_id().child("row").index(row_of(s, "totals")).child("inset").child("card"))
     assert at == .Some(ui.Rect { x: 14.0, y: 133.0, w: 246.0, h: 80.0 })
 }
+
+// The app's own list lies over this one during a drag, so every row must stand and answer where the app's does.
+test "folders, pins and bots in a folder stand where the app put them and answer by its numbers" {
+    let s = State.fed_by_app(900.0)
+    let text = "{\"threads\":[],\"projects\":[],\"rows\":[],\"look\":{},\"words\":{},\"bots\":{\"shown\":true,\"open\":true,\"faces\":[],\"items\":[{\"kind\":\"pins\",\"name\":\"Pinned\",\"height\":32,\"open\":true,\"lines\":[]},{\"name\":\"Ada\",\"lines\":[]},{\"kind\":\"folder\",\"name\":\"Checks\",\"above\":12,\"height\":60,\"open\":true,\"needs\":\"2\",\"menuName\":\"Options\",\"lines\":[]},{\"name\":\"Bo\",\"indent\":12,\"lines\":[]}]}}"
+    let taken = try { s.feed(std.json.Cursor.new(std.bytes.of_str(text)))? } catch { std.json.Bad { .. } => false }
+    assert taken
+    let r = rig(s, 280.0, 900.0)
+    let bots = ui.key("sidebar").child("bot-list")
+    let top = match r.w.rect_of(bots.child("pins").index(0)) { .Some(at) => at.y, .None => -1.0 }
+    assert top > 0.0
+    let ada = r.w.rect_of(bots.child("bot-place").index(1).child("bot"))
+    let folder = r.w.rect_of(bots.child("bot-place").index(2).child("bot"))
+    let bo = r.w.rect_of(bots.child("bot-place").index(3).child("bot"))
+    assert ada is .Some(a) && a.y == top + 32.0
+    assert folder is .Some(f) && f.y == top + 92.0
+    assert bo is .Some(b) && b.y == top + 140.0
+    assert ada is .Some(a) && bo is .Some(b) && b.x == a.x + 12.0
+    let heard: Vec<(u64, u64)> = []
+    let presses: [(f32, f32); 4] = [(40.0, 16.0), (80.0, 56.0), (80.0, 116.0), (80.0, 164.0)]
+    for (x, y) in presses {
+        s.told = []
+        r.click(mut s, x, top + y)
+        for m in s.told { heard.push(m.code()) }
+    }
+    assert heard == [(20, 0), (20, 1), (20, 2), (20, 3)]
+}

@@ -67,7 +67,9 @@ export const BLOOD_TOLD = {
   foldLine: 26,
   /** Only from the page: a right-click on a line under a bot. */
   lineMenu: 27,
-  findBot: 28
+  findBot: 28,
+  folderMenu: 29,
+  review: 30
 } as const
 export type BloodTold = { what: number; at: number }
 
