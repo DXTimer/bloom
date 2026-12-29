@@ -17,7 +17,7 @@ node .bloom/sync.mjs check
 
 ## Scheduled review
 
-The hosted schedule is paused while the owner account has a GitHub Actions billing lock. The local macOS watcher runs the queue instead. Its isolated Linux checks use the same release selector and candidate builder. Keep only one scheduler active.
+Bloom uses GitHub-hosted runners only. Scheduled sync is paused after GitHub blocked the first run for billing. Once billing is resolved, enable repository Actions and PR creation, then enable the workflow and verify a manual run. Do not install a local fallback.
 
 [Bloom upstream sync](https://github.com/DXTimer/bloom/actions/workflows/bloom-sync.yml) checks public Orca releases at minute 17 of each hour. GitHub may delay scheduled runs. Use Run workflow on `fork/main` to check immediately. The queue selects the oldest unreviewed stable vX.Y.Z above the pinned version. It ignores drafts, prereleases and mobile tags. One open sync PR pauses the queue. Merge using a merge commit to keep both parents. Closing without merging skips that tag. To revisit a skipped release, reopen its PR before accepting a newer one.
 
