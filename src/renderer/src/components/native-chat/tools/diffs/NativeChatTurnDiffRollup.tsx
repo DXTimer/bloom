@@ -50,7 +50,14 @@ function TurnDiffFilePatches({
           <NativeChatDiffCard
             key={`${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
             file={patch}
-            headless={headless && file.edits.length === 1}
+            // Its header alone says a rename or a cut.
+            headless={
+              headless &&
+              file.edits.length === 1 &&
+              patch.lines.length > 0 &&
+              !patch.truncated &&
+              !patch.oldPath
+            }
             initialOpen
             disclosureKey={`turn-diff-card:${edit.target.messageId}:${edit.target.editKey}:${edit.fileIndex}`}
           />
@@ -145,7 +152,7 @@ export function NativeChatTurnDiffRollup({
   const t = useTranslate()
   const turnCards = useNativeChatTurnCards()
   const card = useNativeChatDisclosure(
-    `key-changes:${diff.files[0]?.edits[0]?.target.messageId}:${latest}`,
+    `key-changes:${diff.files[0]?.edits[0]?.target.messageId}`,
     latest
   )
   const { open: showAll, setOpen: setShowAll } = useNativeChatDisclosure(

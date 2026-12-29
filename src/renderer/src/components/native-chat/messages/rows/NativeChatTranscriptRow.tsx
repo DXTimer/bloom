@@ -256,7 +256,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       name={context.agentName ?? ''}
       timestamp={slot.turnHeadAt ?? null}
     >
-      {turnCard || !status || (instant && !slot.turnFolds) ? null : (
+      {turnCard?.executes || !status || (instant && !slot.turnFolds) ? null : (
         <NativeChatWorkingStatus
           pendingLabel={instant ? t('studio.chat.details', 'Details') : undefined}
           startedAt={status.startedAt}
@@ -333,9 +333,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
       )}
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
       {turnHead === 'above' || slot.statusAbove ? null : turnOpening}
-      {turnDiff ? (
-        <NativeChatTurnDiffRollup diff={turnDiff} latest={turnKey === context.latestTurnKey} />
-      ) : null}
+      {turnDiff ? <NativeChatTurnDiffRollup diff={turnDiff} latest={slot.latestDiff} /> : null}
       {openedPullRequests ? (
         <NativeChatOpenedPullRequestCard
           pullRequests={openedPullRequests}

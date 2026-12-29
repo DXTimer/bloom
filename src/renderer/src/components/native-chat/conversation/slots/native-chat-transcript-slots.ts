@@ -51,7 +51,10 @@ import { markNativeChatTurnBarJoins } from './native-chat-turn-bar-joins'
 import { nativeChatBotIntroTurn, nativeChatShownRows } from './native-chat-quiet-turn-rows'
 import { nativeChatUndrawnAnswerSlots } from './native-chat-undrawn-quiet-answers'
 import type { Translate } from '../../../../i18n/use-translate'
-import { nativeChatStepsLeaveOut } from '../../turn-cards/native-chat-step-state'
+import {
+  nativeChatPlanCardRows,
+  nativeChatStepsLeaveOut
+} from '../../turn-cards/native-chat-step-state'
 import {
   markNativeChatTurnCards,
   nativeChatTurnWork,
@@ -127,6 +130,8 @@ export type NativeChatMessageSlot = {
   turnHeadAt?: number | null
   /** With turn cards: this row's bar is the head of its turn's card. */
   turnCard?: NativeChatTurnCard
+  /** Its changed files are the newest turn's, which Studio starts open. */
+  latestDiff?: boolean
   turnCardRow?: NativeChatTurnCardRow
 } & BotChatSlotFields
 
@@ -208,6 +213,23 @@ export function buildNativeChatTranscript(
   })
   const turnWork = input.turnCards ? nativeChatTurnWork(messages, turnKeys) : null
   const leadRows = new Set([...(turnWork?.values() ?? [])].flatMap((turn) => turn.leads))
+  const planCardRows = input.turnCards ? nativeChatPlanCardRows(input.turnCards, messages) : null
+  // A closed turn may hide only what its cards show anyway: nothing to unfold.
+  const foldsMore = turnWork
+    ? new Set(
+        [
+          ...nativeChatTurnFold({ rows: foldRows, settledTurnKeys, expandedTurnKeys: new Set() })
+            .foldedRows
+        ].flatMap((index) =>
+          leadRows.has(index) ||
+          planCardRows?.has(messages[index]!) ||
+          receipts.has(messages[index]!.id) ||
+          !nativeChatRowRendersContent(messages[index]!.blocks)
+            ? []
+            : [turnKeys[index]]
+        )
+      )
+    : null
   const bars = nativeChatTurnBarRows(messages, turnKeys)
   const introTurn = nativeChatBotIntroTurn(input, messages)
   // Turn rows can interleave with other prompts; emit one rollup after their last row.
@@ -286,7 +308,10 @@ export function buildNativeChatTranscript(
           : status !== undefined && leaving.turns.has(turnKey!) && { leaving: 'bar' as const }),
         folded,
         drawsMessage: drawsRow,
-        turnFolds: turnKey !== undefined && foldableTurnKeys.has(turnKey),
+        turnFolds:
+          turnKey !== undefined &&
+          foldableTurnKeys.has(turnKey) &&
+          foldsMore?.has(turnKey) !== false,
         ...(turnKey !== undefined && automationTurns.has(turnKey) && { inAutomationTurn: true }),
         ...(turnKey !== undefined && actingTurns.has(turnKey) && { inActingTurn: true }),
         turnDiff,
@@ -306,13 +331,14 @@ export function buildNativeChatTranscript(
     input
   )
   // After grouping, so both versions of the steps group calls alike.
-  const drawn = input.turnCards
-    ? withoutNativeChatRows(
-        grouped,
-        nativeChatStepsLeaveOut(input.turnCards, messages, grouped),
-        typography
-      )
-    : grouped
+  const drawn =
+    input.turnCards && planCardRows
+      ? withoutNativeChatRows(
+          grouped,
+          nativeChatStepsLeaveOut(input.turnCards, planCardRows, grouped),
+          typography
+        )
+      : grouped
   // One action holder per turn: its last drawn response with words, else (when folding hid them)
   // its last drawn image response. Tools and thoughts never hold them.
   const lastWordsByTurn = new Map<string, NativeChatMessageSlot>()
@@ -389,7 +415,9 @@ export function buildNativeChatTranscript(
     quietTurnKeys: leaving.turns.size ? new Set([...quiet.turns, ...leaving.turns]) : quiet.turns,
     foldedTurnOf: (messageId) => {
       const index = messages.findIndex(({ id }) => id === messageId)
-      return !input.unfoldBotUpdates && foldedRows.has(index) ? turnKeys[index] : undefined
+      return !input.unfoldBotUpdates && foldedRows.has(index) && !leadRows.has(index)
+        ? turnKeys[index]
+        : undefined
     },
     forkPoint: forkOffer ? undrawn.forkPoint(newestOffered, forkOffer, working) : null
   }

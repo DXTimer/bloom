@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Check, Minus, X } from 'lucide-react'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
   nativeChatTaskLabel,
@@ -8,6 +9,21 @@ import {
 } from '../../../../../shared/native-chat/input/task-lists/native-chat-task-list'
 import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
 import type { NativeChatStepState } from './native-chat-step-state'
+
+function stepStateLabel(state: NativeChatStepState, t: Translate): string | null {
+  switch (state) {
+    case 'done':
+      return t('studio.chat.stepDone', 'Done')
+    case 'failed':
+      return t('studio.chat.stepFailed', 'Failed')
+    case 'stopped':
+      return t('studio.chat.stepStopped', 'Stopped')
+    case 'running':
+      return t('studio.chat.stepRunning', 'Running')
+    default:
+      return null
+  }
+}
 
 function StepMark({ state }: { state: NativeChatStepState }): React.JSX.Element {
   const Icon = { done: Check, failed: X, stopped: Minus, running: null, next: null, said: null }[
@@ -76,6 +92,8 @@ export function NativeChatTimelineStep({
   continues?: boolean
   children: ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
+  const label = state && stepStateLabel(state, t)
   const time =
     when ?? (timestamp == null ? null : <NativeChatMessageTimestamp timestamp={timestamp} />)
   return (
@@ -96,6 +114,7 @@ export function NativeChatTimelineStep({
         )}
       >
         {state ? <StepMark state={state} /> : null}
+        {label ? <span className="sr-only">{label}</span> : null}
       </div>
       <div className="col-start-2 text-xs leading-6 text-chat-foreground-faint tabular-nums @max-[36rem]/native-chat-scroll:empty:hidden">
         {time}

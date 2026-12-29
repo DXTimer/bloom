@@ -42,17 +42,19 @@ export function NativeChatTurnCardHead({
       {card.plan && card.plan.tasks.length > 0 ? (
         <NativeChatPlanCard
           list={card.plan}
-          disclosureKey={`plan:${turnKey}:${card.latest}`}
+          disclosureKey={`plan:${turnKey}`}
           initialOpen={card.latest}
         />
       ) : null}
-      <NativeChatExecutionHead
-        card={card}
-        status={status}
-        worktreeId={worktreeId}
-        expanded={expanded}
-        onToggleExpanded={onToggleExpanded}
-      />
+      {card.executes ? (
+        <NativeChatExecutionHead
+          card={card}
+          status={status}
+          worktreeId={worktreeId}
+          expanded={expanded}
+          onToggleExpanded={onToggleExpanded}
+        />
+      ) : null}
     </>
   )
 }

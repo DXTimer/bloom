@@ -37072,7 +37072,11 @@
       "stepsSettings": "Execution settings",
       "stepsSimple": "Simple",
       "stepsDetailed": "Detailed",
-      "stepsShown": "Steps"
+      "stepsShown": "Steps",
+      "stepDone": "Done",
+      "stepFailed": "Failed",
+      "stepStopped": "Stopped",
+      "stepRunning": "Running"
     }
   }
 }

@@ -77,7 +77,10 @@ function drawsHelpers(slot: NativeChatMessageSlot): boolean {
 function onlyStartsHelpers(slot: NativeChatMessageSlot): boolean {
   const blocks = stepBlocks(slot)
   const calls = blocks.filter(isToolCallBlock)
+  const { hasText, hasImages } = deriveNativeChatRowContent(slot.message.blocks)
   return (
+    !hasText &&
+    !hasImages &&
     calls.length > 0 &&
     !drawsHelpers(slot) &&
     calls.every(({ name }) => nativeChatToolCategory(name) === 'subAgentActivity') &&
@@ -85,25 +88,31 @@ function onlyStartsHelpers(slot: NativeChatMessageSlot): boolean {
   )
 }
 
-/** Which rows the steps leave out: a list the Plan card repeats and, in Simple, its updates and the start of helpers with own rows. */
+/** Rows the Plan card says it all of: a list sent as a document and, in Simple, updates of the list. */
+export function nativeChatPlanCardRows(
+  view: NativeChatStepsView,
+  messages: readonly NativeChatMessage[]
+): ReadonlySet<NativeChatMessage> {
+  const documents = messages.filter(nativeChatRowIsTaskList)
+  return new Set(view === 'simple' ? [...documents, ...quietPlanRows(messages)] : documents)
+}
+
+/** Which rows the steps leave out: the Plan card's and, in Simple, the start of helpers with own rows. */
 export function nativeChatStepsLeaveOut(
   view: NativeChatStepsView,
-  messages: readonly NativeChatMessage[],
+  planCardRows: ReadonlySet<NativeChatMessage>,
   slots: readonly NativeChatTranscriptSlot[]
 ): (slot: NativeChatMessageSlot) => boolean {
-  const isPlan = (slot: NativeChatMessageSlot): boolean =>
-    slot.turnKey !== undefined && nativeChatRowIsTaskList(slot.message)
-  if (view === 'detailed') {
-    return isPlan
-  }
-  const plans = quietPlanRows(messages)
+  // Only a turn with a head gets a Plan card.
+  const headed = new Set(
+    slots.flatMap((slot) => (slot.kind === 'message' && slot.turnHead ? [slot.turnKey] : []))
+  )
   const helped = new Set(
     slots.flatMap((slot) => (slot.kind === 'message' && drawsHelpers(slot) ? [slot.turnKey] : []))
   )
   return (slot) =>
-    isPlan(slot) ||
-    plans.has(slot.message) ||
-    (helped.has(slot.turnKey) && !slot.receipt && onlyStartsHelpers(slot))
+    (planCardRows.has(slot.message) && headed.has(slot.turnKey)) ||
+    (view === 'simple' && helped.has(slot.turnKey) && !slot.receipt && onlyStartsHelpers(slot))
 }
 
 function helperState(slot: NativeChatMessageSlot): NativeChatStepState {

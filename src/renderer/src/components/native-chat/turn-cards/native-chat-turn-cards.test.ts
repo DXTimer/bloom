@@ -147,6 +147,47 @@ describe('which cards a turn gets', () => {
     ])
   })
 
+  it('does not take a refused task list for the plan, and counts the refusal', () => {
+    const refused = plans('refused', 'cc')
+    refused.blocks.push({ type: 'tool-result', output: 'no', callId: 'refused', isError: true })
+    const rows = [says('ask', 'Go', 'user'), plans('plan', 'ip'), refused, says('end', 'Done')]
+    const card = cardOf(transcript(rows, 'simple'))
+    expect(card).toMatchObject({ steps: 0, failed: 1 })
+    expect(card?.plan?.tasks.map(({ status }) => status)).toEqual(['in_progress', 'pending'])
+    expect(drawnIds(transcript(rows, 'simple'))).toContain('refused')
+  })
+
+  it('gives a turn that only kept a list nothing to unfold in Simple', () => {
+    const rows = [says('ask', 'Plan it', 'user'), plans('plan', 'pp'), says('end', 'Planned')]
+    const folds = (view: NativeChatStepsView) =>
+      transcript(rows, view, { expandedTurnKeys: new Set() })[0]!.turnFolds
+    expect(folds('simple')).toBe(false)
+    expect(folds('detailed')).toBe(true)
+  })
+
+  it('shows only the Plan card for a turn that only sent its list as a document', () => {
+    const plan: Row = {
+      id: 'plan',
+      role: 'system',
+      blocks: [{ type: 'text', text: '- [ ] Look', presentation: 'plan-document' }]
+    }
+    const rows = [says('ask', 'Plan it', 'user'), plan, says('end', 'Planned')]
+    expect(cardOf(transcript(rows, 'detailed'))).toMatchObject({ executes: false })
+    // Without a recorded time the plan still has its card.
+    const untimed = transcript([says('ask', 'Plan it', 'user'), plan], 'detailed', {
+      turnStatuses: { active: null, completedByTurn: {} }
+    })
+    expect(cardOf(untimed)?.plan?.tasks).toHaveLength(1)
+  })
+
+  it('keeps the running card whole while a new message waits for its turn', () => {
+    const rows = [...TASK, says('next', 'And this', 'user')]
+    const slots = transcript(rows, 'simple', { ...RUNNING, liveTurnKey: 'ask' })
+    expect(cardOf(slots)).toMatchObject({ latest: true, running: true })
+    expect(cardOf(slots)?.plan?.tasks).toHaveLength(3)
+    expect(slots.find(({ message }) => message.id === 'edit')?.turnCardRow?.last).toBe(true)
+  })
+
   it('leaves the other looks as they are', () => {
     const slots = transcript(TASK, null)
     expect(slots.some((slot) => slot.turnCard || slot.turnCardRow || slot.turnHead)).toBe(false)
