@@ -40,35 +40,18 @@ import { appStoreActions } from '@/store/actions'
 const COMPACT_LINES = { compactLine: true, v2: true }
 const CHILDREN_INLINE_STYLE = getLineageChildrenInlineStyle(LINEAGE_CHILDREN_INLINE_OFFSET)
 
-/** Worktree cards attached to a folder workspace, each with its own child worktrees folded beneath it. */
-export function AttachedWorktreeCards({
+type AttachedCardsInput = Pick<
+  React.ComponentProps<typeof AttachedWorktreeCards>,
+  'roots' | 'lineageChildrenByParentIdentity' | 'lineOwnerHostId'
+> & { compactLine: boolean }
+
+/** The attached cards' order, nesting and marks; `families` only for one-line cards. */
+export function useAttachedCardFamilies({
   roots,
   lineageChildrenByParentIdentity,
-  showProjectName = false,
-  compactLine = false,
-  lineOwnerHostId,
-  affiliateListMode = false,
-  lineNotes,
-  lineTaskOf,
-  onOpen
-}: {
-  roots: readonly Worktree[]
-  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
-  /** Names the card's project, for a list that mixes projects. */
-  showProjectName?: boolean
-  /** One Compact line per card, as under a bot. */
-  compactLine?: boolean
-  /** The bot's computer, for lines under a bot: a line on another paired server names it. */
-  lineOwnerHostId?: ExecutionHostId
-  /** The flat card style of a panel, not the sidebar's. */
-  affiliateListMode?: boolean
-  /** A muted note after a line's name, by worktree id, as under a bot's chat. */
-  lineNotes?: ReadonlyMap<string, string>
-  /** What a line's worker was asked to do, which names the line. */
-  lineTaskOf?: BotWorkerTaskOf
-  /** Runs when a card is opened, as a sidebar card closes the workspace board. */
-  onOpen?: () => void
-}): React.JSX.Element {
+  compactLine,
+  lineOwnerHostId
+}: AttachedCardsInput) {
   // Full-page Tasks/Activity views have no selected workspace card, as in the workspace list.
   const openWorktreeId = useAppStore(selectSidebarCycleOrigin)
   const openHostId = useAppStoreKey(
@@ -166,12 +149,102 @@ export function AttachedWorktreeCards({
     event.stopPropagation()
     toggleCollapsedGroup(groupKey)
   }
+  return { families, collapsedGroups, repoOf, isActive, markerOf, lineageToggle }
+}
 
+type AttachedCardFamilies = ReturnType<typeof useAttachedCardFamilies>
+type LineFamily = AttachedCardFamilies['families'][number]
+
+/** One line's card, the same wherever it is drawn. */
+export function attachedLineCard(
+  { rows, projection }: LineFamily,
+  index: number,
+  { isActive, markerOf, lineageToggle }: AttachedCardFamilies,
+  {
+    showProjectName = false,
+    lineOwnerHostId,
+    lineNotes,
+    lineTaskOf,
+    onOpen
+  }: Pick<
+    React.ComponentProps<typeof AttachedWorktreeCards>,
+    'showProjectName' | 'lineOwnerHostId' | 'lineNotes' | 'lineTaskOf' | 'onOpen'
+  >
+) {
+  const row = rows[index]
+  const marker = markerOf(row.worktree, row.repo)
+  const rowActive = marker.windowMarkerOwnerKey === null && isActive(row.worktree)
+  return {
+    worktree: row.worktree,
+    repo: row.repo,
+    isActive: rowActive,
+    isActiveSurface: rowActive,
+    ...marker,
+    onWorktreeCardClick: onOpen,
+    hideRepoBadge: false,
+    showProjectName,
+    compactLine: true,
+    // A bot's line is its own rename target, apart from the same worktree's card elsewhere.
+    renameRowKey: botWorkerLineRowKey(row.rowKey),
+    lineOwnerHostId,
+    lineNote: lineNotes?.get(row.worktree.id),
+    lineTask: lineTaskOf?.(row.worktree),
+    nativeDragEnabled: false,
+    flushSurface: true,
+    contentIndent: projection.frames[index].contentIndent,
+    lineageChildCount: row.lineageChildCount,
+    lineageChildRefs: row.lineageChildRefs,
+    lineageCollapsed: row.lineageCollapsed,
+    lineageDescendantIdentities: row.lineageDescendantIdentities,
+    onLineageToggle:
+      row.lineageChildCount > 0 && row.lineageGroupKey
+        ? lineageToggle(row.lineageGroupKey)
+        : undefined
+  }
+}
+
+/** Worktree cards attached to a folder workspace, each with its own child worktrees folded beneath it. */
+export function AttachedWorktreeCards({
+  roots,
+  lineageChildrenByParentIdentity,
+  showProjectName = false,
+  compactLine = false,
+  lineOwnerHostId,
+  affiliateListMode = false,
+  lineNotes,
+  lineTaskOf,
+  onOpen
+}: {
+  roots: readonly Worktree[]
+  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
+  /** Names the card's project, for a list that mixes projects. */
+  showProjectName?: boolean
+  /** One Compact line per card, as under a bot. */
+  compactLine?: boolean
+  /** The bot's computer, for lines under a bot: a line on another paired server names it. */
+  lineOwnerHostId?: ExecutionHostId
+  /** The flat card style of a panel, not the sidebar's. */
+  affiliateListMode?: boolean
+  /** A muted note after a line's name, by worktree id, as under a bot's chat. */
+  lineNotes?: ReadonlyMap<string, string>
+  /** What a line's worker was asked to do, which names the line. */
+  lineTaskOf?: BotWorkerTaskOf
+  /** Runs when a card is opened, as a sidebar card closes the workspace board. */
+  onOpen?: () => void
+}): React.JSX.Element {
+  const attached = useAttachedCardFamilies({
+    roots,
+    lineageChildrenByParentIdentity,
+    compactLine,
+    lineOwnerHostId
+  })
+  const { families, collapsedGroups, repoOf, isActive, markerOf, lineageToggle } = attached
   if (compactLine) {
     // One block per root keeps a flex list's gap from opening between a line's stem and its children.
     return (
       <>
-        {families.map(({ rows, projection }) => {
+        {families.map((family) => {
+          const { rows, projection } = family
           const drawLine = (index: number): React.JSX.Element => {
             const row = rows[index]
             const frame = projection.frames[index]
@@ -179,15 +252,21 @@ export function AttachedWorktreeCards({
             for (let at = index + 1; at <= frame.end; at = projection.frames[at].end + 1) {
               children.push(drawLine(at))
             }
-            const { windowMarkerOwnerKey, windowMarkerLabel } = markerOf(row.worktree, row.repo)
-            const isWindowMarker = windowMarkerOwnerKey !== null
-            const rowActive = !isWindowMarker && isActive(row.worktree)
+            const line = attachedLineCard(family, index, attached, {
+              showProjectName,
+              lineOwnerHostId,
+              lineNotes,
+              lineTaskOf,
+              onOpen
+            })
             return (
               <React.Fragment key={row.rowKey}>
                 <div
                   // A bot's lines carry their identity, so "Reveal current" can find the open one.
                   data-bot-sidebar-line={row.rowKey}
-                  data-worktree-window-marker={isWindowMarker ? 'true' : undefined}
+                  data-worktree-window-marker={
+                    line.windowMarkerOwnerKey === null ? undefined : 'true'
+                  }
                   data-worktree-lineage-row={frame.guides ? '' : undefined}
                   data-worktree-lineage-compact={frame.guides ? '' : undefined}
                   className="relative"
@@ -197,35 +276,7 @@ export function AttachedWorktreeCards({
                     paddingBottom: frame.closing + frame.after || undefined
                   }}
                 >
-                  <WorktreeCard
-                    worktree={row.worktree}
-                    repo={row.repo}
-                    isActive={rowActive}
-                    isActiveSurface={rowActive}
-                    windowMarkerLabel={windowMarkerLabel}
-                    windowMarkerOwnerKey={windowMarkerOwnerKey}
-                    onWorktreeCardClick={onOpen}
-                    hideRepoBadge={false}
-                    showProjectName={showProjectName}
-                    compactLine
-                    // A bot's line is its own rename target, apart from the same worktree's card elsewhere.
-                    renameRowKey={botWorkerLineRowKey(row.rowKey)}
-                    lineOwnerHostId={lineOwnerHostId}
-                    lineNote={lineNotes?.get(row.worktree.id)}
-                    lineTask={lineTaskOf?.(row.worktree)}
-                    nativeDragEnabled={false}
-                    flushSurface
-                    contentIndent={frame.contentIndent}
-                    lineageChildCount={row.lineageChildCount}
-                    lineageChildRefs={row.lineageChildRefs}
-                    lineageCollapsed={row.lineageCollapsed}
-                    lineageDescendantIdentities={row.lineageDescendantIdentities}
-                    onLineageToggle={
-                      row.lineageChildCount > 0 && row.lineageGroupKey
-                        ? lineageToggle(row.lineageGroupKey)
-                        : undefined
-                    }
-                  />
+                  <WorktreeCard {...line} />
                   {frame.guides && (
                     <LineageGuides guides={frame.guides} before={frame.before} hidden={false} />
                   )}

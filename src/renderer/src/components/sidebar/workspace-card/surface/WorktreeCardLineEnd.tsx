@@ -6,6 +6,7 @@ import {
   type BotRowMark
 } from '@/components/bots/sidebar/rows/BotRowText'
 import { workerDockWorkerCount } from '@/components/native-chat/tools/tasks/dock/worker-dock-labels'
+import type { AppState } from '@/store/types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -34,6 +35,28 @@ export function worktreeLineMark(status: TitleStatus | null): LineMark | null {
   return status.pendingBrowserPrompt ? 'page-prompt' : status.liveWork
 }
 
+/** What the end of a one-line card shows, by what the Bot options let through. */
+export function worktreeLineEnd(
+  card: WorktreeCardController,
+  status: TitleStatus,
+  display: AppState['botSidebarView']['workerDisplay']
+) {
+  const { lineageChildCount, lineageCollapsed, onLineageToggle, windowMarkerOwnerKey } = card
+  const fold =
+    !windowMarkerOwnerKey && lineageChildCount > 0 && onLineageToggle ? onLineageToggle : null
+  const mark = worktreeLineMark(status)
+  const hasState = Boolean(mark || (status.vmState && status.showStatus) || status.offline)
+  return {
+    fold,
+    mark,
+    showCount: fold !== null && lineageCollapsed,
+    stateShown: hasState && display.status,
+    // Empty, the slot keeps marks and the fold arrow lined up.
+    hasTimeSlot: !windowMarkerOwnerKey && (display.timestamp || display.status || fold !== null),
+    at: display.timestamp ? status.at : null
+  }
+}
+
 /** The end of a one-line card: its state, else its time; a card with children folds with the chevron over it. */
 export function WorktreeCardLineEnd({
   card,
@@ -45,28 +68,23 @@ export function WorktreeCardLineEnd({
   const t = useTranslate()
   const markId = useId()
   const countId = useId()
-  const { lineageChildCount, lineageCollapsed, onLineageToggle } = card
-  const fold =
-    !card.windowMarkerOwnerKey && lineageChildCount > 0 && onLineageToggle ? onLineageToggle : null
-  const showCount = fold !== null && lineageCollapsed
-  const mark = worktreeLineMark(status)
+  const { lineageChildCount, lineageCollapsed } = card
+  const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
+  const { fold, mark, showCount, stateShown, hasTimeSlot, at } = worktreeLineEnd(
+    card,
+    status,
+    display
+  )
   const label =
     mark === 'page-prompt'
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
       : mark && getWorktreeStatusLabel(mark)
   const foldDescribedBy = [showCount && countId, mark && markId].filter(Boolean).join(' ')
-  const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
   // Open in another window: only its state shows, before the window icon.
   if (card.windowMarkerOwnerKey && !mark) {
     return null
   }
-  const hasState = Boolean(mark || (status.vmState && status.showStatus) || status.offline)
-  const stateShown = hasState && display.status
-  // Empty, the slot keeps marks and the fold arrow lined up.
-  const time =
-    !card.windowMarkerOwnerKey && (display.timestamp || display.status || fold) ? (
-      <LiveTitleTime exceptions={status.exceptions} at={display.timestamp ? status.at : null} />
-    ) : null
+  const time = hasTimeSlot ? <LiveTitleTime exceptions={status.exceptions} at={at} /> : null
   const slotClassName = cn('inline-flex', fold && 'row-end-active:opacity-0')
   return (
     <span

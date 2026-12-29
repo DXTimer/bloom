@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, type ComponentProps } from 'react'
 import { useShallow } from '@/store/shallow'
 import { botTarget } from '@/lib/bot-hosts'
 import { buildWorktreeAgentRows } from '@/store/slices/agent-status/projection/worktree-agent-rows'
@@ -296,6 +296,22 @@ export function BotRowLineView({
       </span>
     </div>
   )
+}
+
+/** The same words as plain text. */
+export function botRowLineWords(
+  t: Translate,
+  {
+    line,
+    fallback,
+    now,
+    down
+  }: Pick<ComponentProps<typeof BotRowLineView>, 'line' | 'now'> & {
+    fallback?: string | null
+    down: BotHostDown
+  }
+): string {
+  return down ? botHostDownText(t, down) : line ? lineText(t, line, now) : (fallback ?? '')
 }
 
 /** The line's words, with a place's label and icon, for a container that truncates them. */

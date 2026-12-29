@@ -76,7 +76,9 @@ export function WorktreeCardSlot({
   )
 }
 
-function titleTimeTone(exceptions: readonly SlotException[]): 'unread' | 'working' | undefined {
+export function titleTimeTone(
+  exceptions: readonly SlotException[]
+): 'unread' | 'working' | undefined {
   if (exceptions.some((exception) => exception.kind === 'unread')) {
     return 'unread'
   }

@@ -12,6 +12,23 @@ function publish(): void {
   listeners.notify()
 }
 
+// A second row of the same bot can come and go while the first still says its purpose.
+const holders = new Map<string, number>()
+
+/** Keeps a row's purpose until the last row of its bot lets go. */
+export function holdBotPurpose(key: string): () => void {
+  holders.set(key, (holders.get(key) ?? 0) + 1)
+  return () => {
+    const left = (holders.get(key) ?? 1) - 1
+    if (left > 0) {
+      holders.set(key, left)
+    } else {
+      holders.delete(key)
+      setBotPurpose(key, null)
+    }
+  }
+}
+
 /** Sets or clears a row's purpose, keyed by `botSidebarEntryKey`. */
 export function setBotPurpose(key: string, purpose: string | null): void {
   if ((purposes.get(key) ?? null) === purpose) {

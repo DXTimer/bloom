@@ -35,6 +35,15 @@ export function lineAgent(lines: readonly SlotAgentLine[]): SlotAgentLine | null
   return best
 }
 
+/** The logo a one-line card shows, and whether that agent works or waits. */
+export function lineAgentMark(card: WorktreeCardController, status: TitleStatus) {
+  const line = lineAgent(status.slotAgentSignals.lines)
+  return {
+    agentType: line?.agent.agentType ?? card.worktree.createdWithAgent,
+    active: line !== null && urgency(line.signal) > 0
+  }
+}
+
 /** Which agent a one-line card runs. With none known the space stays while a sibling's logo needs it. */
 export function WorktreeCardLineAgent({
   card,
@@ -47,8 +56,7 @@ export function WorktreeCardLineAgent({
   if (!shown) {
     return null
   }
-  const line = lineAgent(status.slotAgentSignals.lines)
-  const agentType = line?.agent.agentType ?? card.worktree.createdWithAgent
+  const { agentType, active } = lineAgentMark(card, status)
   const label = agentType && formatAgentTypeLabel(agentType)
   return (
     <span
@@ -56,9 +64,7 @@ export function WorktreeCardLineAgent({
       data-worktree-card-line-agent={agentType ? 'logo' : ''}
       className="inline-flex size-3.5 shrink-0 items-center justify-center"
     >
-      {agentType ? (
-        <AgentMarkIcon agentType={agentType} active={line !== null && urgency(line.signal) > 0} />
-      ) : null}
+      {agentType ? <AgentMarkIcon agentType={agentType} active={active} /> : null}
     </span>
   )
 }

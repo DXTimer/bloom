@@ -46,33 +46,13 @@ const createBotGroupStatusSelector = () =>
 // Only bots have counts of their own; a group's rooms are read live.
 const NO_ASKS: BotAskPanes = new Map()
 
-/** A group in the Bots section: its members' faces, then the room's newest post. */
-export function BotGroupRow({
+/** All a group's row says, for the row itself and for a sidebar that draws it another way. */
+export function useBotGroupRowFacts({
   group,
   home,
   members,
-  isActive,
-  onOpen,
-  onManageMembers,
-  onDelete,
-  dragHandle = false,
-  beginRename = false,
-  onBeginRenameConsumed,
-  selection
-}: {
-  group: BotGroup
-  home: FolderWorkspace
-  /** Its members' bots, as loaded. */
-  members: readonly Bot[]
-  isActive: boolean
-  onOpen: () => void
-  onManageMembers: () => void
-  onDelete: () => void
-  dragHandle?: boolean
-  beginRename?: boolean
-  onBeginRenameConsumed?: () => void
-  selection?: BotSidebarRowSelection
-}): React.JSX.Element {
+  isActive
+}: Pick<React.ComponentProps<typeof BotGroupRow>, 'group' | 'home' | 'members' | 'isActive'>) {
   const intlLocale = useIntlLocale()
   const t = useTranslate()
   const down = useBotHostDown(group.hostId)
@@ -105,6 +85,64 @@ export function BotGroupRow({
     place: null,
     ...selectBotGroupRowLine(group, members, t('bots.groups.you', 'You'))
   }
+  return {
+    down,
+    offline,
+    workspaceId,
+    windowMarkerKey,
+    now,
+    status,
+    asks,
+    line,
+    isActive: isActive && !windowMarkerKey,
+    age: offline || windowMarkerKey || asks ? null : botRowLineAge(line, now, intlLocale)
+  }
+}
+
+/** Opens a group's room; `onOpen` runs only where this window shows it. */
+export function openBotGroupFromSidebar(group: BotGroup, onOpen: () => void): void {
+  const opensHere = isBotHomeOpenableHere(group)
+  void openBotGroup(group)
+    .then((roomId) => {
+      // Another window shows the room then, so this one stays as it is.
+      const front = selectActiveBotGroupRoomId(useAppStore.getState())
+      if (roomId !== null && opensHere && front === roomId) {
+        onOpen()
+      }
+    })
+    .catch((error: unknown) => toast.error(botErrorText(error)))
+}
+
+/** A group in the Bots section: its members' faces, then the room's newest post. */
+export function BotGroupRow({
+  group,
+  home,
+  members,
+  isActive,
+  onOpen,
+  onManageMembers,
+  onDelete,
+  dragHandle = false,
+  beginRename = false,
+  onBeginRenameConsumed,
+  selection
+}: {
+  group: BotGroup
+  home: FolderWorkspace
+  /** Its members' bots, as loaded. */
+  members: readonly Bot[]
+  isActive: boolean
+  onOpen: () => void
+  onManageMembers: () => void
+  onDelete: () => void
+  dragHandle?: boolean
+  beginRename?: boolean
+  onBeginRenameConsumed?: () => void
+  selection?: BotSidebarRowSelection
+}): React.JSX.Element {
+  const t = useTranslate()
+  const { down, offline, workspaceId, windowMarkerKey, now, asks, line, ...facts } =
+    useBotGroupRowFacts({ group, home, members, isActive })
   return (
     <BotSidebarRow
       entryKey={botSidebarEntryKey(group)}
@@ -118,24 +156,13 @@ export function BotGroupRow({
       windowMarkerKey={windowMarkerKey}
       workspaceId={workspaceId}
       hostId={group.hostId}
-      status={status}
+      status={facts.status}
       isUnread={home.isUnread}
-      isActive={isActive && !windowMarkerKey}
+      isActive={facts.isActive}
       dragHandle={dragHandle}
       beginRename={beginRename}
       onBeginRenameConsumed={onBeginRenameConsumed}
-      onOpen={() => {
-        const opensHere = isBotHomeOpenableHere(group)
-        void openBotGroup(group)
-          .then((roomId) => {
-            // Another window shows the room then, so this one stays as it is.
-            const front = selectActiveBotGroupRoomId(useAppStore.getState())
-            if (roomId !== null && opensHere && front === roomId) {
-              onOpen()
-            }
-          })
-          .catch((error: unknown) => toast.error(botErrorText(error)))
-      }}
+      onOpen={() => openBotGroupFromSidebar(group, onOpen)}
       onRename={async (name) => {
         try {
           await callBotRpc(group, 'bots.groups.update', {
@@ -147,7 +174,7 @@ export function BotGroupRow({
           throw new Error(botErrorMessage(error))
         }
       }}
-      age={offline || windowMarkerKey || asks ? null : botRowLineAge(line, now, intlLocale)}
+      age={facts.age}
       needsYou={asks ? <BotNeedsYouBadge count={asks} /> : null}
       line={
         windowMarkerKey ? null : (

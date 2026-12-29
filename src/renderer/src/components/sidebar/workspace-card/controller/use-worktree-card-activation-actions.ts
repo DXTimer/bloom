@@ -54,6 +54,41 @@ export function useWorktreeCardActivationActions({
   useLayoutEffect(() => {
     worktreeRef.current = worktree
   }, [worktree])
+  const activateCard = useCallback(() => {
+    if (isDeleting) {
+      return
+    }
+    onWorktreeCardClick?.()
+    const executionHostId = worktree.hostId ?? (repo ? getRepoExecutionHostId(repo) : undefined)
+    if (isWindowMarker) {
+      routeWorkspaceSelectionToOwner(worktree.id, executionHostId)
+      onActivate?.()
+      return
+    }
+    // Use shared activation so sidebar navigation participates in back/forward history.
+    recordRendererCrashBreadcrumb('sidebar_worktree_activate', {
+      worktreeId: worktree.id,
+      repoId: worktree.repoId,
+      wasActive: isActive,
+      sshDisconnected: isSshDisconnected
+    })
+    onImmediateActivate?.(worktree.id, activationRowKey)
+    void activateWorktreeFromSidebar(worktree.id, executionHostId)
+    onActivate?.()
+  }, [
+    isWindowMarker,
+    worktree.id,
+    worktree.repoId,
+    worktree.hostId,
+    repo,
+    isActive,
+    isDeleting,
+    activationRowKey,
+    isSshDisconnected,
+    onActivate,
+    onWorktreeCardClick,
+    onImmediateActivate
+  ])
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       if (!isEventTargetInsideCurrentTarget(event.currentTarget, event.target)) {
@@ -66,50 +101,14 @@ export function useWorktreeCardActivationActions({
       const selectionOnly = affiliateListMode
         ? false
         : (onSelectionGesture?.(event, worktreeRef.current) ?? false)
-      if (selectionOnly) {
+      if (selectionOnly || isDeleting) {
         event.preventDefault()
         event.stopPropagation()
         return
       }
-      if (isDeleting) {
-        event.preventDefault()
-        event.stopPropagation()
-        return
-      }
-      onWorktreeCardClick?.()
-      const executionHostId = worktree.hostId ?? (repo ? getRepoExecutionHostId(repo) : undefined)
-      if (isWindowMarker) {
-        routeWorkspaceSelectionToOwner(worktree.id, executionHostId)
-        onActivate?.()
-        return
-      }
-      // Use shared activation so sidebar navigation participates in back/forward history.
-      recordRendererCrashBreadcrumb('sidebar_worktree_activate', {
-        worktreeId: worktree.id,
-        repoId: worktree.repoId,
-        wasActive: isActive,
-        sshDisconnected: isSshDisconnected
-      })
-      onImmediateActivate?.(worktree.id, activationRowKey)
-      void activateWorktreeFromSidebar(worktree.id, executionHostId)
-      onActivate?.()
+      activateCard()
     },
-    [
-      affiliateListMode,
-      isWindowMarker,
-      worktree.id,
-      worktree.repoId,
-      worktree.hostId,
-      repo,
-      isActive,
-      isDeleting,
-      activationRowKey,
-      isSshDisconnected,
-      onActivate,
-      onWorktreeCardClick,
-      onImmediateActivate,
-      onSelectionGesture
-    ]
+    [activateCard, affiliateListMode, isDeleting, onSelectionGesture]
   )
 
   const handlePointerEnter = useCallback(
@@ -180,6 +179,7 @@ export function useWorktreeCardActivationActions({
   )
 
   return {
+    activateCard,
     handleClick,
     handlePointerDown,
     handlePointerEnter,

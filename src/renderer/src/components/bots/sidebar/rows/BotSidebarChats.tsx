@@ -53,9 +53,8 @@ import { appStoreActions } from '@/store/actions'
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 
-/** The bot's listed chats in the panel's order, each with the workspaces its workers have, nested by
- *  indent; settled ones a day old fold under one "Show N older" link. */
-export function BotSidebarChats({
+/** The chats a bot lists, newest first, with what stands under each; `held` keeps settled ones from folding. */
+export function useBotSidebarChatFacts({
   bot,
   tree,
   ownChats,
@@ -65,33 +64,21 @@ export function BotSidebarChats({
   activeLine,
   lineLive,
   steps,
-  onStep,
   showOlder,
-  onToggleOlder,
-  onOpen,
-  onFrontRowShown,
-  onShortcutWorkersChange
-}: {
-  bot: Bot
-  tree: BotChatTree
-  ownChats?: readonly BotRowLineChat[]
-  /** The bot's lines in Smart order, sleeping ones already left out. */
-  workspaces: readonly Worktree[]
-  /** Every line, sleeping ones too: attention under a hidden line still keeps its chat listed. */
-  allWorkspaces: readonly Worktree[]
-  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
-  activeLine: Worktree | undefined
-  /** The viewer's own live lines; one whose chat is not listed shows under Home Chat. */
-  lineLive?: BotLineLive
-  steps: Readonly<Record<string, number>>
-  onStep: (chatId: string, steps: number) => void
-  showOlder: boolean
-  onToggleOlder: () => void
-  onOpen: () => void
-  /** Whether one of the rows drawn here is the chat in front. */
-  onFrontRowShown?: (shown: boolean) => void
-  onShortcutWorkersChange?: BotWindowEntryWorkersHandler
-}): React.JSX.Element | null {
+  held
+}: Pick<
+  React.ComponentProps<typeof BotSidebarChats>,
+  | 'bot'
+  | 'tree'
+  | 'ownChats'
+  | 'workspaces'
+  | 'allWorkspaces'
+  | 'lineageChildrenByParentIdentity'
+  | 'activeLine'
+  | 'lineLive'
+  | 'steps'
+  | 'showOlder'
+> & { held: boolean }) {
   const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
@@ -142,15 +129,7 @@ export function BotSidebarChats({
       setBotChatFold(bot.hostId, bot.id, foldedHolder, 'open')
     }
   }, [revealNonce, foldedHolder, setBotChatFold, bot.hostId, bot.id])
-  const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
   const front = useBotHomeFrontTab(bot.folderWorkspaceId)
-  // The older chat whose row (or portaled menu, through React's tree) holds focus, so Hide can take
-  // focus first; checked against the chats listed as older now, so a row that lifted out never counts.
-  const focusedOlderChat = useRef<string | null>(null)
-  const olderChatIds = useRef<ReadonlySet<string>>(new Set())
-  const setOlderFocused = useCallback((chatId: string | null) => {
-    focusedOlderChat.current = chatId
-  }, [])
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats, lineLive), [chats, lineLive])
   const revealHeld = useMemo(() => toRevealHeld(reveal), [reveal])
   const { recent, older } = useBotSidebarOlderChats({
@@ -173,6 +152,74 @@ export function BotSidebarChats({
   const frontRowShown =
     front !== null &&
     (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
+  const others = useConfirmedBotOthersWorkScope(bot)
+  const down = useBotHostDown(bot.hostId)
+  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, hostId)
+  return { view, recent, older, front, frontRowShown, others: down ? null : others, workerLines }
+}
+
+/** The bot's listed chats in the panel's order, each with the workspaces its workers have, nested by
+ *  indent; settled ones a day old fold under one "Show N older" link. */
+export function BotSidebarChats({
+  bot,
+  tree,
+  ownChats,
+  workspaces,
+  allWorkspaces,
+  lineageChildrenByParentIdentity,
+  activeLine,
+  lineLive,
+  steps,
+  onStep,
+  showOlder,
+  onToggleOlder,
+  onOpen,
+  onFrontRowShown,
+  onShortcutWorkersChange
+}: {
+  bot: Bot
+  tree: BotChatTree
+  ownChats?: readonly BotRowLineChat[]
+  /** The bot's lines in Smart order, sleeping ones already left out. */
+  workspaces: readonly Worktree[]
+  /** Every line, sleeping ones too: attention under a hidden line still keeps its chat listed. */
+  allWorkspaces: readonly Worktree[]
+  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
+  activeLine: Worktree | undefined
+  /** The viewer's own live lines; one whose chat is not listed shows under Home Chat. */
+  lineLive?: BotLineLive
+  steps: Readonly<Record<string, number>>
+  onStep: (chatId: string, steps: number) => void
+  showOlder: boolean
+  onToggleOlder: () => void
+  onOpen: () => void
+  /** Whether one of the rows drawn here is the chat in front. */
+  onFrontRowShown?: (shown: boolean) => void
+  onShortcutWorkersChange?: BotWindowEntryWorkersHandler
+}): React.JSX.Element | null {
+  const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
+  const { view, recent, older, front, frontRowShown, others, workerLines } = useBotSidebarChatFacts(
+    {
+      bot,
+      tree,
+      ownChats,
+      workspaces,
+      allWorkspaces,
+      lineageChildrenByParentIdentity,
+      activeLine,
+      lineLive,
+      steps,
+      showOlder,
+      held
+    }
+  )
+  // The older chat whose row (or portaled menu, through React's tree) holds focus, so Hide can take
+  // focus first; checked against the chats listed as older now, so a row that lifted out never counts.
+  const focusedOlderChat = useRef<string | null>(null)
+  const olderChatIds = useRef<ReadonlySet<string>>(new Set())
+  const setOlderFocused = useCallback((chatId: string | null) => {
+    focusedOlderChat.current = chatId
+  }, [])
   // Before paint, so the bot's card and the row never both draw as current.
   useLayoutEffect(() => {
     if (!frontRowShown || !onFrontRowShown) {
@@ -236,10 +283,6 @@ export function BotSidebarChats({
     lineageChildrenByParentIdentity
   )
 
-  const others = useConfirmedBotOthersWorkScope(bot)
-  const down = useBotHostDown(bot.hostId)
-  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, hostId)
-
   const chatRow = (chatView: BotSidebarChatView<Worktree>, folded: boolean): React.JSX.Element => (
     <BotSidebarChat
       key={chatView.chat.chatId}
@@ -252,7 +295,7 @@ export function BotSidebarChats({
       active={front?.entityId === chatView.chat.chatId}
       onOlderFocus={setOlderFocused}
       workerLines={workerLines}
-      others={down ? null : others}
+      others={others}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
       onStep={(next) => onStep(chatView.chat.chatId, next)}
       onOpen={onOpen}
@@ -301,7 +344,37 @@ export function BotSidebarChats({
   )
 }
 
-function BotSidebarChat({
+/** What one chat's row says. */
+export function useBotSidebarChatRow(
+  bot: Bot,
+  view: BotSidebarChatView<Worktree>,
+  others: BotOthersWorkScope | null
+) {
+  const t = useTranslate()
+  const { chat } = view
+  const title = chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
+  const { waiting, running, beside, label } = useBotChatAsks(bot, view, title, others)
+  return { title, waiting, label, value: waiting && !running ? null : beside }
+}
+
+/** Opens a chat from its row; pressed while already in front, it flashes that chat's pane. */
+export function pressBotSidebarChat(
+  bot: Bot,
+  chat: BotSidebarChatView<Worktree>['chat'],
+  active: boolean,
+  highlight: () => void
+): void {
+  if (active) {
+    highlight()
+  }
+  if (chat.origin === 'home') {
+    void openBotHomeTab(bot)
+  } else {
+    openBotSession(bot, chat.chatId)
+  }
+}
+
+export function BotSidebarChat({
   bot,
   view,
   folded,
@@ -327,25 +400,15 @@ function BotSidebarChat({
   onStep: (steps: number) => void
   onOpen: () => void
 }): React.JSX.Element {
-  const t = useTranslate()
   const { chat, foldable, open, lines, paging, steps } = view
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
-  const title = chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
-  const { waiting, running, beside, label } = useBotChatAsks(bot, view, title, others)
-  // A press only switches to the chat; only the chevron shows or hides its workers. Pressed while
-  // its chat is already in front, it flashes that chat's pane so the press visibly lands.
+  const { title, waiting, label, value } = useBotSidebarChatRow(bot, view, others)
+  // A press only switches to the chat; only the chevron shows or hides its workers.
   const pressRow = (event: { detail: number; repeat?: boolean }): void => {
     if (event.detail > 1 || event.repeat) {
       return
     }
-    if (active) {
-      highlight()
-    }
-    if (chat.origin === 'home') {
-      void openBotHomeTab(bot)
-    } else {
-      openBotSession(bot, chat.chatId)
-    }
+    pressBotSidebarChat(bot, chat, active, highlight)
   }
 
   return (
@@ -380,7 +443,7 @@ function BotSidebarChat({
         >
           <BotChatStatusSlot chat={chat} />
           <BotRowText
-            value={waiting && !running ? null : beside}
+            value={value}
             badge={waiting ? <BotNeedsYouBadge count={waiting} /> : null}
             fold={foldable ? { open, name: title, onToggle: () => toggle(open) } : null}
             menu={

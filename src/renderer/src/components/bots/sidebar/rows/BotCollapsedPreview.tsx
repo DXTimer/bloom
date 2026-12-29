@@ -102,7 +102,8 @@ export function useBotPreviewFacts(
 }
 
 type BotPreviewFact = ReturnType<typeof useBotPreviewFacts>[number]
-function botPreviewLabel(fact: BotPreviewFact, t: Translate): string {
+/** What a face in the folded header says after its bot's name. */
+export function botPreviewState(fact: BotPreviewFact, t: Translate): string {
   const status = fact.hostDown
     ? botHostDownText(t, fact.hostDown)
     : botPreviewSignal(fact) === 'attention'
@@ -113,11 +114,13 @@ function botPreviewLabel(fact: BotPreviewFact, t: Translate): string {
           ? t('bots.row.paused', 'Paused')
           : t('bots.row.idle', 'Idle')
   return [
-    fact.bot.name,
     status,
     ...(fact.unread && !fact.hostDown ? [t('bots.chats.unread', 'Unread')] : [])
   ].join(' · ')
 }
+
+const botPreviewLabel = (fact: BotPreviewFact, t: Translate): string =>
+  `${fact.bot.name} · ${botPreviewState(fact, t)}`
 
 function botPreviewFaceClassName(
   fact: BotPreviewFact,

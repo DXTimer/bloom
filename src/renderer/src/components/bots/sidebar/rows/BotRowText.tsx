@@ -7,7 +7,7 @@ import {
   CARD_TIME_SLOT_CLASS_NAME,
   CardWorkingSpinner
 } from '@/components/sidebar/workspace-card/slots/WorktreeCardSlot'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 /** The row whose hover or keyboard focus `row-end-active:` waits on. */
@@ -149,6 +149,15 @@ export function BotRowText({
   )
 }
 
+export function botRowFoldLabel(
+  t: Translate,
+  { open, name }: Omit<BotRowFold, 'onToggle'>
+): string {
+  return open
+    ? t('bots.chats.fold', 'Fold {{name}}', { name })
+    : t('bots.chats.unfold', 'Unfold {{name}}', { name })
+}
+
 export function BotRowChevron({
   fold,
   describedBy,
@@ -184,11 +193,7 @@ export function BotRowChevron({
         besideMenu && 'can-hover:before:-left-1.5',
         besideBadge && 'before:-right-1.5'
       )}
-      aria-label={
-        fold.open
-          ? t('bots.chats.fold', 'Fold {{name}}', { name: fold.name })
-          : t('bots.chats.unfold', 'Unfold {{name}}', { name: fold.name })
-      }
+      aria-label={botRowFoldLabel(t, fold)}
       aria-describedby={describedBy}
       aria-expanded={fold.open}
       onClick={(event) => {

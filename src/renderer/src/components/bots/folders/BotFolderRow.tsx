@@ -24,7 +24,7 @@ import {
   ContextMenuItem,
   ContextMenuSeparator
 } from '@/components/ui/context-menu'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useFolderAttention, type BotAskPanes, type FolderReview } from './bot-folder-attention'
 import { saveFolders, toggleBotFolder } from './bot-folder-storage'
 import { reorderFolder, type FolderRow } from './bot-sidebar-folders'
@@ -107,16 +107,27 @@ function FolderActions({ row, context = false }: { row: FolderRow<Entry>; contex
   )
 }
 
-function FolderSize({ members }: { members: Entry[] }) {
+export function botFolderSize(t: Translate, members: readonly Entry[]): string {
   const count = members.length
-  const t = useTranslate()
-  return (
-    <span className="truncate">
-      {members.some((entry) => entry.kind === 'group')
-        ? t('bots.folders.items', '{{count}} items', { count, defaultValue_one: '{{count}} item' })
-        : t('bots.folders.size', '{{count}} bots', { count, defaultValue_one: '{{count}} bot' })}
-    </span>
-  )
+  return members.some((entry) => entry.kind === 'group')
+    ? t('bots.folders.items', '{{count}} items', { count, defaultValue_one: '{{count}} item' })
+    : t('bots.folders.size', '{{count}} bots', { count, defaultValue_one: '{{count}} bot' })
+}
+
+function FolderSize({ members }: { members: Entry[] }) {
+  return <span className="truncate">{botFolderSize(useTranslate(), members)}</span>
+}
+
+/** What waits on the owner in a folder, and whether folded it hides something unread. */
+export function useBotFolderFacts({ folder, members }: FolderRow<Entry>, permissions: BotAskPanes) {
+  const own = useContext(FolderMenuContext)?.pins?.own
+  const separate = own ? members.filter(({ id }) => own.has(id)) : []
+  const asking = separate.length ? members.filter(({ id }) => !own?.has(id)) : members
+  return {
+    // Open or folded, so its controls keep their place as it folds.
+    attention: useFolderAttention(asking, permissions),
+    unread: folder.folded && members.some((e) => e.home.isUnread)
+  }
 }
 
 function PinnedNeedsYou({
@@ -191,13 +202,8 @@ export function BotFolderRow({
   const t = useTranslate()
   const menu = useContext(FolderMenuContext)
   const { folder, members } = row
-  const own = menu?.pins?.own
-  const separate = own ? members.filter(({ id }) => own.has(id)) : []
-  const asking = separate.length ? members.filter(({ id }) => !own?.has(id)) : members
-  // Open or folded, so its controls keep their place as it folds.
-  const attention = useFolderAttention(asking, permissions)
+  const { attention, unread } = useBotFolderFacts(row, permissions)
   const elsewhere = poppedOutBotEntryKeys(members, useWindowOwnershipIndex())
-  const unread = folder.folded && members.some((e) => e.home.isUnread)
   return (
     <div data-bot-folder={folder.id} className={cn('rounded-lg', dragging && 'opacity-50')}>
       <ContextMenu>

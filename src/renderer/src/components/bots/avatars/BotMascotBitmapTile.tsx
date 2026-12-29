@@ -33,7 +33,8 @@ const BITMAPS = import.meta.glob<string>('../../../../../shared/bot-mascots/*.we
   eager: true
 })
 
-function bitmap(name: string): string | undefined {
+/** A mascot's bundled bitmap, or its light rim for a dark tile. */
+export function botMascotBitmap(name: string): string | undefined {
   return BITMAPS[`../../../../../shared/bot-mascots/${name}.webp`]
 }
 
@@ -233,7 +234,7 @@ export function BotMascotBitmapTile({
   generating?: boolean
 }): React.JSX.Element {
   const tile = color ?? DEFAULT_BOT_AVATAR_COLOR
-  const rim = isDarkBotAvatarColor(tile) ? bitmap(`${id}-rim`) : undefined
+  const rim = isDarkBotAvatarColor(tile) ? botMascotBitmap(`${id}-rim`) : undefined
   const primaryTarget: BotMascotTileLook | null =
     face || outfit ? { face: face ?? null, outfit: outfit ?? null, cacheKey } : null
   const primarySignature = primaryTarget ? mascotLookSignature(primaryTarget) : null
@@ -262,7 +263,7 @@ export function BotMascotBitmapTile({
       className={cn('relative block shrink-0 overflow-hidden', className)}
     >
       {rim ? <MascotAssetImage src={rim} /> : null}
-      {!hideBase ? <MascotAssetImage src={bitmap(id)} /> : null}
+      {!hideBase ? <MascotAssetImage src={botMascotBitmap(id)} /> : null}
       {renderedLayers.map((layer) => {
         const activeStage = layer.stage
         return (

@@ -15,18 +15,27 @@ import { CONNECTOR_SOURCE_ICONS } from '../../native-chat/NativeChatConnectorAsk
 import { usageLimitStopTip } from '../core/BotUsageLimitMark'
 import type { BotUsageLimitStop } from '../core/use-bot-usage-limit-stops'
 
-const ORIGIN_ICONS: Record<BotChatOrigin, ComponentType<{ className?: string }>> = {
+export const BOT_CHAT_ICONS: Record<BotChatOrigin, ComponentType<{ className?: string }>> = {
   home: House,
   ...CONNECTOR_SOURCE_ICONS,
   automation: CalendarClock,
   side: MessageSquare
 }
 
-function knownOrigin(origin: BotChatOrigin): BotChatOrigin {
-  return Object.hasOwn(ORIGIN_ICONS, origin) ? origin : 'side'
-}
+const isKnownOrigin = (origin: string): origin is BotChatOrigin =>
+  Object.hasOwn(BOT_CHAT_ICONS, origin)
+const knownOrigin = (origin: string): BotChatOrigin => (isKnownOrigin(origin) ? origin : 'side')
 
 type ChatKind = Pick<BotChatTreeChat, 'origin' | 'homeOf'>
+
+/** Another person's Home Chat draws a house, as the viewer's own does; unknown origins fall back to MessageSquare. */
+export const botChatIconKind = ({
+  origin,
+  homeOf
+}: {
+  origin: string
+  homeOf?: string
+}): BotChatOrigin => (homeOf ? 'home' : knownOrigin(origin))
 
 function useChatKindLabel({ origin, homeOf }: ChatKind): string {
   const t = useTranslate()
@@ -105,8 +114,7 @@ export function BotChatStatusSlot({
   const liveState = useBotChatStateLabel(chat.live)
   const stopped = liveState === null && stop !== null
   const state = stopped ? usageLimitStopTip(t, stop) : liveState
-  // Another person's Home Chat draws a house, as the viewer's own does; unknown origins fall back to MessageSquare.
-  const Icon = ORIGIN_ICONS[chat.homeOf ? 'home' : knownOrigin(chat.origin)]
+  const Icon = BOT_CHAT_ICONS[botChatIconKind(chat)]
   return (
     <StateIndicatorTooltip label={state ? `${kind} · ${state}` : kind}>
       {/* The row's label carries kind and state. */}

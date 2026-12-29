@@ -15,7 +15,8 @@ import type { ExecutionHostId } from '../../../../../../shared/execution-host/ex
 import {
   BotAvatarStatusBadge,
   botAvatarBadgeCutout,
-  useBotAvatarBadgeSleeping
+  useBotAvatarBadgeSleeping,
+  type BotAvatarBadgeState
 } from '../../avatars/bot-avatar-status-badge'
 import { BotBatchContextMenuContent } from '../ordering/BotBatchContextMenu'
 import { BotSidebarRowMenuContent } from './BotRowContextMenu'
@@ -118,6 +119,24 @@ export function BotSidebarRowPicture({
   )
 }
 
+/** What the picture's corner shows: a wait first, then what is folded under the row, then its own state. */
+export function useBotRowBadge({
+  status,
+  foldedStatus = null,
+  stopTip = null,
+  workspaceId,
+  hostId,
+  windowMarkerKey = null
+}: Pick<
+  BotSidebarRowProps,
+  'status' | 'foldedStatus' | 'stopTip' | 'workspaceId' | 'hostId' | 'windowMarkerKey'
+>): BotAvatarBadgeState {
+  const shown =
+    status !== null && botStatusNeedsAttention(status) ? status : (foldedStatus ?? status)
+  const sleeping = useBotAvatarBadgeSleeping(workspaceId, shown, hostId, windowMarkerKey)
+  return { status: shown, sleeping, stopTip }
+}
+
 export function BotSidebarRow({
   avatar,
   name,
@@ -163,14 +182,15 @@ export function BotSidebarRow({
   >(null)
   const isMultiSelected = selection?.isMultiSelected === true
   const isWindowMarker = Boolean(windowMarkerKey)
-  const badgeStatus =
-    status !== null && botStatusNeedsAttention(status) ? status : (foldedStatus ?? status)
   const statusId = useId()
-  const badge = {
-    status: badgeStatus,
-    sleeping: useBotAvatarBadgeSleeping(workspaceId, badgeStatus, hostId, windowMarkerKey),
-    stopTip
-  }
+  const badge = useBotRowBadge({
+    status,
+    foldedStatus,
+    stopTip,
+    workspaceId,
+    hostId,
+    windowMarkerKey
+  })
   return (
     <ContextMenu
       onOpenChange={(open) => {
@@ -270,7 +290,7 @@ export function BotSidebarRow({
                         ),
                         badge: needsYou,
                         // Its picture alone says so; the fold control must too.
-                        describedBy: badgeStatus === 'working' && !stopTip ? statusId : undefined,
+                        describedBy: badge.status === 'working' && !stopTip ? statusId : undefined,
                         fold
                       })}
                 >

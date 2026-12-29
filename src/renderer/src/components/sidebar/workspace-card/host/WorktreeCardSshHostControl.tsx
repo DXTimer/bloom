@@ -12,7 +12,7 @@ import {
   connectRuntimeEnvironmentSshTarget,
   resyncRuntimeEnvironmentSshTargets
 } from '@/runtime/hosts/ssh/runtime-environment-ssh-state'
-import { canConnectSshStatus, isConnectingSshStatus } from '@/ssh/ssh-connection-recoverability'
+import { isConnectingSshStatus } from '@/ssh/ssh-connection-recoverability'
 import { sshConnectingLabel, sshConnectVerb } from '@/ssh/ssh-connect-verb'
 import { SSH_RECONNECT_UI_TIMEOUT_MS, withUiConnectTimeout } from '@/ssh/ssh-connect-ui-timeout'
 import {
@@ -20,6 +20,7 @@ import {
   trackSshConnect,
   useSshConnectInFlight
 } from '@/ssh/ssh-connect-in-flight'
+import { sshHostMark } from './ssh-host-mark'
 import type { SshConnectionStatus } from '../../../../../../shared/remote-runtime/ssh/ssh-types'
 
 type WorktreeCardSshHostControlProps = {
@@ -130,8 +131,8 @@ export function WorktreeCardSshHostControl({
     }
   }, [sshOwnerEnvironmentId, status, targetId])
 
-  // Live connection outranks stale removal; runtime-owned null status stays passive without claiming disconnection.
-  if (status === null || status === 'connected') {
+  const mark = sshHostMark(status, targetRemoved, inFlight)
+  if (mark === 'host') {
     return (
       <PassiveGlyph
         targetLabel={targetLabel}
@@ -149,8 +150,7 @@ export function WorktreeCardSshHostControl({
     )
   }
 
-  // Removed hosts cannot reconnect; suppress failing Connect actions and treat removal as settled, not actionable error.
-  if (targetRemoved) {
+  if (mark === 'removed') {
     return (
       <PassiveGlyph
         targetLabel={targetLabel}
@@ -168,13 +168,12 @@ export function WorktreeCardSshHostControl({
     )
   }
 
-  const connecting = inFlight || isConnectingSshStatus(status)
-  const canConnect = canConnectSshStatus(status)
-  if (!connecting && !canConnect) {
+  if (mark === null) {
     return null
   }
 
-  const failed = status === 'error' || status === 'reconnection-failed' || status === 'auth-failed'
+  const connecting = mark === 'connecting'
+  const failed = mark === 'failed'
   const label = connecting ? sshConnectingLabel(t) : sshConnectVerb(status, t)
   const accessibleName = connecting
     ? t(

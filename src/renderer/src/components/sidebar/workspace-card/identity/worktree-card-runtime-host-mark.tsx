@@ -108,6 +108,22 @@ function markTooltip(state: RuntimeHostMarkState, hostLabel: string | null, t: T
   }
 }
 
+/** The mark a card shows for its server, or null where a bot's row already shows that computer. */
+export function useRuntimeHostMark(
+  hostId: ExecutionHostId | null,
+  disconnected: boolean,
+  hideWhenConnected: boolean
+): RuntimeHostMarkState | null {
+  const host = hostId ? parseExecutionHostId(hostId) : null
+  const environmentId = host?.kind === 'runtime' ? host.environmentId : null
+  const state = useRuntimeHostMarkState(environmentId, disconnected)
+  // The mark state folds checking, reconnecting and unavailable into 'connected'; only a confirmed connection hides it.
+  const confirmedConnected = useRuntimeHostConfirmedConnected(
+    hideWhenConnected ? environmentId : null
+  )
+  return hideWhenConnected && state === 'connected' && confirmedConnected ? null : state
+}
+
 export function WorktreeCardRuntimeHostMark({
   hostId,
   disconnected,
@@ -122,14 +138,8 @@ export function WorktreeCardRuntimeHostMark({
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const host = hostId ? parseExecutionHostId(hostId) : null
-  const environmentId = host?.kind === 'runtime' ? host.environmentId : null
-  const state = useRuntimeHostMarkState(environmentId, disconnected)
-  // The mark state folds checking, reconnecting and unavailable into 'connected'; only a confirmed connection hides it.
-  const confirmedConnected = useRuntimeHostConfirmedConnected(
-    hideWhenConnected ? environmentId : null
-  )
-  if (hideWhenConnected && state === 'connected' && confirmedConnected) {
+  const state = useRuntimeHostMark(hostId, disconnected, hideWhenConnected)
+  if (state === null) {
     return null
   }
   return (

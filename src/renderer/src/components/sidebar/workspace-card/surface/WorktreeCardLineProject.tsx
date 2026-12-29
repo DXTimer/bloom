@@ -7,7 +7,7 @@ import type { Worktree } from '../../../../../../shared/worktree/types'
 
 type LineProps = { worktree: Worktree }
 
-function useLineProject(shown: boolean, worktree: Worktree): Repo | undefined {
+export function useLineProject(shown: boolean, worktree: Worktree): Repo | undefined {
   return useAppStoreKeyWhen(
     shown,
     'repos',

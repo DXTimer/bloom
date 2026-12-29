@@ -30,8 +30,7 @@ function appearancesFor(repos: readonly Repo[]): Map<string, RepoMarkAppearance>
   return appearances
 }
 
-export function useRepoMarkAppearance(repo: RepoMarkRepo): RepoMarkAppearance {
-  const repos = useAppStoreKey('repos')
+export function repoMarkAppearance(repos: readonly Repo[], repo: RepoMarkRepo): RepoMarkAppearance {
   return (
     appearancesFor(repos).get(repoMarkKey(repo)) ??
     // A repo not in the catalog yet (e.g. mid-add) resolves on its own.
@@ -40,6 +39,10 @@ export function useRepoMarkAppearance(repo: RepoMarkRepo): RepoMarkAppearance {
       color: resolveRepoBadgeColor(repo.badgeColor)
     }
   )
+}
+
+export function useRepoMarkAppearance(repo: RepoMarkRepo): RepoMarkAppearance {
+  return repoMarkAppearance(useAppStoreKey('repos'), repo)
 }
 
 /** What Auto would pick for this project right now, so the Auto swatch can preview it. */
@@ -60,7 +63,8 @@ export function useRepoAutoMarkColor(repo: RepoMarkRepo): string {
 const GLYPH_FILL_PERCENT = 16
 const GLYPH_BORDER_PERCENT = 25
 
-function glyphTileStyle(color: string): React.CSSProperties {
+/** The faint tile behind an icon or emoji. */
+export function glyphTileStyle(color: string): { backgroundColor: string; boxShadow: string } {
   // Neutral has no hue to tint with, so it borrows the foreground at half strength.
   const base = color === DEFAULT_REPO_BADGE_COLOR ? 'var(--foreground)' : color
   const fill = color === DEFAULT_REPO_BADGE_COLOR ? GLYPH_FILL_PERCENT / 2 : GLYPH_FILL_PERCENT

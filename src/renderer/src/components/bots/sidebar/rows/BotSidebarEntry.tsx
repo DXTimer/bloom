@@ -47,6 +47,99 @@ export const BOT_WORKSPACE_LINE_INDENT = 16
 
 export { useBotSidebarEntryWorkspaces }
 
+/** What a bot's entry shows under and beside its row, for the entry and for a sidebar that draws it another way. */
+export function useBotSidebarEntryFacts({
+  bot,
+  home,
+  alwaysExpanded = false,
+  ignoreSleepingWorkers = false,
+  onShortcutWorkersChange
+}: {
+  bot: Bot
+  home: FolderWorkspace
+  alwaysExpanded?: boolean
+  ignoreSleepingWorkers?: boolean
+  onShortcutWorkersChange?: BotWindowEntryWorkersHandler
+}) {
+  // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
+  const offline = useBotHostOffline(bot.hostId)
+  const homeKey = folderWorkspaceKey(home.id)
+  const ownershipIndex = useWindowOwnershipIndex()
+  const windowMarkerKey = getSidebarWorkspaceMarkerWindowKey(homeKey, bot.hostId, ownershipIndex)
+  const groupKey = getLineageGroupKey(homeKey)
+  const foldedInStore = useAppStoreKey('collapsedGroups', (collapsedGroups) =>
+    collapsedGroups.has(groupKey)
+  )
+  const folded = alwaysExpanded ? false : foldedInStore
+  const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
+  const { ordered, workspaces, lineageChildrenByParentIdentity, activeLine } =
+    useBotSidebarEntryWorkspaces(bot, home, ignoreSleepingWorkers)
+  // The fold lists every worker; its counts are the viewer's own work alone.
+  const statusWorkspaces = useBotStatusWorkers(windowMarkerKey ? null : bot, workspaces)
+  const workspaceIds = useMemo(
+    () => statusWorkspaces.map((worktree) => worktree.id),
+    [statusWorkspaces]
+  )
+  const entryKey = botSidebarEntryKey(bot)
+  const listsUnderRow = !windowMarkerKey && botListsUnderRow({ folded, hostDown: offline })
+  useBotEntryShortcutWorkersLifecycle(onShortcutWorkersChange, entryKey, listsUnderRow)
+  useEffect(() => {
+    setBotSidebarChildren(entryKey, {
+      workspaces: workspaces.length > 0,
+      available: !offline && !windowMarkerKey
+    })
+  }, [entryKey, workspaces.length, offline, windowMarkerKey])
+  const statuses = useLiveWorkspaceStatuses(workspaceIds)
+  const liveCounts = countLiveBotWorkspaces(statuses.values())
+  const lineLive = useBotLineLive(statuses)
+  const activeLineId = activeLine?.id ?? null
+  // Its project lists the line too while Hide bot workspaces is off, so only unfold when the bot is its sole listing.
+  const listedOnlyHere = useAppStoreKey(
+    'hideBotCreatedWorkspaces',
+    (hideBotCreatedWorkspaces) => hideBotCreatedWorkspaces !== false
+  )
+  useEffect(() => {
+    if (windowMarkerKey) {
+      return
+    }
+    // Only on a change it sees: mounting again unchanged keeps a fold the owner chose (Collapse all bots).
+    const changed = observeBotActiveLine(groupKey, activeLineId, listedOnlyHere)
+    if (
+      changed &&
+      listedOnlyHere &&
+      activeLineId &&
+      useAppStore.getState().collapsedGroups.has(groupKey)
+    ) {
+      toggleCollapsedGroup(groupKey)
+    }
+  }, [activeLineId, groupKey, listedOnlyHere, toggleCollapsedGroup, windowMarkerKey])
+  return {
+    offline,
+    windowMarkerKey,
+    entryKey,
+    listsUnderRow,
+    liveCounts,
+    toggleFold: () => toggleCollapsedGroup(groupKey),
+    // A popped-out bot or down host's bot is its row alone, so it has nothing to fold.
+    fold:
+      alwaysExpanded || offline || windowMarkerKey
+        ? null
+        : {
+            folded,
+            total: workspaces.length,
+            counts: liveCounts,
+            onToggle: () => toggleCollapsedGroup(groupKey)
+          },
+    list: {
+      workspaces,
+      allWorkspaces: ordered,
+      lineageChildrenByParentIdentity,
+      activeLine,
+      lineLive
+    }
+  }
+}
+
 /** A bot's row with the workspaces its workers made, one Compact line each under the bot's avatar. */
 export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   bot,
@@ -80,61 +173,17 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   selection?: BotSidebarRowSelection
   asks?: number
 }): React.JSX.Element {
-  // A disconnected server's row keeps its place in a drag but can't start one: nothing can save it.
-  const offline = useBotHostOffline(bot.hostId)
-  const homeKey = folderWorkspaceKey(home.id)
-  const ownershipIndex = useWindowOwnershipIndex()
-  const windowMarkerKey = getSidebarWorkspaceMarkerWindowKey(homeKey, bot.hostId, ownershipIndex)
-  const groupKey = getLineageGroupKey(homeKey)
-  const foldedInStore = useAppStoreKey('collapsedGroups', (collapsedGroups) =>
-    collapsedGroups.has(groupKey)
-  )
-  const folded = alwaysExpanded ? false : foldedInStore
-  const toggleCollapsedGroup = appStoreActions.toggleCollapsedGroup
-  const { ordered, workspaces, lineageChildrenByParentIdentity, activeLine } =
-    useBotSidebarEntryWorkspaces(bot, home, ignoreSleepingWorkers)
-  // The fold lists every worker; its counts are the viewer's own work alone.
-  const statusWorkspaces = useBotStatusWorkers(windowMarkerKey ? null : bot, workspaces)
-  const workspaceIds = useMemo(
-    () => statusWorkspaces.map((worktree) => worktree.id),
-    [statusWorkspaces]
-  )
-  const entryKey = botSidebarEntryKey(bot)
-  const listsUnderRow = !windowMarkerKey && botListsUnderRow({ folded, hostDown: offline })
-  useBotEntryShortcutWorkersLifecycle(onShortcutWorkersChange, entryKey, listsUnderRow)
-  useEffect(() => {
-    setBotSidebarChildren(entryKey, {
-      workspaces: workspaces.length > 0,
-      available: !offline && !windowMarkerKey
+  const { offline, windowMarkerKey, entryKey, listsUnderRow, liveCounts, fold, toggleFold, list } =
+    useBotSidebarEntryFacts({
+      bot,
+      home,
+      alwaysExpanded,
+      ignoreSleepingWorkers,
+      onShortcutWorkersChange
     })
-  }, [entryKey, workspaces.length, offline, windowMarkerKey])
-  const statuses = useLiveWorkspaceStatuses(workspaceIds)
-  const liveCounts = countLiveBotWorkspaces(statuses.values())
-  const lineLive = useBotLineLive(statuses)
   const [frontRowShown, setFrontRowShown] = useState(false)
   // The chat in front marks its own row, so the card marks itself only when that row is not listed.
   const chatRowIsCurrent = isActive && !isPreviewed && frontRowShown
-  const activeLineId = activeLine?.id ?? null
-  // Its project lists the line too while Hide bot workspaces is off, so only unfold when the bot is its sole listing.
-  const listedOnlyHere = useAppStoreKey(
-    'hideBotCreatedWorkspaces',
-    (hideBotCreatedWorkspaces) => hideBotCreatedWorkspaces !== false
-  )
-  useEffect(() => {
-    if (windowMarkerKey) {
-      return
-    }
-    // Only on a change it sees: mounting again unchanged keeps a fold the owner chose (Collapse all bots).
-    const changed = observeBotActiveLine(groupKey, activeLineId, listedOnlyHere)
-    if (
-      changed &&
-      listedOnlyHere &&
-      activeLineId &&
-      useAppStore.getState().collapsedGroups.has(groupKey)
-    ) {
-      toggleCollapsedGroup(groupKey)
-    }
-  }, [activeLineId, groupKey, listedOnlyHere, toggleCollapsedGroup, windowMarkerKey])
   return (
     <BotSidebarDragFrame id={entryKey} dragIndex={dragIndex} offline={offline} rowRef={rowRef}>
       <BotRow
@@ -154,17 +203,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
             ? { ...selection, isMultiSelected: false }
             : selection
         }
-        // A popped-out bot or down host's bot is its row alone, so it has nothing to fold.
-        fold={
-          alwaysExpanded || offline || windowMarkerKey
-            ? null
-            : {
-                folded,
-                total: workspaces.length,
-                counts: liveCounts,
-                onToggle: () => toggleCollapsedGroup(groupKey)
-              }
-        }
+        fold={fold}
       />
       {/* Folded or popped out to another window, the bot reads nothing from its host. */}
       {!listsUnderRow ? null : (
@@ -178,13 +217,9 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
         >
           <BotSidebarList
             bot={bot}
-            workspaces={workspaces}
-            allWorkspaces={ordered}
-            lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-            activeLine={activeLine}
-            lineLive={lineLive}
+            {...list}
             allowFold={!alwaysExpanded}
-            onFoldBot={alwaysExpanded ? undefined : () => toggleCollapsedGroup(groupKey)}
+            onFoldBot={alwaysExpanded ? undefined : toggleFold}
             onOpen={onOpen}
             onFrontRowShown={setFrontRowShown}
             onShortcutWorkersChange={onShortcutWorkersChange}
@@ -194,6 +229,47 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
     </BotSidebarDragFrame>
   )
 })
+
+type BotSidebarListInput = {
+  bot: Bot
+  workspaces: Worktree[]
+  lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
+  activeLine: Worktree | undefined
+  onShortcutWorkersChange?: BotWindowEntryWorkersHandler
+}
+
+/** What stands under an unfolded bot: its chats, else its workspaces, else nothing yet. */
+export function useBotSidebarListFacts({
+  bot,
+  workspaces,
+  lineageChildrenByParentIdentity,
+  activeLine,
+  onShortcutWorkersChange
+}: BotSidebarListInput) {
+  const chatTree = useBotOwnChatTree(bot)
+  const ownChats = useBotOwnChats(bot)
+  const entryKey = botSidebarEntryKey(bot)
+  useEffect(() => {
+    if (chatTree.state === 'ready') {
+      setBotSidebarChildren(entryKey, { chats: chatTree.chats.length > 0 })
+    }
+  }, [entryKey, chatTree.state, chatTree.chats.length])
+  const paging = useBotSidebarPaging(entryKey)
+  // Once the host answers (or can't), the rows a reveal waits for are as listed as they will get.
+  useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
+  const loading = chatTree.state === 'loading'
+  const hasChats = chatTree.chats.length > 0
+  const capped = !loading && !hasChats ? capBotWorkspaceLines(workspaces, activeLine) : null
+  const shown = capped ? (paging.showAllWorkspaces ? workspaces : capped.visible) : null
+  useBotExpandedShortcutWorkersReport(
+    onShortcutWorkersChange,
+    entryKey,
+    loading || !hasChats,
+    shown,
+    lineageChildrenByParentIdentity
+  )
+  return { chatTree, ownChats, loading, hasChats, capped, shown, paging }
+}
 
 /** An unfolded bot's chats with their workspaces; with no chats read, its workspaces flat.
  *  Nothing until the first read lands, so the workers never flash unfolded before their folded chats. */
@@ -224,14 +300,13 @@ export function BotSidebarList({
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const chatTree = useBotOwnChatTree(bot)
-  const ownChats = useBotOwnChats(bot)
-  const entryKey = botSidebarEntryKey(bot)
-  useEffect(() => {
-    if (chatTree.state === 'ready') {
-      setBotSidebarChildren(entryKey, { chats: chatTree.chats.length > 0 })
-    }
-  }, [entryKey, chatTree.state, chatTree.chats.length])
+  const { chatTree, ownChats, loading, hasChats, capped, shown, paging } = useBotSidebarListFacts({
+    bot,
+    workspaces,
+    lineageChildrenByParentIdentity,
+    activeLine,
+    onShortcutWorkersChange
+  })
   const {
     showAllWorkspaces,
     toggleWorkspaces,
@@ -239,20 +314,7 @@ export function BotSidebarList({
     setChatSteps,
     showOlderChats,
     toggleOlderChats
-  } = useBotSidebarPaging(entryKey)
-  // Once the host answers (or can't), the rows a reveal waits for are as listed as they will get.
-  useBotsRevealSettle(entryKey, chatTree.state !== 'loading')
-  const loading = chatTree.state === 'loading'
-  const hasChats = chatTree.chats.length > 0
-  const capped = !loading && !hasChats ? capBotWorkspaceLines(workspaces, activeLine) : null
-  const shown = capped ? (showAllWorkspaces ? workspaces : capped.visible) : null
-  useBotExpandedShortcutWorkersReport(
-    onShortcutWorkersChange,
-    entryKey,
-    loading || !hasChats,
-    shown,
-    lineageChildrenByParentIdentity
-  )
+  } = paging
   if (loading) {
     return null
   }
