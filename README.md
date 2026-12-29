@@ -175,20 +175,25 @@ After each build the script compares 21 settings files and links of your own wit
 
 ## Speed
 
-**Ostra is about as fast as Orca, not faster overall.** Both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. This was an earlier version of Ostra in Studio, before the new chat. The values are medians.
+**Ostra is about as fast as Orca, not faster overall, and scrolling takes more of the graphics card.** Both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Ostra at commit `507a01c7`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
 
-| Measured                              | Orca     | Ostra    | Result               |
-| ------------------------------------- | -------- | -------- | -------------------- |
-| Cold start until the list can be used | 1,605 ms | 1,632 ms | no clear difference  |
-| Processor, five threads working       | 11.76%   | 11.79%   | no clear difference  |
-| Scrolling the list, steps per second  | 120.0    | 120.0    | no clear difference  |
-| Scrolling the list, frames put out    | 119.4/s  | 115.6/s  | Ostra puts out fewer |
-| Opening a thread again                | 23.8 ms  | 25.3 ms  | Ostra is slower      |
-| Click until the search field is ready | 51.9 ms  | 47.6 ms  | Ostra is faster      |
-| Memory at rest                        | 715 MB   | 736 MB   | Ostra uses more      |
-| Memory after use                      | 1,635 MB | 1,381 MB | Ostra uses less      |
+| Measured                              | Orca      | Ostra     | Result               |
+| ------------------------------------- | --------- | --------- | -------------------- |
+| Cold start until the list can be used | 1,327 ms  | 1,367 ms  | no clear difference  |
+| Processor, nothing moving             | 5.22%     | 5.87%     | Ostra uses more      |
+| Processor, five threads working       | 13.39%    | 13.88%    | no clear difference  |
+| Processor while scrolling             | 54%       | 53%       | no clear difference  |
+| Graphics card while scrolling         | 35.7 ms/s | 87.2 ms/s | Ostra uses more      |
+| Scrolling the list, steps per second  | 119.8     | 119.8     | no clear difference  |
+| Scrolling the list, frames put out    | 119.8/s   | 116.2/s   | Ostra puts out fewer |
+| Opening a thread again                | 29.4 ms   | 30.8 ms   | no clear difference  |
+| Click until the search field is ready | 72.9 ms   | 54.3 ms   | Ostra is faster      |
+| Memory at rest                        | 728 MB    | 757 MB    | Ostra uses more      |
+| Memory after use                      | 1,559 MB  | 1,289 MB  | Ostra uses less      |
 
 Processor use is a share of one core. The two windows did not show the same amount: about 10 rows of the list in Studio, against 18 in Orca.
+
+The graphics figure is the time the card worked in each second, and that depends on how fast the card runs at that moment. In separate runs with hidden windows, Ostra took about 70 to 87 ms and Orca 28 to 56 ms with the card at its lowest speed. With the card held at its highest speed, they took 14 to 17 ms and 16 to 21 ms. So compare these figures only within one test.
 
 ## How it is built
 
