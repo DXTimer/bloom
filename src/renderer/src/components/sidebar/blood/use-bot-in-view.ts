@@ -16,7 +16,8 @@ export function useBotInView(args: {
   pick: { entryId: string } | null
   /** Only while its row is out of view. */
   renaming: { at: number } | null
-  controls: readonly BloodControl[]
+  /** The bots' rows in view. */
+  drawn: readonly BloodControl[]
   /** Where the list starts; undefined while the search is over it. */
   top: number | undefined
   arranged: readonly { id: string }[]
@@ -29,12 +30,11 @@ export function useBotInView(args: {
   const scrolledFor = useRef<object | null>(null)
   const done = useRef<object | null>(null)
   useEffect(() => {
-    const { pick, renaming, controls, top, arranged, above, scrollRows, buttonOf } = args
+    const { pick, renaming, drawn, top, arranged, above, scrollRows, buttonOf } = args
     // The bot that opens may take the focus at once, which ends the request; it still comes into view.
     picked.current = pick ?? picked.current
     const wanted = done.current === picked.current ? null : picked.current
     const asked = wanted ?? renaming
-    const drawn = controls.filter(({ row }) => row?.kind === 'bot')
     if (!asked || done.current === asked || top === undefined || drawn.length === 0) {
       return
     }

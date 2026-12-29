@@ -218,8 +218,12 @@ function BotRows({
     return controls.find(({ row }) => row?.kind === kind && row.at === at)
   }
   const renameAt = renameId ? shown.findIndex(({ id }) => id === renameId) : -1
-  const renameShown =
-    open && renameId && controls.some(({ row }) => row?.kind === 'bot' && row.at === renameAt)
+  // Just unfolded, the faces in the header may still be there.
+  const drawn = controls.filter(
+    ({ row, rect }) =>
+      row?.kind === 'bot' && listTop !== undefined && rect[1] + rect[3] > listTop + 1
+  )
+  const renameShown = renameId && drawn.some(({ row }) => row?.at === renameAt)
   const renaming = useMemo(
     () => (renameAt === -1 || renameShown ? null : { at: renameAt }),
     [renameAt, renameShown]
@@ -227,7 +231,7 @@ function BotRows({
   useBotInView({
     pick: focusRequest,
     renaming,
-    controls,
+    drawn,
     top: search.open ? undefined : listTop,
     arranged: shown,
     above: (at) => spots.current.get(spotKey('bot', at))?.top ?? 0,
