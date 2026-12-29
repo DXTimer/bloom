@@ -1,0 +1,359 @@
+import { memo, useLayoutEffect, type ReactNode } from 'react'
+import { useBotChatPress } from '@/components/bots/chat-tree/BotChatRowControls'
+import { needsYouCount } from '@/components/bots/needs-you/BotNeedsYouBadge'
+import { botRowFoldLabel } from '@/components/bots/sidebar/rows/BotRowText'
+import {
+  pressBotSidebarChat,
+  useBotSidebarChatRow,
+  type useBotSidebarChatFacts
+} from '@/components/bots/sidebar/rows/BotSidebarChats'
+import { repoMarkAppearance } from '@/components/repo/RepoMark'
+import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useNow } from '@/lib/window-activity/use-now'
+import { useIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
+import { useSshConnectInFlight } from '@/ssh/ssh-connect-in-flight'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import type { Bot } from '#shared/bot-types'
+import { parseExecutionHostId } from '#shared/execution-host/execution-host'
+import { getWorktreeLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
+import type { attachedLineCard } from '../AttachedWorktreeCards'
+import {
+  useWorktreeCardController,
+  type WorktreeCardController
+} from '../workspace-card/controller/use-worktree-card-controller'
+import { sshHostMark } from '../workspace-card/host/ssh-host-mark'
+import { useRuntimeHostMark } from '../workspace-card/identity/worktree-card-runtime-host-mark'
+import { titleTimeTone } from '../workspace-card/slots/WorktreeCardSlot'
+import {
+  useWorktreeCardTitleStatus,
+  WorktreeCardTitleStatusProvider,
+  type TitleStatus
+} from '../workspace-card/surface/worktree-card-title-status'
+import { lineAgentMark } from '../workspace-card/surface/WorktreeCardLineAgent'
+import { worktreeLineEnd } from '../workspace-card/surface/WorktreeCardLineEnd'
+import { useLineProject } from '../workspace-card/surface/WorktreeCardLineProject'
+import { NEW_CARD_MIN_CONTENT_INSET } from '../worktree-list/rows/indentation'
+import type { LineMark } from './bot-art'
+import type { BotAct, BotFactsBook, LineFacts } from './bot-facts'
+
+const ROW = 24
+/** `pl-1` and the glyph's `gap-1.5`, BotSidebarChats.tsx. */
+const CHAT_MARK = { x: 4, size: 12 }
+const MARK_GAP = 6
+/** The project's name under a title: 11/16 high text, pulled up by 4 with 4 under it. */
+const PROJECT_LINE = 16
+const MUTED = 'var(--muted-foreground)'
+const PLAIN = {
+  link: false,
+  height: ROW,
+  value: '',
+  loud: false,
+  needs: '',
+  marks: [],
+  endMarks: [],
+  endWidth: 0,
+  ringX: 0,
+  ringY: 0,
+  ring: 0,
+  working: false,
+  active: false,
+  bold: false,
+  quiet: false,
+  dimmed: false,
+  size: 12,
+  foldName: '',
+  open: false
+} satisfies Partial<LineFacts>
+
+function useSaidLine(book: BotFactsBook, id: string, facts: LineFacts, act: BotAct): void {
+  useLayoutEffect(() => {
+    book.say('line', id, facts)
+    book.act(id, act)
+  })
+  useLayoutEffect(
+    () => () => {
+      book.forget('line', id)
+      book.endAct(id)
+    },
+    [book, id]
+  )
+}
+
+/** Tells what a link among the lines says, such as Show more. */
+export function LinkFacts({
+  book,
+  id,
+  look,
+  title,
+  open
+}: {
+  book: BotFactsBook
+  id: string
+  look: Pick<LineFacts, 'height' | 'text' | 'size'> & Partial<LineFacts>
+  title: string
+  open: () => void
+}): null {
+  useSaidLine(book, id, { ...PLAIN, link: true, quiet: true, ...look, title }, { open })
+  return null
+}
+
+type ChatFacts = ReturnType<typeof useBotSidebarChatFacts>
+
+/** Tells what one chat's row says; draws nothing. */
+export function ChatLineFacts({
+  book,
+  id,
+  bot,
+  view,
+  active,
+  others,
+  row
+}: {
+  book: BotFactsBook
+  id: string
+  bot: Bot
+  view: ChatFacts['recent'][number]
+  active: boolean
+  others: ChatFacts['others']
+  /** Orca's own row. */
+  row: () => ReactNode
+}): null {
+  const t = useTranslate()
+  const { chat, foldable, open } = view
+  const { title, waiting, value } = useBotSidebarChatRow(bot, view, others)
+  const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
+  const replies = chat.live === 'replying'
+  useSaidLine(
+    book,
+    id,
+    {
+      ...PLAIN,
+      text: CHAT_MARK.x + CHAT_MARK.size + MARK_GAP,
+      title,
+      value: value ?? '',
+      needs: waiting ? needsYouCount(waiting) : '',
+      marks: [
+        {
+          kind: 'chat',
+          x: CHAT_MARK.x,
+          icon: `chat:${chat.homeOf ? 'home' : chat.origin}`,
+          live: replies || chat.live === 'needs-you' ? chat.live : ''
+        }
+      ],
+      // BotChatOriginIcon.tsx: 7px, 3 past the icon's corner.
+      ...(replies ? { ringX: CHAT_MARK.x + 8, ringY: 14, ring: 7 } : null),
+      active,
+      bold: chat.unread || active,
+      foldName: foldable ? botRowFoldLabel(t, { open, name: title }) : '',
+      open: foldable && open
+    },
+    {
+      open: () => pressBotSidebarChat(bot, chat, active, highlight),
+      fold: () => toggle(open),
+      row
+    }
+  )
+  return null
+}
+
+/** Tells what one workspace's line says; draws nothing. */
+export const WorkerLineFacts = memo(function WorkerLineFacts({
+  book,
+  id,
+  card: props,
+  row
+}: {
+  book: BotFactsBook
+  id: string
+  card: ReturnType<typeof attachedLineCard>
+  row: () => ReactNode
+}): React.JSX.Element {
+  const card = useWorktreeCardController({
+    ...props,
+    lineageCollapsed: props.lineageCollapsed === true,
+    activeSurfaceVariant: 'primary',
+    isMultiSelected: false,
+    revealHighlight: false,
+    revealHighlightTone: 'default',
+    inPinnedSection: false,
+    isLineageDropTarget: false,
+    affiliateListMode: false,
+    statusPrDisplay: null
+  })
+  const sleeping = useIsSleepingWorktree(card.worktree.id) && !card.windowMarkerOwnerKey
+  return (
+    <WorktreeCardTitleStatusProvider card={card} sleeping={sleeping}>
+      <WorkerLineSaid book={book} id={id} card={card} row={row} />
+    </WorktreeCardTitleStatusProvider>
+  )
+})
+
+type Line = {
+  book: BotFactsBook
+  id: string
+  card: WorktreeCardController
+  row: () => ReactNode
+}
+
+function WorkerLineSaid(props: Line): React.JSX.Element | null {
+  const status = useWorktreeCardTitleStatus()
+  return status ? <WorkerLineWithStatus {...props} status={status} /> : null
+}
+
+/** What marks a workspace on another computer, before its title. */
+function useHostMark(card: WorktreeCardController): Omit<IconMark, 'x'> | null {
+  const { repo, runtimeHostId, lineOwnerHostId, isRuntimeDisconnected } = card
+  const target = repo?.connectionId ?? ''
+  const inFlight = useSshConnectInFlight(target)
+  const onOwnersHost = runtimeHostId === lineOwnerHostId
+  const server = useRuntimeHostMark(runtimeHostId, isRuntimeDisconnected, onOwnersHost)
+  if (card.windowMarkerOwnerKey) {
+    return null
+  }
+  if (target) {
+    const mark = sshHostMark(card.sshStatus, card.sshTargetRemoved, inFlight)
+    const glyph = mark === 'host' || mark === 'removed'
+    return (
+      mark && {
+        kind: 'icon',
+        icon: mark === 'host' ? 'server' : mark === 'connecting' ? 'loader' : 'server-off',
+        size: glyph ? 12 : 10,
+        ink: mark === 'failed' ? 'var(--destructive)' : MUTED,
+        ...(glyph ? null : { box: mark === 'failed' ? 'failed' : 'quiet' })
+      }
+    )
+  }
+  // Connected elsewhere than its bot, the card names the server after the title.
+  const named = lineOwnerHostId !== undefined && !onOwnersHost && !isRuntimeDisconnected
+  if (server === null || named || parseExecutionHostId(runtimeHostId)?.kind !== 'runtime') {
+    return null
+  }
+  return {
+    kind: 'icon',
+    icon: server === 'connected' ? 'server' : server === 'connecting' ? 'loader' : 'server-off',
+    size: 12,
+    ink: server === 'disconnected' ? 'var(--destructive)' : MUTED
+  }
+}
+type IconMark = Extract<LineMark, { kind: 'icon' }>
+
+const icon = (name: string, size: number, x: number, ink: string): IconMark => ({
+  kind: 'icon',
+  icon: name,
+  size,
+  x,
+  ink
+})
+/** The state at a workspace line's end; a turning ring is Blood's. */
+function endOf(
+  mark: ReturnType<typeof worktreeLineEnd>['mark'],
+  vm: TitleStatus['vmState']
+): Pick<LineFacts, 'endMarks' | 'endWidth'> {
+  switch (mark) {
+    case 'permission':
+    case 'page-prompt':
+      return { endMarks: [icon('question', 12, 0, 'var(--agent-question)')], endWidth: 12 }
+    case 'monitoring':
+      return { endMarks: [icon('activity', 12, 0, 'var(--agent-working-text)')], endWidth: 12 }
+    case 'failed':
+      return {
+        endMarks: [{ kind: 'dot', x: 3, size: 6, ink: 'var(--color-red-500)' }],
+        endWidth: 9
+      }
+    case 'working':
+      return { endMarks: [], endWidth: 0 }
+    case null:
+      break
+  }
+  const failed = vm === 'resume_failed' || vm === 'provision_failed'
+  const name = failed ? 'alert' : vm === 'suspended' ? 'moon' : 'loader'
+  return vm
+    ? { endMarks: [icon(name, 13, 0.5, failed ? 'var(--destructive)' : MUTED)], endWidth: 14 }
+    : { endMarks: [], endWidth: 0 }
+}
+
+function WorkerLineWithStatus({
+  book,
+  id,
+  card,
+  status,
+  row
+}: Line & { status: TitleStatus }): null {
+  const t = useTranslate()
+  const intlLocale = useIntlLocale()
+  const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
+  const project = useLineProject(display.projectBadge || display.projectName, card.worktree)
+  const { fold, mark, showCount, stateShown, hasTimeSlot, at } = worktreeLineEnd(
+    card,
+    status,
+    display
+  )
+  const showsTime = !stateShown && hasTimeSlot && at !== null
+  const now = useNow(30_000, showsTime)
+  const { agentType, active: agentActive } = lineAgentMark(card, status)
+  const host = useHostMark(card)
+  const repos = useAppStoreKey('repos')
+  const look = project && repoMarkAppearance(repos, project)
+  const marks: LineMark[] = []
+  // The surface's border, then its own room.
+  let x = 1 + Math.max(NEW_CARD_MIN_CONTENT_INSET, card.contentIndent)
+  if (display.projectBadge && look) {
+    marks.push({ kind: 'project', x, look })
+    x += 16 + MARK_GAP
+  }
+  if (display.agentIcon) {
+    if (agentType) {
+      marks.push({
+        ...icon(`agent:${agentType}`, 12, x + 1, 'var(--foreground)'),
+        grey: true,
+        alpha: agentActive ? 0.9 : 0.75
+      })
+    }
+    x += 14 + MARK_GAP
+  }
+  if (host) {
+    const side = host.box ? 16 : 12
+    marks.push({ ...host, x: x + (side - host.size) / 2 })
+    x += side + MARK_GAP
+  }
+  const unread = card.showUnreadEmphasis || status.unread
+  const offline = stateShown && !mark && !status.vmState && status.offline
+  const time = offline
+    ? t('sidebar.cardSlot.offline', 'offline')
+    : showsTime
+      ? formatUiShortTimeAgo(at, intlLocale, now)
+      : ''
+  const active = card.isActiveSurface
+  useSaidLine(
+    book,
+    id,
+    {
+      ...PLAIN,
+      height: ROW + (display.projectName && project ? PROJECT_LINE : 0),
+      text: x,
+      title: card.visibleCardTitle,
+      value: [showCount ? String(card.lineageChildCount) : '', time].filter(Boolean).join('  '),
+      loud: showsTime && titleTimeTone(status.exceptions) === 'unread',
+      marks,
+      ...endOf(stateShown ? mark : null, stateShown && status.showStatus ? status.vmState : null),
+      working: stateShown && mark === 'working',
+      active,
+      bold: unread,
+      quiet: mark === null && !unread && !active,
+      dimmed: card.isDeleting || card.isRuntimeDisconnected,
+      foldName: fold
+        ? botRowFoldLabel(t, { open: !card.lineageCollapsed, name: card.visibleCardTitle })
+        : '',
+      open: fold !== null && !card.lineageCollapsed
+    },
+    {
+      open: card.activateCard,
+      fold: () => appStoreActions.toggleCollapsedGroup(getWorktreeLineageGroupKey(card.worktree)),
+      row,
+      hasCard: true
+    }
+  )
+  return null
+}

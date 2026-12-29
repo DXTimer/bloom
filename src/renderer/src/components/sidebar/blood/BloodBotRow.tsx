@@ -4,7 +4,6 @@ import { useBotGroupDelete } from '@/components/bots/groups/use-bot-group-delete
 import type { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
 import type { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { BotSidebarDragFrame } from '@/components/bots/sidebar/ordering/BotSidebarDragFrame'
-import type { useBotSidebarReorder } from '@/components/bots/sidebar/ordering/use-bot-sidebar-reorder'
 import { BotGroupRow } from '@/components/bots/sidebar/rows/BotGroupRow'
 import { BotRow } from '@/components/bots/sidebar/rows/BotRow'
 import { BotSidebarEntry } from '@/components/bots/sidebar/rows/BotSidebarEntry'
@@ -12,6 +11,7 @@ import type { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sideba
 import { botRefKey } from '@/lib/bot-hosts'
 import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { botGroupMemberBots } from '#shared/bots/groups/bot-group-roster'
+import type { BotDrag } from './BotDragList'
 
 const nothing = (): void => {}
 
@@ -19,7 +19,6 @@ const nothing = (): void => {}
 export function BloodBotRow({
   entry,
   index,
-  open,
   list,
   folderId,
   allBots,
@@ -31,17 +30,15 @@ export function BloodBotRow({
 }: {
   entry: ReturnType<typeof useBotSidebarList>['rows'][number]
   index: number
-  /** Whether the Bots section is. */
-  open: boolean
   list: ReturnType<typeof useBotSidebarList>
   folderId: string | undefined
   allBots: ReturnType<typeof useBotWindowScopedLists>['allBots']
   isActive: boolean
-  /** Null while nothing can be dragged. */
-  drag: ReturnType<typeof useBotSidebarReorder> | null
+  /** Null for the row alone, without what stands under it. */
+  drag: BotDrag | null
   onReview: ReturnType<typeof useReviewFolder>
   onManageMembers: (group: BotGroup) => void
-  rename: Pick<ComponentProps<typeof BotRow>, 'beginRename' | 'onBeginRenameConsumed'> | undefined
+  rename?: Pick<ComponentProps<typeof BotRow>, 'beginRename' | 'onBeginRenameConsumed'>
 }): React.JSX.Element {
   const deleteGroup = useBotGroupDelete()
   if (entry.kind === 'folder') {
@@ -53,6 +50,7 @@ export function BloodBotRow({
         permissions={list.permissions}
         onReview={(asked) => void onReview(asked)}
         filtered={entry.folder.keys.some((key) => list.savedIds.has(key))}
+        showFilterHint={drag !== null}
         dragging={drag?.state.draggingGroupId === entry.id}
         onPointerDown={canDrag ? (event) => drag.onHandlePointerDown(event, entry.id) : undefined}
       />
@@ -68,10 +66,9 @@ export function BloodBotRow({
     ...rename
   }
   const row = bot ? (
-    open ? (
+    drag ? (
       <BotSidebarEntry {...bot} dragIndex={dragIndex} />
     ) : (
-      // Out of sight, a bot's chats are not read.
       <BotRow {...bot} />
     )
   ) : entry.kind === 'group' ? (

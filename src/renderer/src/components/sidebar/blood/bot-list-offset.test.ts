@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { BloodControl } from './blood-paint'
-import { botListOffset } from './use-bot-list-place'
+import { botListOffset } from './bot-list-offset'
 
 const row = (at: number, y: number, height: number): BloodControl => ({
   id: '',

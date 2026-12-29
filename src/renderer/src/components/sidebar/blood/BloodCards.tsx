@@ -16,13 +16,16 @@ import { WorkspaceRowHoverCard } from '../threads/unified/WorkspaceRowHoverCard'
 import type { BloodControl } from './blood-paint'
 
 type Point = { clientX: number; clientY: number; buttons: number }
+/** The row the pointer is on, once there with what opens its card. */
+type Pointed = { key: string; trigger: Element | null; at: Point }
 type Row = Extract<ThreadListRow, { kind: 'thread' | 'workspace' }>
 
 export type BloodCardsHandle = {
   /** The pointer is on this row, or on none. */
   over: (control: BloodControl | null, point: Point) => void
-  /** Closes the card at once, as a click or a scroll does. */
-  /** `held`: while the mouse button is down. */
+  /** Whether a row's card may still open or close with the pointer. */
+  holds: () => boolean
+  /** Closes the card at once, as a click or a scroll does; `held`: while the mouse button is down. */
   dismiss: (held?: boolean) => void
 }
 
@@ -30,6 +33,9 @@ export type BloodCardsHandle = {
 function point(trigger: Element, type: string, at?: PointerEventInit): void {
   trigger.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', ...at }))
 }
+
+/** Passing over a bot makes no row; Orca's card waits longer than this. */
+const RESTS_MS = 80
 
 /** Orca's own hover cards for the rows Blood draws. */
 export function BloodCards({
@@ -48,12 +54,12 @@ export function BloodCards({
   repoOf: (worktree: Worktree) => Repo | undefined
   namesHomeHosts: boolean
   controls: readonly BloodControl[]
-  /** Puts the hidden row of a bot, or of a line under it, where Blood drew it. */
+  /** Makes the row of a bot, or of a line under it, where Blood drew it. */
   botTrigger: (control: BloodControl) => Element | null
 }): React.JSX.Element {
   // The one before stays a moment, so the pointer can cross a row on its way to the card.
   const [shown, setShown] = useState<readonly string[]>([])
-  const now = useRef<{ key: string; trigger: Element | null; at: Point } | null>(null)
+  const now = useRef<Pointed | null>(null)
 
   useImperativeHandle(ref, () => ({
     over: (control, at) => {
@@ -85,13 +91,22 @@ export function BloodCards({
         }
         return
       }
-      const trigger = botTrigger(control)
-      now.current = { key, trigger, at }
-      if (trigger) {
-        point(trigger, 'pointerover', at)
-        point(trigger, 'pointermove', at)
+      const mine: Pointed = { key, trigger: null, at }
+      now.current = mine
+      const show = (): void => {
+        if (now.current !== mine) {
+          return
+        }
+        const trigger = botTrigger(control)
+        mine.trigger = trigger
+        if (trigger) {
+          point(trigger, 'pointerover', mine.at)
+          point(trigger, 'pointermove', mine.at)
+        }
       }
+      setTimeout(show, RESTS_MS)
     },
+    holds: () => Boolean(now.current?.trigger),
     dismiss: (held = false) => {
       const trigger = now.current?.trigger
       if (trigger) {

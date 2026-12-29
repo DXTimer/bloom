@@ -9,53 +9,54 @@ import {
   type KeyboardEvent,
   type RefObject
 } from 'react'
-import { FolderMinus } from 'lucide-react'
+import { flushSync } from 'react-dom'
 import {
   LazyBotCreationDialog,
   LazyBotGroupMembersDialog
 } from '@/components/bots/create/lazy-bot-dialogs'
-import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { BotFolderProvider } from '@/components/bots/folders/BotFolderProvider'
-import { BotPinnedHeader } from '@/components/bots/folders/BotFolderRow'
 import { unfoldBotFolder } from '@/components/bots/folders/bot-folder-storage'
+import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
-import { BotSidebarDragContext } from '@/components/bots/sidebar/ordering/BotSidebarDragFrame'
 import { BotSidebarSearchHost } from '@/components/bots/sidebar/BotSidebarSearch'
-import { useBotSidebarSearch } from '@/components/bots/sidebar/use-bot-sidebar-search'
+import { botSidebarVirtualScrollers } from '@/components/bots/sidebar/rows/bot-sidebar-virtual-scroll'
 import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
+import { useBotSidebarSearch } from '@/components/bots/sidebar/use-bot-sidebar-search'
 import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
-import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useBotsEnabled } from '@/lib/bot-catalog'
+import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { useKnownNoBot } from '@/lib/bot-known-no-bot'
 import { cn } from '@/lib/class-names'
-import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
+import { useShallow } from '@/store/shallow'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { findBotGroupRoom, type BotGroup } from '#shared/bots/groups/bot-group'
 import { BOTS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
-import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { sidebarSectionVisibility } from '../sidebar-section-visibility'
-import { WorktreeSidebarDropIndicator } from '../worktree-list/drag/WorktreeSidebarDropIndicator'
 import { selectSidebarCycleOrigin } from '../worktree-list/navigation/sidebar-keyboard-cycle-state'
 import type { BloodMenuSubject } from './BloodMenu'
 import type { BloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
-import { pressFold } from './bot-lines'
 import { BloodBotRow } from './BloodBotRow'
-import { NO_BOT_ROWS, useBotFeed, type BloodBotRows, type ShownBot } from './use-bot-feed'
-import { ownRow, PINS_HEADER, reviewButton } from './bot-row-read'
-import { notSelected, useBotListDrag } from './use-bot-list-drag'
-import { scrollToRow, useBotInView } from './use-bot-in-view'
-import { spotKey, useBotListPlace } from './use-bot-list-place'
+import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
+import { botListOffset, spotKey } from './bot-list-offset'
+import { notSelected } from './bot-not-selected'
+import { BotDragList, type BotDragListHandle } from './BotDragList'
+import type { GuestPlace } from './BotGuest'
+import { BotGuests, type BotGuestsHandle, type GuestId } from './BotGuests'
+import { BotRowsFacts, isActiveBotRow } from './BotRowsFacts'
+import { useBotInView } from './use-bot-in-view'
+import { useBotPress, type BotPress } from './use-bot-press'
+import { useBotRows } from './use-bot-rows'
 import { useBotFolderActions, usePinKeys, type BotFolderActions } from './use-pin-keys'
 
 export type BloodBotsHandle = {
   menuOf: (told: BloodTold) => BloodMenuSubject | null
-  /** Puts Orca's own row where Blood drew it, and gives what opens its card. */
+  /** Makes Orca's own row where Blood drew it, and gives what opens its card. */
   cardTrigger: (control: BloodControl) => Element | null
-  /** Takes hold of the row under a press, which Orca's own drag does. */
+  /** Has Orca's own list take over once this press moves. */
   grab: (control: BloodControl, press: GrabPoint) => void
   /** Moves the pin whose button has the focus. */
   pinKey: (row: BloodControl['row'], event: KeyboardEvent) => void
@@ -72,8 +73,8 @@ const UNDER_BOTS = 21
 const FIND_FIELD = 38
 /** The button for a first bot, over folders that are left. */
 const FIRST_BOT = 24
-/** Between the pinned rows and the rest, BotSidebarVirtualRows.tsx. */
-const UNDER_PINS = 12
+/** `mx-1` around a card. */
+const CARD_MARGIN = 4
 type Props = {
   ref: RefObject<BloodBotsHandle | null>
   controls: readonly BloodControl[]
@@ -86,6 +87,8 @@ type Props = {
   onRows: (rows: BloodBotRows) => void
   /** A row is being dragged, or no longer. */
   onDrag: (dragging: boolean) => void
+  /** Whether the pointer or the focus is on a bot's row. */
+  isHeld: () => boolean
 }
 
 /** The Bots section for Blood; nothing runs while that section is off. */
@@ -107,7 +110,7 @@ function FolderActions({ ref }: { ref: RefObject<BotFolderActions | null> }): nu
   return null
 }
 
-/** Orca's own bot rows, out of sight: Blood draws what they say, and a click there is a click here. */
+/** Orca's bots for Blood: its own hooks say what each row says, and Blood alone draws the rows. */
 function BotRows({
   ref,
   controls,
@@ -116,9 +119,14 @@ function BotRows({
   names,
   scrollRows,
   onRows,
-  onDrag
+  onDrag,
+  isHeld
 }: Props): React.JSX.Element {
-  const holder = useRef<HTMLDivElement>(null)
+  /** Stands for the list where Orca's code brings a row into view. */
+  const stand = useRef<HTMLDivElement>(null)
+  const probe = useRef<HTMLSpanElement>(null)
+  const guests = useRef<BotGuestsHandle | null>(null)
+  const dragList = useRef<BotDragListHandle | null>(null)
   const open = useAppStoreKey('collapsedGroups', (groups) => !groups.has(BOTS_GROUP_KEY))
   const roomId = useAppStore(selectActiveBotGroupRoomId)
   const origin = useAppStoreFields(ORIGIN_FIELDS, selectSidebarCycleOrigin)
@@ -126,17 +134,13 @@ function BotRows({
   const { allBots, bots, groups, savedEntries, allEntries, order } = useBotWindowScopedLists(false)
   const activeGroupId = roomId ? findBotGroupRoom(groups, roomId)?.group.id : null
   const list = useBotSidebarList(savedEntries, activeId, activeId, false, true)
-  const { arranged, facts, rows, grouped, pinned } = list
-  const folderOf = useCallback(
-    (id: string) => (pinned?.own.has(id) ? undefined : grouped?.byKey.get(id)),
-    [grouped, pinned]
-  )
+  const { arranged, rows, grouped, permissions, savedIds, pinned } = list
+  const facts = useShallow((all: typeof list.facts) => all)(list.facts)
   const first = useKnownNoBot(savedEntries.length === 0)
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
-  const creation = useSidebarBotCreation({ order, listRef: holder, setNewMenuOpen: nothing })
-  const muted = useRef<HTMLSpanElement>(null)
+  const creation = useSidebarBotCreation({ order, listRef: stand, setNewMenuOpen: nothing })
 
-  const search = useBotSidebarSearch({ listRef: holder, savedEntries, onOpenBot: nothing })
+  const search = useBotSidebarSearch({ listRef: stand, savedEntries, onOpenBot: nothing })
   const { focusRequest, buttonRef } = search
   const [renameId, setRenameId] = useState<string | null>(null)
   const wanted = renameId ?? focusRequest?.entryId
@@ -150,8 +154,12 @@ function BotRows({
     }
   }, [wanted])
   const review = useReviewFolder(nothing)
+  const reviews = useRef(review)
+  useLayoutEffect(() => {
+    reviews.current = review
+  })
+  const onReview = useCallback<typeof review>((...asked) => reviews.current(...asked), [])
   const folderMenu = useRef<BotFolderActions | null>(null)
-  const t = useTranslate()
   const find = !savedEntries.some(({ kind }) => kind === 'bot')
     ? 'never'
     : !search.open
@@ -159,35 +167,9 @@ function BotRows({
       : search.showingResults
         ? 'results'
         : 'field'
-  /** What Blood gets, in order; folded, also the bots a folder hides, for their faces. */
-  const shown = useMemo((): ShownBot[] => {
-    const listed = new Set(rows.map(({ id }) => id))
-    return [
-      ...(pinned ? [{ id: 'pins', kind: 'pins' } as const] : []),
-      ...rows,
-      ...(open ? [] : arranged.filter(({ id }) => !listed.has(id)))
-    ]
-  }, [arranged, open, pinned, rows])
-  const entryAt = (at: number): Element | undefined =>
-    holder.current?.querySelectorAll('[data-blood-entry]')[at]
-
-  const canReorder = open && !search.showingResults
-  const { drag, dragging, lifted, settle } = useBotListDrag({
+  const { book, shown, spots, lineKeys } = useBotRows({
+    probe,
     list,
-    holder,
-    order,
-    allEntries,
-    canReorder,
-    onDrag
-  })
-
-  const { renaming, lineRows, spots } = useBotFeed({
-    list: holder,
-    muted,
-    shown,
-    facts,
-    folderOf,
-    dragging,
     look,
     open,
     first,
@@ -195,18 +177,6 @@ function BotRows({
     onRows
   })
 
-  const field =
-    renaming &&
-    controls.find(({ row }) =>
-      renaming.line === null
-        ? row?.kind === 'bot' && row.at === renaming.at
-        : row?.kind === 'line' && row.at === renaming.line
-    )
-  const renameProps = (id: string) =>
-    id === renameId
-      ? { beginRename: true, onBeginRenameConsumed: () => setRenameId(null) }
-      : undefined
-  const editing = open && field ? renaming : null
   const header = controls.find(({ name, row }) => !row && name === names.bots)
   const under = controls.find(({ name, row }) => !row && name === names.threads)
   const place = header &&
@@ -216,38 +186,7 @@ function BotRows({
     }
   const above = search.open ? FIND_FIELD : first && shown.length > 0 ? FIRST_BOT : 0
   const listTop = open && place && !search.showingResults ? place.top + above : undefined
-  const { followList } = useBotListPlace({
-    list: holder,
-    controls,
-    spots,
-    top: listTop,
-    held: lifted,
-    scrollRows
-  })
-  useEffect(() => settle(followList), [followList, settle])
-  /** Only the row whose name changes, not what stands around it. */
-  const editClip = (): string | undefined => {
-    const row =
-      editing?.line == null ? ownRow(entryAt(editing?.at ?? -1)) : lineRows.current[editing.line]
-    const entry = editing && entryAt(editing.at)
-    if (!entry || !row) {
-      return undefined
-    }
-    const [home, box] = [entry.getBoundingClientRect(), row.getBoundingClientRect()]
-    return `inset(${box.y - home.y}px 0 ${home.bottom - box.bottom}px ${box.x - home.x}px)`
-  }
-  useLayoutEffect(() => {
-    if (renaming !== null && !open) {
-      // Unfolding makes the row anew, and its field with it.
-      setRenameId(renaming.line === null ? (shown[renaming.at]?.id ?? null) : null)
-      appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
-    }
-    if (editing) {
-      const input = holder.current?.querySelector('input')
-      input?.focus()
-      input?.select()
-    }
-  }, [editing, open, renaming, shown])
+  const listHeight = place ? place.height - above : 0
 
   const buttonOf = useCallback(
     (control: BloodControl | undefined): HTMLButtonElement | null =>
@@ -258,125 +197,231 @@ function BotRows({
     buttonRef.current = buttonOf(controls.find(({ name, row }) => !row && name === names.findBot))
   }, [buttonOf, buttonRef, controls, names.findBot])
 
-  const rowTop = useCallback(
-    (at: number) => spots.current.get(spotKey('bot', at))?.top ?? 0,
-    [spots]
+  const offsetNow = useCallback(
+    () => (listTop === undefined ? null : botListOffset(controls, spots.current, listTop)),
+    [controls, listTop, spots]
   )
+  /** Scrolls no further than it must; false while the list is not there. */
   const showRow = useCallback(
-    (at: number) => {
-      if (listTop !== undefined) {
-        scrollToRow(scrollRows, listTop, rowTop(at))
+    (at: number): boolean => {
+      const spot = spots.current.get(spotKey('bot', at))
+      const offset = offsetNow()
+      if (!spot || offset === null || listTop === undefined) {
+        return false
       }
+      const over = spot.top - offset
+      const by = over < 0 ? over : Math.max(0, over + spot.height - listHeight)
+      if (by !== 0) {
+        scrollRows(listTop + 20, by)
+      }
+      return true
     },
-    [rowTop, listTop, scrollRows]
+    [listHeight, listTop, offsetNow, scrollRows, spots]
   )
+  const sought = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    const seek = (id: string): boolean => {
+      const at = shown.findIndex((entry) => entry.id === id)
+      sought.current = at !== -1 && !showRow(at) ? id : null
+      return at !== -1
+    }
+    if (stand.current) {
+      botSidebarVirtualScrollers.set(stand.current, seek)
+    }
+    if (sought.current) {
+      seek(sought.current)
+    }
+  }, [shown, showRow])
   const pinKey = usePinKeys({ actions: folderMenu, shown, controls, buttonOf, show: showRow })
 
+  const controlOf = ({ kind, id }: GuestId): BloodControl | undefined => {
+    const at =
+      kind === 'bot' ? shown.findIndex((each) => each.id === id) : lineKeys.current.indexOf(id)
+    return controls.find(({ row }) => row?.kind === kind && row.at === at)
+  }
+  const renameAt = renameId ? shown.findIndex(({ id }) => id === renameId) : -1
+  const renameShown =
+    open && renameId && controls.some(({ row }) => row?.kind === 'bot' && row.at === renameAt)
+  const renaming = useMemo(
+    () => (renameAt === -1 || renameShown ? null : { at: renameAt }),
+    [renameAt, renameShown]
+  )
   useBotInView({
     pick: focusRequest,
-    renaming: field ? null : renaming,
+    renaming,
     controls,
     top: search.open ? undefined : listTop,
     arranged: shown,
-    above: rowTop,
+    above: (at) => spots.current.get(spotKey('bot', at))?.top ?? 0,
     scrollRows,
     buttonOf
   })
 
-  const surfaceOf = (at: number): HTMLElement | null => ownRow(entryAt(at))
-  const moved = useRef<HTMLElement | null>(null)
+  /** The row the pointer or the focus came to last. */
+  const visited = useRef<string | null>(null)
+  const placeOf = (who: GuestId): GuestPlace | null => {
+    const control = controlOf(who)
+    if (!control?.row) {
+      return null
+    }
+    const [left, top, width, height] = control.rect
+    if (!open) {
+      // The faces in the folded header are smaller than their rows.
+      return header
+        ? { left: CARD_MARGIN, top, width: header.rect[2] - 2 * CARD_MARGIN, hidden: [0, 0] }
+        : null
+    }
+    const whole = spots.current.get(spotKey(who.kind, control.row.at))?.height ?? height
+    const over = listTop !== undefined && top <= listTop + 0.5 ? whole - height : 0
+    const beside = book.actOf(who.id)?.hasCard && who.kind === 'line' ? CARD_MARGIN : 0
+    return {
+      left: left - beside,
+      top: top - over,
+      width: width + 2 * beside,
+      hidden: [over, whole - height - over]
+    }
+  }
+
+  const [lifted, setLifted] = useState<{ offset: number } | null>(null)
+  const canReorder = open && !search.showingResults
+  const press = useBotPress((from: BotPress, now) => {
+    const offset = offsetNow()
+    if (canReorder && offset !== null) {
+      guests.current?.close()
+      flushSync(() => setLifted({ offset }))
+      dragList.current?.start(from, now)
+    }
+  })
+
+  const botRow = (
+    entry: (typeof rows)[number],
+    more: Pick<React.ComponentProps<typeof BloodBotRow>, 'index' | 'drag' | 'folderId' | 'rename'>
+  ): React.JSX.Element => (
+    <BloodBotRow
+      entry={entry}
+      list={list}
+      allBots={allBots}
+      isActive={isActiveBotRow(entry, activeId, activeGroupId)}
+      onReview={review}
+      onManageMembers={setEditingGroup}
+      {...more}
+    />
+  )
+  const guestRow = ({ kind, id }: GuestId): React.ReactNode => {
+    if (kind === 'line') {
+      return book.actOf(id)?.row?.()
+    }
+    const entry = shown.find((each) => each.id === id)
+    return entry && entry.kind !== 'pins'
+      ? botRow(entry, {
+          index: 0,
+          drag: null,
+          folderId: undefined,
+          rename:
+            id === renameId
+              ? { beginRename: true, onBeginRenameConsumed: () => setRenameId(null) }
+              : undefined
+        })
+      : null
+  }
+  const subjectOf = (row: BloodControl['row']): GuestId | null => {
+    const id =
+      row?.kind === 'bot'
+        ? shown[row.at]?.id
+        : row?.kind === 'line'
+          ? lineKeys.current[row.at]
+          : undefined
+    return id !== undefined && id !== 'pins' && row
+      ? { kind: row.kind === 'line' ? 'line' : 'bot', id }
+      : null
+  }
+
   useImperativeHandle(ref, () => ({
-    cardTrigger: ({ row: said, rect }) => {
-      const row =
-        said?.kind === 'bot'
-          ? surfaceOf(said.at)
-          : said?.kind === 'line'
-            ? lineRows.current[said.at]
-            : null
-      if (!row) {
+    cardTrigger: ({ row }) => {
+      const who = subjectOf(row)
+      if (!who || lifted || !book.actOf(who.id)?.hasCard) {
         return null
       }
-      const entry = row.closest<HTMLElement>('[data-blood-entry]')
-      if (!entry || lifted || entryAt(editing?.at ?? -1) === entry) {
-        return null
-      }
-      moved.current?.style.removeProperty('translate')
-      moved.current = null
-      // The faces in the folded header are not where their rows are.
-      const off = open ? 0 : rect[1] - row.getBoundingClientRect().y
-      if (off !== 0) {
-        moved.current = entry
-        entry.style.translate = `0 ${off}px`
-      }
+      visited.current = who.id
+      const own = guests.current?.ask(who, 'card')
       const trigger = '[data-slot="hover-card-trigger"]'
-      return row.matches(trigger) ? row : (row.querySelector(trigger) ?? row.closest(trigger))
+      return own?.matches(trigger)
+        ? own
+        : (own?.querySelector(trigger) ?? own?.closest(trigger) ?? null)
     },
     menuOf: ({ what, at }) => {
-      const row =
-        what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu
-          ? surfaceOf(at)
-          : what === BLOOD_TOLD.lineMenu && lineRows.current[at]?.matches(':not(button, p)')
-            ? lineRows.current[at]
-            : null
-      if (row && !row.closest(PINS_HEADER)) {
-        return { kind: 'bot', row }
-      }
-      return what === BLOOD_TOLD.newBotMenu
-        ? {
-            kind: 'newBot',
-            menu: {
-              canCreateGroup: bots.length >= 2,
-              onNewBot: creation.openNew,
-              onImport: creation.openImport,
-              onNewGroup: () => setEditingGroup('new'),
-              onNewFolder: () => folderMenu.current?.make()
-            }
+      if (what === BLOOD_TOLD.newBotMenu) {
+        return {
+          kind: 'newBot',
+          menu: {
+            canCreateGroup: bots.length >= 2,
+            onNewBot: creation.openNew,
+            onImport: creation.openImport,
+            onNewGroup: () => setEditingGroup('new'),
+            onNewFolder: () => folderMenu.current?.make()
           }
-        : null
+        }
+      }
+      const kind =
+        what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu
+          ? 'bot'
+          : what === BLOOD_TOLD.lineMenu
+            ? 'line'
+            : null
+      const who = kind && subjectOf({ kind, at })
+      if (!who || (kind === 'line' && !book.actOf(who.id)?.row)) {
+        return null
+      }
+      const row = guests.current?.ask(who, 'menu')
+      return row ? { kind: 'bot', row } : null
     },
     grab: ({ row }, { clientX, clientY, pointerId, pointerType }) => {
-      if (row?.kind === 'bot' && canReorder) {
-        const press = { clientX, clientY, pointerId, pointerType, isPrimary: true, buttons: 1 }
-        const all = { ...press, bubbles: true, cancelable: true }
-        surfaceOf(row.at)?.dispatchEvent(new PointerEvent('pointerdown', all))
-        if (pointerType !== 'mouse') {
-          // Ends the row's own wait for a long touch, whose release it never sees.
-          surfaceOf(row.at)?.dispatchEvent(new PointerEvent('pointermove', all))
-        }
+      const who = row?.kind === 'bot' ? subjectOf(row) : null
+      if (who && canReorder) {
+        press({ id: who.id, x: clientX, y: clientY, pointerId, pointerType })
       }
     },
     pinKey,
     answer: ({ what, at }) => {
-      if (what === BLOOD_TOLD.toggleBots) {
-        if (!search.endForFold()) {
-          appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
-        }
-      } else if (what === BLOOD_TOLD.findBot) {
-        search.toggleOpen()
-      } else if (what === BLOOD_TOLD.openBot) {
-        surfaceOf(at)?.click()
-      } else if (what === BLOOD_TOLD.foldBot) {
-        pressFold(surfaceOf(at))
-      } else if (what === BLOOD_TOLD.openLine) {
-        lineRows.current[at]?.click()
-      } else if (what === BLOOD_TOLD.foldLine) {
-        pressFold(lineRows.current[at])
-      } else if (what === BLOOD_TOLD.review) {
-        reviewButton(entryAt(at))?.click()
-      } else if (what === BLOOD_TOLD.firstBot) {
-        creation.openNew()
-      } else {
-        return false
+      const bot = book.actOf(shown[at]?.id ?? '')
+      const line = book.actOf(lineKeys.current[at] ?? '')
+      switch (what) {
+        case BLOOD_TOLD.toggleBots:
+          if (!search.endForFold()) {
+            appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+          }
+          return true
+        case BLOOD_TOLD.findBot:
+          search.toggleOpen()
+          return true
+        case BLOOD_TOLD.openBot:
+          bot?.open()
+          return true
+        case BLOOD_TOLD.foldBot:
+          bot?.fold?.()
+          return true
+        case BLOOD_TOLD.review:
+          bot?.review?.()
+          return true
+        case BLOOD_TOLD.openLine:
+          line?.open()
+          return true
+        case BLOOD_TOLD.foldLine:
+          line?.fold?.()
+          return true
+        case BLOOD_TOLD.firstBot:
+          creation.openNew()
+          return true
+        default:
+          return false
       }
-      return true
     }
   }))
 
-  const pinsShown = pinned ? 1 : 0
-  const section = (
+  return (
     <BotFolderProvider
       enabled
-      listRef={holder}
+      listRef={stand}
       list={list}
       order={order}
       savedEntries={savedEntries}
@@ -385,94 +430,61 @@ function BotRows({
       onNewBotInFolder={creation.openNewInFolder}
     >
       <FolderActions ref={folderMenu} />
-      {dragging && header ? (
-        // Orca's drag looks for this heading: a drop on it takes a bot out of its folder.
-        <div
-          data-sidebar-section-header="bots"
-          className="absolute -z-10"
-          style={{
-            left: header.rect[0],
-            top: header.rect[1],
-            width: header.rect[2],
-            height: header.rect[3]
+      <div ref={stand} data-bot-sidebar-list="" hidden />
+      <span ref={probe} className="invisible absolute" />
+      <BotRowsFacts
+        book={book}
+        shown={shown}
+        facts={facts}
+        permissions={permissions}
+        savedIds={savedIds}
+        pinned={pinned}
+        allBots={allBots}
+        open={open}
+        activeId={activeId}
+        activeGroupId={activeGroupId}
+        onReview={onReview}
+      />
+      <BotGuests
+        ref={guests}
+        renaming={renameShown ? renameId : null}
+        placeOf={placeOf}
+        isHeld={({ id }) => id === visited.current && isHeld()}
+        onEditing={({ kind, id }) => {
+          if (kind === 'bot' && !open) {
+            guests.current?.close()
+            setRenameId(id)
+            appStoreActions.toggleCollapsedGroup(BOTS_GROUP_KEY)
+          }
+        }}
+      >
+        {guestRow}
+      </BotGuests>
+      {lifted && listTop !== undefined ? (
+        <BotDragList
+          ref={dragList}
+          list={list}
+          order={order}
+          allEntries={allEntries}
+          place={{ top: listTop, height: listHeight }}
+          header={header}
+          offset={lifted.offset}
+          onReview={review}
+          onDrag={onDrag}
+          onEnd={(by) => {
+            if (Math.abs(by) >= 1) {
+              scrollRows(listTop + 20, by)
+            }
+            setLifted(null)
+          }}
+          rowOf={(entry, index, drag) => {
+            const folderId = pinned?.own.has(entry.id)
+              ? undefined
+              : grouped?.byKey.get(entry.id)?.id
+            return botRow(entry, { index, drag, folderId })
           }}
         />
       ) : null}
-      <div
-        ref={holder}
-        data-bot-sidebar-list=""
-        className={cn(
-          'bot-sidebar-scrollbar absolute inset-x-0 z-10 flex flex-col overflow-y-auto overscroll-y-contain px-1 [overflow-anchor:none]',
-          lifted
-            ? // Blood's last row reaches into the pixel under a list that ends between two.
-              'bg-worktree-sidebar shadow-[0_1px_0_var(--worktree-sidebar)]'
-            : 'pointer-events-none invisible **:transition-none! **:data-agent-spinner:animate-none'
-        )}
-        style={{ top: place ? place.top + above : 0, height: place ? place.height - above : 0 }}
-      >
-        {pinned ? (
-          <div data-blood-entry="" inert={!lifted} aria-hidden={!lifted} className="shrink-0">
-            <BotPinnedHeader
-              list={list}
-              onReview={(asked, isPinned) => void review(asked, isPinned)}
-            />
-          </div>
-        ) : null}
-        <div data-bot-rows="" className="shrink-0">
-          {shown.map((entry, at) => {
-            if (entry.kind === 'pins') {
-              return null
-            }
-            const index = at - pinsShown
-            const isEdited = at === editing?.at
-            return (
-              <div
-                key={entry.id}
-                data-blood-entry=""
-                data-bot-row={entry.id}
-                inert={!lifted && !isEdited}
-                aria-hidden={!lifted && !isEdited}
-                className={cn(isEdited && 'pointer-events-auto visible bg-worktree-sidebar')}
-                style={{
-                  paddingTop: index > 0 && index === list.topCount ? UNDER_PINS : undefined,
-                  clipPath: isEdited ? editClip() : undefined
-                }}
-              >
-                <BloodBotRow
-                  entry={entry}
-                  index={index}
-                  open={open}
-                  list={list}
-                  folderId={folderOf(entry.id)?.id}
-                  allBots={allBots}
-                  isActive={
-                    entry.kind === 'group'
-                      ? activeGroupId === entry.group.id
-                      : entry.kind === 'bot' && activeId === folderWorkspaceKey(entry.home.id)
-                  }
-                  drag={canReorder ? drag : null}
-                  onReview={review}
-                  onManageMembers={setEditingGroup}
-                  rename={renameProps(entry.id)}
-                />
-              </div>
-            )
-          })}
-        </div>
-        {dragging && grouped && drag.draggedKeys.some((key) => grouped.byKey.has(key)) ? (
-          <div
-            data-bot-no-folder=""
-            className="sticky bottom-0 z-10 flex h-8 shrink-0 items-center justify-center gap-2 rounded-md border border-dashed border-worktree-sidebar-border bg-worktree-sidebar text-sm text-worktree-sidebar-foreground"
-          >
-            <FolderMinus className="size-4" />
-            {t('bots.folders.none', 'No folder')}
-          </div>
-        ) : null}
-        {!grouped && dragging && drag.dropIndicatorY !== null ? (
-          <WorktreeSidebarDropIndicator y={drag.dropIndicatorY} />
-        ) : null}
-      </div>
-      <span ref={muted} className="invisible absolute text-muted-foreground" />
       <div
         className={cn(
           'absolute inset-x-0 z-10 flex flex-col',
@@ -485,7 +497,7 @@ function BotRows({
       >
         <BotSidebarSearchHost
           search={search}
-          isDragArmed={drag.isDragArmed}
+          isDragArmed={() => lifted !== null}
           panel={{
             entries: arranged,
             allEntries: savedEntries,
@@ -510,5 +522,4 @@ function BotRows({
       ) : null}
     </BotFolderProvider>
   )
-  return <BotSidebarDragContext value={canReorder ? drag : null}>{section}</BotSidebarDragContext>
 }

@@ -17,12 +17,12 @@ import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import { useBloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
+import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
 import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
 import { useBloodSurface } from './use-blood-surface'
-import { NO_BOT_ROWS, type BloodBotRows } from './use-bot-feed'
 
 /** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. */
 export default function BloodSidebar(): React.JSX.Element | null {
@@ -284,6 +284,7 @@ function Blood({
         scrollRows={scrollRows}
         onRows={setBotRows}
         onDrag={onDrag}
+        isHeld={() => cards.current?.holds() ?? false}
       />
       <BloodDialogs projects={projects} />
       {menu ? (
