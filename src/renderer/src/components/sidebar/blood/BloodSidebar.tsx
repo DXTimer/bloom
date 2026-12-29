@@ -156,11 +156,15 @@ function Blood({
   const foldOf = ({ name, row }: BloodControl): boolean | undefined => {
     if (!row) {
       const done = feed.rows.find((each) => each.kind === 'done')
-      return new Map([
-        [feed.words.bots, feed.bots.open],
-        [feed.words.threads, feed.open],
-        [feed.words.done, done && !done.folded]
-      ]).get(name)
+      if (done && name.startsWith(`${feed.words.done} `)) {
+        // Its name ends with how many there are.
+        return !done.folded
+      }
+      return name === feed.words.bots
+        ? feed.bots.open
+        : name === feed.words.threads
+          ? feed.open
+          : undefined
     }
     if (row.kind === 'project') {
       const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === row.at)
