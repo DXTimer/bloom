@@ -200,10 +200,10 @@ function BotRows({
   }, [buttonOf, buttonRef, controls, names.findBot])
 
   const { offsetNow, showRow } = useBotScroll({
-    stand,
+    standRef: stand,
     shown,
     controls,
-    spots,
+    spotsRef: spots,
     top: listTop,
     height: listHeight,
     scrollRows

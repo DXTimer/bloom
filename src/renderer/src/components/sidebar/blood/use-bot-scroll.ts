@@ -5,32 +5,32 @@ import { botListOffset, spotKey, type BotSpots } from './bot-list-offset'
 
 /** Where Blood's list of bots is, and what brings one of its rows into view, for Orca's code as well. */
 export function useBotScroll({
-  stand,
+  standRef,
   shown,
   controls,
-  spots,
+  spotsRef,
   top,
   height,
   scrollRows
 }: {
   /** Orca's code knows the list by this element. */
-  stand: RefObject<HTMLElement | null>
+  standRef: RefObject<HTMLElement | null>
   shown: readonly { id: string }[]
   controls: readonly BloodControl[]
-  spots: RefObject<BotSpots>
+  spotsRef: RefObject<BotSpots>
   /** Undefined while the list is not there. */
   top: number | undefined
   height: number
   scrollRows: (y: number, by: number) => void
 }): { offsetNow: () => number | null; showRow: (at: number) => boolean } {
   const offsetNow = useCallback(
-    () => (top === undefined ? null : botListOffset(controls, spots.current, top)),
-    [controls, spots, top]
+    () => (top === undefined ? null : botListOffset(controls, spotsRef.current, top)),
+    [controls, spotsRef, top]
   )
   /** Scrolls no further than it must; false while the list is not there. */
   const showRow = useCallback(
     (at: number): boolean => {
-      const spot = spots.current.get(spotKey('bot', at))
+      const spot = spotsRef.current.get(spotKey('bot', at))
       const offset = offsetNow()
       if (!spot || offset === null || top === undefined) {
         return false
@@ -42,7 +42,7 @@ export function useBotScroll({
       }
       return true
     },
-    [height, offsetNow, scrollRows, spots, top]
+    [height, offsetNow, scrollRows, spotsRef, top]
   )
   const sought = useRef<string | null>(null)
   useLayoutEffect(() => {
@@ -51,12 +51,12 @@ export function useBotScroll({
       sought.current = at !== -1 && !showRow(at) ? id : null
       return at !== -1
     }
-    if (stand.current) {
-      botSidebarVirtualScrollers.set(stand.current, seek)
+    if (standRef.current) {
+      botSidebarVirtualScrollers.set(standRef.current, seek)
     }
     if (sought.current) {
       seek(sought.current)
     }
-  }, [shown, showRow, stand])
+  }, [shown, showRow, standRef])
   return { offsetNow, showRow }
 }

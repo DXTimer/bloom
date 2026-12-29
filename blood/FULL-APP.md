@@ -29,15 +29,24 @@ All are screenshots of the running app on Linux. The threads and bots are test c
 
 ## How the bots work
 
-Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The same goes for the chats and workspaces under a bot: Blood places each line where Orca's own hidden line stands. The search field and its results are Orca's, laid over the room Blood leaves for them. Folders, pins and the order are Orca's and stored where Orca stores them. While a bot or folder is dragged, Orca's own list lies visibly over Blood's, so where it may land, the marks, scrolling at the edge and Escape are Orca's too. The price is that React's work for the bots is not saved, which counts in any speed comparison.
+Blood draws the bots from data, and no hidden copy of Orca's rows stays in the page. What a row says comes from the same hooks and functions Orca's own rows use, and a click calls the same function. Folders, pins and the order are Orca's and stored where Orca stores them.
+
+React still does this for the bots:
+
+- **Always**: for each bot, chat and workspace line that Orca itself would show, a component without anything in the page runs Orca's hooks and passes on what changed. So a new message still costs React work, about as much as in Orca's own sidebar.
+- **Once for each picture**: agent and mascot icons are drawn by Orca's components outside the page, then kept as an image.
+- **One of Orca's own rows** while a bot has its hover card, its menu or its name being changed. It is made when the pointer has rested on the row for 80 ms, and goes half a second after the card, or four seconds after a menu or a new name.
+- **Orca's own list of bots during a drag**, from the fourth pixel of movement until the drop, Escape, or a lost window or pointer. It lies over Blood's list, so where a bot may land, the marks and the scrolling at the edge are Orca's.
+- **The search field with its results, and the dialogs**, laid over the room Blood leaves for them.
+
+One thing is not taken over: in Orca, the chats under a bot stay as they are while the pointer is in the list; here an older chat may make way under it.
 
 ## What still happens twice
 
 Between two frames of the page Blood runs as often as needed, but the canvas is painted once, and only what changed goes to Blood. This stays double for now:
 
-- **Bot rows**: Orca's own hidden rows and Blood's drawing of them, as said above. With seven rows, folding a folder costs 12 ms of script against 7 in Orca's own sidebar.
 - **A button over each row in view**: a canvas has nothing for a screen reader or the Tab key. While the list scrolls they follow ten times a second, and at every frame while one of them has the focus.
-- **An unseen box under the pointer**: Orca's hover card needs an element to open from. There is one for the row under the pointer, and the one before it.
+- **An unseen box under the pointer**: Orca's hover card needs an element to open from. There is one for the thread under the pointer, and the one before it; for a bot it is the row named above.
 - **The list of threads**: Studio's "Recent sessions" filters the same threads again for its four rows, about 0.1 ms per click.
 
 ## What was proved, and how
@@ -73,7 +82,7 @@ On a MacBook with an M5 Pro, in a window of 1800 by 1043 points that was never s
 - **Its makers call it experimental.** It runs on the page's main thread, like Blood.
 - **It is larger.** Their full gallery is 25.5 MB, or 7.1 MB compressed. A sidebar needs less, but I did not measure how much. Blood's file is 0.9 MB, or 0.27 MB compressed.
 
-**What could be reused:** the rows as JSON, the numbers for clicks, the hidden bot rows, the menus, the settings, the floating panel in CSS, and the Mac copy's scripts. **What would be new:** the glue between the page and Rune, and a web build of the trial's sidebar without its live part, which uses a socket and threads that a page does not have. A Rune copy needs its own name, app ID and folders beside this one.
+**What could be reused:** the rows as JSON, the numbers for clicks, the bots' data, the menus, the settings, the floating panel in CSS, and the Mac copy's scripts. **What would be new:** the glue between the page and Rune, and a web build of the trial's sidebar without its live part, which uses a socket and threads that a page does not have. A Rune copy needs its own name, app ID and folders beside this one.
 
 ## Left of the separate window
 
