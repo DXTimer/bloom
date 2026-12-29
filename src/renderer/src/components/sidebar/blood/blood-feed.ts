@@ -4,11 +4,10 @@ import { monogramFontScale } from '#shared/repository/appearance/repo-monogram'
 import { softMarkColors } from '#shared/repository/appearance/repo-badge-color'
 import {
   repoMarkKey,
-  resolveRepoMarkAppearances
+  type resolveRepoMarkAppearances
 } from '#shared/repository/appearance/repo-mark-appearance'
 import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
-import type { Repo } from '#shared/repository/repo-types'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../threads/thread-record'
 import { threadListTitle } from '../threads/unified/thread-list-title'
@@ -168,6 +167,8 @@ export type BloodRows = {
   headers: readonly ThreadListHeader[]
   reviewIds: readonly number[]
 }
+/** Without the thread in front, which changes at every click. */
+type BuiltRows = Omit<BloodRows, 'feed'> & { feed: Omit<BloodFeed, 'front'> }
 
 /** A stopped, silent or unconfirmed turn has no mark of its own in Blood yet. */
 const MARKS: Partial<Record<ThreadMark, FeedMark>> = {
@@ -204,23 +205,21 @@ const washOf = (rgba: string): number =>
 
 export function buildBloodRows(args: {
   rows: readonly ThreadListRow[]
-  repos: readonly Repo[]
+  marks: ReturnType<typeof resolveRepoMarkAppearances>
   view: UnifiedSidebarView
   open: boolean
-  frontKey: string | undefined
   now: number
   locale: string
   look: BloodLook
   t: Translate
   measureName: (name: string) => number
   reviews: ReviewCaches
-}): BloodRows {
-  const { rows, repos, view, now, locale, t } = args
-  const looks = resolveRepoMarkAppearances(repos)
+}): BuiltRows {
+  const { rows, marks, view, now, locale, t } = args
   const threads: (SidebarThread | null)[] = []
   const headers: ThreadListHeader[] = []
   const reviewIds = new Set<number>()
-  const feed: BloodFeed = {
+  const feed: BuiltRows['feed'] = {
     threads: [],
     // Threads above any heading belong to the first.
     projects: [NO_PROJECT],
@@ -251,8 +250,7 @@ export function buildBloodRows(args: {
     bots: NO_FEED_BOTS,
     look: args.look.colors,
     detailed: view.threadRows === 'detailed',
-    open: args.open,
-    front: args.frontKey ?? ''
+    open: args.open
   }
   const addThread = (row: Omit<FeedThread, 'project'>, thread: SidebarThread | null): void => {
     feed.rows.push({ kind: 'thread', at: feed.threads.length })
@@ -308,7 +306,7 @@ export function buildBloodRows(args: {
     } else if (row.key === ARCHIVED_GROUP_KEY) {
       feed.rows.push({ kind: 'done', folded: row.folded, count: row.count ?? 0 })
     } else {
-      const look = row.repo && looks.get(repoMarkKey(row.repo))
+      const look = row.repo && marks.get(repoMarkKey(row.repo))
       const soft = look && softMarkColors(look.color, args.look.dark ? 'dark' : 'light')
       const letters = look?.icon.type === 'letters' ? look.icon.text : ''
       feed.rows.push({

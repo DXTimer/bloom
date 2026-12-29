@@ -184,8 +184,10 @@ priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
     }
 }
 
-/// Takes the app's rows as JSON (BloodFeed in the app's blood-feed.ts). Replaces everything shown. Nothing changes if the text cannot be read or a row names something missing.
-pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad } {
+struct FedList { threads: Vec<Thread>, projects: Vec<Project>, rows: Vec<Row> }
+
+/// None if a row names something missing.
+priv fn read_list(c: std.json.Cursor) -> Option<FedList> fails { std.json.Bad } {
     let threads: Vec<Thread> = []
     let each = c.field("threads")?
     while each.next_elem()? is .Some(t) { threads.push(read_thread(t)?) }
@@ -201,29 +203,58 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
             .Heading { project, .. } | .More { project, .. } => project < projects.len()
             _ => true
         }
-        if !there { return false }
+        if !there { return .None }
     }
-    let look = read_look(c.field("look")?)?
-    let w = c.field("words")?
-    s.words = Words {
+    .Some(FedList { threads: move threads, projects: move projects, rows: move list })
+}
+
+priv fn read_words(w: std.json.Cursor) -> Words fails { std.json.Bad } {
+    Words {
         search: w.str_or("search", "")?, threads: w.str_or("threads", "")?, done: w.str_or("done", "")?
         more: w.str_or("more", "")?, fewer: w.str_or("fewer", "")?, needs_you: w.str_or("needsYou", "")?, failed: w.str_or("failed", "")?
         compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
         bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?, find_bot: w.str_or("findBot", "")?
     }
-    s.look = look
-    s.look.see_through = !s.own_window
-    s.layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
-    let bots = c.field("bots")?
-    s.bots_open = bots.bool_or("open", false)?
-    s.bots = if bots.bool_or("shown", false)? { .Some(read_bots(bots)?) } else { .None }
-    s.threads_open = c.bool_or("open", true)?
-    s.front = c.str_or("front", "")?
-    s.threads = move threads
-    s.projects = move projects
-    s.rows = move list
-    s.lay_rows()
+}
+
+/// Takes the app's rows as JSON (BloodFeed in the app's blood-feed.ts). A part that is not in it stays as it is; threads, projects and rows come together. Nothing changes if the text cannot be read or a row names something missing.
+pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad } {
+    let layout: Layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
+    let open = c.bool_or("open", true)?
+    let front = c.str_or("front", "")?
+    let list: Option<FedList> = if c.opt_field("threads")? is .Some(_) {
+        let .Some(found) = read_list(c)? else { return false }
+        .Some(move found)
+    } else { .None }
+    let said: Option<Words> = if c.opt_field("words")? is .Some(w) { .Some(read_words(w)?) } else { .None }
+    let look: Option<Look> = if c.opt_field("look")? is .Some(l) { .Some(read_look(l)?) } else { .None }
+    let bots: Option<Bots> = .None
+    let fed_bots = false
+    let bots_open = s.bots_open
+    if c.opt_field("bots")? is .Some(b) {
+        fed_bots = true
+        bots_open = b.bool_or("open", false)?
+        if b.bool_or("shown", false)? { bots = .Some(read_bots(b)?) }
+    }
+    // All of it could be read, so from here on nothing fails.
+    let lay = layout != s.layout || list is .Some(_)
+    if move list is .Some(l) {
+        s.threads = l.threads
+        s.projects = l.projects
+        s.rows = l.rows
+    }
+    if move said is .Some(w) { s.words = w }
+    if look is .Some(l) {
+        s.look = l
+        s.look.see_through = !s.own_window
+    }
+    if fed_bots { s.bots = move bots }
+    s.bots_open = bots_open
+    s.layout = layout
+    s.threads_open = open
+    s.front = front
+    if lay { s.lay_rows() }
     true
 }
 

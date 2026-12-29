@@ -16,6 +16,7 @@ import { useListedThreads } from '../threads/unified/use-listed-threads'
 import { useThreadListCollapse } from '../threads/unified/use-thread-list-collapse'
 import { useThreadListRows } from '../threads/unified/use-thread-list-rows'
 import type { BloodMenuSubject } from './BloodMenu'
+import { resolveRepoMarkAppearances } from '#shared/repository/appearance/repo-mark-appearance'
 import { buildBloodRows, type BloodRows } from './blood-feed'
 import type { BloodLook } from './blood-look'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
@@ -79,14 +80,14 @@ export function useBloodRows(
   const prCache = useAppStoreKeyWhen(view.reviews, 'prCache', identity, EMPTY_PRS)
   // New text only when a minute passes, so an idle sidebar stays asleep.
   const now = useNowSnapshot(30_000, (time) => Math.floor(time / 60_000) * 60_000)
-  const shown = useMemo(
+  const marks = useMemo(() => resolveRepoMarkAppearances(repos), [repos])
+  const built = useMemo(
     () =>
       buildBloodRows({
         rows,
-        repos,
+        marks,
         view,
         open,
-        frontKey,
         now,
         locale,
         look,
@@ -94,7 +95,11 @@ export function useBloodRows(
         measureName,
         reviews: { hostedReviewCache, prCache }
       }),
-    [rows, repos, view, open, frontKey, now, locale, look, t, hostedReviewCache, prCache]
+    [rows, marks, view, open, now, locale, look, t, hostedReviewCache, prCache]
+  )
+  const shown = useMemo(
+    () => ({ ...built, feed: { ...built.feed, front: frontKey ?? '' } }),
+    [built, frontKey]
   )
   const steppable = useMemo(
     () =>

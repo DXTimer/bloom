@@ -31,6 +31,15 @@ All are screenshots of the running app on Linux. The threads and bots are test c
 
 Orca's own bot rows still run, invisible, and Blood draws what they say. So a click, the menu and renaming are Orca's own. The same goes for the chats and workspaces under a bot: Blood places each line where Orca's own hidden line stands. The search field and its results are Orca's, laid over the room Blood leaves for them. Folders, pins and the order are Orca's and stored where Orca stores them. While a bot or folder is dragged, Orca's own list lies visibly over Blood's, so where it may land, the marks, scrolling at the edge and Escape are Orca's too. The price is that React's work for the bots is not saved, which counts in any speed comparison.
 
+## What still happens twice
+
+Between two frames of the page Blood runs as often as needed, but the canvas is painted once, and only what changed goes to Blood. This stays double for now:
+
+- **Bot rows**: Orca's own hidden rows and Blood's drawing of them, as said above. With seven rows, folding a folder costs 12 ms of script against 7 in Orca's own sidebar.
+- **A button over each row in view**: a canvas has nothing for a screen reader or the Tab key. While the list scrolls they follow ten times a second, and at every frame while one of them has the focus.
+- **An unseen box under the pointer**: Orca's hover card needs an element to open from. There is one for the row under the pointer, and the one before it.
+- **The list of threads**: Studio's "Recent sessions" filters the same threads again for its four rows, about 0.1 ms per click.
+
 ## What was proved, and how
 
 All in the running app, built from this branch, on a private screen of a Linux server without a graphics card.
