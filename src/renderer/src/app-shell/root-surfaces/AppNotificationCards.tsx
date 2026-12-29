@@ -14,7 +14,7 @@ import { AppRailIntroHost } from '../../components/app-rail/intro/AppRailIntroHo
 import { SidebarSectionsIntroHost } from '../../components/sidebar/sections-intro/SidebarSectionsIntroHost'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { NotificationCardStack } from '../../components/notifications/NotificationCardStack'
-import { STAR_NAG_ENABLED } from '../../../../shared/feature-education/star-nag/star-nag-switch'
+import { STAR_NAG_ENABLED } from '#shared/feature-education/star-nag/star-nag-switch'
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'

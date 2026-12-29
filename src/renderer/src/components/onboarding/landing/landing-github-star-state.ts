@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
-import { STAR_NAG_ENABLED } from '../../../../../shared/feature-education/star-nag/star-nag-switch'
+import { STAR_NAG_ENABLED } from '#shared/feature-education/star-nag/star-nag-switch'
 
 export type LandingStarState = 'loading' | 'starred' | 'not-starred' | 'web-fallback' | 'hidden'
 
