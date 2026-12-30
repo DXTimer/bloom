@@ -43,6 +43,8 @@ const ROW = 24
 /** `pl-1` and the glyph's `gap-1.5`, BotSidebarChats.tsx. */
 const CHAT_MARK = { x: 4, size: 12 }
 const MARK_GAP = 6
+/** The check's ink ends before its box does; the shift puts it on the edge the times have. */
+const CHECK_SHIFT = 1.5
 /** The project's name under a title: 11/16 high text, pulled up by 4 with 4 under it. */
 const PROJECT_LINE = 16
 const MUTED = 'var(--muted-foreground)'
@@ -262,7 +264,7 @@ function endOf(
         endWidth: 9
       }
     case 'done':
-      return { endMarks: [icon('check', 12, 0, MUTED)], endWidth: 12 }
+      return { endMarks: [icon('check', 12, CHECK_SHIFT, MUTED)], endWidth: 12 }
     case 'working':
       return { endMarks: [], endWidth: 0 }
     case null:
