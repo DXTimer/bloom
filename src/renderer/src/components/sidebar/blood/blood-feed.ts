@@ -10,6 +10,7 @@ import { finishedFilterTitle } from '@/components/bots/sidebar/finished-filter-l
 import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
+import type { StudioTone } from '../../looks/studio/StudioDot'
 import type { SidebarThread } from '../threads/thread-record'
 import { threadListTitle } from '../threads/unified/thread-list-title'
 import { threadMark, type ThreadMark } from '../threads/unified/thread-mark'
@@ -144,6 +145,12 @@ export const NO_FEED_BOTS: FeedBots = {
   faces: []
 }
 
+/** Recent sessions; without items the section is not there. */
+export type FeedSessions = {
+  open: boolean
+  items: { title: string; time: string; tone: StudioTone; active: boolean }[]
+}
+
 /** What web/surface.blood reads. */
 export type BloodFeed = {
   threads: FeedThread[]
@@ -168,10 +175,14 @@ export type BloodFeed = {
     | 'newBot'
     | 'newBotMenu'
     | 'findBot'
-    | 'finishedFilter',
+    | 'finishedFilter'
+    | 'sessions',
     string
   >
+  /** How wide the titles of the sections are. */
+  titles: Record<'bots' | 'sessions' | 'threads', number>
   bots: FeedBots
+  sessions: FeedSessions
   look: BloodColors
   detailed: boolean
   open: boolean
@@ -264,9 +275,12 @@ export function buildBloodRows(args: {
       newBot: t('bots.section.newBot', 'New bot'),
       newBotMenu: t('bots.folders.createMenu', 'New bot, group chat or folder'),
       findBot: t('bots.search.open', 'Search bots'),
-      finishedFilter: finishedFilterTitle(t)
+      finishedFilter: finishedFilterTitle(t),
+      sessions: t('studio.sessions', 'Recent sessions')
     },
+    titles: { bots: 0, sessions: 0, threads: 0 },
     bots: NO_FEED_BOTS,
+    sessions: { open: true, items: [] },
     look: args.look.colors,
     detailed: view.threadRows === 'detailed',
     open: args.open

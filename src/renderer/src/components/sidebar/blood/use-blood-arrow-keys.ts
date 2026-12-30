@@ -18,7 +18,7 @@ type Area = { top: number; bottom: number; pinned: number }
 const topOf = ({ rect }: BloodControl): number => rect[1]
 const bottomOf = ({ rect }: BloodControl): number => rect[1] + rect[3]
 
-/** The two lists that scroll: the bots, down to the Threads header, and the threads under it. */
+/** The two lists that scroll: the bots, down to the next header, and the threads under theirs. */
 function areaAt(
   controls: readonly BloodControl[],
   y: number,
@@ -30,8 +30,9 @@ function areaAt(
   if (threads && y > bottomOf(threads)) {
     return { top: bottomOf(threads), bottom: height, pinned: PINNED_HEADING }
   }
-  return bots && threads && y > bottomOf(bots) && y < topOf(threads)
-    ? { top: bottomOf(bots), bottom: topOf(threads) - NEAR_EDGE, pinned: 0 }
+  const next = controls.find(({ name }) => name === names.sessions) ?? threads
+  return bots && next && y > bottomOf(bots) && y < topOf(next)
+    ? { top: bottomOf(bots), bottom: topOf(next) - NEAR_EDGE, pinned: 0 }
     : null
 }
 
@@ -63,7 +64,7 @@ function movedBy(before: readonly BloodControl[], after: readonly BloodControl[]
   }, 0)
 }
 
-type Names = { bots: string; threads: string }
+type Names = { bots: string; sessions: string; threads: string }
 
 /** Up and Down step through the sidebar's rows; Enter is the focused button's own. */
 export function useBloodArrowKeys(args: {

@@ -378,7 +378,7 @@ export type BloodControl = {
   id: string
   name: string
   /** The row it stands for, by its place in the feed; its name is then only this number. */
-  row: { kind: 'thread' | 'project' | 'bot' | 'line'; at: number } | null
+  row: { kind: 'thread' | 'project' | 'bot' | 'line' | 'session'; at: number } | null
   rect: Rect
   selected: boolean
   press: [low: number, high: number]
@@ -386,11 +386,17 @@ export type BloodControl = {
 
 const BUTTON_ROLE = 7
 
-const ROW_SIGNS = { '#': 'thread', '=': 'project', '@': 'bot', '+': 'line' } as const
+const ROW_SIGNS = {
+  '#': 'thread',
+  '=': 'project',
+  '@': 'bot',
+  '+': 'line',
+  '~': 'session'
+} as const
 
 function rowOf(name: string): BloodControl['row'] {
   const sign = name.charAt(0)
-  return sign === '#' || sign === '=' || sign === '@' || sign === '+'
+  return sign === '#' || sign === '=' || sign === '@' || sign === '+' || sign === '~'
     ? { kind: ROW_SIGNS[sign], at: Number(name.slice(1)) }
     : null
 }
