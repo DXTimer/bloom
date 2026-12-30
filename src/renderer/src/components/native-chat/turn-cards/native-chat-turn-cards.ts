@@ -475,6 +475,27 @@ export function markNativeChatTurnCards(
   }
 }
 
+export type NativeChatTurnOpeningPart = 'whole' | 'agent' | 'cards'
+
+/** What of its turn's opening a row draws over its own words, and what under them. */
+export function nativeChatTurnOpeningPlaces({
+  turnHead,
+  turnCard,
+  statusAbove,
+  drawsMessage
+}: Pick<NativeChatMessageSlot, 'turnHead' | 'turnCard' | 'statusAbove' | 'drawsMessage'>): {
+  over: NativeChatTurnOpeningPart | null
+  under: NativeChatTurnOpeningPart | null
+} {
+  if (turnHead !== 'above' && !statusAbove) {
+    return { over: null, under: 'whole' }
+  }
+  // A turn without a prompt opens on the agent's first words, and its cards start after them.
+  return drawsMessage && turnCard?.above === false
+    ? { over: 'agent', under: 'cards' }
+    : { over: 'whole', under: null }
+}
+
 const PLAN_TASKS_PER_LINE = 3
 const OPEN_PATCH_PX = 200
 const CLOSED_DIFF_PX = 58

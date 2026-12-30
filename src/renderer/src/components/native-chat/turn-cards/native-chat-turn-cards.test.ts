@@ -22,7 +22,11 @@ import {
 } from '../conversation/slots/native-chat-transcript-slots'
 import { nativeChatCallStartedAt, nativeChatCallState } from './native-chat-call-state'
 import { nativeChatSlotIsCurrentStep, nativeChatStepState } from './native-chat-step-state'
-import { closeNativeChatTurnCard, nativeChatTurnWasInstant } from './native-chat-turn-cards'
+import {
+  closeNativeChatTurnCard,
+  nativeChatTurnOpeningPlaces,
+  nativeChatTurnWasInstant
+} from './native-chat-turn-cards'
 
 type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'>
 
@@ -307,6 +311,91 @@ describe('the two versions of the steps', () => {
     })
     expect(slots.at(-1)).toMatchObject({ drawsMessage: false, turnDiff: diff })
     expect(slots.at(-2)!.turnCardRow?.last).toBe(true)
+  })
+})
+
+describe('a turn that starts without a prompt', () => {
+  /** From top to bottom: the agent's name, each row's words or work, and the card's head. */
+  const drawnOrder = (slots: Slots): string[] =>
+    slots.flatMap((slot) => {
+      const { over, under } = nativeChatTurnOpeningPlaces(slot)
+      const opening = (part: typeof over): string[] => [
+        ...(slot.turnHead && (part === 'whole' || part === 'agent') ? ['name'] : []),
+        ...(slot.turnCard && (part === 'whole' || part === 'cards') ? ['head'] : [])
+      ]
+      return [
+        ...opening(over),
+        ...(slot.drawsMessage ? [`${slot.message.id}${slot.turnCardRow ? '*' : ''}`] : []),
+        ...opening(under)
+      ]
+    })
+  const WOKEN = [says('words', 'It ended.'), runs('look'), says('end', 'All good')]
+
+  it('draws the card whole under the first words, running or finished, open or folded', () => {
+    expect(drawnOrder(transcript(WOKEN, 'simple'))).toEqual([
+      'name',
+      'words',
+      'head',
+      'look*',
+      'end'
+    ])
+    expect(drawnOrder(transcript(WOKEN.slice(0, 2), 'simple', RUNNING))).toEqual([
+      'name',
+      'words',
+      'head',
+      'look*'
+    ])
+    const folded = transcript(WOKEN, 'simple', {
+      expandedTurnKeys: new Set(),
+      foldedCards: new Set(['opened'])
+    })
+    expect(drawnOrder(folded)).toEqual(['name', 'words', 'head', 'end'])
+    expect(cardOf(folded)?.closed).toBe(true)
+  })
+
+  it('keeps later words in the card, and several first words over it', () => {
+    const rows = [
+      says('words', 'It ended.'),
+      says('more', 'I look.'),
+      runs('look'),
+      says('between', 'One more.'),
+      runs('again'),
+      says('end', 'All good')
+    ]
+    expect(drawnOrder(transcript(rows, 'simple'))).toEqual([
+      'name',
+      'words',
+      'more',
+      'head',
+      'look*',
+      'between*',
+      'again*',
+      'end'
+    ])
+  })
+
+  it('draws work without words under the head, and words without work without one', () => {
+    expect(drawnOrder(transcript([runs('look'), says('end', 'Done')], 'simple'))).toEqual([
+      'name',
+      'head',
+      'look*',
+      'end'
+    ])
+    expect(drawnOrder(transcript([says('words', 'It ended.')], 'simple'))).toEqual([
+      'name',
+      'words'
+    ])
+  })
+
+  it('draws a turn with a prompt in the same order', () => {
+    expect(drawnOrder(transcript([says('ask', 'Go', 'user'), ...WOKEN], 'simple'))).toEqual([
+      'ask',
+      'name',
+      'words',
+      'head',
+      'look*',
+      'end'
+    ])
   })
 })
 

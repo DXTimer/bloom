@@ -1,5 +1,5 @@
 import type { BotChatIdentity } from '../../../bots/chats/use-bot-chat-identity'
-import { memo, useCallback, useContext } from 'react'
+import { memo, useCallback, useContext, type ReactNode } from 'react'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import { cn } from '@/lib/class-names'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -17,6 +17,7 @@ import { nativeChatBarDrawsJoin } from '../../conversation/slots/native-chat-tur
 import type { NativeChatStepsView } from '#shared/native-chat/settings/native-chat-appearance-settings'
 import { NativeChatTurnCardStep } from '../../turn-cards/NativeChatTurnCard'
 import { NativeChatTurnOpening } from '../../turn-cards/NativeChatTurnOpening'
+import { nativeChatTurnOpeningPlaces } from '../../turn-cards/native-chat-turn-cards'
 import type { NativeChatTimedRow } from '../../conversation/slots/native-chat-timed-rows'
 import type {
   NativeChatDiffReveal,
@@ -247,9 +248,15 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
   const cardContinues = turnCardRow
     ? !turnCardRow.last
     : turnCard !== undefined && !turnCard.above && !turnCard.closed
-  const turnOpening =
-    turnHead || turnCard ? (
-      <NativeChatTurnOpening slot={slot} context={context} expanded={expanded === true} />
+  const opening = nativeChatTurnOpeningPlaces(slot)
+  const drawOpening = (part: typeof opening.over): ReactNode =>
+    part === null ? null : turnHead || turnCard ? (
+      <NativeChatTurnOpening
+        slot={slot}
+        context={context}
+        expanded={expanded === true}
+        part={part}
+      />
     ) : (
       statusRow
     )
@@ -279,7 +286,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
     >
       {newRowsMarker?.place === 'above-row' && !turnCardRow ? marker : null}
       {/* A turn with no user bubble carries its bar above its first row. */}
-      {turnHead === 'above' || slot.statusAbove ? turnOpening : null}
+      {drawOpening(opening.over)}
       {!slot.drawsMessage ? null : turnCardRow ? (
         <NativeChatTurnCardStep
           slot={slot}
@@ -294,7 +301,7 @@ export const NativeChatTranscriptRow = memo(function NativeChatTranscriptRow({
         body
       )}
       {newRowsMarker?.place === 'above-turn-bar' ? marker : null}
-      {turnHead === 'above' || slot.statusAbove ? null : turnOpening}
+      {drawOpening(opening.under)}
       {turnDiff ? <NativeChatTurnDiffRollup diff={turnDiff} latest={slot.latestDiff} /> : null}
       {openedPullRequests ? (
         <NativeChatOpenedPullRequestCard
