@@ -1,5 +1,6 @@
 // A bot's chats in the left list with the workspaces their workers made: one model the desktop sidebar
 // and the phone's host list both draw, so order, folds, paging and trailing text never diverge.
+import { LOCAL_EXECUTION_HOST_ID } from '../../execution-host/execution-host'
 import { visibleWithOverflow } from '../../list-overflow'
 import {
   botChatTreeWorkerIsWorking,
@@ -8,12 +9,13 @@ import {
   type BotChatFold,
   type BotChatTranslate,
   type BotChatTreeChat,
+  type BotChatTreeWorker,
   type ChatFoldCounts
 } from '../chat-tree/bot-chat-tree'
 import {
   botLiveWorkspaceIds,
   botSidebarLineNotes,
-  createWorkspaceOriginChatResolver,
+  createWorkspaceOriginResolver,
   groupBotWorkspacesByChat,
   chatLinesLimit,
   EMPTY_LINE_LIVE,
@@ -21,6 +23,7 @@ import {
   type BotSidebarLineNote,
   type BotSidebarWorkspaceLike
 } from './bot-sidebar-chat-groups'
+import { botWorkspaceHostKey } from '../workspaces/bot-workspace-chats'
 
 /** What a chat row's right edge says: a folded chat's live counts, else its time; nothing while it replies. */
 export type BotSidebarChatTrailing =
@@ -59,6 +62,10 @@ export type BotSidebarTree<T> = {
    *  folded side chat listed only for its live worker (no tab) hides it, so the sidebar still shows
    *  where you are. A worker left out here stays in the Chats tab. */
   stray: T[]
+  /** Of a chat's `lines`, the ones its data says that chat started; the rest are only listed there. */
+  started: ReadonlySet<T>
+  /** Workspaces whose newest known worker finished, with none running there, keyed as `workspaceChatsByHost` is. */
+  finished: ReadonlySet<string>
   /** Each workspace's note: handed over, or from a closed chat. */
   notes: ReadonlyMap<string, BotSidebarLineNote>
 }
@@ -79,6 +86,8 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     workspaces: readonly T[]
     workspaceChats: Readonly<Record<string, string>>
     workspaceChatsByHost?: Readonly<Record<string, string>>
+    /** Workspaces of its group rooms, which are only listed under Home Chat. */
+    roomWorkspaces?: ReadonlySet<string>
     /** Execution host where this bot runs, so its own workspaces match its `local` Dispatch keys. */
     botHostId?: string
     /** This client's fold per chat id; undefined stays folded, live or not. */
@@ -102,7 +111,7 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
   const liveIds = botLiveWorkspaceIds(input.chats, lineLive)
   // Lines under Home Chat whose own chat is not listed (closed, or no tab here).
   const listedChats = new Set(groups.map((group) => group.chat.chatId))
-  const resolveOriginChat = createWorkspaceOriginChatResolver(
+  const originOf = createWorkspaceOriginResolver(
     input.chats,
     input.workspaces,
     input.workspaceChats,
@@ -110,7 +119,7 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     input.botHostId
   )
   const moved = (line: T): boolean => {
-    const chatId = resolveOriginChat(line)
+    const chatId = originOf(line)?.chatId
     return chatId !== undefined && !listedChats.has(chatId)
   }
   const isActiveLine =
@@ -151,8 +160,26 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
       notes.set(line.id, 'from-closed-chat')
     }
   }
+  const started = new Set<T>()
+  for (const { chat, workspaces } of groups) {
+    for (const line of workspaces) {
+      const origin = originOf(line)
+      if (
+        origin?.recorded &&
+        origin.chatId === chat.chatId &&
+        line.botOwner?.how !== 'handed-over' &&
+        // Handed over, or taken over from a closed chat.
+        !notes.has(line.id) &&
+        !input.roomWorkspaces?.has(line.id)
+      ) {
+        started.add(line)
+      }
+    }
+  }
   return {
     chats,
+    started,
+    finished: finishedWorkspaces(input.chats),
     stray: input.workspaces.filter(
       (line) =>
         isActiveLine(line) &&
@@ -162,6 +189,26 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     ),
     notes
   }
+}
+
+function finishedWorkspaces(chats: readonly BotChatTreeChat[]): Set<string> {
+  const keyOf = ({ hostId, worktreeId }: BotChatTreeWorker): string | undefined =>
+    worktreeId && botWorkspaceHostKey(hostId ?? LOCAL_EXECUTION_HOST_ID, worktreeId)
+  const newest = new Map<string, BotChatTreeWorker>()
+  for (const worker of chats.flatMap((chat) => chat.finished)) {
+    const key = keyOf(worker)
+    const seen = key && newest.get(key)
+    if (key && (!seen || worker.startedAt > seen.startedAt)) {
+      newest.set(key, worker)
+    }
+  }
+  const running = new Set(chats.flatMap((chat) => chat.running.map(keyOf)))
+  return new Set(
+    // One that ended without a report (closed, or its computer restarted) is 'done' too, but never settled.
+    [...newest].flatMap(([key, { state, settledAt }]) =>
+      state === 'done' && settledAt !== undefined && !running.has(key) ? [key] : []
+    )
+  )
 }
 
 /** A chat's moved lines as its folded line counts them: waiting on the owner, else running; an idle one

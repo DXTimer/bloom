@@ -2087,7 +2087,9 @@
       "replyingOn": "Replying on {{place}}",
       "waitingCount": "Waiting on {{count}} events",
       "waitingFor": "Waiting for {{label}}",
-      "waitingForUntil": "Waiting for {{label}} · until {{time}}"
+      "waitingForUntil": "Waiting for {{label}} · until {{time}}",
+      "workersBusy_one": "{{count}} worker busy",
+      "workersBusy_other": "{{count}} workers busy"
     },
     "search": {
       "matchCount_one": "{{count}} match",

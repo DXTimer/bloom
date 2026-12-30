@@ -46,6 +46,8 @@ export type WorktreeCardProps = {
   lineNote?: string
   /** A line under a bot's chat: its worker's task, which names it unless a person did. */
   lineTask?: BotWorkspaceTask
+  /** A line under a bot's chat: its worker is finished. */
+  lineDone?: boolean
   inPinnedSection?: boolean
   activationRowKey?: string
   renameRowKey?: string

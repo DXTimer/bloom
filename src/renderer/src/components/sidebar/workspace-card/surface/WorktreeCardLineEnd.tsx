@@ -19,9 +19,13 @@ import { WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 
 type LineMark = BotRowMark | 'monitoring' | 'page-prompt'
 
+/** Its computer is there and its status may show. */
+const isPlain = ({ showStatus, offline, vmState }: TitleStatus): boolean =>
+  showStatus && !offline && !vmState
+
 /** The most urgent state a one-line card speaks for, hidden agents and folded workers included. */
 export function worktreeLineMark(status: TitleStatus | null): LineMark | null {
-  if (!status?.showStatus || status.offline || status.vmState) {
+  if (!status || !isPlain(status)) {
     return null
   }
   const claims = (kind: 'needs' | 'failed'): boolean =>
@@ -44,7 +48,7 @@ export function worktreeLineEnd(
   const { lineageChildCount, lineageCollapsed, onLineageToggle, windowMarkerOwnerKey } = card
   const fold =
     !windowMarkerOwnerKey && lineageChildCount > 0 && onLineageToggle ? onLineageToggle : null
-  const mark = worktreeLineMark(status)
+  const mark = worktreeLineMark(status) ?? (card.lineDone && isPlain(status) ? 'done' : null)
   const hasState = Boolean(mark || (status.vmState && status.showStatus) || status.offline)
   return {
     fold,

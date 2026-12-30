@@ -9367,6 +9367,8 @@
     "row": {
       "replyingIn": "{{place}} で返信中",
       "replyingOn": "{{place}} に返信中",
+      "workersBusy_other": "{{count}} 件のワーカーが作業中",
+      "workersBusy_one": "{{count}} 件のワーカーが作業中",
       "paused": "一時停止中",
       "reading": "メッセージを読んでいます",
       "replying": "返信中",

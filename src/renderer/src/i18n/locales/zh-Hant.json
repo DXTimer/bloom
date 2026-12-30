@@ -32799,6 +32799,8 @@
       "replying": "正在回覆",
       "replyingIn": "正在 {{place}} 中回覆",
       "replyingOn": "正在 {{place}} 上回覆",
+      "workersBusy_other": "{{count}} 個工作者忙碌中",
+      "workersBusy_one": "{{count}} 個工作者忙碌中",
       "waitingCount": "等待中的事件：{{count}}",
       "settings": "Bot 設定…",
       "waitingFor": "正在等待 {{label}}",

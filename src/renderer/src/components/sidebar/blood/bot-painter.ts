@@ -1,5 +1,6 @@
 import { BOT_GROUP_FACE_GAP } from '#shared/bots/groups/bot-group-face-layout'
 import type { AvatarArt, BadgeArt, LineMark, RowArt } from './bot-art'
+import type { LineTree } from './bot-facts'
 import { createBotBrushes, SCALE, type Context } from './bot-brushes'
 import { createBotFigures, SIDE } from './bot-figures'
 
@@ -132,6 +133,43 @@ export function createBotPainter(probe: HTMLElement, onReady: () => void) {
             marks.forEach((one) => mark(context, one, middle))
           )
         : null
+    },
+    /** The tree lines past a line that is `height` high and stands `above` under the one before it. */
+    tree(
+      { rails, branch }: LineTree,
+      above: number,
+      height: number,
+      middle: number
+    ): { image: HTMLCanvasElement; left: number; width: number } | null {
+      const starts = [...rails, ...(branch ? [branch.x] : [])]
+      if (starts.length === 0) {
+        return null
+      }
+      const left = Math.min(...starts)
+      const width = Math.max(...starts.map((x) => x + 1), branch?.to ?? 0) - left
+      const whole = above + height
+      const key = JSON.stringify(['tree', rails, branch, above, height, middle])
+      const image = drawn(key, width, whole, (context) => {
+        const ink = brushes.ink('var(--worktree-lineage-guide-color)')
+        context.fillStyle = ink
+        rails.forEach((x) => context.fillRect(x - left, 0, 1, whole))
+        if (!branch) {
+          return
+        }
+        const [x, to, y] = [branch.x - left, branch.to - left, above + middle]
+        if (!branch.last) {
+          context.fillRect(x, 0, 1, whole)
+          context.fillRect(x + 1, y, to - x - 1, 1)
+          return
+        }
+        context.strokeStyle = ink
+        context.beginPath()
+        context.moveTo(x + 0.5, 0)
+        context.arcTo(x + 0.5, y + 0.5, to, y + 0.5, 6)
+        context.lineTo(to, y + 0.5)
+        context.stroke()
+      })
+      return { image, left, width }
     },
     wide: brushes.wide
   }

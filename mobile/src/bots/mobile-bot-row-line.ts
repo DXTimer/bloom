@@ -51,6 +51,7 @@ const phoneRows = (t: Translate): BotRowLineReader<RuntimeWorktreeAgentRow> => (
       state: row.state,
       presentation: resolveProgramStatusPresentation(entry),
       now,
+      hidesTools: true,
       labels: {
         stopping: t('worktree.agentRowDisplay.stopping', 'Stopping…'),
         monitoring: t('worktree.agentRowDisplay.monitoring', 'Monitoring background tasks')

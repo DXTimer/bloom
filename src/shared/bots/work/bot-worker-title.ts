@@ -21,8 +21,12 @@ export function botWorkspaceTasks(
   type Titled = BotChatTreePlaced['dispatch'] & { title: string }
   const newest = new Map<string, Titled>()
   const firstOfWorker = new Map<string, Titled>()
+  const open = new Set<string>()
   for (const { dispatch } of placed) {
     const { worktreeId, title } = dispatch
+    if (worktreeId && !dispatch.settled) {
+      open.add(botWorkspaceHostKey(botDispatchHost(dispatch), worktreeId))
+    }
     if (!worktreeId || !title) {
       continue
     }
@@ -50,7 +54,8 @@ export function botWorkspaceTasks(
         key,
         {
           title: clipActivityTitle(title),
-          ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) })
+          ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) }),
+          ...(open.has(key) || latest.failed ? {} : { done: true as const })
         }
       ]
     })
@@ -66,13 +71,30 @@ export function botWorkerTasks(
   tasks: Readonly<Record<string, BotWorkspaceTask>> | undefined,
   botHostId: string
 ): BotWorkerTaskOf {
-  return ({ id, hostId = LOCAL_EXECUTION_HOST_ID }) => {
-    if (!tasks || (hostId === LOCAL_EXECUTION_HOST_ID && hostId !== botHostId)) {
-      return undefined
-    }
-    const key = botWorkspaceHostKey(hostId === botHostId ? LOCAL_EXECUTION_HOST_ID : hostId, id)
-    return Object.hasOwn(tasks, key) ? tasks[key] : undefined
+  return (worktree) => {
+    const key = tasks && botHostKeyOf(worktree, botHostId)
+    return key && Object.hasOwn(tasks, key) ? tasks[key] : undefined
   }
+}
+
+/** The viewer's row as the bot's host names it; undefined for one only the viewer's computer has. */
+function botHostKeyOf(
+  { id, hostId = LOCAL_EXECUTION_HOST_ID }: Pick<Worktree, 'id' | 'hostId'>,
+  botHostId: string
+): string | undefined {
+  return hostId === LOCAL_EXECUTION_HOST_ID && hostId !== botHostId
+    ? undefined
+    : botWorkspaceHostKey(hostId === botHostId ? LOCAL_EXECUTION_HOST_ID : hostId, id)
+}
+
+/** `finished` as `buildBotSidebarTree` gives it, by the bot's host's own names. */
+export function isBotWorkspaceFinished(
+  finished: ReadonlySet<string>,
+  worktree: Pick<Worktree, 'id' | 'hostId'>,
+  botHostId: string
+): boolean {
+  const key = botHostKeyOf(worktree, botHostId)
+  return key !== undefined && finished.has(key)
 }
 
 type NamedWorktree = Pick<Worktree, 'displayName' | 'displayNameMode' | 'path' | 'branch'>

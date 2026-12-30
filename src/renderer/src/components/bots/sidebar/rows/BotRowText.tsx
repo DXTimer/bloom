@@ -1,7 +1,7 @@
 // The text of every Bots sidebar row and its end: one right edge and one time spot, shared by bots, groups, chats and folders.
 import type React from 'react'
 import { useId } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import {
   CARD_TIME_SLOT_CLASS_NAME,
@@ -13,16 +13,18 @@ import { cn } from '@/lib/class-names'
 /** The row whose hover or keyboard focus `row-end-active:` waits on. */
 const ROW_END_HOST = 'group/row-end'
 
-/** A row's right inset, so its content ends on the Projects list's time edge. The card's border takes 1px of it. */
+/** A row's right inset, so its content ends on the Projects list's time edge. The card's border takes 1px
+ *  of it, and a chat or a worker stands `BOT_BOX_INSET` in from its bot's box. */
 export const BOT_ROW_END_CLASS_NAME = {
   card: cn(ROW_END_HOST, 'pr-2.5'),
-  line: cn(ROW_END_HOST, 'pr-2.75')
+  line: cn(ROW_END_HOST, 'pr-1.25'),
+  worker: cn(ROW_END_HOST, 'pr-1')
 }
 
 /** Everything at a row's end fades under its controls. Opacity, not visibility: screen readers still get it. */
 const UNDER_CONTROLS = 'row-end-active:pointer-events-none row-end-active:opacity-0'
 
-export type BotRowMark = 'permission' | 'working' | 'failed'
+export type BotRowMark = 'permission' | 'working' | 'failed' | 'done'
 
 export type BotRowFold = {
   open: boolean
@@ -31,6 +33,9 @@ export type BotRowFold = {
 }
 
 export function BotRowMarkGlyph({ mark }: { mark: BotRowMark }): React.JSX.Element {
+  if (mark === 'done') {
+    return <Check className="size-3 text-muted-foreground" aria-hidden />
+  }
   return mark === 'working' ? (
     <CardWorkingSpinner />
   ) : (
@@ -52,6 +57,7 @@ export function BotRowText({
   secondLine = null,
   secondLineEnd = null,
   fold = null,
+  foldAtRest = false,
   menu = null,
   badge = null,
   describedBy
@@ -63,6 +69,8 @@ export function BotRowText({
   secondLineEnd?: React.ReactNode
   /** A button, or only the arrow (`onToggle` left out) where the whole row folds. */
   fold?: BotRowFold | { open: boolean } | null
+  /** The arrow has a place of its own at the row's end, instead of coming under the pointer. */
+  foldAtRest?: boolean
   menu?: React.ReactNode
   /** What waits on the owner, in the time's place. Hover never covers it. */
   badge?: React.ReactNode
@@ -70,7 +78,8 @@ export function BotRowText({
   describedBy?: string
 }): React.JSX.Element {
   const badgeId = useId()
-  const controls = fold !== null || menu !== null
+  const hoverFold = foldAtRest ? null : fold
+  const controls = hoverFold !== null || menu !== null
   const underControls = controls && UNDER_CONTROLS
   const covered = cn(
     // Touch keeps the chevron on screen, so the text ends before it. The margin and padding keep
@@ -79,7 +88,7 @@ export function BotRowText({
     // Fades the text under the controls in place, so nothing moves.
     menu
       ? 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
-      : fold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
+      : hoverFold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
   )
   const nameLine = (
     <div className={cn('flex min-w-0 items-center gap-1.5', !controls && covered)}>
@@ -104,16 +113,17 @@ export function BotRowText({
       ) : null}
     </div>
   )
+  const foldDescribedBy = [describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined
   const overlay = controls ? (
     <span className="absolute inset-y-0 right-0 flex items-center gap-1.5 can-hover:opacity-0 row-end-active:opacity-100">
       {/* Touch opens the same menu with a long press on the row; a keyboard still reaches this one. */}
       {menu ? (
         <span className="flex not-can-hover:not-has-focus-visible:sr-only">{menu}</span>
       ) : null}
-      {fold ? (
+      {hoverFold ? (
         <BotRowChevron
-          fold={fold}
-          describedBy={[describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined}
+          fold={hoverFold}
+          describedBy={foldDescribedBy}
           besideMenu={menu !== null}
           besideBadge={Boolean(badge)}
         />
@@ -143,6 +153,11 @@ export function BotRowText({
           className="ml-2 flex shrink-0 items-center self-center in-data-[worktree-sidebar-drag-preview]:hidden"
         >
           {badge}
+        </span>
+      ) : null}
+      {foldAtRest && fold ? (
+        <span className="ml-1.5 flex shrink-0 self-center">
+          <BotRowChevron fold={fold} describedBy={foldDescribedBy} besideMenu />
         </span>
       ) : null}
     </>

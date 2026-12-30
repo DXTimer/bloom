@@ -32992,6 +32992,8 @@
       "replying": "답변 중",
       "replyingIn": "{{place}}에서 답변 중",
       "replyingOn": "{{place}}에 답변 중",
+      "workersBusy_other": "워커 {{count}}개 작업 중",
+      "workersBusy_one": "워커 {{count}}개 작업 중",
       "waitingCount": "대기 중인 이벤트: {{count}}개",
       "settings": "봇 설정…",
       "waitingFor": "{{label}} 대기 중",

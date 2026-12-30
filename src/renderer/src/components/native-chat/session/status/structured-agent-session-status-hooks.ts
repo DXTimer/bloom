@@ -75,6 +75,34 @@ export function useStructuredAgentSessionHostExecutionPhase(
   )
 }
 
+/** The question each of these chats waits on its person for; wakes only for their updates. */
+export function useStructuredAgentSessionQuestions(
+  sessionIds: readonly string[],
+  target: RuntimeClientTarget
+): ReadonlyMap<string, string> {
+  const feed = useMemo(() => getStructuredAgentSessionStatusFeed(target), [target])
+  useEffect(() => feed.activate(), [feed])
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const unsubscribes = sessionIds.map((id) => feed.subscribeSession(id, listener))
+      return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+    },
+    [feed, sessionIds]
+  )
+  const read = (): string =>
+    JSON.stringify(
+      sessionIds.flatMap((id) => {
+        const text = feed.getSnapshot().get(id)?.awaitsBlockingQuestion?.text
+        return text ? [[id, text]] : []
+      })
+    )
+  const questions = useSyncExternalStore(subscribe, read, () => '[]')
+  return useMemo(() => {
+    const pairs: [id: string, text: string][] = JSON.parse(questions)
+    return new Map(pairs)
+  }, [questions])
+}
+
 /** Which of these chats the host says are starting their agent; wakes only for their updates. */
 export function useStructuredAgentSessionsStarting(
   sessionIds: readonly string[],

@@ -6,6 +6,7 @@ import type {
 } from '../../../../../shared/bots/chat-tree/bot-chat-tree'
 import {
   botWorkerTasks,
+  isBotWorkspaceFinished,
   type BotWorkerTaskOf
 } from '../../../../../shared/bots/work/bot-worker-title'
 
@@ -13,11 +14,14 @@ import {
 export type BotWorkerLines = {
   lineNotes: ReadonlyMap<string, string>
   lineTaskOf: BotWorkerTaskOf
+  /** Its worker is finished, not only between two turns. */
+  lineDoneOf: (worktree: Parameters<BotWorkerTaskOf>[0]) => boolean
 }
 
 export function useBotWorkerLines(
   notes: ReadonlyMap<string, BotChatTreeWorker['note']>,
   tasks: BotChatTreeRead['workspaceTasks'],
+  finished: ReadonlySet<string>,
   botHostId: string
 ): BotWorkerLines {
   const t = useTranslate()
@@ -31,6 +35,12 @@ export function useBotWorkerLines(
           : t('bots.chats.fromClosedChatInline', 'from closed chat')
       )
     }
-    return { lineNotes, lineTaskOf: botWorkerTasks(tasks, botHostId) }
-  }, [notes, tasks, botHostId, t])
+    const lineTaskOf = botWorkerTasks(tasks, botHostId)
+    return {
+      lineNotes,
+      lineTaskOf,
+      lineDoneOf: (worktree) =>
+        lineTaskOf(worktree)?.done === true || isBotWorkspaceFinished(finished, worktree, botHostId)
+    }
+  }, [notes, tasks, finished, botHostId, t])
 }

@@ -79,7 +79,7 @@ export function useBotSidebarChatFacts({
   | 'steps'
   | 'showOlder'
 > & { held: boolean }) {
-  const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
+  const { chats, workspaceChats, workspaceChatsByHost: byHost, roomWorkspaces } = tree
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats, ownChats), [chats, ownChats])
@@ -100,8 +100,10 @@ export function useBotSidebarChatFacts({
       workspaces,
       workspaceChats,
       workspaceChatsByHost: byHost,
+      roomWorkspaces,
       botHostId: hostId,
-      foldOf: (chatId) => foldById.get(chatId),
+      // The bot's own arrow folds all of it, so a chat shows its workers until it is folded.
+      foldOf: (chatId) => foldById.get(chatId) ?? 'open',
       stepsOf: (chatId) => steps[chatId] ?? 0,
       activeLine,
       lineLive
@@ -111,6 +113,7 @@ export function useBotSidebarChatFacts({
     listed,
     workspaceChats,
     byHost,
+    roomWorkspaces,
     hostId,
     workspaces,
     folds,
@@ -154,7 +157,7 @@ export function useBotSidebarChatFacts({
     (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
   const others = useConfirmedBotOthersWorkScope(bot)
   const down = useBotHostDown(bot.hostId)
-  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, hostId)
+  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, view.finished, hostId)
   return { view, recent, older, front, frontRowShown, others: down ? null : others, workerLines }
 }
 
@@ -296,6 +299,7 @@ export function BotSidebarChats({
       onOlderFocus={setOlderFocused}
       workerLines={workerLines}
       others={others}
+      started={view.started}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
       onStep={(next) => onStep(chatView.chat.chatId, next)}
       onOpen={onOpen}
@@ -382,6 +386,7 @@ export function BotSidebarChat({
   onOlderFocus,
   workerLines,
   others,
+  started,
   lineageChildrenByParentIdentity,
   onStep,
   onOpen
@@ -396,6 +401,8 @@ export function BotSidebarChat({
   onOlderFocus: (chatId: string | null) => void
   workerLines: BotWorkerLines
   others: BotOthersWorkScope | null
+  /** The lines its data says a chat of the bot started. */
+  started: ReadonlySet<Worktree>
   lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
   onStep: (steps: number) => void
   onOpen: () => void
@@ -470,8 +477,10 @@ export function BotSidebarChat({
         </div>
       </BotChatContextMenu>
       {open ? (
-        <div className="-ml-1 flex flex-col gap-1">
+        // 18px in from the chat, clear of the line under its icon.
+        <div className="ml-3.5 flex flex-col gap-1">
           <AttachedWorktreeCards
+            startedRoots={started}
             roots={lines}
             lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
             compactLine

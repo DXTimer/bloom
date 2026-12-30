@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   Activity,
   AlertTriangle,
+  Check,
   ChevronDown,
   ChevronRight,
   CircleDashed,
@@ -25,6 +26,7 @@ const ICONS: Record<string, ReactElement> = {
   activity: <Activity strokeWidth={2.4} />,
   alert: <AlertTriangle />,
   branch: <GitBranch />,
+  check: <Check />,
   dashed: <CircleDashed />,
   down: <ChevronDown />,
   gauge: <GaugeMaxIcon strokeWidth={2.5} />,

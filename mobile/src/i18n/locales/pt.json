@@ -9577,6 +9577,9 @@
     "row": {
       "replyingIn": "Respondendo em {{place}}",
       "replyingOn": "Respondendo em {{place}}",
+      "workersBusy_one": "{{count}} worker ocupado",
+      "workersBusy_other": "{{count}} workers ocupados",
+      "workersBusy_many": "{{count}} workers ocupados",
       "paused": "Pausado",
       "reading": "Lendo sua mensagem",
       "replying": "Respondendo",

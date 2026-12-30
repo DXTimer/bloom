@@ -117,6 +117,9 @@ function normalDay(homeWorkers: BotChatTreeWorker[]): BotChatTreeChat[] {
 /** v3: only the open tabs, each chat's live lines then its last 2 finished; the new threads stay off the list. */
 export const normal = fixtureFor(normalDay(HOME_WORKERS))
 
+/** Two chats open: lines from each to the workers it started, but not to the handed-over or adopted one. */
+export const open = fixtureFor(normalDay(HOME_WORKERS), { home: 'open', 'side-2': 'open' })
+
 /** Two live chats folded by hand: live counts, then the chevron at the right edge. */
 export const folded = fixtureFor(normalDay(HOME_WORKERS), { home: 'folded', 'side-2': 'folded' })
 

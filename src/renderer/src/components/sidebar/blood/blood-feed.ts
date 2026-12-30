@@ -73,6 +73,10 @@ export type FeedBotLine = FeedFold & {
   /** A time that says something new. */
   loud: boolean
   needs: string
+  /** The picture of the tree lines past it, from the end of the line before it to its own; 0 is none. */
+  tree: number
+  treeLeft: number
+  treeWidth: number
   /** The painter's numbers for what stands before the title and at the end; 0 is nothing. */
   picture: number
   end: number
@@ -93,6 +97,8 @@ type FeedBot = FeedFold & {
   kind: 'bot' | 'folder' | 'pins'
   /** Room above it, part of its height. */
   above: number
+  /** The room under its box, part of its height; a folder and a heading have no box. */
+  under: number
   indent: number
   /** The name of a folder's options button. */
   menuName: string

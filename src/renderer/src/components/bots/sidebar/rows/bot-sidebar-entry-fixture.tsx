@@ -54,6 +54,7 @@ export const worker = (
   state,
   startedAt: NOW - HOUR,
   worktreeId: `repo-1::/${name}`,
+  dispatchId: `dispatch-${name}`,
   ...(note ? { note } : {})
 })
 

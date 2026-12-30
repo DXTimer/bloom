@@ -44,7 +44,8 @@ export function getCompactAgentStatus(
   now: number,
   lastAssistantMessageOverride?: string,
   presentation: ProgramStatusPresentation = resolveRowProgramStatus(agent).presentation,
-  t?: Translate
+  t?: Translate,
+  hidesTools = false
 ): string | null {
   const tr = t ?? translate
   return compactAgentStatusLine({
@@ -52,6 +53,7 @@ export function getCompactAgentStatus(
     state: agent.state,
     presentation,
     now,
+    hidesTools,
     labels: {
       stopping: tr('components.native-chat.status.stopping', 'Stopping…'),
       monitoring: agentStateLabel('monitoring', tr),

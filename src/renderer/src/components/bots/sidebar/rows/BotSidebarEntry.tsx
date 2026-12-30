@@ -42,8 +42,10 @@ import {
 } from '../../hosts/bot-window-scope'
 import { appStoreActions } from '@/store/actions'
 
-// One small step in from the bot's avatar, so its chats read as nested and titles keep their room.
-export const BOT_WORKSPACE_LINE_INDENT = 16
+/** How far a bot's lines stand in from its box, on both sides: under its picture. */
+export const BOT_BOX_INSET = 6
+/** The box itself stands 4 in from the list. */
+export const BOT_WORKSPACE_LINE_INDENT = 4 + BOT_BOX_INSET
 
 export { useBotSidebarEntryWorkspaces }
 
@@ -210,10 +212,10 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
         <div
           className={cn(
             // Nested workspace rows' spacing, so a selected row's highlight clears its neighbours.
-            'flex flex-col gap-1 pt-1 pb-2 transition-opacity duration-200 empty:hidden',
+            'flex flex-col gap-1 pt-1 pb-1.5 transition-opacity duration-200 empty:hidden',
             bot.paused && 'opacity-60'
           )}
-          style={{ marginLeft: BOT_WORKSPACE_LINE_INDENT }}
+          style={{ marginLeft: BOT_WORKSPACE_LINE_INDENT, marginRight: BOT_BOX_INSET }}
         >
           <BotSidebarList
             bot={bot}

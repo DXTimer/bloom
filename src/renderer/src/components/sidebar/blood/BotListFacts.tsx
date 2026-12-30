@@ -13,20 +13,25 @@ import { botWorkerPagingIndent } from '@/components/bots/work/BotWorkerPaging'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
+import type { Worktree } from '#shared/worktree/types'
 import { botSidebarWorkerPagingLabel } from '#shared/bots/sidebar/bot-sidebar-tree'
 import { attachedLineCard, useAttachedCardFamilies } from '../AttachedWorktreeCards'
 import { WORKTREE_CARD_SURFACE_MARGIN } from '../worktree-list/rows/indentation'
 import type { LineMark } from './bot-art'
-import type { BotFactsBook, LinePlace } from './bot-facts'
+import type { BotFactsBook, LinePlace, LineTree } from './bot-facts'
 import { ChatLineFacts, LinkFacts, WorkerLineFacts } from './BotLineFacts'
 import { useSaidList } from './use-said-list'
 
 /** `gap-1` between a bot's lines, and `pt-1` over the first. */
 const GAP = 4
-/** `pb-2` under them. */
-const UNDER = 8
-/** `-ml-1` around workspace lines. */
+/** `pb-1.5` under them. */
+const UNDER = 6
+/** `-ml-1` around workspace lines, and `ml-3.5` around those of a chat. */
 const WORKER_LEFT = BOT_WORKSPACE_LINE_INDENT - GAP
+const CHAT_WORKER_LEFT = BOT_WORKSPACE_LINE_INDENT + 14
+/** StarterGuide in lineage-guides.tsx: under the middle of the chat's icon. */
+const STARTER_X = CHAT_WORKER_LEFT - GAP
+const STARTER_TO = STARTER_X + 12
 const nothing = (): void => {}
 
 type ListFacts = ReturnType<typeof useBotSidebarListFacts>
@@ -55,23 +60,52 @@ export function BotListFacts(props: ListProps): React.JSX.Element | null {
 type Family = ReturnType<typeof useAttachedCardFamilies>['families'][number]
 type CardOf = (family: Family, index: number) => ReturnType<typeof attachedLineCard>
 
+type Guides = Family['projection']['frames'][number]['guides']
+
+/** LineageGuides and StarterGuide in lineage-guides.tsx; a line has at most one branch. */
+function treePast(
+  guides: Guides,
+  edge: number,
+  { leads, goesOn }: { leads: boolean; goesOn: boolean }
+): LineTree | undefined {
+  const rails = goesOn && !leads ? [STARTER_X] : []
+  for (let rail = guides?.rails ?? null; rail; rail = rail.next) {
+    rails.push(edge + rail.x)
+  }
+  const own = guides?.branch
+  const branch = leads
+    ? { x: STARTER_X, to: STARTER_TO, last: !goesOn }
+    : own
+      ? { x: edge + own.x, to: edge + own.to, last: own.last }
+      : null
+  return branch || rails.length > 0 ? { rails, branch } : undefined
+}
+
 /** A workspace with those under it, as AttachedWorktreeCards.tsx lays them out. */
 function workerLines(
   book: BotFactsBook,
   under: string,
   families: readonly Family[],
-  cardOf: CardOf
+  cardOf: CardOf,
+  /** Of the chat above them; without one they only stand in the bot's list. */
+  started?: ReadonlySet<Worktree>
 ): { places: LinePlace[]; lines: React.JSX.Element[] } {
   const places: LinePlace[] = []
-  const lines = families.flatMap((family) =>
+  const edge = started ? CHAT_WORKER_LEFT : WORKER_LEFT
+  const lastStarted = families.findLastIndex(({ rows }) => started?.has(rows[0].worktree))
+  const lines = families.flatMap((family, place) =>
     family.rows.map((row, at) => {
       const key = `${under} ${row.rowKey}`
-      const { before, left, closing, after } = family.projection.frames[at]
+      const { before, left, closing, after, guides } = family.projection.frames[at]
       places.push({
         key,
         gap: (at === 0 ? GAP : 0) + before,
-        left: WORKER_LEFT + left + WORKTREE_CARD_SURFACE_MARGIN,
-        below: closing + after
+        left: edge + left + WORKTREE_CARD_SURFACE_MARGIN,
+        below: closing + after,
+        tree: treePast(guides, edge, {
+          leads: at === 0 && started?.has(row.worktree) === true,
+          goesOn: place < lastStarted
+        })
       })
       return <WorkerLineFacts key={key} {...cardOf(family, at)} book={book} id={key} />
     })
@@ -160,12 +194,11 @@ function BotChatsFacts({
   const places: LinePlace[] = []
   const said: React.JSX.Element[] = []
   let family = 0
-  const addWorkers = (count: number, under: string): void => {
+  const addWorkers = (count: number, under: string, started?: ReadonlySet<Worktree>): void => {
     const own = attached.families.slice(family, family + count)
     family += count
-    const all = workerLines(book, under, own, (one, at) =>
-      attachedLineCard(one, at, attached, cards)
-    )
+    const card: CardOf = (one, at) => attachedLineCard(one, at, attached, cards)
+    const all = workerLines(book, under, own, card, started)
     places.push(...all.places)
     said.push(...all.lines)
   }
@@ -194,6 +227,7 @@ function BotChatsFacts({
             onOlderFocus={nothing}
             workerLines={chats.workerLines}
             others={others}
+            started={chats.view.started}
             lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
             onStep={onStep}
             onOpen={nothing}
@@ -204,10 +238,10 @@ function BotChatsFacts({
     if (!open) {
       return
     }
-    addWorkers(view.lines.length, key)
+    addWorkers(view.lines.length, key, chats.view.started)
     if (view.paging || steps > 0) {
       const indent = botWorkerPagingIndent(view.lines, { botSidebarView, repos })
-      const at = { left: WORKER_LEFT + indent, below: GAP }
+      const at = { left: CHAT_WORKER_LEFT + indent, below: GAP }
       if (view.paging) {
         places.push({ key: `${key} more`, gap: GAP, ...at })
       }
