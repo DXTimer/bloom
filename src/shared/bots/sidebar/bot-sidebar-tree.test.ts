@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BotChatFold, BotChatTreeChat, BotChatTreeWorker } from '../chat-tree/bot-chat-tree'
 import { botSidebarListedChats, type BotSidebarWorkspaceLike } from './bot-sidebar-chat-groups'
-import { buildBotSidebarTree } from './bot-sidebar-tree'
+import { buildBotSidebarTree, finishedBotWorkspaces } from './bot-sidebar-tree'
 import { chatPaneKey } from '../../agent-session/view/chat-pane-address'
 
 const running = (worktreeId: string): BotChatTreeWorker => ({
@@ -162,7 +162,51 @@ describe('buildBotSidebarTree on who started a line and whether it is finished',
       ended('failed', { state: 'failed', settledAt: 2 }),
       ended('again', { settledAt: 2 })
     ]
-    const tree = treeOf({ chats: [{ ...home, running: [running('again')], finished }] })
-    expect([...tree.finished]).toEqual([`${LOCAL}reported`])
+    const chats = [{ ...home, running: [running('again')], finished }]
+    expect([...finishedBotWorkspaces(chats)]).toEqual([`${LOCAL}reported`])
+  })
+})
+
+// A wrong answer here hides work that failed or waits on the owner.
+describe('buildBotSidebarTree with finished workers behind a count', () => {
+  const ids = ['asks', 'works', 'failed', 'cut-off', 'stays', 'open', 'done-1', 'done-2']
+  const done = new Set(['asks', 'failed', 'stays', 'open', 'done-1', 'done-2'])
+  const viewOf = (isOpen: boolean) => {
+    const home: BotChatTreeChat = {
+      ...chat('home', true, []),
+      origin: 'home',
+      running: [running('works')],
+      finished: [{ ...running('cut-off'), state: 'done' }]
+    }
+    const [view] = buildBotSidebarTree<BotSidebarWorkspaceLike>({
+      chats: [home],
+      workspaces: ids.map(made),
+      workspaceChats: Object.fromEntries(ids.map((id) => [id, 'home'])),
+      foldOf: () => 'open',
+      stepsOf: () => 0,
+      activeLineId: 'open',
+      finished: {
+        isDone: ({ id }) => done.has(id),
+        isCalm: ({ id }) => id !== 'asks' && id !== 'failed',
+        placeOf: ({ id }) => ({ stays: 0, works: 1 })[id],
+        isOpen: () => isOpen,
+        stepsOf: () => 0
+      }
+    }).chats
+    return { lines: view!.lines.map(({ id }) => id), finished: view!.finished }
+  }
+
+  it('keeps every line that says something, and the open one, before the count', () => {
+    const { lines, finished } = viewOf(false)
+    // The two that hold their place do so in their order.
+    expect(lines).toEqual(['stays', 'asks', 'failed', 'cut-off', 'works', 'open'])
+    expect(finished?.all.map(({ id }) => id)).toEqual(['done-1', 'done-2'])
+    expect(finished?.lines).toEqual([])
+  })
+
+  it('lists the finished ones once opened, the open one where it stood', () => {
+    const { lines, finished } = viewOf(true)
+    expect(lines).toEqual(['stays', 'asks', 'failed', 'cut-off', 'works'])
+    expect(finished?.lines.map(({ id }) => id)).toEqual(['open', 'done-1', 'done-2'])
   })
 })

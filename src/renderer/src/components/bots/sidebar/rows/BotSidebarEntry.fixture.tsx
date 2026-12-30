@@ -1,8 +1,9 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
-import type {
-  BotChatTreeChat,
-  BotChatTreeWorker
+import {
+  botChatFinishedFoldId,
+  type BotChatTreeChat,
+  type BotChatTreeWorker
 } from '../../../../../../shared/bots/chat-tree/bot-chat-tree'
 import { worktreeWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { chat, clickText, fixtureFor, HOUR, NOW, worker } from './bot-sidebar-entry-fixture'
@@ -119,6 +120,11 @@ export const normal = fixtureFor(normalDay(HOME_WORKERS))
 
 /** Two chats open: lines from each to the workers it started, but not to the handed-over or adopted one. */
 export const open = fixtureFor(normalDay(HOME_WORKERS), { home: 'open', 'side-2': 'open' })
+
+/** Home Chat's finished workers listed. */
+export const finishedOpen = fixtureFor(normalDay(HOME_WORKERS), {
+  [botChatFinishedFoldId('home')]: 'open'
+})
 
 /** Two live chats folded by hand: live counts, then the chevron at the right edge. */
 export const folded = fixtureFor(normalDay(HOME_WORKERS), { home: 'folded', 'side-2': 'folded' })

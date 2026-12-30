@@ -112,6 +112,7 @@ priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
         title_w: l.f64_or("titleWidth", 0.0)?.to_f32()
         title: l.str_or("title", "")?
         name_w: l.f64_or("nameWidth", 0.0)?.to_f32()
+        dot: l.f64_or("dot", 0.0)?.to_u32()
         value: l.str_or("value", "")?
         loud: l.bool_or("loud", false)?
         needs: l.str_or("needs", "")?

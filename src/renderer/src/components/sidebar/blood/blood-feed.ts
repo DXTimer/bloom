@@ -71,6 +71,9 @@ export type FeedBotLine = FeedFold & {
   title: string
   /** How wide its title is, for the arrow after it. */
   nameWidth: number
+  /** What a dot right after the title says, and the dot's picture; 0 is none. */
+  news: string
+  dot: number
   value: string
   /** A time that says something new. */
   loud: boolean

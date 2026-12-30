@@ -7,6 +7,11 @@ import {
   useBotSidebarChatRow,
   type useBotSidebarChatFacts
 } from '@/components/bots/sidebar/rows/BotSidebarChats'
+import { botFinishedLabel, botFinishedNews } from '@/components/bots/sidebar/rows/BotFinishedRow'
+import {
+  toggleBotFinishedLines,
+  useAnyLineUnread
+} from '@/components/bots/work/use-bot-finished-lines'
 import { repoMarkAppearance } from '@/components/repo/RepoMark'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -43,7 +48,8 @@ const ROW = 24
 /** `pl-1` and the glyph's `gap-1.5`, BotSidebarChats.tsx. */
 const CHAT_MARK = { x: 4, size: 12 }
 const MARK_GAP = 6
-/** The check's ink ends before its box does; the shift puts it on the edge the times have. */
+/** The check's ink ends before its box does; the shift puts it on the edge the times have. An arrow
+ *  among the checks has its middle where theirs is. */
 const CHECK_SHIFT = 1.5
 /** The project's name under a title: 11/16 high text, pulled up by 4 with 4 under it. */
 const PROJECT_LINE = 16
@@ -51,6 +57,7 @@ const MUTED = 'var(--muted-foreground)'
 const PLAIN = {
   link: false,
   height: ROW,
+  news: '',
   value: '',
   loud: false,
   needs: '',
@@ -104,6 +111,44 @@ export function LinkFacts({
 }
 
 type ChatFacts = ReturnType<typeof useBotSidebarChatFacts>
+
+/** Tells what the row over a chat's finished workers says; draws nothing. */
+export function FinishedRowFacts({
+  book,
+  id,
+  text,
+  bot,
+  chatId,
+  finished: { all, open }
+}: {
+  book: BotFactsBook
+  id: string
+  /** Where the workers' titles start, from the row's left edge. */
+  text: number
+  bot: Bot
+  chatId: string
+  finished: NonNullable<ChatFacts['recent'][number]['finished']>
+}): null {
+  const t = useTranslate()
+  const news = useAnyLineUnread(all)
+  useSaidLine(
+    book,
+    id,
+    {
+      ...PLAIN,
+      text,
+      title: botFinishedLabel(t, all.length),
+      news: news ? botFinishedNews(t) : '',
+      quiet: true,
+      endMarks: [icon(open ? 'fold-down' : 'fold-right', 16, CHECK_SHIFT - 2, MUTED)],
+      endWidth: 12,
+      is: 'fold',
+      open
+    },
+    { open: () => toggleBotFinishedLines(bot, chatId, open) }
+  )
+  return null
+}
 
 /** Tells what one chat's row says; draws nothing. */
 export function ChatLineFacts({

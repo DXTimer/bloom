@@ -43,6 +43,23 @@ export function useBotsRevealSettle(entryKey: string, settled: boolean): void {
 }
 
 /** Folded chat holding a reveal request's root worker line, matched by host-qualified identity. */
+/** The chat behind whose count of finished workers the revealed one stands. */
+export function findFinishedRevealChatId(
+  chats: readonly BotSidebarChatView<Worktree>[],
+  revealWorker: SidebarBotsRevealTarget['worker']
+): string | undefined {
+  if (!revealWorker) {
+    return undefined
+  }
+  const root = revealWorker.ancestors[0]
+  const identity = root ? getWorktreeHostIdentity(root) : revealWorker.identity
+  return chats.find(
+    ({ finished }) =>
+      finished?.open === false &&
+      finished.all.some((line) => getWorktreeHostIdentity(line) === identity)
+  )?.chat.chatId
+}
+
 export function findFoldedRevealChatId(
   chats: readonly BotSidebarChatView<Worktree>[],
   revealWorker: SidebarBotsRevealTarget['worker']

@@ -2,6 +2,7 @@ import type { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sideba
 import { NO_FEED_BOTS, type FeedBotLine, type FeedBots } from './blood-feed'
 import type { BotFactsBook, LineFacts, LinePlace } from './bot-facts'
 import { NO_ROW } from './BotFacts'
+import type { LineMark } from './bot-art'
 import type { BotPainter, FaceRing } from './bot-painter'
 import { spotKey, type BotSpots } from './bot-list-offset'
 
@@ -19,6 +20,10 @@ const FIRST_LINE_PICTURE = 100_000
 /** `pl-3` around a row in a folder, SidebarBotsSectionContent.tsx. */
 const FOLDER_INDENT = 12
 const ROW = 48
+/** BotFinishedRow.tsx */
+const NEWS_DOT: readonly LineMark[] = [
+  { kind: 'dot', x: 0, size: 7, ink: 'var(--activity-bell-dot)' }
+]
 /** `text-[13px]`, BotSidebarRow.tsx. */
 const NAME_SIZE = 13
 const PINS_HEADER = 28
@@ -89,13 +94,14 @@ export function feedOfFacts(
   ): FeedBotLine => {
     const { marks, endMarks, link, ...said } = facts
     const at = lineKeys.push(place.key) - 1
-    const id = FIRST_LINE_PICTURE + 3 * at
+    const id = FIRST_LINE_PICTURE + 4 * at
     const middle = middleOf(facts.height)
     spots.set(spotKey('line', at), { top: listed + top, height: facts.height })
     const tree = place.tree && painter.tree(place.tree, top - from, facts.height, middle)
     return {
       ...said,
       at,
+      dot: facts.news ? picture(id + 3, painter.marks(NEWS_DOT, 7, facts.height, middle)) : 0,
       tree: picture(id + 2, tree?.image ?? null),
       treeLeft: tree ? tree.left + indent : 0,
       treeWidth: tree?.width ?? 0,

@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react'
 import { olderRowView } from '@/components/bots/sidebar/BotSidebarOlderChats'
+import { botChatShownLines } from '@/components/bots/sidebar/rows/BotChatWorkerLines'
 import {
   BotSidebarChat,
   useBotSidebarChatFacts
@@ -14,12 +15,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
 import type { Worktree } from '#shared/worktree/types'
+import { botChatFinishedFoldId } from '#shared/bots/chat-tree/bot-chat-tree'
 import { botSidebarWorkerPagingLabel } from '#shared/bots/sidebar/bot-sidebar-tree'
 import { attachedLineCard, useAttachedCardFamilies } from '../AttachedWorktreeCards'
 import { WORKTREE_CARD_SURFACE_MARGIN } from '../worktree-list/rows/indentation'
 import type { LineMark } from './bot-art'
 import type { BotFactsBook, LinePlace, LineTree } from './bot-facts'
-import { ChatLineFacts, LinkFacts, WorkerLineFacts } from './BotLineFacts'
+import { ChatLineFacts, FinishedRowFacts, LinkFacts, WorkerLineFacts } from './BotLineFacts'
 import { useSaidList } from './use-said-list'
 
 /** `gap-1` between a bot's lines, and `pt-1` over the first. */
@@ -33,6 +35,9 @@ const CHAT_WORKER_LEFT = BOT_WORKSPACE_LINE_INDENT + 14
 const STARTER_X = CHAT_WORKER_LEFT - GAP
 const STARTER_TO = STARTER_X + 12
 const nothing = (): void => {}
+
+/** The pointer or the focus is in Blood's list of bots, where nothing may move under it. */
+export const BotListHeld = createContext(false)
 
 type ListFacts = ReturnType<typeof useBotSidebarListFacts>
 type ListProps = {
@@ -88,7 +93,9 @@ function workerLines(
   families: readonly Family[],
   cardOf: CardOf,
   /** Of the chat above them; without one they only stand in the bot's list. */
-  started?: ReadonlySet<Worktree>
+  started?: ReadonlySet<Worktree>,
+  /** The line past them leads to a row under them. */
+  goesOn = false
 ): { places: LinePlace[]; lines: React.JSX.Element[] } {
   const places: LinePlace[] = []
   const edge = started ? CHAT_WORKER_LEFT : WORKER_LEFT
@@ -104,7 +111,7 @@ function workerLines(
         below: closing + after,
         tree: treePast(guides, edge, {
           leads: at === 0 && started?.has(row.worktree) === true,
-          goesOn: place < lastStarted
+          goesOn: goesOn || place < lastStarted
         })
       })
       return <WorkerLineFacts key={key} {...cardOf(family, at)} book={book} id={key} />
@@ -116,14 +123,17 @@ function workerLines(
 function PagingFacts({
   book,
   id,
-  view: { paging, steps },
+  paging,
+  steps,
   onStep
 }: {
   book: BotFactsBook
   id: string
-  view: ReturnType<typeof useBotSidebarChatFacts>['recent'][number]
   onStep: (steps: number) => void
-}): React.JSX.Element {
+} & Pick<
+  ReturnType<typeof useBotSidebarChatFacts>['recent'][number],
+  'paging' | 'steps'
+>): React.JSX.Element {
   const t = useTranslate()
   const label = paging && botSidebarWorkerPagingLabel(t, paging)
   const look = { height: 16, size: 11, text: 0 }
@@ -161,8 +171,9 @@ function BotChatsFacts({
 }: ListProps & { facts: ListFacts }): React.JSX.Element {
   const t = useTranslate()
   // Settled before the first look at the clock, a chat would fold while it is being read.
-  const [held, setHeld] = useState(true)
-  useLayoutEffect(() => setHeld(false), [])
+  const [starting, setStarting] = useState(true)
+  useLayoutEffect(() => setStarting(false), [])
+  const held = useContext(BotListHeld) || starting
   const chats = useBotSidebarChatFacts({
     bot,
     tree: chatTree,
@@ -179,7 +190,7 @@ function BotChatsFacts({
   }, [frontRowShown, onFrontRowShown])
   const { stray } = chats.view
   const roots = useMemo(
-    () => [...recent.flatMap(({ open, lines }) => (open ? lines : [])), ...stray],
+    () => [...recent.flatMap((view) => (view.open ? botChatShownLines(view) : [])), ...stray],
     [recent, stray]
   )
   const { lineageChildrenByParentIdentity } = list
@@ -194,19 +205,23 @@ function BotChatsFacts({
   const places: LinePlace[] = []
   const said: React.JSX.Element[] = []
   let family = 0
-  const addWorkers = (count: number, under: string, started?: ReadonlySet<Worktree>): void => {
+  const addWorkers = (
+    count: number,
+    under: string,
+    started?: ReadonlySet<Worktree>,
+    goesOn = false
+  ): void => {
     const own = attached.families.slice(family, family + count)
     family += count
     const card: CardOf = (one, at) => attachedLineCard(one, at, attached, cards)
-    const all = workerLines(book, under, own, card, started)
+    const all = workerLines(book, under, own, card, started, goesOn)
     places.push(...all.places)
     said.push(...all.lines)
   }
   const addChat = (view: (typeof recent)[number], folded: boolean): void => {
-    const { chat, open, steps } = view
+    const { chat, open, finished } = view
     const key = `${id} ${chat.chatId}`
     const active = front?.entityId === chat.chatId
-    const onStep = (next: number): void => paging.setChatSteps(chat.chatId, next)
     places.push({ key, gap: GAP, left: BOT_WORKSPACE_LINE_INDENT })
     said.push(
       <ChatLineFacts
@@ -221,7 +236,7 @@ function BotChatsFacts({
           <BotSidebarChat
             bot={bot}
             // Its row alone: Blood draws what stands under it.
-            view={{ ...view, lines: [], paging: null, steps: 0 }}
+            view={{ ...view, lines: [], paging: null, steps: 0, finished: null }}
             folded={folded}
             active={active}
             onOlderFocus={nothing}
@@ -229,7 +244,7 @@ function BotChatsFacts({
             others={others}
             started={chats.view.started}
             lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-            onStep={onStep}
+            onStep={nothing}
             onOpen={nothing}
           />
         )}
@@ -238,20 +253,71 @@ function BotChatsFacts({
     if (!open) {
       return
     }
-    addWorkers(view.lines.length, key, chats.view.started)
-    if (view.paging || steps > 0) {
-      const indent = botWorkerPagingIndent(view.lines, { botSidebarView, repos })
-      const at = { left: CHAT_WORKER_LEFT + indent, below: GAP }
-      if (view.paging) {
-        places.push({ key: `${key} more`, gap: GAP, ...at })
+    const { started } = chats.view
+    const indent = botWorkerPagingIndent(finished ? [...view.lines, ...finished.all] : view.lines, {
+      botSidebarView,
+      repos
+    })
+    const addPaging = (
+      stepsId: string,
+      under: string,
+      { paging: more, steps }: Pick<typeof view, 'paging' | 'steps'>,
+      tree?: LineTree
+    ): void => {
+      if (!more && steps === 0) {
+        return
+      }
+      const at = { gap: GAP, left: CHAT_WORKER_LEFT + indent, below: GAP, tree }
+      if (more) {
+        places.push({ key: `${under} more`, ...at })
       }
       if (steps > 0) {
-        places.push({ key: `${key} fewer`, gap: GAP, ...at, beside: view.paging !== null })
+        places.push({ key: `${under} fewer`, ...at, beside: more !== null })
       }
       said.push(
-        <PagingFacts key={`${key} paging`} book={book} id={key} view={view} onStep={onStep} />
+        <PagingFacts
+          key={`${under} paging`}
+          book={book}
+          id={under}
+          paging={more}
+          steps={steps}
+          onStep={(next) => paging.setChatSteps(stepsId, next)}
+        />
       )
     }
+    addWorkers(view.lines.length, key, started, finished !== null)
+    addPaging(chat.chatId, key, view, finished ? { rails: [STARTER_X], branch: null } : undefined)
+    if (!finished) {
+      return
+    }
+    const under = `${key} finished`
+    places.push({
+      key: under,
+      gap: GAP,
+      left: CHAT_WORKER_LEFT + WORKTREE_CARD_SURFACE_MARGIN,
+      tree: {
+        rails: [],
+        branch: {
+          x: STARTER_X,
+          // No icon stands before its text, so the line runs on to it.
+          to: CHAT_WORKER_LEFT + indent - GAP,
+          last: !finished.lines.some((line) => started.has(line))
+        }
+      }
+    })
+    said.push(
+      <FinishedRowFacts
+        key={under}
+        book={book}
+        id={under}
+        text={indent - WORKTREE_CARD_SURFACE_MARGIN}
+        bot={bot}
+        chatId={chat.chatId}
+        finished={finished}
+      />
+    )
+    addWorkers(finished.lines.length, under, started)
+    addPaging(botChatFinishedFoldId(chat.chatId), under, finished)
   }
   recent.forEach((view) => addChat(view, false))
   if (older.length > 0) {

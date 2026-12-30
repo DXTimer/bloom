@@ -30,6 +30,9 @@ const ICONS: Record<string, ReactElement> = {
   dashed: <CircleDashed />,
   down: <ChevronDown />,
   gauge: <GaugeMaxIcon strokeWidth={2.5} />,
+  // As wide and as thin as the check at 12px, when drawn at 16.
+  'fold-down': <ChevronDown strokeWidth={1.5} />,
+  'fold-right': <ChevronRight strokeWidth={1.5} />,
   loader: <Loader2 />,
   moon: <Moon />,
   plus: <Plus />,

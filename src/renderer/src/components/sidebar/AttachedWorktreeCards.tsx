@@ -217,6 +217,7 @@ export function AttachedWorktreeCards({
   lineTaskOf,
   lineDoneOf,
   startedRoots,
+  guideGoesOn = false,
   onOpen
 }: {
   roots: readonly Worktree[]
@@ -237,6 +238,8 @@ export function AttachedWorktreeCards({
   lineDoneOf?: (worktree: Worktree) => boolean
   /** The roots the chat above them started, which lines lead to. */
   startedRoots?: ReadonlySet<Worktree>
+  /** The line past them leads to more, under these. */
+  guideGoesOn?: boolean
   /** Runs when a card is opened, as a sidebar card closes the workspace board. */
   onOpen?: () => void
 }): React.JSX.Element {
@@ -299,7 +302,7 @@ export function AttachedWorktreeCards({
             <div key={rows[0].rowKey} className="relative">
               <StarterGuide
                 branch={startedRoots?.has(rows[0].worktree) ?? false}
-                goesOn={at < lastStarted}
+                goesOn={guideGoesOn || at < lastStarted}
               />
               {drawLine(0)}
             </div>

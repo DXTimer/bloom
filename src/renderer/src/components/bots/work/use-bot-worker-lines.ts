@@ -6,7 +6,6 @@ import type {
 } from '../../../../../shared/bots/chat-tree/bot-chat-tree'
 import {
   botWorkerTasks,
-  isBotWorkspaceFinished,
   type BotWorkerTaskOf
 } from '../../../../../shared/bots/work/bot-worker-title'
 
@@ -21,7 +20,7 @@ export type BotWorkerLines = {
 export function useBotWorkerLines(
   notes: ReadonlyMap<string, BotChatTreeWorker['note']>,
   tasks: BotChatTreeRead['workspaceTasks'],
-  finished: ReadonlySet<string>,
+  lineDoneOf: BotWorkerLines['lineDoneOf'],
   botHostId: string
 ): BotWorkerLines {
   const t = useTranslate()
@@ -35,12 +34,6 @@ export function useBotWorkerLines(
           : t('bots.chats.fromClosedChatInline', 'from closed chat')
       )
     }
-    const lineTaskOf = botWorkerTasks(tasks, botHostId)
-    return {
-      lineNotes,
-      lineTaskOf,
-      lineDoneOf: (worktree) =>
-        lineTaskOf(worktree)?.done === true || isBotWorkspaceFinished(finished, worktree, botHostId)
-    }
-  }, [notes, tasks, finished, botHostId, t])
+    return { lineNotes, lineTaskOf: botWorkerTasks(tasks, botHostId), lineDoneOf }
+  }, [notes, tasks, lineDoneOf, botHostId, t])
 }
