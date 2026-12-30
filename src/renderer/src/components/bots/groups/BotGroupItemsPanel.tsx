@@ -38,6 +38,10 @@ import { useGroupItemOwnerCheck, type GroupItemOwner } from './bot-group-items-s
 import { useBotItemsFilter } from '../items/list/use-bot-items-filter'
 import { useBotItemsHeldView } from '../items/list/use-bot-items-held-view'
 import { hasPendingBotItemOpenRequest, useBotItemOpenRequest } from '../items/opening/bot-item-open'
+import {
+  useBotHomeOverviewScroll,
+  useShowBotHomeOverview
+} from '../items/opening/bot-home-overview'
 import { botItemWalkReturnRow } from '../../../../../shared/bots/items/bot-item-walk'
 import { loadedBotItemWalkList, useBotItemWalk } from '../items/use-bot-item-walk'
 import { useGroupOpenItemOwner } from '../items/bot-item-cold-restore'
@@ -134,6 +138,15 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
     )
   }
   useBotItemOpenRequest(group, (uid, ownerBotId) => openItem(uid, ownerBotId))
+  useShowBotHomeOverview(
+    walk.uid === null
+      ? null
+      : () => {
+          setOpenOwner(null)
+          setReturnTo(null)
+          walk.close()
+        }
+  )
   const back = (): void => {
     facePictures.retryFailed()
     setOpenOwner(null)
@@ -173,6 +186,7 @@ export function BotGroupItemsPanel({ group }: { group: BotGroup }): React.JSX.El
   if (nextHeldKey !== heldKey) {
     setHeldKey(nextHeldKey)
   }
+  useBotHomeOverviewScroll(botRefKey(group), openBot !== null, scroll)
   useBotItemBackFocus(openBot !== null, scroll)
   // An item outside the loaded pages (an older Closed one) asks each member's computer whose it is
   // before falling back to the list. Cold restores bypass all-host fan-out using the saved ownerKey.
