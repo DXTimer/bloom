@@ -19,6 +19,8 @@ const FIRST_LINE_PICTURE = 100_000
 /** `pl-3` around a row in a folder, SidebarBotsSectionContent.tsx. */
 const FOLDER_INDENT = 12
 const ROW = 48
+/** `text-[13px]`, BotSidebarRow.tsx. */
+const NAME_SIZE = 13
 const PINS_HEADER = 28
 /** `pb-1.5` under a bot's box, BotSidebarDragFrame.tsx. */
 const UNDER_BOX = 6
@@ -64,6 +66,9 @@ export function feedOfFacts(
   const signals = new Map(faces.map(({ at, signal }) => [at, signal]))
   const pinsShown = shown[0]?.kind === 'pins' ? 1 : 0
   let listed = 0
+  /** `font-semibold` or not. */
+  const nameWide = (name: string, size: number, bold: boolean): number =>
+    painter.wide(name, size, bold ? 600 : 400) + 0.5
 
   const picture = (id: number, made: HTMLCanvasElement | null): number => {
     if (made) {
@@ -97,6 +102,7 @@ export function feedOfFacts(
       top,
       left,
       text: left + facts.text,
+      nameWidth: nameWide(facts.title, facts.size, facts.bold),
       titleWidth: link ? painter.wide(facts.title, facts.size) + 0.5 : 0,
       picture: picture(id, painter.marks(marks, facts.text, facts.height, middle)),
       end: picture(id + 1, painter.marks(endMarks, facts.endWidth, facts.height, middle)),
@@ -160,6 +166,7 @@ export function feedOfFacts(
       under: room,
       indent,
       name: isPins ? view.pinsName : nameOfBotRow(entry),
+      nameWidth: isPins ? 0 : nameWide(nameOfBotRow(entry), NAME_SIZE, said.unread),
       picture: id,
       faceWorking: signal === 'working',
       height,

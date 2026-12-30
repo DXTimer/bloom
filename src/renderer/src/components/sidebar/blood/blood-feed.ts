@@ -69,6 +69,8 @@ export type FeedBotLine = FeedFold & {
   /** Only for a link. */
   titleWidth: number
   title: string
+  /** How wide its title is, for the arrow after it. */
+  nameWidth: number
   value: string
   /** A time that says something new. */
   loud: boolean
@@ -106,6 +108,8 @@ type FeedBot = FeedFold & {
   height: number
   lines: FeedBotLine[]
   name: string
+  /** How wide its name is, for the arrow after it. */
+  nameWidth: number
   line: string
   age: string
   needs: string

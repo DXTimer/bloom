@@ -34,7 +34,7 @@ export type BotRowFold = {
 
 export function BotRowMarkGlyph({ mark }: { mark: BotRowMark }): React.JSX.Element {
   if (mark === 'done') {
-    return <Check className="size-3 text-muted-foreground" aria-hidden />
+    return <Check className="size-3 translate-x-[1.5px] text-muted-foreground" aria-hidden />
   }
   return mark === 'working' ? (
     <CardWorkingSpinner />
@@ -69,7 +69,7 @@ export function BotRowText({
   secondLineEnd?: React.ReactNode
   /** A button, or only the arrow (`onToggle` left out) where the whole row folds. */
   fold?: BotRowFold | { open: boolean } | null
-  /** The arrow has a place of its own at the row's end, instead of coming under the pointer. */
+  /** The arrow stands right after the name, as a header's does, instead of coming under the pointer. */
   foldAtRest?: boolean
   menu?: React.ReactNode
   /** What waits on the owner, in the time's place. Hover never covers it. */
@@ -90,9 +90,15 @@ export function BotRowText({
       ? 'row-end-active:mask-[linear-gradient(to_left,transparent_48px,#000_60px)]'
       : hoverFold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
   )
+  const foldDescribedBy = [describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined
   const nameLine = (
     <div className={cn('flex min-w-0 items-center gap-1.5', !controls && covered)}>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">{children}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        {children}
+        {foldAtRest && fold ? (
+          <BotRowChevron fold={fold} describedBy={foldDescribedBy} afterName />
+        ) : null}
+      </span>
       {value ? (
         <span
           data-bot-row-value=""
@@ -113,7 +119,6 @@ export function BotRowText({
       ) : null}
     </div>
   )
-  const foldDescribedBy = [describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined
   const overlay = controls ? (
     <span className="absolute inset-y-0 right-0 flex items-center gap-1.5 can-hover:opacity-0 row-end-active:opacity-100">
       {/* Touch opens the same menu with a long press on the row; a keyboard still reaches this one. */}
@@ -155,11 +160,6 @@ export function BotRowText({
           {badge}
         </span>
       ) : null}
-      {foldAtRest && fold ? (
-        <span className="ml-1.5 flex shrink-0 self-center">
-          <BotRowChevron fold={fold} describedBy={foldDescribedBy} besideMenu />
-        </span>
-      ) : null}
     </>
   )
 }
@@ -177,12 +177,14 @@ export function BotRowChevron({
   fold,
   describedBy,
   besideMenu = false,
-  besideBadge = false
+  besideBadge = false,
+  afterName = false
 }: {
   fold: BotRowFold | { open: boolean }
   describedBy: string | undefined
   besideMenu?: boolean
   besideBadge?: boolean
+  afterName?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const icon = (
@@ -190,9 +192,10 @@ export function BotRowChevron({
       aria-hidden
       // The shift puts the open arrow's ink on the edge. The same when folded, so it turns in place.
       className={cn(
-        'size-3.5 transition-transform',
+        'transition-transform',
+        afterName ? 'size-2.5' : 'size-3.5',
         !fold.open && '-rotate-90',
-        !besideBadge && 'translate-x-[2.75px]'
+        !besideBadge && !afterName && 'translate-x-[2.75px]'
       )}
     />
   )
@@ -203,9 +206,9 @@ export function BotRowChevron({
     <button
       type="button"
       className={cn(
-        'relative flex h-5 cursor-pointer items-center rounded-sm text-muted-foreground outline-none before:absolute before:-inset-x-3 before:-inset-y-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+        'relative flex h-5 shrink-0 cursor-pointer items-center rounded-sm text-muted-foreground outline-none before:absolute before:-inset-x-3 before:-inset-y-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
         // Stops at the gap, off the menu button. Touch hides that button, so it keeps the full reach.
-        besideMenu && 'can-hover:before:-left-1.5',
+        (besideMenu || afterName) && 'can-hover:before:-left-1.5',
         besideBadge && 'before:-right-1.5'
       )}
       aria-label={botRowFoldLabel(t, fold)}
