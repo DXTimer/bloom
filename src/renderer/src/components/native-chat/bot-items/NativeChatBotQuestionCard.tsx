@@ -36,13 +36,16 @@ export function NativeChatBotQuestionCard({
   bot,
   asked,
   questionId,
-  onOpenItem
+  onOpenItem,
+  answeredLine
 }: {
   /** The bot that owns the item. */
   bot: Bot
   asked: NativeChatBotAskedItem
   questionId: string
   onOpenItem: () => void
+  /** Says the answer where the whole line has no room, as on a hover card. */
+  answeredLine?: (answer: string) => React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotHostOffline(bot.hostId)
@@ -103,6 +106,18 @@ export function NativeChatBotQuestionCard({
   }
   const closed = question?.state === 'closed' ? question : null
   const answer = closed?.answer ?? null
+  if (answer && answeredLine) {
+    return (
+      <div
+        ref={root}
+        data-bot-question-state="closed"
+        tabIndex={-1}
+        className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {answeredLine(answer)}
+      </div>
+    )
+  }
   const fact = view.deleted
     ? t('bots.items.view.deleted', 'This item was deleted.')
     : question?.state === 'snoozed'

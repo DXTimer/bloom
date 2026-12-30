@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, type FocusEvent, type KeyboardEvent } from 'react'
-import { ANSWER_CARD_ATTRIBUTE, answerCardHasFocus } from './answer-card'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type FocusEvent,
+  type KeyboardEvent,
+  type PointerEvent
+} from 'react'
+import { ANSWER_CARD_ATTRIBUTE, answerCardHasFocus, noteAnswerCardKeys } from './answer-card'
 
 const STOPS = 'button:not(:disabled), textarea:not(:disabled), input:not(:disabled), a[href]'
 
@@ -31,7 +39,7 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
         return
       }
       // An answered question takes its field, and the focus, with it without a blur.
-      const onMove = (event: PointerEvent): void => {
+      const onMove = (event: globalThis.PointerEvent): void => {
         if (event.target instanceof Node && node.contains(event.target)) {
           return
         }
@@ -85,8 +93,11 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
         }
         settle(false)
       },
+      onPointerDownCapture: (event: PointerEvent<HTMLElement>): void =>
+        noteAnswerCardKeys(event.currentTarget, false),
       onKeyDown: (event: KeyboardEvent<HTMLElement>): void => {
         const node = event.currentTarget
+        noteAnswerCardKeys(node, true)
         // React would pass it on to the row, which opens on Enter.
         if (!event.metaKey && !event.ctrlKey) {
           event.stopPropagation()

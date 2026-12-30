@@ -1,3 +1,4 @@
+import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
 import { inRowCardGraceArea, type Point } from '../sidebar/rows/bot-row-card-grace'
 
 /** On a hover card that takes answers: it waits for the pointer on its way and for who types in it. */
@@ -14,9 +15,24 @@ export function isInAnswerCard(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(`[${ANSWER_CARD_ATTRIBUTE}]`) !== null
 }
 
-/** Someone types in it or walks through it by keyboard; a click alone leaves no such focus. */
+/** On a card its reader walks through by keyboard. */
+const BY_KEYS = 'data-answer-card-keys'
+
+export function noteAnswerCardKeys(card: HTMLElement, byKeys: boolean): void {
+  card.toggleAttribute(BY_KEYS, byKeys)
+}
+
+/** Someone types in it or walks through it by keyboard. A click's focus, or one an answered question
+ *  leaves behind, holds nothing; `:focus-visible` cannot tell, as it follows the last key anywhere. */
 export function answerCardHasFocus(card: HTMLElement): boolean {
-  return card.matches(':focus-visible') || card.querySelector(':focus-visible') !== null
+  const { activeElement: active } = document
+  if (!active || !card.contains(active)) {
+    return false
+  }
+  return (
+    isEditableTarget(active) ||
+    (card.hasAttribute(BY_KEYS) && !active.matches('[data-bot-question-state="closed"]'))
+  )
 }
 
 /** Moves the focus from a row into its open card: to its question, else to the card. */
@@ -25,6 +41,7 @@ export function focusAnswerCard(): boolean {
   if (!card) {
     return false
   }
+  noteAnswerCardKeys(card, true)
   const question = card.querySelector<HTMLElement>('[data-bot-question-card]')
   ;(question ?? card).focus({ preventScroll: true })
   return true

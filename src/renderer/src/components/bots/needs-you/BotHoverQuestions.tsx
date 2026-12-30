@@ -9,6 +9,7 @@ import type { Bot } from '#shared/bot-types'
 import { isBotItemSnoozed } from '#shared/bots/items/bot-items'
 import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import { NativeChatBotQuestionCard } from '../../native-chat/bot-items/NativeChatBotQuestionCard'
+import { AgentAnsweredLine } from '../answer-card/AgentQuestion'
 import { ChatCardBody } from '../answer-card/AgentCardBody'
 import { botErrorMessage } from '../core/bot-presentation'
 import { openBotItem } from '../items/opening/bot-item-open'
@@ -82,6 +83,7 @@ export function BotHoverItemQuestions({ bot }: { bot: Bot }): React.JSX.Element 
           asked={asked}
           questionId={asked.questionId}
           onOpenItem={() => showItem(bot, asked.uid)}
+          answeredLine={(answer) => <AgentAnsweredLine words={answer} />}
         />
       ))}
     </div>
