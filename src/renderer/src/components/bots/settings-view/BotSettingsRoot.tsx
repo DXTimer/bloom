@@ -54,7 +54,7 @@ import {
   whoCanAskValue
 } from './bot-settings-row-states'
 import { useBotTools } from '../tools/bot-tool-checks'
-import { useDeleteBot } from '../core/use-delete-bot'
+import { botDeleteAnchor, requestBotDelete } from '../core/bot-delete-request'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'
 import { BotSharedFromLine } from './BotSharedFromLine'
@@ -292,7 +292,6 @@ export function BotSettingsRoot({
   const agent = botAgentLabel(bot.agent)
   const model = bot.launch?.model && unlistedModelLabel(bot.agent, bot.launch.model)
   const permissionValue = useBotPermissionRowValue(bot, computer)
-  const deleteBot = useDeleteBot(bot)
   const controlsOff = useContext(SettingsControlsOffContext)
   const shareLabel = t('bots.settingsView.shareAction', 'Share')
   const sharingOffered = useTeamSharingOffered()
@@ -393,7 +392,15 @@ export function BotSettingsRoot({
           variant="ghost-destructive"
           size="sm"
           disabled={controlsOff}
-          onClick={() => void deleteBot().then((deleted) => deleted && onDeleted())}
+          onClick={({ currentTarget }) =>
+            requestBotDelete({
+              bots: [bot],
+              anchor: botDeleteAnchor(currentTarget),
+              opener: currentTarget,
+              side: 'top',
+              onDeleted
+            })
+          }
         >
           <Trash2 />
           {t('bots.settingsView.deleteBot', 'Delete bot…')}

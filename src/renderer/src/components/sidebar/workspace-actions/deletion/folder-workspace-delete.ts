@@ -17,7 +17,10 @@ export function deleteFolderWorkspaceUnlessUnsaved(
   options?: Pick<
     FolderWorkspaceDeleteOptions,
     'remove' | 'allowFailedArchiveHook' | 'confirmedDiscards'
-  >
+  > & {
+    /** Takes the reason of a refusal, in place of a toast. */
+    onBlocked?: (message: string) => void
+  }
 ): Promise<boolean | null> {
   const workspaceKey = folderWorkspaceKey(folderWorkspaceId)
   const ownerHostId = getExecutionHostIdForFolderWorkspace(
@@ -40,7 +43,8 @@ export function deleteFolderWorkspaceUnlessUnsaved(
     : blockRemovalForUnsavedFilesInAnyWindow(
         getState,
         [{ id: workspaceKey, hostId: ownerHostId }],
-        name
+        name,
+        options?.onBlocked
       )
   const deletion = blocking
     .then(async (blocked) => {
