@@ -45,6 +45,8 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .FindBot => (28, 0)
         .FolderMenu(at) => (29, at)
         .Review(at) => (30, at)
+        .OpenSession(at) => (31, at)
+        .ToggleSessions => (32, 0)
         _ => (15, 0)
     }
 }
@@ -184,11 +186,21 @@ priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
         muted: c.f64_or("muted", 0.0)?.to_u32()
         destructive: c.f64_or("destructive", 0.0)?.to_u32()
         done_dot: c.f64_or("doneDot", 0.0)?.to_u32()
+        working: c.f64_or("working", 0.0)?.to_u32()
         question: c.f64_or("question", 0.0)?.to_u32()
         question_text: c.f64_or("questionText", 0.0)?.to_u32()
         hover: c.f64_or("hover", 0.0)?.to_u32()
         selected: c.f64_or("selected", 0.0)?.to_u32()
         divider: c.f64_or("divider", 0.0)?.to_u32()
+    }
+}
+
+priv fn read_session(c: std.json.Cursor) -> Session fails { std.json.Bad } {
+    Session {
+        title: c.str_or("title", "")?
+        time: c.str_or("time", "")?
+        tone: match c.str_or("tone", "")? { "on" => .On, "waiting" => .Working, "needs" => .NeedsYou, "failed" => .Failed, _ => .Off }
+        active: c.bool_or("active", false)?
     }
 }
 
@@ -223,6 +235,7 @@ priv fn read_words(w: std.json.Cursor) -> Words fails { std.json.Bad } {
         compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
         bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?, find_bot: w.str_or("findBot", "")?
+        sessions: w.str_or("sessions", "")?
     }
 }
 
@@ -245,6 +258,13 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         bots_open = b.bool_or("open", false)?
         if b.bool_or("shown", false)? { bots = .Some(read_bots(b)?) }
     }
+    let sessions: Option<Sessions> = .None
+    if c.opt_field("sessions")? is .Some(r) {
+        let items: Vec<Session> = []
+        let each = r.field("items")?
+        while each.next_elem()? is .Some(i) { items.push(read_session(i)?) }
+        sessions = .Some(Sessions { items: move items, open: r.bool_or("open", true)? })
+    }
     // All of it could be read, so from here on nothing fails.
     let lay = layout != s.layout || list is .Some(_)
     if move list is .Some(l) {
@@ -258,6 +278,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         s.look.see_through = !s.own_window
     }
     if fed_bots { s.bots = move bots }
+    if move sessions is .Some(r) { s.sessions = r }
     s.bots_open = bots_open
     s.layout = layout
     s.threads_open = open

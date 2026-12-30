@@ -21,6 +21,7 @@ import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
+import { useBloodSessions } from './use-blood-sessions'
 import { useBloodSurface } from './use-blood-surface'
 
 /** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. `covered`: another view shows in its place. */
@@ -74,15 +75,23 @@ function Blood({
     cards: subjects
   } = useBloodRows(actions, view, look)
 
+  const sessions = useBloodSessions(actions)
+  // For the least height in studio.css.
+  useLayoutEffect(
+    () => host?.style.setProperty('--blood-sessions', `${sessions.height}px`),
+    [host, sessions.height]
+  )
+
   const t = useTranslate()
   const feed = useMemo(() => {
     const { words } = shown.feed
     return {
       ...shown.feed,
       bots: botRows.feed,
+      sessions: sessions.feed,
       words: { ...words, threads: t('studio.projects', 'Projects') }
     }
-  }, [shown, botRows, t])
+  }, [shown, botRows, sessions.feed, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     if (subject) {
@@ -92,7 +101,11 @@ function Blood({
     return subject !== null
   }
   const onTold = (told: BloodTold): void => {
-    if (!openMenu(told, pointer.current.x, pointer.current.y) && !bots.current?.answer(told)) {
+    if (
+      !sessions.answer(told) &&
+      !openMenu(told, pointer.current.x, pointer.current.y) &&
+      !bots.current?.answer(told)
+    ) {
       answer(told)
     }
   }
@@ -147,7 +160,7 @@ function Blood({
     [handle]
   )
   const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
-    if (row) {
+    if (row && row.kind !== 'session') {
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
@@ -163,9 +176,11 @@ function Blood({
       }
       return name === feed.words.bots
         ? feed.bots.open
-        : name === feed.words.threads
-          ? feed.open
-          : undefined
+        : name === feed.words.sessions
+          ? feed.sessions.open
+          : name === feed.words.threads
+            ? feed.open
+            : undefined
     }
     if (row.kind === 'project') {
       const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === row.at)
@@ -189,6 +204,12 @@ function Blood({
     if (subject.kind === 'line') {
       const line = lineAt(subject.at)
       return line ? [line.title, line.news, line.needs, line.value].filter(Boolean).join(', ') : ''
+    }
+    if (subject.kind === 'session') {
+      const session = feed.sessions.items[subject.at]
+      return session
+        ? [session.title, sessions.stateOf(subject.at), session.time].filter(Boolean).join(', ')
+        : ''
     }
     if (subject.kind === 'project') {
       return shown.feed.projects[subject.at]?.name ?? ''

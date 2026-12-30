@@ -221,9 +221,14 @@
     display: none !important;
   }
 
-  /* In a low window the list scrolls as a whole before Blood's part gets too small. */
+  /* In a low window the list scrolls as a whole before Bots and Projects get too small. */
   [data-blood-sidebar] {
-    min-height: 260px;
+    min-height: calc(260px + var(--blood-sessions, 0px));
+
+    /* As long as Blood slides Recent sessions open or shut. */
+    @media (prefers-reduced-motion: no-preference) {
+      transition: min-height 260ms ease-out;
+    }
   }
 
   [data-studio-terminal-slot] {

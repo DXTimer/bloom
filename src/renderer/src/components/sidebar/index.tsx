@@ -350,8 +350,9 @@ function Sidebar({
                         {sections.order.map((section) =>
                           rowsMounted || section === 'threads' ? sectionContent[section] : null
                         )}
+                        {/* Blood draws it itself, between Bots and Projects. */}
+                        {studioGroups ? <StudioSidebarGroup which="sessions" /> : null}
                       </BloodSidebarSlot>
-                      {studioGroups ? <StudioSidebarGroup which="sessions" /> : null}
                     </>
                   )}
                 </SidebarContentViewport>

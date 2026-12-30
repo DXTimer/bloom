@@ -74,7 +74,7 @@ type GrabPoint = Pick<PointerEvent, 'clientX' | 'clientY' | 'pointerId' | 'point
 
 const ORIGIN_FIELDS = ['activeView', 'activeWorkspaceKey', 'activeWorktreeId'] as const
 const nothing = (): void => {}
-/** From the bots to the Threads header, blood/sidebar/sidebar.blood. */
+/** From the bots to the next header, blood/sidebar/sidebar.blood. */
 const UNDER_BOTS = 21
 const FIND_FIELD = 38
 /** The button for a first bot, over folders that are left. */
@@ -88,7 +88,7 @@ type Props = {
   look: BloodLook
   /** Holds the buttons that stand for what Blood draws. */
   mirror: HTMLElement | null
-  names: { bots: string; threads: string; findBot: string }
+  names: { bots: string; sessions: string; threads: string; findBot: string }
   scrollRows: (y: number, by: number) => void
   onRows: (rows: BloodBotRows) => void
   /** A row is being dragged, or no longer. */
@@ -184,7 +184,9 @@ function BotRows({
   })
 
   const header = controls.find(({ name, row }) => !row && name === names.bots)
-  const under = controls.find(({ name, row }) => !row && name === names.threads)
+  const under =
+    controls.find(({ name, row }) => !row && name === names.sessions) ??
+    controls.find(({ name, row }) => !row && name === names.threads)
   const place = header &&
     under && {
       top: header.rect[1] + header.rect[3],
