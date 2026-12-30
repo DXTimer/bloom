@@ -52,6 +52,16 @@ export type PrepaidAccountBalance = {
   entries: PrepaidBalanceEntry[]
 }
 
+/** Dollars left in a subscription that includes a credit (Vercel Token Pass). */
+export type PlanCredit = {
+  currencyCode: string
+  /** Null when the provider cannot read the balance right now. */
+  remaining: number | null
+  /** Null when the provider does not say how much the plan includes. */
+  total: number | null
+  resetsAt: number | null
+}
+
 export type RateLimitBucket = RateLimitWindow & {
   /** Stable provider bucket id when reported (e.g. Antigravity gemini-weekly, 3p-5h). */
   id?: string
@@ -161,6 +171,7 @@ export type ProviderRateLimits = {
     | 'muse'
     | 'deepseek'
     | 'mistral-vibe'
+    | 'token-pass'
   /** 5-hour session window, null if not available. */
   session: RateLimitWindow | null
   /** 7-day weekly window, null if not available. */
@@ -173,6 +184,7 @@ export type ProviderRateLimits = {
   extraUsage?: ExtraUsageBalance | null
   /** Prepaid monetary account balance for providers without percentage windows (DeepSeek). */
   prepaidBalance?: PrepaidAccountBalance | null
+  planCredit?: PlanCredit | null
   /** Named per-model buckets (Gemini models, Cursor plan pools). */
   buckets?: RateLimitBucket[]
   /** Available earned rate-limit reset credits (Codex) or summary of usable Claude grants. */
@@ -301,6 +313,8 @@ export type RateLimitState = {
   muse: ProviderRateLimits | null
   deepseek: ProviderRateLimits | null
   mistralVibe: ProviderRateLimits | null
+  /** Older hosts omit it. */
+  tokenPass: ProviderRateLimits | null
   /** Cookie is stored outside GlobalSettings; this durable flag keeps MiniMax visible across reloads/snapshot refreshes. */
   minimaxCookieConfigured: boolean
   /** Expose API-key presence only; main retains the secret. Combined with cookie presence, keeps MiniMax visible across reloads. */
@@ -319,6 +333,8 @@ export type RateLimitState = {
   zcodePlanApiKeyConfigured?: boolean
   /** Expose DeepSeek API key presence (saved or env) only; retain secret in main and keep DeepSeek visible across reloads. */
   deepseekApiKeyConfigured?: boolean
+  /** Presence of a saved Vercel AI Gateway key only; the secret stays in main. */
+  tokenPassApiKeyConfigured?: boolean
   claudeTarget: RateLimitRuntimeTarget
   codexTarget: RateLimitRuntimeTarget
   antigravityTarget?: RateLimitRuntimeTarget

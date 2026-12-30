@@ -127,6 +127,8 @@ export class RateLimitService {
     this.refreshAndRead(this.parts.queue.fetchForced('zcode'))
   refreshDeepSeek = (): Promise<RateLimitState> =>
     this.refreshAndRead(this.parts.queue.fetchForced('deepSeek'))
+  refreshTokenPass = (): Promise<RateLimitState> =>
+    this.refreshAndRead(this.parts.queue.fetchForced('tokenPass'))
   refreshCursor = (options?: { desktopPrompt: boolean }): Promise<RateLimitState> =>
     this.parts.cursorSignIn.refresh(options)
   refreshAntigravity = (options?: { allowDisabled?: boolean }): Promise<RateLimitState> =>
@@ -341,6 +343,14 @@ export class RateLimitService {
 
   invalidateDeepSeekCredentialState(): void {
     this.parts.siblings.deepSeek.invalidateCredentialState()
+  }
+
+  setTokenPassApiKeyResolver(resolver: config.TokenPassApiKeyResolver): void {
+    this.parts.siblings.tokenPass.apiKeyResolver = resolver
+  }
+
+  invalidateTokenPassCredentialState(): void {
+    this.parts.siblings.tokenPass.invalidateCredentialState()
   }
 
   setGeminiCliOAuthEnabledResolver(resolver: config.GeminiCliOAuthEnabledResolver): void {

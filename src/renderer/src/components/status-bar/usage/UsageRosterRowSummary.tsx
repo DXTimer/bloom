@@ -2,7 +2,7 @@ import React from 'react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
-import { formatBalanceOnlyLabel } from './format-compact-extra-usage'
+import { formatBalanceOnlyLabel, formatPlanCreditLeft } from './format-compact-extra-usage'
 import {
   formatHeadlineWindowLabel,
   getTopScopedSection,
@@ -64,16 +64,28 @@ export function UsageRosterRowSummary({
   const intlLocale = useIntlLocale()
   const headline = getUsageHeadlineSection(p, t)
   const showSpend = isSpendWithoutLimit(p.extraUsage)
-  if (!headline && (p.prepaidBalance || showSpend)) {
+  if (!headline && (p.prepaidBalance || p.planCredit || showSpend)) {
     const scoped = showSpend ? getTopScopedSection(p, t) : null
+    const reset = formatLocalizedResetDuration(p.planCredit?.resetsAt, now, intlLocale)
     return (
       <span className="ml-auto flex shrink-0 items-center gap-2">
         {scoped ? <ScopedUsageFlag p={p} section={scoped} display={display} /> : null}
+        {reset ? (
+          <span
+            data-usage-reset
+            aria-label={
+              formatResetsInCaption(p.planCredit?.resetsAt, now, intlLocale, t) ?? undefined
+            }
+            className="text-2xs text-muted-foreground @max-[340px]:hidden"
+          >
+            {reset}
+          </span>
+        ) : null}
         <span
           data-usage-balance
           className="text-right text-[12px] font-medium tabular-nums text-foreground"
         >
-          {formatBalanceOnlyLabel(p, t)}
+          {formatBalanceOnlyLabel(p, t) || '—'}
         </span>
       </span>
     )
@@ -102,6 +114,7 @@ export function UsageRosterRowSummary({
   }
   const poolLabel = formatSummaryPoolGroupLabel(p, headline.window)
   const windowLabel = formatHeadlineWindowLabel(p, headline.window, t)
+  const creditLeft = formatPlanCreditLeft(p.planCredit, t)
   const headlineUrgent = getUsageHealthTone(headline.window.usedPercent) === 'urgent'
   // Show Antigravity's secondary pool whenever either pool is urgent; other providers keep reset when primary is urgent.
   const scoped = headlineUrgent
@@ -171,6 +184,9 @@ export function UsageRosterRowSummary({
           </span>
         ) : null}
       </span>
+      {creditLeft ? (
+        <span className="shrink-0 text-2xs tabular-nums text-foreground">{creditLeft}</span>
+      ) : null}
       <UsageBar
         usedPercent={headline.window.usedPercent}
         display={display}

@@ -23,6 +23,12 @@ import {
   getDeepSeekCredentialsStatus,
   saveDeepSeekApiKeyCredential
 } from '../../../../deepseek/deepseek-credential-commands'
+import {
+  assertTokenPassApiKeyOpensHere,
+  clearTokenPassApiKeyCredential,
+  getTokenPassCredentialsStatus,
+  saveTokenPassApiKeyCredential
+} from '../../../../token-pass/token-pass-credential-commands'
 
 // Host pollers own these keys; replies expose presence/protection only. Hosts without pollers refuse calls (including WSL).
 // Never overwrite keys sealed by another Orca app; forgetting them is allowed.
@@ -150,6 +156,40 @@ export const USAGE_CREDENTIAL_METHODS = [
     handler: async (_, { runtime }) => {
       const rateLimits = runtime.requireUsageRateLimits()
       return clearDeepSeekApiKeyCredential(rateLimits)
+    }
+  }),
+  defineMethod({
+    name: 'accounts.tokenPassCredentialsStatus',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_, { runtime }) => {
+      runtime.requireUsageRateLimits()
+      return getTokenPassCredentialsStatus()
+    }
+  }),
+  defineMethod({
+    name: 'accounts.tokenPassSaveApiKey',
+    permission: 'accounts-admin',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: UsageCredentialApiKeyParams,
+    handler: async ({ apiKey }, { runtime }) => {
+      const rateLimits = runtime.requireUsageRateLimits()
+      await assertTokenPassApiKeyOpensHere()
+      return saveTokenPassApiKeyCredential(rateLimits, apiKey)
+    }
+  }),
+  defineMethod({
+    name: 'accounts.tokenPassClearApiKey',
+    permission: 'accounts-admin',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: null,
+    handler: async (_, { runtime }) => {
+      const rateLimits = runtime.requireUsageRateLimits()
+      return clearTokenPassApiKeyCredential(rateLimits)
     }
   })
 ] as const

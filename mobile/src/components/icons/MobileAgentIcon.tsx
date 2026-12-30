@@ -7,7 +7,7 @@ import { radii } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MOBILE_AGENT_CATALOG } from '../../agents/mobile-agent-catalog'
 import { MOBILE_AGENT_ICON_ASSETS } from './mobile-agent-icon-assets'
-import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon } from './AgentIcons'
+import { ClaudeIcon, MiniMaxIcon, OpenAIIcon, OpenCodeGoIcon, VercelIcon } from './AgentIcons'
 
 const iconAssets: Partial<Record<string, ImageSourcePropType>> = MOBILE_AGENT_ICON_ASSETS
 
@@ -119,6 +119,9 @@ export function MobileAgentIcon({ agentId, size = 16 }: { agentId: string; size?
   }
   if (agentId === 'minimax') {
     return <MiniMaxIcon size={size} />
+  }
+  if (agentId === 'token-pass') {
+    return <VercelIcon size={size} />
   }
   if (agentId === '__blank__' || agentId === 'blank') {
     return <Terminal size={size} color={colors.textMuted} />

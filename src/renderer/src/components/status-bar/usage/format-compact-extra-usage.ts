@@ -1,9 +1,13 @@
-import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  PlanCredit,
+  ProviderRateLimits
+} from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { formatCurrencyAmount } from '../../../../../shared/agent-usage/display/currency-format'
 import {
   formatCreditCount,
   roundCreditCount
 } from '../../../../../shared/agent-usage/display/credit-count-format'
+import { planCreditAmounts } from '../../../../../shared/agent-usage/display/plan-credit-format'
 import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
 import { isSpendWithoutLimit } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import type { Translate } from '@/i18n/use-translate'
@@ -39,8 +43,19 @@ export function formatCompactExtraUsage(
       })
 }
 
+/** "$12.34 left" when no bar tells it: the plan's size is unknown. Blank otherwise. */
+export function formatPlanCreditLeft(credit: PlanCredit | null | undefined, t: Translate): string {
+  const left = credit && credit.total === null ? planCreditAmounts(credit).left : null
+  return left === null
+    ? ''
+    : t('auto.components.status.bar.planCredit.left', '{{amount}} left', { amount: left })
+}
+
 /** The balance a chip with no usage window shows (e.g. OpenCode Zen); the chip text and its title both use it. */
 export function formatBalanceOnlyLabel(p: ProviderRateLimits, t: Translate): string {
+  if (p.planCredit) {
+    return formatPlanCreditLeft(p.planCredit, t)
+  }
   return p.prepaidBalance
     ? formatPrepaidBalanceSummary(p.prepaidBalance)
     : formatCompactExtraUsage(p.extraUsage, t)

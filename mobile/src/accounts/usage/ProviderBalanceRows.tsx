@@ -1,8 +1,13 @@
 import { Text, View } from 'react-native'
-import type { PrepaidAccountBalance } from '../../../../src/shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  PlanCredit,
+  PrepaidAccountBalance
+} from '../../../../src/shared/agent-usage/rate-limits/rate-limit-types'
 import { formatCurrencyAmount } from '../../../../src/shared/agent-usage/display/currency-format'
+import { planCreditAmounts } from '../../../../src/shared/agent-usage/display/plan-credit-format'
 import { formatPrepaidBalanceEntry } from '../../../../src/shared/agent-usage/display/prepaid-balance-format'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { getWindowResetLabel } from './usage-selectors'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 
@@ -50,6 +55,26 @@ export function ProviderBalanceRows({ balance }: { balance: PrepaidAccountBalanc
           {t('accounts.usage.insufficientBalance', 'Insufficient balance for API calls')}
         </Text>
       ) : null}
+    </View>
+  )
+}
+
+/** Dollars left in a plan, for when no month bar tells it (Vercel Token Pass). */
+export function PlanCreditRows({ credit, now }: { credit: PlanCredit; now: number }) {
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const left = credit.total === null ? planCreditAmounts(credit).left : null
+  if (left === null) {
+    return null
+  }
+  const reset = getWindowResetLabel(credit, now)
+  return (
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <Text style={styles.label}>{t('accounts.usage.creditLeft', 'Credit left')}</Text>
+        <Text style={styles.total}>{left}</Text>
+      </View>
+      {reset ? <Text style={styles.breakdown}>{reset}</Text> : null}
     </View>
   )
 }

@@ -86,6 +86,15 @@ const PrepaidAccountBalanceSchema = z
   })
   .passthrough()
 
+const PlanCreditSchema = z
+  .object({
+    currencyCode: z.string().min(1),
+    remaining: z.number().finite().nullable(),
+    total: z.number().finite().nullable(),
+    resetsAt: z.number().finite().nullable()
+  })
+  .passthrough()
+
 export const ProviderRateLimitsSchema = z
   .object({
     // Any provider the host polls, so a provider added on desktop decodes here too.
@@ -95,6 +104,7 @@ export const ProviderRateLimitsSchema = z
     fableWeekly: RateLimitWindowSchema.nullish().catch(undefined),
     monthly: RateLimitWindowSchema.nullish().catch(undefined),
     prepaidBalance: PrepaidAccountBalanceSchema.nullish().catch(undefined),
+    planCredit: PlanCreditSchema.nullish().catch(undefined),
     buckets: z
       .array(z.unknown())
       .nullable()

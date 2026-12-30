@@ -190,6 +190,28 @@ export function getPlanUsageStatusBarToggles(): StatusBarToggleEntry[] {
       )
     },
     {
+      id: 'token-pass',
+      title: translate(
+        'auto.components.settings.appearance.search.tokenPassTitle',
+        'Vercel Token Pass'
+      ),
+      description: translate(
+        'auto.components.settings.appearance.search.tokenPassDescription',
+        'Show what is left in your Vercel Token Pass in the status bar.'
+      ),
+      keywords: searchKeywords([
+        ['auto.components.settings.appearance.search.896eb53fd4', 'status bar'],
+        ['auto.components.settings.accounts.search.tokenPass.kw.vercel', 'vercel'],
+        ['auto.components.settings.accounts.search.tokenPass.kw.tokenPass', 'token pass'],
+        ['auto.components.settings.accounts.search.tokenPass.kw.aiGateway', 'ai gateway'],
+        ['auto.components.settings.appearance.search.00a028f25f', 'usage']
+      ]),
+      toggleDescription: translate(
+        'settings.appearance.statusBar.tokenPassToggleDescription',
+        'Credit left in the pass.'
+      )
+    },
+    {
       id: 'mistral-vibe',
       title: translate(
         'auto.components.settings.appearance.search.mistralVibeUsage',

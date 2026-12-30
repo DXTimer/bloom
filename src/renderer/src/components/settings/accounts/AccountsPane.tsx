@@ -72,6 +72,7 @@ export function AccountsPane({
   const codexRateLimitTarget = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.codexTarget)
   const miniMaxRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.minimax)
   const deepSeekRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.deepseek)
+  const tokenPassRateLimits = useAppStoreKey('rateLimits', (rateLimits) => rateLimits.tokenPass)
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
   const runtimeEnvironments = useAppStoreKey('runtimeEnvironments')
   const recordedOpenCodeSettingEditsRef = useRef<Set<'cookie' | 'workspaceId' | 'apiKey'>>(
@@ -392,6 +393,9 @@ export function AccountsPane({
       deepSeekRateLimits: isRemoteAccountScope
         ? (remoteRateLimits?.deepseek ?? null)
         : deepSeekRateLimits,
+      tokenPassRateLimits: isRemoteAccountScope
+        ? (remoteRateLimits?.tokenPass ?? null)
+        : tokenPassRateLimits,
       recordFeatureInteraction
     })
   ]

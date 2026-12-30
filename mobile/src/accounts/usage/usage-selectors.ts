@@ -158,7 +158,10 @@ export function getUsageBarState(
 }
 
 // Use desktop formatResetCountdown copy with injectable now; return null without a pending reset to retain bars-only UI.
-export function getWindowResetLabel(window: RateLimitWindow | null, now: number): string | null {
+export function getWindowResetLabel(
+  window: Pick<RateLimitWindow, 'resetsAt'> | null,
+  now: number
+): string | null {
   if (window?.resetsAt == null || window.resetsAt <= now) {
     return null
   }

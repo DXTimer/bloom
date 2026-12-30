@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { ProviderBalanceRows } from './usage/ProviderBalanceRows'
+import { PlanCreditRows, ProviderBalanceRows } from './usage/ProviderBalanceRows'
 import { UsageBar } from './usage/UsageBar'
 import { getUsageBarState, getWindowResetLabel } from './usage/usage-selectors'
 import { resolveUsageWindowRows } from './usage/usage-window-rows'
@@ -30,6 +30,10 @@ export function ProviderUsageWindows({
   if (rows.length === 0 && limits?.prepaidBalance) {
     return <ProviderBalanceRows balance={limits.prepaidBalance} />
   }
+  const credit = limits?.planCredit
+  if (rows.length === 0 && credit) {
+    return <PlanCreditRows credit={credit} now={now} />
+  }
   return (
     <View style={styles.windows}>
       {rows.map((row) => {
@@ -47,6 +51,7 @@ export function ProviderUsageWindows({
           />
         )
       })}
+      {credit ? <PlanCreditRows credit={credit} now={now} /> : null}
     </View>
   )
 }

@@ -11,6 +11,7 @@ import {
 } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { selectAntigravitySummaryBuckets } from '../../../../../shared/agent-usage/rate-limits/antigravity-usage-buckets'
 import { getProviderDisplayName } from '../../../../../shared/agent-usage/display/usage-provider-windows'
+import { planCreditAmounts } from '../../../../../shared/agent-usage/display/plan-credit-format'
 import { formatPrepaidBalanceSummary } from '../../../../../shared/agent-usage/display/prepaid-balance-format'
 import { formatCompactResetDuration, formatWindowLabel } from './rate-limit-window-localized-label'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
@@ -158,6 +159,8 @@ export function buildUsageFormatValues(
   values.buckets = (p.buckets ?? [])
     .map((bucket) => `${bucket.name} ${percent(bucket, options.display)}`)
     .join(' · ')
-  values.balance = p.prepaidBalance ? formatPrepaidBalanceSummary(p.prepaidBalance) : ''
+  values.balance = p.prepaidBalance
+    ? formatPrepaidBalanceSummary(p.prepaidBalance)
+    : ((p.planCredit && planCreditAmounts(p.planCredit).left) ?? '')
   return values
 }

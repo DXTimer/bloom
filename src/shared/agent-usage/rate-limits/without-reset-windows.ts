@@ -10,6 +10,7 @@ type ResettableUsageLimits = {
   fableWeekly?: ResettableUsageWindow | null
   monthly?: ResettableUsageWindow | null
   buckets?: readonly ResettableUsageWindow[]
+  planCredit?: ResettableUsageWindow | null
 }
 
 function isCurrentWindow(window: ResettableUsageWindow, now: number): boolean {
@@ -32,6 +33,9 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
     limits.fableWeekly === undefined ? undefined : currentWindow(limits.fableWeekly, now)
   const nextMonthly = limits.monthly === undefined ? undefined : currentWindow(limits.monthly, now)
 
+  const nextPlanCredit =
+    limits.planCredit === undefined ? undefined : currentWindow(limits.planCredit, now)
+
   const nextBuckets = limits.buckets?.some((bucket) => !isCurrentWindow(bucket, now))
     ? limits.buckets.filter((bucket) => isCurrentWindow(bucket, now))
     : limits.buckets
@@ -41,6 +45,7 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
     nextWeekly === limits.weekly &&
     nextFableWeekly === limits.fableWeekly &&
     nextMonthly === limits.monthly &&
+    nextPlanCredit === limits.planCredit &&
     nextBuckets === limits.buckets
   ) {
     return limits
@@ -52,6 +57,7 @@ export function withoutResetWindows<T extends ResettableUsageLimits>(limits: T, 
     weekly: nextWeekly,
     ...(nextFableWeekly !== limits.fableWeekly ? { fableWeekly: nextFableWeekly } : {}),
     ...(nextMonthly !== limits.monthly ? { monthly: nextMonthly } : {}),
+    ...(nextPlanCredit !== limits.planCredit ? { planCredit: nextPlanCredit } : {}),
     ...(nextBuckets !== limits.buckets ? { buckets: nextBuckets } : {})
   }
 }
@@ -63,6 +69,7 @@ export function usageResetTimes(limits: ResettableUsageLimits): (number | null |
     limits.weekly,
     limits.fableWeekly,
     limits.monthly,
+    limits.planCredit,
     ...(limits.buckets ?? [])
   ].map((window) => window?.resetsAt)
 }

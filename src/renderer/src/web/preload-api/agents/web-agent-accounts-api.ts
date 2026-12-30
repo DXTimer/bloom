@@ -70,6 +70,25 @@ export function createDeepSeekCredentialsApi(): PreloadApi['deepseekCredentials'
   }
 }
 
+export function createTokenPassCredentialsApi(): PreloadApi['tokenPassCredentials'] {
+  const status = {
+    detailsUnavailable: true,
+    apiKeyConfigured: false,
+    apiKeyProtection: null
+  }
+  const unsupported = () =>
+    Promise.reject(
+      new Error(
+        'Vercel AI Gateway API keys can only be changed in the desktop app on the computer running Orca.'
+      )
+    )
+  return {
+    getStatus: () => Promise.resolve(status),
+    saveApiKey: unsupported,
+    clearApiKey: unsupported
+  }
+}
+
 export function createCursorAccountsApi(): NonNullable<Partial<PreloadApi>['cursorAccounts']> {
   // Cursor auth is host-owned and unreadable here; claiming signed-out would contradict the host-provided usage meter.
   return {

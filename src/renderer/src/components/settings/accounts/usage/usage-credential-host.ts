@@ -187,3 +187,26 @@ export function deepseekKeyDescription(
         { host: host.label }
       )
 }
+
+export function tokenPassKeyDescription(
+  host: UsageCredentialHost,
+  t: Translate = translate,
+  hostNamed = true
+): string {
+  if (host.label === null) {
+    return t(
+      'auto.components.settings.TokenPassAccountsSection.keyDescription',
+      'Paste an AI Gateway API key from Vercel. Stored locally, encrypted when the OS supports it, and sent only to ai-gateway.vercel.sh.'
+    )
+  }
+  return !hostNamed
+    ? t(
+        'auto.components.settings.TokenPassAccountsSection.keyOnHostDescriptionNoName',
+        'Paste an AI Gateway API key from Vercel. Stored on the remote server and sent from there only to ai-gateway.vercel.sh.'
+      )
+    : t(
+        'auto.components.settings.TokenPassAccountsSection.keyOnHostDescription',
+        'Paste an AI Gateway API key from Vercel. Stored on {{host}} and sent from there only to ai-gateway.vercel.sh.',
+        { host: host.label }
+      )
+}

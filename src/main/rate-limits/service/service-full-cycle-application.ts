@@ -56,6 +56,7 @@ export class FullUsageCycle {
       getCurrent: () => readings.current.deepseek
     })
     const copilotTask = siblings.copilot.start(signal)
+    const tokenPassTask = siblings.tokenPass.start(signal, options)
     let prepared
     try {
       prepared = await this.preparation.prepare(signal, options)
@@ -64,8 +65,15 @@ export class FullUsageCycle {
         museCycle.abort()
         deepseekCycle.abort()
         copilotTask.abort()
-        await Promise.all([museResultPromise, deepseekTask.promise, copilotTask.promise])
+        tokenPassTask.abort()
+        await Promise.all([
+          museResultPromise,
+          deepseekTask.promise,
+          copilotTask.promise,
+          tokenPassTask.promise
+        ])
         deepseekTask.restoreIfAborted()
+        tokenPassTask.restore()
       }
     }
     if (!prepared) {
@@ -87,6 +95,7 @@ export class FullUsageCycle {
     } = prepared
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
+      tokenPassTask.restore()
       return
     }
 
@@ -107,6 +116,7 @@ export class FullUsageCycle {
     const gateAt = latestCodexHome?.skip ? Date.now() : codexGateAt
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
+      tokenPassTask.restore()
       return
     }
     const latestClaudeAuthPreparation =
@@ -117,6 +127,7 @@ export class FullUsageCycle {
         : undefined
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
+      tokenPassTask.restore()
       return
     }
     const latestClaudeProvenance = latestClaudeAuthPreparation?.provenance ?? 'system'
@@ -208,6 +219,7 @@ export class FullUsageCycle {
     ])
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
+      tokenPassTask.restore()
       return
     }
     const shouldApplyGemini = !prepared.geminiDisabled && isCurrent('gemini')
@@ -251,15 +263,18 @@ export class FullUsageCycle {
     })
 
     // Published separately so slow CLI probes never delay the sibling batch above.
-    const [grokSettled, museSettled, deepseekFetch, copilotSettled, vibe] = await Promise.all([
-      prepared.grokResultPromise,
-      museResultPromise,
-      deepseekTask.promise,
-      copilotTask.promise,
-      prepared.mistralVibeResultPromise
-    ])
+    const [grokSettled, museSettled, deepseekFetch, copilotSettled, vibe, tokenPassRead] =
+      await Promise.all([
+        prepared.grokResultPromise,
+        museResultPromise,
+        deepseekTask.promise,
+        copilotTask.promise,
+        prepared.mistralVibeResultPromise,
+        tokenPassTask.promise
+      ])
     if (signal.aborted) {
       deepseekTask.restoreIfAborted()
+      tokenPassTask.restore()
       return
     }
     const shouldApplyGrok = !prepared.grokDisabled && isCurrent('grok')
@@ -300,13 +315,15 @@ export class FullUsageCycle {
       onSettled: (reading) => backoff.track('mistral-vibe', reading)
     })
     const copilot = copilotTask.resolve(copilotSettled)
+    const tokenPass = tokenPassTask.resolve(tokenPassRead)
     readings.update({
       ...readings.current,
       grok: shouldApplyGrok ? applyStalePolicy(grok, previousState.grok) : readings.current.grok,
       muse,
       deepseek,
       copilot,
-      mistralVibe
+      mistralVibe,
+      tokenPass
     })
   }
 }

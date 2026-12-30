@@ -2,6 +2,7 @@ import type { RpcMethodName } from '../../../../../shared/rpc-contract/rpc-param
 import type { MiniMaxCredentialsStatus } from '../../../../../shared/agent-accounts/usage-credentials/minimax-credentials-status'
 import type { ZcodePlanCredentialsStatus } from '../../../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
 import type { DeepSeekCredentialsStatus } from '../../../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
+import type { TokenPassCredentialsStatus } from '../../../../../shared/agent-accounts/usage-credentials/token-pass-credentials-status'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { USAGE_CREDENTIALS_RUNTIME_CAPABILITY } from '../../../../../shared/remote-runtime/protocol/account-runtime-capabilities'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
@@ -141,5 +142,34 @@ export function callDeepSeekCredentials(
       return callHost(environmentId, 'accounts.deepseekSaveApiKey', { apiKey: value })
     case 'clearApiKey':
       return callHost(environmentId, 'accounts.deepseekClearApiKey')
+  }
+}
+
+export type TokenPassCredentialAction = 'getStatus' | 'saveApiKey' | 'clearApiKey'
+
+export function callTokenPassCredentials(
+  owner: RuntimeClientTarget,
+  action: TokenPassCredentialAction,
+  value = ''
+): Promise<TokenPassCredentialsStatus> {
+  if (owner.kind === 'local') {
+    const api = window.api.tokenPassCredentials
+    switch (action) {
+      case 'getStatus':
+        return api.getStatus()
+      case 'saveApiKey':
+        return api.saveApiKey(value)
+      case 'clearApiKey':
+        return api.clearApiKey()
+    }
+  }
+  const { environmentId } = owner
+  switch (action) {
+    case 'getStatus':
+      return callHost(environmentId, 'accounts.tokenPassCredentialsStatus')
+    case 'saveApiKey':
+      return callHost(environmentId, 'accounts.tokenPassSaveApiKey', { apiKey: value })
+    case 'clearApiKey':
+      return callHost(environmentId, 'accounts.tokenPassClearApiKey')
   }
 }

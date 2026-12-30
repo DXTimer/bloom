@@ -54,6 +54,7 @@ const USAGE_PROVIDER_IDS: Record<UsageProviderKey, ProviderRateLimits['provider'
   zcode: 'zcode',
   muse: 'muse',
   deepseek: 'deepseek',
+  tokenPass: 'token-pass',
   mistralVibe: 'mistral-vibe'
 }
 
@@ -129,6 +130,7 @@ function adoptRemoteRateLimits(remote: RateLimitState): RateLimitState {
     copilotAuthConfigured: partial.copilotAuthConfigured === true,
     zcodePlanApiKeyConfigured: partial.zcodePlanApiKeyConfigured === true,
     deepseekApiKeyConfigured: partial.deepseekApiKeyConfigured === true,
+    tokenPassApiKeyConfigured: partial.tokenPassApiKeyConfigured === true,
     claudeTarget: partial.claudeTarget ?? { runtime: 'host', wslDistro: null },
     codexTarget: partial.codexTarget ?? { runtime: 'host', wslDistro: null },
     antigravityTarget: partial.antigravityTarget ?? { runtime: 'host', wslDistro: null },
@@ -175,6 +177,9 @@ export function isSignInSavedHereOnly(local: RateLimitState, key: UsageProviderK
   if (key === 'zcode') {
     return local.zcodePlanApiKeyConfigured === true
   }
+  if (key === 'tokenPass') {
+    return local.tokenPassApiKeyConfigured === true
+  }
   return key === 'deepseek' && local.deepseekApiKeyConfigured === true
 }
 
@@ -192,6 +197,7 @@ const NOT_SET_UP_NEEDS_REASON: ReadonlySet<UsageProviderKey> = new Set([
   'copilot',
   'muse',
   'deepseek',
+  'tokenPass',
   'mistralVibe'
 ])
 

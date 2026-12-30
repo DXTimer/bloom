@@ -6,6 +6,7 @@ import { matchesSettingsSearch } from '../search/settings-search'
 import { SettingsSearchScope } from '../section-layout/settings-section-search-context'
 import { getAccountsCopilotSearchEntries } from './accounts-copilot-search'
 import { getAccountsDeepSeekBalanceRowSearchEntry } from './accounts-deepseek-search'
+import { getAccountsTokenPassSearchEntries } from './accounts-token-pass-search'
 import {
   getAccountsCursorSearchEntries,
   getAccountsDeepSeekSearchEntries,
@@ -19,6 +20,7 @@ import { getAccountsMistralVibeSearchEntries } from './providers/mistral-vibe-ac
 import { RemoteCliUsageAccountsSection } from './providers/RemoteCliUsageAccountsSection'
 import { DeepSeekAccountsSection } from './usage/DeepSeekAccountsSection'
 import { MiniMaxAccountsSection } from './usage/MiniMaxAccountsSection'
+import { TokenPassAccountsSection } from './usage/TokenPassAccountsSection'
 import { ZcodePlanAccountsSection } from './usage/ZcodePlanAccountsSection'
 import type { UsageCredentialHost } from './usage/usage-credential-host'
 import type { UsageHostSettingsModel } from './usage/use-usage-host-settings'
@@ -48,6 +50,7 @@ export function renderAccountsUsageSections(options: {
   usageHostSettings: UsageHostSettingsModel
   miniMaxRateLimits: RateLimitState['minimax']
   deepSeekRateLimits: RateLimitState['deepseek']
+  tokenPassRateLimits: RateLimitState['tokenPass']
   recordFeatureInteraction: (feature: FeatureInteractionId) => void
 }): (React.JSX.Element | null)[] {
   const {
@@ -61,6 +64,7 @@ export function renderAccountsUsageSections(options: {
     usageHostSettings,
     miniMaxRateLimits,
     deepSeekRateLimits,
+    tokenPassRateLimits,
     recordFeatureInteraction
   } = options
 
@@ -149,6 +153,18 @@ export function renderAccountsUsageSections(options: {
           host={usageCredentialHost}
           hostNamed={usageCredentialHostNamed}
           deepseekRateLimits={deepSeekRateLimits}
+        />
+      </SettingsSearchScope>
+    ) : null,
+    matchesSettingsSearch(searchQuery, getAccountsTokenPassSearchEntries()) ? (
+      <SettingsSearchScope
+        key={`token-pass:${accountOwnerKey}`}
+        entries={getAccountsTokenPassSearchEntries()}
+      >
+        <TokenPassAccountsSection
+          host={usageCredentialHost}
+          hostNamed={usageCredentialHostNamed}
+          limits={tokenPassRateLimits}
         />
       </SettingsSearchScope>
     ) : null

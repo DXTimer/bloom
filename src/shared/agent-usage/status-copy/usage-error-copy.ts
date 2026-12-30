@@ -165,6 +165,14 @@ export function getProviderUsageStatusLabel(
   if (p.provider === 'cursor' && p.usageMetadata?.failureKind === 'stale-token') {
     return t('auto.components.status.bar.tooltip.cursor.expired.label', 'Sign-in expired')
   }
+  if (p.provider === 'token-pass') {
+    if (p.usageMetadata?.failureKind === 'stale-token') {
+      return t('auto.components.status.bar.tooltip.tokenPass.rejected.label', 'Key rejected')
+    }
+    if (p.usageMetadata?.failureKind === 'no-subscription') {
+      return t('auto.components.status.bar.tooltip.tokenPass.noPass.label', 'No active pass')
+    }
+  }
   // No subscription is settled account state; refresh-failure copy would imply a fetch problem.
   if (p.usageMetadata?.failureKind === 'no-subscription') {
     return t('auto.components.status.bar.tooltip.usage.noSubscription.label', 'No subscription')
@@ -194,6 +202,43 @@ export function isUsageStatusNotice(p: UsageStatusCopySource): boolean {
     isCodexUsageUnavailable(p) ||
     (p.provider === 'claude' && kind !== undefined && CLAUDE_NOTICE_FAILURE_KINDS.has(kind))
   )
+}
+
+function getTokenPassErrorMessage(p: UsageStatusCopySource, t: UsageCopyTranslate): string {
+  switch (p.usageMetadata?.failureKind) {
+    case 'stale-token':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.rejected.message',
+        'Vercel rejected the API key. Replace it in Settings.'
+      )
+    case 'no-subscription':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.noPass.message',
+        'No active Token Pass for this key.'
+      )
+    case 'network':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.offline.message',
+        'Could not reach Vercel. Check your internet connection.'
+      )
+    case 'rate-limited':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.slowDown.message',
+        'Vercel asked to slow down. The next check waits a while.'
+      )
+    case 'server':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.server.message',
+        'Vercel cannot read the balance right now.'
+      )
+    case 'parse':
+      return t(
+        'auto.components.status.bar.tooltip.tokenPass.parse.message',
+        'Vercel sent an answer this version cannot read.'
+      )
+    default:
+      return formatRateLimitUserFacingError(p.error, t) || (p.error ?? '')
+  }
 }
 
 export function getProviderUsageErrorMessage(
@@ -295,6 +340,9 @@ export function getProviderUsageErrorMessage(
   }
   if (isCodexUsageSignInRequired(p) || isCodexUsageUnavailable(p)) {
     return getProviderUsageStatusLabel(p, t)
+  }
+  if (p.provider === 'token-pass') {
+    return getTokenPassErrorMessage(p, t)
   }
   // The entitlement verdict names the account state; generic auth copy would bury it.
   if (isUsageRateLimitError(p) || p.usageMetadata?.failureKind === 'no-subscription') {

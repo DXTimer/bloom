@@ -6,6 +6,7 @@ import { KimiUsage } from './kimi-usage'
 import { MiniMaxUsage } from './minimax-usage'
 import { OpenCodeGoUsage } from './opencode-go-usage'
 import type { SiblingProviderHost } from './sibling-provider-host'
+import { TokenPassUsage } from './token-pass-usage'
 import { ZcodeUsage } from './zcode-usage'
 
 export type SiblingProviders = ReturnType<typeof createSiblingProviders>
@@ -20,6 +21,7 @@ export function createSiblingProviders(host: SiblingProviderHost) {
     kimi: new KimiUsage(host),
     miniMax: new MiniMaxUsage(host),
     openCodeGo: new OpenCodeGoUsage(host),
+    tokenPass: new TokenPassUsage(host),
     zcode: new ZcodeUsage(host)
   }
 }

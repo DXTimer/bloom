@@ -4,6 +4,7 @@ import {
 } from '../rate-limits/cursor-usage-buckets'
 import type {
   ExtraUsageBalance,
+  PlanCredit,
   PrepaidAccountBalance,
   ProviderRateLimits,
   RateLimitBucket,
@@ -21,6 +22,7 @@ type ProviderUsageWindows = {
   monthly?: RateLimitWindow | null
   buckets?: readonly (RateLimitWindow & { name: string; group?: string })[]
   prepaidBalance?: PrepaidAccountBalance | null
+  planCredit?: PlanCredit | null
 }
 
 export type UsageWindowSection =
@@ -45,7 +47,8 @@ const PROVIDER_DISPLAY_NAMES: Readonly<Record<string, string>> = {
   copilot: 'Copilot',
   muse: 'Muse',
   deepseek: 'DeepSeek',
-  'mistral-vibe': 'Mistral Vibe'
+  'mistral-vibe': 'Mistral Vibe',
+  'token-pass': 'Vercel Token Pass'
 } satisfies Record<ProviderRateLimits['provider'], string>
 
 // A provider id from a newer host falls back to the id itself.
@@ -82,7 +85,8 @@ export function hasWindowsOrPrepaidBalance(provider: ProviderUsageWindows): bool
     provider.fableWeekly ||
     provider.monthly ||
     (provider.buckets && provider.buckets.length > 0) ||
-    provider.prepaidBalance
+    provider.prepaidBalance ||
+    provider.planCredit
   )
 }
 

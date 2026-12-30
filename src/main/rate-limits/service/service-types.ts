@@ -94,6 +94,7 @@ export type ZcodePlanConfigResolver = () =>
 export type DeepSeekConfigResolver = () =>
   | DeepSeekRateLimitConfig
   | Promise<DeepSeekRateLimitConfig>
+export type TokenPassApiKeyResolver = () => Promise<string | null>
 export type GeminiCliOAuthEnabledResolver = () => boolean
 export type ClaudeOAuthUsageEnabledResolver = () => boolean
 export type MuseUsageEnabledResolver = () => boolean
@@ -160,6 +161,7 @@ export type InternalRateLimitState = {
   muse: ProviderRateLimits | null
   deepseek: ProviderRateLimits | null
   mistralVibe: ProviderRateLimits | null
+  tokenPass: ProviderRateLimits | null
 }
 
 export function normalizePollingInterval(ms: number): number {

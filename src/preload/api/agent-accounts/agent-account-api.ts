@@ -15,6 +15,7 @@ import type {
 import type { ZcodePlanCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/zcode-plan-sites'
 import type { MiniMaxCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/minimax-credentials-status'
 import type { DeepSeekCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/deepseek-credentials-status'
+import type { TokenPassCredentialsStatus } from '../../../shared/agent-accounts/usage-credentials/token-pass-credentials-status'
 
 export type CodexAccountsApi = {
   list: () => Promise<CodexRateLimitAccountsState>
@@ -126,6 +127,13 @@ export type DeepSeekCredentialsApi = {
   getStatus: () => Promise<DeepSeekCredentialsStatus>
   saveApiKey: (key: string) => Promise<DeepSeekCredentialsStatus>
   clearApiKey: () => Promise<DeepSeekCredentialsStatus>
+}
+
+export type TokenPassCredentialsApi = {
+  // Report presence of the saved key without exposing it.
+  getStatus: () => Promise<TokenPassCredentialsStatus>
+  saveApiKey: (key: string) => Promise<TokenPassCredentialsStatus>
+  clearApiKey: () => Promise<TokenPassCredentialsStatus>
 }
 
 export type CodexConfigSyncApi = {

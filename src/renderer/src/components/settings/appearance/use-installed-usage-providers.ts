@@ -40,11 +40,14 @@ export function useInstalledUsageProviders(toggles: readonly StatusBarToggleEntr
       return []
     }
     const enabled = new Set(listedAgentIds({ detected: detectedIds, disabled }))
-    return toggles.filter(
-      (toggle): toggle is UsageStatusBarToggleEntry =>
-        isUsageStatusBarProvider(toggle.id) &&
-        USAGE_STATUS_BAR_PROVIDER_AGENTS[toggle.id].some((agent) => enabled.has(agent))
-    )
+    return toggles.filter((toggle): toggle is UsageStatusBarToggleEntry => {
+      if (!isUsageStatusBarProvider(toggle.id)) {
+        return false
+      }
+      const agents = USAGE_STATUS_BAR_PROVIDER_AGENTS[toggle.id]
+      // A provider without an agent of its own cannot be detected, so it is always offered.
+      return agents.length === 0 || agents.some((agent) => enabled.has(agent))
+    })
   }, [isDetecting, noAgentsDetected, detectedIds, disabled, toggles])
 
   return { providers, isDetecting, noAgentsDetected }

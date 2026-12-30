@@ -135,7 +135,8 @@ export function createRateLimitServiceParts(host: {
       },
       openCodeGo: (...args) => siblings.openCodeGo.runCycle(...args),
       zcode: (...args) => siblings.zcode.runCycle(...args),
-      deepSeek: (...args) => siblings.deepSeek.runCycle(...args)
+      deepSeek: (...args) => siblings.deepSeek.runCycle(...args),
+      tokenPass: (...args) => siblings.tokenPass.runCycle(...args)
     },
     claudeScope: claude.queueScope,
     isWatched: () => polling.isWatched(),

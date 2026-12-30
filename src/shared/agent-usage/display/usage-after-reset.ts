@@ -1,3 +1,4 @@
+import type { PlanCredit } from '../rate-limits/rate-limit-types'
 import { validResetAt } from '../rate-limits/rate-limit-reset-format'
 
 type UsageWindow = {
@@ -12,6 +13,7 @@ type UsageReading = {
   fableWeekly?: UsageWindow | null
   monthly?: UsageWindow | null
   buckets?: readonly UsageWindow[]
+  planCredit?: PlanCredit | null
 }
 
 function windowAfterReset<W extends UsageWindow | null | undefined>(window: W, now: number): W {
@@ -27,6 +29,16 @@ function windowAfterReset<W extends UsageWindow | null | undefined>(window: W, n
   return { ...window, usedPercent: 0, resetDescription: null }
 }
 
+function planCreditAfterReset(
+  credit: PlanCredit | null | undefined,
+  now: number
+): PlanCredit | null | undefined {
+  const resetAt = validResetAt(credit?.resetsAt)
+  return credit && resetAt !== null && resetAt <= now && credit.remaining !== credit.total
+    ? { ...credit, remaining: credit.total }
+    : credit
+}
+
 /** Shows each reset limit at 0% until its next reading. Drawing only: 0% is assumed, so refresh,
  *  sign-in, reset actions and account switching keep the raw reading. */
 export function usageAfterReset<T extends UsageReading>(reading: T, now: number): T {
@@ -35,12 +47,14 @@ export function usageAfterReset<T extends UsageReading>(reading: T, now: number)
   const fableWeekly = windowAfterReset(reading.fableWeekly, now)
   const monthly = windowAfterReset(reading.monthly, now)
   const buckets = reading.buckets?.map((bucket) => windowAfterReset(bucket, now))
+  const planCredit = planCreditAfterReset(reading.planCredit, now)
   const bucketsChanged = buckets?.some((bucket, index) => bucket !== reading.buckets?.[index])
   if (
     session === reading.session &&
     weekly === reading.weekly &&
     fableWeekly === reading.fableWeekly &&
     monthly === reading.monthly &&
+    planCredit === reading.planCredit &&
     !bucketsChanged
   ) {
     return reading
@@ -51,6 +65,7 @@ export function usageAfterReset<T extends UsageReading>(reading: T, now: number)
     weekly,
     ...(fableWeekly ? { fableWeekly } : {}),
     ...(monthly ? { monthly } : {}),
+    ...(planCredit ? { planCredit } : {}),
     ...(bucketsChanged ? { buckets } : {})
   }
 }

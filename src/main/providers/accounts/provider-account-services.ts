@@ -287,6 +287,10 @@ export function createProviderAccountServices(
     const resolved = await readDeepSeekApiKey()
     return { apiKey: resolved.apiKey ?? '', source: resolved.source }
   })
+  rateLimits.setTokenPassApiKeyResolver(async () => {
+    const { readTokenPassApiKey } = await import('../../token-pass/token-pass-api-key-store')
+    return readTokenPassApiKey()
+  })
   rateLimits.setGeminiCliOAuthEnabledResolver(() => store.getSettings().geminiCliOAuthEnabled)
   rateLimits.setClaudeOAuthUsageEnabledResolver(() => store.getSettings().claudeOAuthUsageEnabled)
   installStatusBarUsagePolicySync(store, rateLimits, options.statusBarVisibility)

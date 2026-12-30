@@ -132,7 +132,9 @@ export const oneDisabledAgent = shot({
   settings: { ...getDefaultSettings('/tmp'), disabledTuiAgents: ['codex'] }
 })
 export const allInstalled = shot({
-  detectedAgentIds: Object.values(USAGE_STATUS_BAR_PROVIDER_AGENTS).map((agents) => agents[0]),
+  detectedAgentIds: Object.values(USAGE_STATUS_BAR_PROVIDER_AGENTS).flatMap((agents) =>
+    agents.slice(0, 1)
+  ),
   statusBarItems: DEFAULT_STATUS_BAR_ITEMS,
   rateLimits: {
     ...MIXED_LIMITS,

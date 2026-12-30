@@ -25,6 +25,7 @@ import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/d
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { recomputeOn } from '@/lib/recompute-on'
 import { ProviderExtraUsageSection } from './provider-extra-usage-section'
+import { PlanCreditDetails } from './PlanCreditDetails'
 import { PrepaidBalanceDetails } from './PrepaidBalanceDetails'
 import { ProviderUsageErrorMessage } from './provider-usage-error-message'
 import {
@@ -196,6 +197,7 @@ export function ProviderPanel({
   const hasOwnStatusCopy =
     p.usageMetadata?.refreshNeedsGhSetup ||
     isMuseUsageNotReported(p) ||
+    p.provider === 'token-pass' ||
     (p.provider === 'deepseek' && p.usageMetadata?.failureKind === 'stale-token')
   const updatedAt = p.updatedAt
   // Why: both labels read Date.now(); recomputeOn ties React Compiler's cache to the clock tick.
@@ -290,6 +292,15 @@ export function ProviderPanel({
           textClass={textClass}
           mutedClass={mutedClass}
           faintClass={faintClass}
+        />
+      ) : null}
+
+      {p.planCredit ? (
+        <PlanCreditDetails
+          credit={p.planCredit}
+          now={now}
+          textClass={textClass}
+          mutedClass={mutedClass}
         />
       ) : null}
 

@@ -38,7 +38,11 @@ import { formatBareUsagePercentage } from './usage-percentage-label'
 import { getEarlierReadingLabel } from '../../../../../shared/agent-usage/status-copy/earlier-reading-copy'
 import { formatUsageChipTitle } from './usage-chip-title'
 import { ApiSpendChip } from './ApiSpendChip'
-import { formatBalanceOnlyLabel, formatCompactExtraUsage } from './format-compact-extra-usage'
+import {
+  formatBalanceOnlyLabel,
+  formatCompactExtraUsage,
+  formatPlanCreditLeft
+} from './format-compact-extra-usage'
 import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
 import {
   getStatusBarCountdownResetTimestamps,
@@ -161,6 +165,8 @@ function getProviderLetter(provider: ProviderRateLimits['provider']): string {
       return 'D'
     case 'mistral-vibe':
       return 'V'
+    case 'token-pass':
+      return 'T'
     case 'codex':
       return 'X'
   }
@@ -370,6 +376,8 @@ export function ProviderSegment({
       ? createPoolGroupLabelIndex(p.buckets)
       : undefined
 
+  // Beside a window bar, the dollars still need their own place when no month bar tells them.
+  const creditLeft = sections.length > 0 ? formatPlanCreditLeft(p.planCredit, t) : ''
   const balanceLabel = sections.length === 0 ? formatBalanceOnlyLabel(p, t) : ''
 
   // Why the form, not barMode: a narrow Detailed chip is a bare percent too, so it needs the name.
@@ -428,6 +436,12 @@ export function ProviderSegment({
         <>
           <span className="text-muted-foreground">·</span>
           <span className="tabular-nums">{formatCompactExtraUsage(p.extraUsage, t)}</span>
+        </>
+      ) : null}
+      {!template && creditLeft ? (
+        <>
+          <span className="text-muted-foreground">·</span>
+          <span className="tabular-nums">{creditLeft}</span>
         </>
       ) : null}
       {isStale && <AlertTriangle size={11} className="text-muted-foreground/80" />}

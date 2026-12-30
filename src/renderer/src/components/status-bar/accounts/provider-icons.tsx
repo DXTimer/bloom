@@ -39,6 +39,22 @@ export function MiniMaxIcon({ size = 14 }: { size?: number }): React.JSX.Element
   )
 }
 
+export function VercelIcon({ size = 14 }: { size?: number }): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      className="block shrink-0 text-foreground"
+      fill="currentColor"
+      height={size}
+      width={size}
+      viewBox="0 0 24 24"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path d="M12 2.5 23 21.5H1z" />
+    </svg>
+  )
+}
+
 export function OpenCodeGoIcon({ size = 14 }: { size?: number }): React.JSX.Element {
   return <OpenCodeIcon size={size} />
 }

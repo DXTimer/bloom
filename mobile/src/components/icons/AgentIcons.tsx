@@ -39,6 +39,15 @@ export function OpenCodeGoIcon({ size = 16 }: { size?: number }) {
   )
 }
 
+export function VercelIcon({ size = 16 }: { size?: number }) {
+  const colors = useMobileColors()
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 2.5 23 21.5H1z" fill={colors.textPrimary} />
+    </Svg>
+  )
+}
+
 export function MiniMaxIcon({ size = 16 }: { size?: number }) {
   const gradientId = `miniMaxGradient-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
   return (
