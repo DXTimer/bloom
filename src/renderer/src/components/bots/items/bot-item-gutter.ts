@@ -10,6 +10,8 @@ export const BOT_ITEM_GUTTER =
 // sides and 8px padding.
 export const BOT_ITEM_BOX_INSET = 'mx-[var(--bot-item-gutter,20px)] @max-[288px]/item-pane:mx-3'
 export const BOT_ITEM_BOX_PADDING = 'p-3 @max-[288px]/item-pane:p-2'
+/** The comment box's own: one line of text and Send, close to its border. */
+export const BOT_ITEM_COMMENT_BOX_PADDING = 'py-1 pr-1 pl-2'
 /** The box's border and padding, for the arrows row with no box. */
 export const BOT_ITEM_BOX_PLAIN_PADDING =
   'px-[13px] pb-[13px] @max-[288px]/item-pane:px-[9px] @max-[288px]/item-pane:pb-[9px]'

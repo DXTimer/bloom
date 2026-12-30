@@ -19,7 +19,7 @@ The rest is Orca: how it runs agents, terminals, worktrees and source control. S
 
 ### The Studio design
 
-Studio changes the whole window. A bar at the top shows the computer, the project and the open session, with search, Split View and New. On the right are three panels: bots and workers with their state, Orca's own side panel with files and changes, and the terminal. It has a light and a dark version.
+Studio changes the whole window. A bar at the top shows the computer, the project and the open session, with search, Split View and New. On the right are two panels: Orca's own side panel with files and changes, and the terminal. It has a light and a dark version.
 
 A new copy opens in the Floating look. Choose Studio in **Settings > Appearance > Window look**. The other two looks, Attached and Floating, keep Orca's own chat.
 

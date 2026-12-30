@@ -1,9 +1,9 @@
-// The item view's comment box: chat's prompt editor and attachment pieces in one row (attach, text, arrows,
-// mic, send), the text on its own row above them from its second line or in a narrow pane; while the agent's
-// question waits, "Replying to" names it above that row. Enter sends, Shift+Enter
+// The item view's comment box: chat's prompt editor and attachment pieces in one line (text, arrows, attach,
+// mic, send), the text on its own row above them from its second line. Attach and mic show while the box is
+// in use. While one of several questions waits, "Replying to" names it above that line. Enter sends, Shift+Enter
 // adds a line; images paste, drop or attach as thumbnails with an "Image #N" pill at the caret, other
 // files as `@path` pills. Uploads go to the item's chat on the bot's host, which then holds them as its own.
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Ref } from 'react'
 import { ArrowUp } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -54,7 +54,7 @@ import { BOT_ITEM_LIMITS, type BotItem } from '../../../../../../shared/bots/ite
 import { botItemCommentDraftScope } from './bot-item-comment-draft'
 import { useKeepFloatingTerminalTriggerClear } from '../../../floating-terminal/trigger/floating-terminal-trigger-keep-clear'
 import { BOT_ITEM_TOOL_ROW_TOUCH_FIT } from '../BotItemStepper'
-import { BOT_ITEM_BOX_INSET, BOT_ITEM_BOX_PADDING } from '../bot-item-gutter'
+import { BOT_ITEM_BOX_INSET, BOT_ITEM_COMMENT_BOX_PADDING } from '../bot-item-gutter'
 import {
   BotItemReplyingTo,
   useBotItemReplyMark,
@@ -71,6 +71,9 @@ import {
 } from './use-bot-item-comment-attachments'
 
 const NO_TARGET = () => null
+/** Attach and mic: shown on hover, with focus in the box, and always on touch. */
+const TOOLS_WHILE_USED =
+  'hidden group-focus-within/comment-box:flex group-hover/comment-box:flex pointer-coarse:flex'
 const NO_REPLY_MARK: BotItemReplyMarkState = { hidden: false, hide: () => {}, show: () => {} }
 
 type BotItemCommentBoxProps = Parameters<typeof BotItemCommentField>[0]
@@ -238,11 +241,19 @@ function BotItemCommentField({
   }, [draft, ime])
 
   const field = useRef<HTMLDivElement | null>(null)
-  const reply = useBotItemReplyMark(box, field, question, scopeKey, replyMark, onShowQuestion)
+  const reply = useBotItemReplyMark(box, question, scopeKey, replyMark, onShowQuestion)
   const images = attachments.imageAttachments
-  const leads = !reply.quote && images.length + mentions.notices.length === 0
-  const layout = useBotItemCommentStacked(draft, field, reply.crowded, leads)
+  const leads = !reply.shown && images.length + mentions.notices.length === 0
+  const layout = useBotItemCommentStacked(draft, field, leads)
   const empty = !draft.trim() && images.length === 0
+  // With no mark to bring back, an empty box always answers the only question.
+  const answersAgain = empty && question?.alone === true && replyMark.hidden
+  const answerAgain = useLatestHandler(replyMark.show)
+  useEffect(() => {
+    if (answersAgain) {
+      answerAgain()
+    }
+  }, [answersAgain, answerAgain])
   const holdEscape = reply.selected || !empty || mentions.autocomplete.mode !== 'none'
   const caretToEnd = useBotItemCommentBoxHandle(ref, {
     scopeKey,
@@ -346,6 +357,7 @@ function BotItemCommentField({
       events.onImeSettled(input.current)
     }
   })
+  const toolsShown = !empty || layout.stacked || dictation.isDictating
   return (
     // Click-to-focus for the padding; the editor itself stays the keyboard target.
     // The chat composer's surface: attach, the text, then mic and send at its foot.
@@ -357,8 +369,8 @@ function BotItemCommentField({
         onClick={(event) => focusBotItemCommentPaddingClick(event, input.current, caretToEnd)}
         className={cn(
           BOT_ITEM_BOX_INSET,
-          BOT_ITEM_BOX_PADDING,
-          'mb-3 mt-2 flex shrink-0 cursor-text flex-col rounded-xl border border-chat-composer-border bg-chat-composer-surface shadow-xs',
+          BOT_ITEM_COMMENT_BOX_PADDING,
+          'group/comment-box mb-3 mt-2 flex shrink-0 cursor-text flex-col rounded-xl border border-chat-composer-border bg-chat-composer-surface shadow-xs',
           reply.boxClass
         )}
       >
@@ -389,7 +401,6 @@ function BotItemCommentField({
           </div>
         ) : null}
         <div className={cn('flex flex-wrap items-end gap-0.5', nav && BOT_ITEM_TOOL_ROW_TOUCH_FIT)}>
-          {takesFiles ? <NativeChatAttachButton onAttach={fileDrops.pickAttachments} /> : null}
           <div ref={field} className={cn('min-w-0 flex-1', layout.slot)}>
             <NativeChatTextAttachmentScope enabled draftScopeKey={scopeKey}>
               <NativeChatPromptEditor
@@ -425,7 +436,8 @@ function BotItemCommentField({
               {nav}
             </div>
           ) : null}
-          <span className="ml-auto flex shrink-0">
+          <span className={cn('ml-auto shrink-0', toolsShown ? 'flex' : TOOLS_WHILE_USED)}>
+            {takesFiles ? <NativeChatAttachButton onAttach={fileDrops.pickAttachments} /> : null}
             <NativeChatDictationButton
               disabled={dictation.dictationDisabled}
               isDictating={dictation.isDictating}

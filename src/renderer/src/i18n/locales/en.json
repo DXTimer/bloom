@@ -25867,6 +25867,15 @@
       "movedProjectChat": {
         "text": "This project moved to the {{distro}} host, so new chats start there.",
         "open": "New chat there"
+      },
+      "botQuestion": {
+        "recommended": "Recommended",
+        "openItem": "Open item",
+        "changeDraft": "Change my answer to “{{question}}” to:",
+        "changeHint": "Tell the agent on the item; it already has your answer",
+        "reply": "{{name}}: {{text}}",
+        "count_one": "{{count}} question",
+        "count_other": "{{count}} questions"
       }
     },
     "tab": {
@@ -34795,7 +34804,8 @@
         "replyingToShow": "Replying to: {{question}}. Show question",
         "replyingToSelected": "“Replying to” selected. Press Backspace again to hide it.",
         "showQuestion": "Show question",
-        "replyTo": "Reply to {{name}}…"
+        "replyTo": "Reply to {{name}}…",
+        "orType": "Or type your answer"
       },
       "empty": {
         "allClear": "Nothing needs you",
@@ -34921,7 +34931,8 @@
         "lastItem": "Last item",
         "deleted": "This item was deleted.",
         "moreLinks": "{{count}} more links",
-        "loading": "Loading item…"
+        "loading": "Loading item…",
+        "back": "Back to Home"
       },
       "loading": "Loading items…",
       "readFailed": "Couldn't read items.",
@@ -37104,10 +37115,6 @@
     "terminal": "Terminal",
     "openTerminal": "Open the terminal",
     "hideTerminal": "Hide the terminal",
-    "connecting": "Connecting",
-    "offline": "Offline",
-    "bot": "Bot",
-    "agents": "Bots and workers",
     "activity": "Activity",
     "tasks": "Tasks",
     "computers": "Computers",

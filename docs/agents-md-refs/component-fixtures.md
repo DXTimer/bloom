@@ -21,6 +21,7 @@ Optional fields:
 - `store`: partial `AppState` merged into the store before render. The store starts from slice defaults plus `getDefaultSettings()`.
 - `setup()`: runs before render, for example to override a `window.api` method.
 - `interact(frame)`: runs after first paint, for example clicking a trigger so an open popover is captured. Content portaled to `<body>` (popovers, menus, dialogs) is included in the screenshot.
+- `look`: `'studio'` renders in the Studio window look.
 - `width`: frame width in CSS pixels. The height always fits the content.
 
 Fixture ids are the file path under `src/renderer/src/` with `components/` and `.fixture.tsx` removed, followed by the export name. For example, `bots/items/list/BotItemsList:waiting`.

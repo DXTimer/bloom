@@ -28,6 +28,7 @@ import { BotItemMarkdown } from '../BotItemMarkdown'
 import { BotItemFoldedLine, botItemShownAnswer } from './BotItemFoldedAnswer'
 import { BOT_ITEM_OPEN_QUESTION_TEXT, BotItemQuickReplyRows } from './BotItemQuickReplyRows'
 import { useBotItemOffline } from '../bot-item-offline-context'
+import { useBotItemInlineAnswer } from './bot-item-inline-answer'
 import type { BotItemQuestionSteps, BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
 /** An answer's Markdown on its line: its first paragraph runs on after the arrow. */
@@ -118,6 +119,7 @@ export function BotItemQuestionStep({
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotItemOffline()
+  const inline = useBotItemInlineAnswer()
   const sendDisabled = Boolean(steps.sendDisabled || offline)
   const rows = useRef<HTMLDivElement | null>(null)
   const sendButton = useRef<HTMLButtonElement | null>(null)
@@ -208,7 +210,7 @@ export function BotItemQuestionStep({
     // Typed words with images, files or skills go back into the box, which keeps them all.
     // So does any answer to a question without replies, whose answer field is the box.
     if (
-      decision.replies.length === 0 ||
+      (decision.replies.length === 0 && !inline) ||
       (!reply && (pick.images.length > 0 || shownPick.files.length > 0 || pick.skills.length > 0))
     ) {
       // The shown edits are held first; the box takes the answer once that shows, as two writes race.
@@ -327,7 +329,7 @@ export function BotItemQuestionStep({
         )
       })}
       {shown !== undefined && shownDecision ? (
-        <div className="mt-1.5">
+        <div className="mt-1">
           <div className={cn(BOT_ITEM_OPEN_QUESTION_TEXT, 'flex items-start gap-2')}>
             <BotItemMarkdown text={shownDecision.question} className="min-w-0 flex-1" />
             {steps.skip ? (

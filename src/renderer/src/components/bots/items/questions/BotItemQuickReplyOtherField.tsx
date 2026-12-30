@@ -18,7 +18,8 @@ export function BotItemQuickReplyOtherField({
   showSend,
   sendDisabled,
   onSend,
-  onSendToBox
+  onSendToBox,
+  alone = false
 }: {
   rowRef: React.RefObject<HTMLDivElement | null>
   fieldRef: React.RefObject<HTMLTextAreaElement | null>
@@ -31,6 +32,8 @@ export function BotItemQuickReplyOtherField({
   sendDisabled: boolean
   onSend: () => void
   onSendToBox: () => void
+  /** The question has no replies above it. */
+  alone?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -38,7 +41,7 @@ export function BotItemQuickReplyOtherField({
       ref={rowRef}
       className={cn(
         QUICK_REPLY_ROW,
-        'cursor-text items-start py-[7.5px] focus-within:bg-foreground/5 focus-within:ring-2 focus-within:ring-ring/50 hover:bg-foreground/5'
+        'cursor-text items-start py-[4.5px] focus-within:bg-foreground/5 focus-within:ring-2 focus-within:ring-ring/50 hover:bg-foreground/5'
       )}
       onPointerDown={(event) => {
         if (
@@ -63,7 +66,11 @@ export function BotItemQuickReplyOtherField({
           'bots.items.ask.otherToBox',
           'Shift+Enter answers in the comment box, to attach files'
         )}
-        placeholder={t('bots.items.ask.other', 'Other…')}
+        placeholder={
+          alone
+            ? t('bots.items.ask.yourAnswer', 'Your answer…')
+            : t('bots.items.ask.other', 'Other…')
+        }
         className="scrollbar-sleek max-h-[6lh] min-h-[1lh] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground"
         onSelect={(event) => recordSelection(event.currentTarget)}
         onChange={(event) => {

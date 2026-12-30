@@ -60,6 +60,8 @@ import { useNativeChatTurnOpenedPullRequests } from './tools/pull-requests/use-n
 import { NativeChatPullRequestChangeContext } from './tools/pull-requests/NativeChatOpenedPullRequestCard'
 import { useNativeChatTranscriptTail } from './conversation/slots/native-chat-transcript-tail-row'
 import { useRereadWorkersOnNewRows } from './native-chat-workers-context'
+import { NativeChatOpenQuestions } from './bot-items/NativeChatOpenQuestions'
+import { openBotItemInHome } from '../bots/items/opening/bot-item-open'
 import { NativeChatBotHomeScope } from './NativeChatBotHomeScope'
 
 const NO_SLOTS: readonly NativeChatTranscriptSlot[] = []
@@ -392,6 +394,21 @@ export function NativeChatMessageList({
                   pendingId={navigation.pendingRailId}
                   listEnabled={isVisible}
                 />
+                {botChat && subagentId === null ? (
+                  <NativeChatOpenQuestions
+                    slots={slots}
+                    sessionId={session.sessionId}
+                    scrollRef={scrollRef}
+                    isVisible={isVisible}
+                    besideJump={showJump || session.returnToLive !== undefined}
+                    onShow={({ questionId, uid, ownerBotId }) =>
+                      // Out of reach (the history that asked it is gone): its item still takes the answer.
+                      navigation.revealQuestion(questionId, () =>
+                        openBotItemInHome(uid, ownerBotId)
+                      )
+                    }
+                  />
+                ) : null}
                 <NativeChatNewRowsAnnouncement marked={newRows.marker !== undefined} />
               </>
             }

@@ -1,4 +1,4 @@
-// An item's links as one or two lines of chips under its frozen title, so they stay in view while the
+// An item's links as one line of chips under its frozen title, so they stay in view while the
 // owner reads and answers lower down. Each chip opens its link as its row in the full list would; the
 // chips with no room go behind "+N", whose popover lists every link as full rows.
 import { FileText, GitPullRequest, Link2, Square } from 'lucide-react'
@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { botTarget } from '@/lib/bot-hosts'
+import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotItemLinkView } from '../../../../../../shared/bots/items/bot-items'
 import {
@@ -40,25 +41,31 @@ import { useChipsThatFit } from './use-bot-item-chips-that-fit'
 export function BotItemLinkChips({
   bot,
   links,
-  chat
+  chat,
+  className
 }: {
   bot: Bot
   links: readonly BotItemLinkView[]
   /** The item's chat, as the overflow's worker rows name it. */
   chat: string
+  className?: string
 }): React.JSX.Element | null {
   // No links, no row, and nothing read for one.
-  return links.length === 0 ? null : <LinkChips bot={bot} links={links} chat={chat} />
+  return links.length === 0 ? null : (
+    <LinkChips bot={bot} links={links} chat={chat} className={className} />
+  )
 }
 
 function LinkChips({
   bot,
   links,
-  chat
+  chat,
+  className
 }: {
   bot: Bot
   links: readonly BotItemLinkView[]
   chat: string
+  className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const offline = useBotItemOffline()
@@ -66,7 +73,7 @@ function LinkChips({
   if (offline && overflowOpen) {
     setOverflowOpen(false)
   }
-  // Chips for the newest page only: an item holds up to 1,000 links, and two lines show far fewer.
+  // Chips for the newest page only: an item holds up to 1,000 links, and one line shows far fewer.
   const rows = useMemo(
     () => botItemLinkChipOrder(botItemLinkPage(links, BOT_ITEM_LINK_ROWS).rows),
     [links]
@@ -83,13 +90,13 @@ function LinkChips({
   }
   const rest = total - shown
   return (
-    <div className="flex min-w-0 items-end gap-1">
-      {/* Two lines tall, one in a short window; a chip past the last line is clipped, out of Tab and
+    <div className={cn('flex min-w-0 items-end gap-1', className)}>
+      {/* One line tall; a chip past it is clipped, out of Tab and
           the accessibility tree, and "+N" lists it. Only a resize or a chip's own change measures again, never a scroll. */}
       <ul
         ref={list}
         aria-label={t('bots.items.view.links', 'Links')}
-        className="relative flex max-h-[52px] min-w-0 flex-1 flex-wrap gap-1 overflow-hidden [@media(max-height:620px)]:max-h-6"
+        className="relative flex max-h-6 min-w-0 flex-1 flex-wrap gap-1 overflow-hidden"
       >
         {rows.map((row, index) => (
           <li

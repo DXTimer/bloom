@@ -83,7 +83,8 @@ function sameStringSet(
   return true
 }
 
-/** Passively watches cached live reads (driven by mounted rows) to report asks that moved on. */
+/** Passively watches cached live reads (driven by mounted rows) to report asks that moved on. An ask
+ *  with its own question keeps its card, which says how it ended, so only the others are reported. */
 export function useResolvedAskMessageIds(
   enabled: boolean,
   bot: BotRef | null,
@@ -102,7 +103,7 @@ export function useResolvedAskMessageIds(
         continue
       }
       const items = nativeChatBotNoteAskedItems(note)
-      if (!items.length) {
+      if (!items.length || items.some((item) => item.questionId)) {
         continue
       }
       const itemBot: BotRef = { hostId, id: note.owner?.botId ?? botId }

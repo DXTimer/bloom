@@ -21,6 +21,8 @@ export type NativeChatHistoryJumpTarget =
       unfold?: true
     }
   | { kind: 'subagent'; agentId: string }
+  /** The card of an item's question, by the question's event id. */
+  | { kind: 'question'; questionId: string }
 
 /** What the committed transcript can do for a target now; `failed` means a page could not load, `budget-exhausted` means the page limit stopped before proving absence. */
 export type HistoryJumpResult =

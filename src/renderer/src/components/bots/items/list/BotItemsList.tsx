@@ -34,6 +34,7 @@ import { BotItemSelectionPill } from './BotItemSelectionPill'
 import { botItemGroupName } from '../../../../../../shared/bots/items/bot-item-status-name'
 import { botItemsByBot, setBotItemsStatus } from './use-bot-items'
 import { useBotItemSnoozing, type BotItemSnoozing } from '../status/BotItemSnooze'
+import { keptGroupRows, useKeptGroupRows } from '../opening/bot-home-overview'
 import { BotItemRowsWindow } from './BotItemRowsWindow'
 import { BotItemStaleCancelConfirm } from '../status/BotItemStaleCancelConfirm'
 import { useBotItemGroupBack } from './use-bot-item-group-back'
@@ -267,6 +268,8 @@ function BotItemGroup({
   const [focusIndex] = useState(() =>
     focusUid ? items.findIndex((item) => item.uid === focusUid) : -1
   )
+  const groupKey = `${owner.foldKey}\0${id}`
+  const [keptRows] = useState(() => keptGroupRows(groupKey))
   const total = !searching && closed ? Math.max(closedTotal, items.length) : items.length
   const {
     listed: pagedCount,
@@ -274,7 +277,7 @@ function BotItemGroup({
     showMore,
     resetPreview
   } = useBotItemGroupPaging({
-    initialShown: Math.max(BOT_ITEM_GROUP_ROWS, focusIndex + 1),
+    initialShown: Math.max(BOT_ITEM_GROUP_ROWS, focusIndex + 1, keptRows),
     loaded: items.length,
     total,
     onReadMore: !searching && closed ? onMoreClosed : null,
@@ -285,8 +288,15 @@ function BotItemGroup({
   const [needsYouExpanded, setNeedsYouExpanded] = useState(
     () =>
       needsYou &&
-      focusIndex >= 0 &&
-      activeAsks.needs.length + activeAsks.stoppedForSignIn.length + focusIndex >= NEEDS_YOU_CAP
+      (keptRows > NEEDS_YOU_CAP ||
+        (focusIndex >= 0 &&
+          activeAsks.needs.length + activeAsks.stoppedForSignIn.length + focusIndex >=
+            NEEDS_YOU_CAP))
+  )
+  useKeptGroupRows(
+    groupKey,
+    needsYou ? (needsYouExpanded ? NEEDS_YOU_CAP + 1 : 0) : pagedCount,
+    !searching
   )
   // A group whose row count changes (folding, Show more, rows coming or going while open, appearing or
   // emptying) moves the groups below, even with the list's height unchanged (rows aging from one group

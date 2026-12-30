@@ -32,6 +32,7 @@ import { BotItemHeldAnswerAttachments, botItemShownAnswer } from './BotItemFolde
 import { botItemHeldAnswersLimitNotice, useBotItemHeldAnswers } from './bot-item-held-answers'
 import { botItemLineDraftEdit, useBotItemLineDrafts } from './bot-item-other-drafts'
 import { useBotItemOffline } from '../bot-item-offline-context'
+import { useBotItemInlineAnswer } from './bot-item-inline-answer'
 import type { BotItemQuickReplyActions } from './use-bot-item-question-steps'
 
 const NO_ANSWERS: readonly (BotItemEvent | null)[] = []
@@ -74,6 +75,7 @@ export function BotItemQuestionLines({
 }): React.JSX.Element {
   const t = useTranslate()
   const offline = useBotItemOffline()
+  const inline = useBotItemInlineAnswer()
   const sendDisabled = Boolean(actions?.sendDisabled || offline)
   const steps = actions?.steps?.askId === askId ? actions.steps : null
   const several = shape.decisions.length > 1
@@ -114,7 +116,7 @@ export function BotItemQuestionLines({
     }
     return true
   }
-  const spacing = shape.body.trim() ? 'mt-4' : undefined
+  const spacing = shape.body.trim() ? 'mt-2.5' : undefined
   if (waiting && several && steps && actions) {
     return (
       <div data-bot-item-question="waiting" className={spacing}>
@@ -237,7 +239,8 @@ export function BotItemQuestionLines({
               >
                 <BotItemMarkdown text={decision.question} />
               </div>
-              {open && actions ? (
+              {/* Only options draw rows here: the comment box takes an answer in the owner's own words. */}
+              {open && actions && (inline || decision.replies.length > 0) ? (
                 <BotItemQuickReplyRows
                   key={askId}
                   question={decision.question}
@@ -270,6 +273,7 @@ export function BotItemQuestionLines({
                       return next.size > 0 ? next : undefined
                     })
                   }
+                  otherInBox={!inline && decision.multi !== true}
                   other={typed.drafts[index] ?? ''}
                   onOtherChange={(words) => typed.setDraft(index, words)}
                 />

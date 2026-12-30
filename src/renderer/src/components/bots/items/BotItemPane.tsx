@@ -1,11 +1,9 @@
-// The open item in the list's place: the back row over the item, and its place in the list with ↑ ↓ to the
-// previous and next item in the comment box's tool row. Esc, and Back's chord (Cmd+[ / Alt+Left), go back
+// The open item in the list's place: Back on its title line, and its place in the list with ↑ ↓ to the
+// previous and next item, where there is one, in the comment box. Esc, and Back's chord (Cmd+[ / Alt+Left), go back
 // from anywhere in it; ⌥⌘↑ / ⌥⌘↓ step, even while typing. Typing or dictating anywhere in it goes to the
 // comment box. A step keeps focus on the arrow or the comment box it came from; offline only the item is off.
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowLeft } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { Bot } from '../../../../../shared/bot-types'
@@ -21,7 +19,7 @@ import {
 } from './comments/bot-item-comment-typing'
 import { registerDictationInputOwner } from '../../dictation/dictation-insertion-target'
 import { BotItemsReadFailed } from './list/BotItemsReadFailed'
-import { BotAvatar } from '../avatars/BotAvatar'
+import { BotItemBackContext } from './BotItemBack'
 import type { BotItemRestoreResult, BotItemWalkState } from './use-bot-item-walk'
 import { BotItemStepper, botItemStepArrow } from './BotItemStepper'
 import { useBotItemChords, type BotItemStepOrigin } from './use-bot-item-chords'
@@ -54,7 +52,7 @@ export function BotItemPane({
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
-  /** Opened from a group's list: the back row names whose item it is. */
+  /** Opened from a group's list: the header names whose item it is. */
   named?: boolean
   onColdRestoreOutcome?: (result: BotItemRestoreResult) => void
 }): React.JSX.Element {
@@ -84,7 +82,7 @@ export function BotItemPane({
   )
 }
 
-/** The pane around an item: its keys, focus and back row. */
+/** The pane around an item: its keys, focus and way back. */
 export function BotItemPaneFrame({
   walk,
   offline,
@@ -95,7 +93,7 @@ export function BotItemPaneFrame({
   walk: BotItemWalkState
   offline: boolean
   onBack: () => void
-  /** Whose item it is, named after Back. */
+  /** Whose item it is, named under its title. */
   owner?: Bot | null
   children: (slots: BotItemPaneSlots) => React.ReactNode
 }): React.JSX.Element {
@@ -156,6 +154,7 @@ export function BotItemPaneFrame({
     }
   })
   const loading = useSlowPending(walk.pending)
+  const goBack = useLatestHandler(onBack)
   useBotItemChords(root, { back: onBack, step })
   // Automatic restore stays cold through settlement. An explicit open clears the phase even for the same item.
   useEffect(() => {
@@ -169,41 +168,35 @@ export function BotItemPaneFrame({
       ? registerDictationInputOwner(pane, { focusInput: () => comment.current?.focus() })
       : undefined
   }, [])
-  const nav = walk.place ? (
-    <BotItemStepper
-      pane={root}
-      place={walk.place}
-      loading={loading}
-      offline={offline}
-      canStep={walk.canStep}
-      onStep={step}
-    />
-  ) : null
+  const back = useMemo(() => ({ onBack: goBack, owner }), [goBack, owner])
+  // A lone item has nowhere to step.
+  const steps = walk.canStep(1) || walk.canStep(-1) || (walk.place?.total ?? 0) > 1
+  const nav =
+    walk.place && steps ? (
+      <BotItemStepper
+        pane={root}
+        place={walk.place}
+        loading={loading}
+        offline={offline}
+        canStep={walk.canStep}
+        onStep={step}
+      />
+    ) : null
   return (
     <div
       ref={root}
       data-bot-item-pane=""
       tabIndex={-1}
-      className="@container/item-pane flex min-h-0 flex-1 flex-col pt-2 outline-none"
+      className="@container/item-pane flex min-h-0 flex-1 flex-col pt-1.5 outline-none"
       onKeyDown={(event) => handleBotItemPaneKeyDown(event, root.current, comment.current, onBack)}
     >
-      <div className="flex items-center gap-1 px-3.5 pb-1 text-xs text-muted-foreground">
-        <Button variant="ghost" size="xs" onClick={onBack}>
-          <ArrowLeft />
-          {t('bots.items.tab', 'Home')}
-        </Button>
-        {owner ? (
-          <span className="flex min-w-0 items-center gap-1.5 px-1 text-foreground">
-            <BotAvatar bot={owner} className="size-4 shrink-0 rounded-full text-[9px]" />
-            <span className="min-w-0 truncate">{owner.name}</span>
-          </span>
-        ) : null}
-      </div>
       {walk.failed ? <BotItemsReadFailed onRetry={walk.retry} closedPage /> : null}
       <BotItemOfflineContext value={offline}>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {children({ comment, nav, onShown, onLoading })}
-        </div>
+        <BotItemBackContext value={back}>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {children({ comment, nav, onShown, onLoading })}
+          </div>
+        </BotItemBackContext>
       </BotItemOfflineContext>
       <BotItemAnnouncer ref={announcer} />
     </div>

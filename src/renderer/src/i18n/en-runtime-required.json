@@ -2611,6 +2611,10 @@
         "watches": "Watches",
         "willPropose": "Will propose"
       },
+      "botQuestion": {
+        "count_one": "{{count}} question",
+        "count_other": "{{count}} questions"
+      },
       "botRequest": {
         "asked": "Asked",
         "botsOff": "Bots are off.",
