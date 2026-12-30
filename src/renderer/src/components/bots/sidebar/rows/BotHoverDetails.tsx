@@ -13,6 +13,7 @@ import { useBotHostDown } from '@/lib/bot-host-views'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { useAppStore } from '@/store'
+import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { formatAgentToolPreview } from '../../../../../../shared/agent-status/presentation/agent-row-tool-preview'
 import { getAgentRowPrimaryText } from '../../../../../../shared/agent-status/presentation/agent-row-primary-text'
 import type { Bot } from '../../../../../../shared/bot-types'
@@ -92,7 +93,15 @@ export function BotHoverDetails({
       ? t('bots.row.paused', 'Paused')
       : liveStatus === 'active'
         ? t('bots.row.idle', 'Idle')
-        : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
+        : liveStatus === 'permission'
+          ? t('bots.chats.needsYou', 'Needs you')
+          : (liveStatus === 'working' && action) || getWorktreeStatusLabel(liveStatus)
+  // Its last words are the question, which stands below.
+  const asksInChat =
+    status === 'permission' &&
+    line?.kind === 'activity' &&
+    bot.chatSessionId !== null &&
+    line.paneKey === chatPaneKey(bot.chatSessionId)
   const StatusIcon =
     down === 'connecting'
       ? Loader2
@@ -173,7 +182,7 @@ export function BotHoverDetails({
       </div>
       {shareLine ? <BotHoverShareLine line={shareLine} /> : null}
       {/* Needs you names its asks below, so the bare count line would repeat it. */}
-      {line?.kind === 'needYouElsewhere' ? null : (
+      {line?.kind === 'needYouElsewhere' || asksInChat ? null : (
         <BotHoverLatestLine line={line} now={now} belowShareLine={shareLine !== null} />
       )}
       {down || bot.paused || windowKey ? null : (

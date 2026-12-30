@@ -55,10 +55,13 @@ export function botWorkspaceTasks(
         key,
         {
           title: clipActivityTitle(title),
+          ...(latest.workerSessionId ? { sessionId: latest.workerSessionId } : {}),
           ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) }),
-          ...(open.has(key) || latest.failed
+          ...(open.has(key)
             ? {}
-            : { done: true as const, ...(latest.undated ? {} : { doneAt: latest.at }) })
+            : latest.failed
+              ? { failed: true as const }
+              : { done: true as const, ...(latest.undated ? {} : { doneAt: latest.at }) })
         }
       ]
     })

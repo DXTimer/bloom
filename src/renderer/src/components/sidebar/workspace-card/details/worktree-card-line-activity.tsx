@@ -1,7 +1,6 @@
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
-import { findIndexedWorktrees } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import { DetailHeader } from '../metadata/WorktreeCardMetadataControls'
 import WorktreeCardAgents from '../activity/WorktreeCardAgents'
 import {
@@ -10,25 +9,21 @@ import {
 } from './WorktreeCardDetailSection'
 import StatusIndicator from '../surface/StatusIndicator'
 import { useWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
+import { useWorktreeActivityHost } from '../activity/use-worktree-activity-host'
 import { useWorktreeAgentRows } from '../activity/useWorktreeAgentRows'
+import { workerAgents } from '@/components/bots/answer-card/worker-card-state'
 import {
   WORKTREE_CONTEXT_MENU_PORTAL_SCOPE_ATTR,
   WorktreeContextMenuPortalScope
 } from '../../workspace-actions/context-menu/worktree-context-menu-policy'
-import {
-  toRuntimeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   applyAgentPaneActivityFlags,
   createAgentPaneActivityFlags,
   rankWorktreeStatus
 } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
-import { useAppStoreFields } from '@/store/use-app-store-keys'
-import { worktreeCopyOwnerKey } from '@/store/slices/worktrees/metadata/worktree-copy-review-clear'
-import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
-/** A one-line card's status and agent rows, which the line itself has no room for. */
+/** The agents of a worker's workspace; a single one is what the card itself speaks of. */
 export function WorktreeCardLineActivity({
   worktreeId,
   executionHostId,
@@ -43,17 +38,11 @@ export function WorktreeCardLineActivity({
   const t = useTranslate()
   const menuScope = React.useContext(WorktreeContextMenuPortalScope)
   const workspaceStatus = useWorktreeActivityStatus(worktreeId)
-  const hasHostCopies = useAppStoreFields(['worktreesByRepo'], (state) => {
-    const copies = findIndexedWorktrees(selectWorktreesByRepo(state), worktreeId)
-    if (copies.length < 2) {
-      return false
-    }
-    const firstOwner = worktreeCopyOwnerKey(copies[0])
-    return copies.some((copy) => worktreeCopyOwnerKey(copy) !== firstOwner)
-  })
-  const runtimeOwner = runtimeOwnerEnvironmentId?.trim()
-  const activityHostId =
-    hasHostCopies && runtimeOwner ? toRuntimeExecutionHostId(runtimeOwner) : executionHostId
+  const { hasHostCopies, activityHostId } = useWorktreeActivityHost(
+    worktreeId,
+    executionHostId,
+    runtimeOwnerEnvironmentId
+  )
   const agents = useWorktreeAgentRows(worktreeId, true, activityHostId)
   let status = workspaceStatus
   if (hasHostCopies) {
@@ -66,7 +55,7 @@ export function WorktreeCardLineActivity({
     }
     status = rankWorktreeStatus('active', flags)
   }
-  if (agents.length === 0 && status !== 'permission') {
+  if (workerAgents(agents).length < 2) {
     return null
   }
   const statusLabel =
@@ -90,19 +79,17 @@ export function WorktreeCardLineActivity({
         label={label}
         count={agents.length}
       />
-      {agents.length > 0 && (
-        <WorktreeCardDetailSectionContent
-          {...{
-            [WORKTREE_CONTEXT_MENU_PORTAL_SCOPE_ATTR]: workspaceMenuEnabled ? menuScope : undefined
-          }}
-        >
-          <WorktreeCardAgents
-            worktreeId={worktreeId}
-            executionHostId={activityHostId}
-            className="mt-0"
-          />
-        </WorktreeCardDetailSectionContent>
-      )}
+      <WorktreeCardDetailSectionContent
+        {...{
+          [WORKTREE_CONTEXT_MENU_PORTAL_SCOPE_ATTR]: workspaceMenuEnabled ? menuScope : undefined
+        }}
+      >
+        <WorktreeCardAgents
+          worktreeId={worktreeId}
+          executionHostId={activityHostId}
+          className="mt-0"
+        />
+      </WorktreeCardDetailSectionContent>
     </WorktreeCardDetailSection>
   )
 }

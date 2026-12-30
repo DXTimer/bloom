@@ -123,6 +123,10 @@ export type BotWorkspaceTask = {
   done?: true
   /** When the newest finished; absent where no time is on record. */
   doneAt?: number
+  /** All its workers there are over and the newest failed. Absent from older hosts. */
+  failed?: true
+  /** The chat of the newest, also once its tab is closed; absent for a terminal's and from older hosts. */
+  sessionId?: string
 }
 
 export const CHAT_TREE_CAPS = {

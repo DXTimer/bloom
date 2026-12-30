@@ -10,6 +10,7 @@ import { preloadCommentMarkdown } from '../../../comment-markdown/comment-markdo
 import { useActivityThreadHoverCardIntent } from '@/components/activity/thread-preview/activity-thread-hover-card-intent'
 import type * as WorktreeCardHoverContentModule from './WorktreeCardHoverContent'
 import { showsAttachmentCollection } from '../review/workspace-hover-attachments'
+import { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card-hold'
 import { useTitleEditingHold } from './use-title-editing-hold'
 
 export const loadWorktreeCardHoverContent = (): Promise<typeof WorktreeCardHoverContentModule> =>
@@ -38,6 +39,7 @@ export function WorktreeCardDetailsHover({
   children,
   branchName,
   workspaceTitle,
+  summary,
   identityNotes,
   renameFrom,
   identityOrder = 'workspace-first',
@@ -68,13 +70,15 @@ export function WorktreeCardDetailsHover({
     onEditingChange: handleWorkspaceTitleEditingChange,
     onOpenChange: handleEffectiveHoverOpenChange
   } = useTitleEditingHold(handleHoverOpenChange, onWorkspaceTitleEditingChange)
+  const answerCard = useAnswerCardHold(handleEffectiveHoverOpenChange)
   // Same rest-to-peek intent as agent activity rows so passing pointers don't flash the card.
   const hoverIntent = useActivityThreadHoverCardIntent({
     open: hoverOpen || workspaceTitleEditing,
-    onOpenChange: handleEffectiveHoverOpenChange,
+    onOpenChange: summary ? answerCard.onOpenChange : handleEffectiveHoverOpenChange,
     openDelay
   })
-  const showIdentityHeader = Boolean(branchName || workspaceTitle || identityNotes?.length)
+  const showIdentityHeader =
+    !summary && Boolean(branchName || workspaceTitle || identityNotes?.length)
   const attachments = getWorkspaceAttachments(workspace ?? {})
   const linkedItemsFilter =
     linkedItems === 'reviews' || linkedItems === 'tasks' ? linkedItems : undefined
@@ -86,6 +90,7 @@ export function WorktreeCardDetailsHover({
   const hasOpenedHover = useLatchedOpen(effectiveOpen)
 
   if (
+    !summary &&
     !showIdentityHeader &&
     attachments.length === 0 &&
     !onManageLinks &&
@@ -148,6 +153,8 @@ export function WorktreeCardDetailsHover({
             bot={bot}
             branchName={branchName}
             workspaceTitle={workspaceTitle}
+            summary={summary}
+            answerCard={summary ? answerCard.content : undefined}
             identityNotes={identityNotes}
             renameFrom={renameFrom}
             identityOrder={identityOrder}

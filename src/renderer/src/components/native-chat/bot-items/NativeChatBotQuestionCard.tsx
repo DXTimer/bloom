@@ -1,6 +1,6 @@
 // An item's question in the chat that asked it. Open, it takes the answer here; once answered anywhere,
 // it is one line: the question, the answer, the item's status now and, under it, what its agent said since.
-import { useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { AlarmClock, Check, Minus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -22,6 +22,7 @@ import {
   useNativeChatBotQuestion,
   useNativeChatBotQuestionItem
 } from './native-chat-bot-question'
+import { useKeepsLostFocus } from './use-keeps-lost-focus'
 
 /** On an open question's card, by its ask: what the button above the message box scrolls to. */
 export const NATIVE_CHAT_BOT_QUESTION_ATTRIBUTE = 'data-bot-question-card'
@@ -51,14 +52,8 @@ export function NativeChatBotQuestionCard({
   const question = useNativeChatBotQuestion(item, events, questionId, pending.shown)
   const root = useRef<HTMLDivElement | null>(null)
   const open = question?.state === 'open'
-  const wasOpen = useRef(open)
   // Answering here removes the control that had focus; the card keeps it, so typing still finds the chat.
-  useLayoutEffect(() => {
-    if (wasOpen.current && !open && document.activeElement === document.body) {
-      root.current?.focus({ preventScroll: true })
-    }
-    wasOpen.current = open
-  }, [open])
+  const onFocus = useKeepsLostFocus(root, open)
   const askEvent = events.find((event) => event.id === questionId)
   const title = nativeChatBotQuestionTitle(
     askEvent ? botItemQuestionShape(askEvent.data) : null,
@@ -74,6 +69,7 @@ export function NativeChatBotQuestionCard({
         role="group"
         aria-label={`${botItemStatusName('needs_you', t)}: ${title}`}
         tabIndex={-1}
+        onFocus={onFocus}
         className={cn(FRAME, 'px-3.5 pt-2.5 pb-2')}
       >
         <button

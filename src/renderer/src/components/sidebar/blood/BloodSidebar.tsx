@@ -8,6 +8,7 @@ import {
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
+import { isInAnswerCard } from '@/components/bots/answer-card/answer-card'
 import { BloodBellMark } from './BloodBellMark'
 import { BloodBots, type BloodBotsHandle } from './BloodBots'
 import { BloodCards, type BloodCardsHandle } from './BloodCards'
@@ -285,8 +286,23 @@ function Blood({
                 cards.current?.over(control, { clientX: x, clientY: y, buttons: 0 })
               }
             }}
-            onBlur={() => cards.current?.over(null, { clientX: 0, clientY: 0, buttons: 0 })}
-            onKeyDown={(event) => bots.current?.pinKey(control.row, event)}
+            onBlur={({ relatedTarget }) => {
+              if (!isInAnswerCard(relatedTarget)) {
+                cards.current?.over(null, { clientX: 0, clientY: 0, buttons: 0 })
+              }
+            }}
+            aria-keyshortcuts={
+              control.row?.kind === 'bot' || control.row?.kind === 'line' ? 'ArrowRight' : undefined
+            }
+            onKeyDown={(event) => {
+              const { altKey, ctrlKey, key, metaKey, shiftKey } = event
+              const plain = !(altKey || ctrlKey || metaKey || shiftKey)
+              if (plain && key === 'ArrowRight' && cards.current?.enter()) {
+                event.preventDefault()
+                return
+              }
+              bots.current?.pinKey(control.row, event)
+            }}
             onClick={(event) => {
               const { left, bottom } = event.currentTarget.getBoundingClientRect()
               pointer.current = { x: left, y: bottom }

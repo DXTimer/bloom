@@ -10,9 +10,17 @@ import type { WorktreeCardPrDisplay } from '@/lib/workspace/references/worktree-
 import type { WorktreeCardLinearIssueDisplay } from '../metadata/worktree-card-meta-types'
 import { getWorkspaceAttachmentKey } from '../../../../../../shared/workspace-attachments/workspace-attachment-normalization'
 import { WorktreeCardLineActivity } from './worktree-card-line-activity'
-import { lineIdentityNotes } from '../identity/worktree-card-title-display'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useWorktreeCardDetailsHoverControl } from './worktree-card-details-hover-state'
 import { createIndicatorHoverHandlers } from '../identity/worktree-card-header-items'
+
+const LazyWorkerCard = lazyWithRetry(
+  () =>
+    import('@/components/bots/answer-card/WorkerCard').then((module) => ({
+      default: module.WorkerCard
+    })),
+  { reloadKey: 'worker-card' }
+)
 
 const EMPTY_ATTACHMENTS: readonly WorkspaceAttachment[] = []
 
@@ -326,20 +334,36 @@ export function identityHoverContent(
   return {
     workspace: worktree,
     referenceDetails: card.referenceDetails,
-    onManageLinks: affiliateListMode ? undefined : card.handleManageLinks,
+    // A worker's card names links it has; adding one is for the row's menu.
+    onManageLinks: affiliateListMode || card.compactLine ? undefined : card.handleManageLinks,
     issue: hoverIssue,
     linearIssue: card.hoverLinearIssue,
     jiraIssue: card.hoverJiraIssue,
     review: hoverReview,
     comment: card.hoverComment,
     automationProvenance: card.metaAutomationProvenance,
-    cliProvenance: card.metaCliProvenance,
-    bot: card.metaBot,
-    autoNameFailure: card.autoNameFailure,
+    // Under its bot, a worker's row says whose it is.
+    cliProvenance: card.compactLine ? null : card.metaCliProvenance,
+    bot: card.compactLine ? null : card.metaBot,
+    // Its task names it, so a name that could not be made is no news.
+    autoNameFailure: card.compactLine ? null : card.autoNameFailure,
     branchName,
     workspaceTitle,
-    identityNotes: card.compactLine ? lineIdentityNotes(card) : undefined,
-    renameFrom: card.lineTask ? worktree.displayName : undefined,
+    summary: card.compactLine ? (
+      <React.Suspense fallback={null}>
+        <LazyWorkerCard
+          worktreeId={worktree.id}
+          executionHostId={worktree.hostId ?? 'local'}
+          runtimeOwnerEnvironmentId={worktree.runtimeOwnerEnvironmentId}
+          title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
+          task={card.lineTask}
+          done={card.lineDone === true}
+          doneAt={card.lineDoneAt}
+          onOpenWorkspace={card.activateCard}
+          onClose={card.detailsHoverControl.closeHover}
+        />
+      </React.Suspense>
+    ) : undefined,
     workspaceTitleRenameDisabled: card.isDeleting || affiliateListMode,
     detailsAfter:
       card.compactLine || workspacePorts.length > 0 ? (

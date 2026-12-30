@@ -17,6 +17,7 @@ import {
   useBotAvatarBadgeSleeping,
   type BotAvatarBadgeState
 } from '../../avatars/bot-avatar-status-badge'
+import { useAnswerCardHold } from '../../answer-card/use-answer-card-hold'
 import { BotBatchContextMenuContent } from '../ordering/BotBatchContextMenu'
 import { BotSidebarRowMenuContent } from './BotRowContextMenu'
 import { BOT_ROW_END_CLASS_NAME, BotRowText, type BotRowFold } from './BotRowText'
@@ -172,6 +173,7 @@ export function BotSidebarRow({
   const [renameRequested, setRenameRequested] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [hoverOpen, setHoverOpen] = useState(false)
+  const answerCard = useAnswerCardHold(setHoverOpen)
   const v2ActivePaint = useAppStoreFields(
     ['settings', 'worktreeCardsIntroChoice'],
     selectDrawsWorktreeCardV2
@@ -262,7 +264,7 @@ export function BotSidebarRow({
           <ActivityThreadHoverCardRoot
             open={hoverOpen && !renaming}
             enabled={!renaming}
-            onOpenChange={setHoverOpen}
+            onOpenChange={answerCard.onOpenChange}
             closeDelay={120}
             trigger={
               <div
@@ -337,6 +339,7 @@ export function BotSidebarRow({
               variant="workspace-details"
               // Portal clicks still bubble to the row through React.
               onClick={(event) => event.stopPropagation()}
+              {...answerCard.content}
             >
               {hoverOpen ? hoverDetails(keyboardFocus) : null}
             </HoverCardContent>

@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useMemo, useRef, type FocusEvent, type KeyboardEvent } from 'react'
+import { ANSWER_CARD_ATTRIBUTE, answerCardHasFocus } from './answer-card'
+
+const STOPS = 'button:not(:disabled), textarea:not(:disabled), input:not(:disabled), a[href]'
+
+/** Keeps a hover card open while someone types in it or walks through it, also once the pointer left. */
+export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
+  const card = useRef<HTMLDivElement | null>(null)
+  /** Where the focus came from, which gets it back. */
+  const cameFrom = useRef<HTMLElement | null>(null)
+  const stopWaiting = useRef<(() => void) | null>(null)
+
+  const settle = useCallback(
+    (open: boolean) => {
+      stopWaiting.current?.()
+      stopWaiting.current = null
+      onOpenChange(open)
+    },
+    [onOpenChange]
+  )
+  useEffect(() => () => stopWaiting.current?.(), [])
+
+  const change = useCallback(
+    (open: boolean): void => {
+      const node = card.current
+      if (open || !node || !answerCardHasFocus(node)) {
+        settle(open)
+        return
+      }
+      if (stopWaiting.current) {
+        return
+      }
+      // An answered question takes its field, and the focus, with it without a blur.
+      const onMove = (event: PointerEvent): void => {
+        if (event.target instanceof Node && node.contains(event.target)) {
+          return
+        }
+        if (!answerCardHasFocus(node)) {
+          settle(false)
+        }
+      }
+      document.addEventListener('pointermove', onMove, { passive: true })
+      stopWaiting.current = () => document.removeEventListener('pointermove', onMove)
+    },
+    [settle]
+  )
+
+  const giveBack = useCallback((): void => {
+    const { current } = cameFrom
+    if (current?.isConnected) {
+      current.focus({ preventScroll: true })
+    }
+  }, [])
+
+  const content = useMemo(
+    () => ({
+      [ANSWER_CARD_ATTRIBUTE]: '',
+      ref: card,
+      tabIndex: -1,
+      onFocus: (event: FocusEvent<HTMLElement>): void => {
+        const from = event.relatedTarget
+        if (from instanceof HTMLElement && !event.currentTarget.contains(from)) {
+          cameFrom.current = from
+        }
+      },
+      onBlur: (event: FocusEvent<HTMLElement>): void => {
+        const { currentTarget: node, relatedTarget: to } = event
+        // Another window in front keeps it, and so does the row it belongs to.
+        if (
+          (to instanceof Node && (node.contains(to) || to === cameFrom.current)) ||
+          !document.hasFocus() ||
+          !event.target.isConnected ||
+          node.matches(':hover')
+        ) {
+          return
+        }
+        settle(false)
+      },
+      onEscapeKeyDown: (event: globalThis.KeyboardEvent): void => {
+        event.preventDefault()
+        const { activeElement } = document
+        // An answered question took the focus with it.
+        if (activeElement === document.body || card.current?.contains(activeElement)) {
+          giveBack()
+        }
+        settle(false)
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLElement>): void => {
+        const node = event.currentTarget
+        // React would pass it on to the row, which opens on Enter.
+        if (!event.metaKey && !event.ctrlKey) {
+          event.stopPropagation()
+        }
+        if (event.key !== 'Tab' || event.metaKey || event.ctrlKey || event.altKey) {
+          return
+        }
+        // Radix takes a hover card's controls out of the tab order.
+        const stops = [...node.querySelectorAll<HTMLElement>(STOPS)].filter(
+          (stop) => stop.checkVisibility() && !stop.closest('[inert]')
+        )
+        const at =
+          document.activeElement instanceof HTMLElement ? stops.indexOf(document.activeElement) : -1
+        const to = event.shiftKey ? (at === -1 ? -1 : at - 1) : at + 1
+        event.preventDefault()
+        if (stops[to]) {
+          stops[to].focus()
+        } else {
+          giveBack()
+        }
+      }
+    }),
+    [giveBack, settle]
+  )
+  return { onOpenChange: change, content }
+}

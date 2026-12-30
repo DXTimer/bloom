@@ -35854,6 +35854,19 @@
       "unavailable": "No pending decisions available.",
       "activity": "View activity",
       "loadFailed": "Could not load pending decisions."
+    },
+    "answerCard": {
+      "readInChat": "Read and answer it in the chat",
+      "answerInChat": "Answer in the chat",
+      "answered": "You answered: {{answer}}",
+      "notTaken": "Your answer was not sent. Try it in the chat.",
+      "back": "Back",
+      "failed": "Failed",
+      "workingFor": "Working for {{length}}",
+      "working": "Working",
+      "finished": "Finished",
+      "finishedAt": "Finished at {{time}}",
+      "finishedOn": "Finished {{day}}"
     }
   },
   "plugins": {

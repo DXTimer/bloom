@@ -1,0 +1,71 @@
+import { Check, X } from 'lucide-react'
+import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
+import { useNow } from '@/lib/window-activity/use-now'
+import { useFinishedWorkerTime } from '../work/finished-worker-time'
+import type { WorkerCardState } from './worker-card-state'
+
+const MINUTE_MS = 60_000
+const HOURS = { style: 'unit', unit: 'hour', unitDisplay: 'short' } as const
+const MINUTES = { style: 'unit', unit: 'minute', unitDisplay: 'short' } as const
+
+function useStateWords(state: WorkerCardState): string {
+  const t = useTranslate()
+  const locale = useIntlLocale()
+  const now = useNow(MINUTE_MS / 2, state.kind === 'working')
+  const at = state.kind === 'finished' ? state.at : undefined
+  const time = useFinishedWorkerTime(at)
+  switch (state.kind) {
+    case 'needs-you':
+      return t('bots.chats.needsYou', 'Needs you')
+    case 'failed':
+      return t('bots.answerCard.failed', 'Failed')
+    case 'idle':
+      return t('bots.row.idle', 'Idle')
+    case 'working': {
+      const minutes = Math.floor((now - state.since) / MINUTE_MS)
+      const hours = Math.floor(minutes / 60)
+      const length = [
+        hours > 0 ? uiNumberFormat(HOURS, locale).format(hours) : '',
+        minutes % 60 > 0 ? uiNumberFormat(MINUTES, locale).format(minutes % 60) : ''
+      ]
+        .filter(Boolean)
+        .join(' ')
+      return length
+        ? t('bots.answerCard.workingFor', 'Working for {{length}}', { length })
+        : t('bots.answerCard.working', 'Working')
+    }
+    case 'finished':
+      return at === undefined
+        ? t('bots.answerCard.finished', 'Finished')
+        : new Date(at).toDateString() === new Date(now).toDateString()
+          ? t('bots.answerCard.finishedAt', 'Finished at {{time}}', { time })
+          : t('bots.answerCard.finishedOn', 'Finished {{day}}', { day: time })
+  }
+}
+
+export function WorkerCardStateLine({ state }: { state: WorkerCardState }): React.JSX.Element {
+  const words = useStateWords(state)
+  return (
+    <div
+      data-worker-card-state={state.kind}
+      className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"
+    >
+      <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
+        {state.kind === 'working' ? (
+          <AgentWorkingSpinner size={10} />
+        ) : state.kind === 'finished' ? (
+          <Check className="size-3" />
+        ) : state.kind === 'failed' ? (
+          <X className="size-3 text-destructive" />
+        ) : state.kind === 'needs-you' ? (
+          <span className="size-[7px] rounded-full bg-agent-question" />
+        ) : (
+          <span className="size-[7px] rounded-full bg-muted-foreground/50" />
+        )}
+      </span>
+      {words}
+    </div>
+  )
+}

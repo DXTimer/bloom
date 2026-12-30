@@ -22,6 +22,7 @@ import {
 import { WorktreeCardAutomationDetailSection } from './WorktreeCardAutomationDetailSection'
 import { WorktreeCardOriginDetailSections } from './WorktreeCardBotDetailSection'
 import { WorktreeCardHoverIdentityHeader } from './WorktreeCardHoverIdentityHeader'
+import type { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card-hold'
 import type { WorktreeCardDetailsHoverControl } from './worktree-card-details-hover-state'
 import { CommentMarkdownAsync } from '../../../comment-markdown/comment-markdown-lazy'
 import { WslMoveStayedWorkspaceText } from '../../../wsl-move/WslMoveStayedWorkspaceNotice'
@@ -47,6 +48,8 @@ export type WorktreeCardHoverContentProps = Omit<
   showAttachmentCollection: boolean
   linkedItemsFilter?: 'reviews' | 'tasks'
   onWorkspaceTitleEditingChange: (editing: boolean) => void
+  /** Set for a card that takes answers. */
+  answerCard?: ReturnType<typeof useAnswerCardHold>['content']
 }
 
 export function WorktreeCardHoverContent({
@@ -63,6 +66,8 @@ export function WorktreeCardHoverContent({
   bot,
   branchName,
   workspaceTitle,
+  summary,
+  answerCard,
   identityNotes,
   renameFrom,
   identityOrder = 'workspace-first',
@@ -123,8 +128,11 @@ export function WorktreeCardHoverContent({
         onDoubleClick={(event) => event.stopPropagation()}
         onAuxClickCapture={onAuxClickCapture}
         onWheel={(event) => event.stopPropagation()}
+        {...answerCard}
       >
         <SelectedTextCopyMenu className="space-y-2">
+          {summary}
+
           {showIdentityHeader && (
             <WorktreeCardHoverIdentityHeader
               branchName={branchName}

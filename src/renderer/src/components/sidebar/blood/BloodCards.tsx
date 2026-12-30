@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -9,13 +10,26 @@ import {
 } from 'react'
 import type { Worktree } from '#shared/worktree/types'
 import type { Repo } from '#shared/repository/repo-types'
+import {
+  answerCardHasFocus,
+  focusAnswerCard,
+  followToAnswerCard,
+  isInAnswerCard,
+  openAnswerCard
+} from '@/components/bots/answer-card/answer-card'
 import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
 import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
 import type { ThreadListRow } from '../threads/unified/unified-thread-rows'
 import { WorkspaceRowHoverCard } from '../threads/unified/WorkspaceRowHoverCard'
 import type { BloodControl } from './blood-paint'
 
-type Point = { clientX: number; clientY: number; buttons: number }
+type Point = {
+  clientX: number
+  clientY: number
+  buttons: number
+  /** What a pointer that leaves goes to. */
+  relatedTarget?: EventTarget | null
+}
 /** The row the pointer is on, once there with what opens its card. */
 type Pointed = { key: string; trigger: Element | null; at: Point }
 type Row = Extract<ThreadListRow, { kind: 'thread' | 'workspace' }>
@@ -25,6 +39,8 @@ export type BloodCardsHandle = {
   over: (control: BloodControl | null, point: Point) => void
   /** Whether a row's card may still open or close with the pointer. */
   holds: () => boolean
+  /** Moves the focus into the open card of the row that has it; false when none takes answers. */
+  enter: () => boolean
   /** Closes the card at once, as a click or a scroll does; `held`: while the mouse button is down. */
   dismiss: (held?: boolean) => void
 }
@@ -66,24 +82,69 @@ export function BloodCards({
   // The one before stays a moment, so the pointer can cross a row on its way to the card.
   const [shown, setShown] = useState<readonly string[]>([])
   const now = useRef<Pointed | null>(null)
+  /** The pointer left a row for its card, and what it is over meanwhile. */
+  const crossing = useRef<{ over: () => void; stop: () => void } | null>(null)
+  useEffect(() => () => crossing.current?.stop(), [])
 
-  useImperativeHandle(ref, () => ({
-    over: (control, at) => {
+  const leave = (last: Pointed): void => {
+    now.current = null
+    if (last.trigger) {
+      point(last.trigger, 'pointerout')
+      onLeft()
+    }
+  }
+  /** Whether the pointer is on its way to the open card, which keeps its row until then. */
+  const keepsCard = (last: Pointed, at: Point, over: () => void): boolean => {
+    if (crossing.current) {
+      crossing.current.over = over
+      return true
+    }
+    const card = last.trigger && openAnswerCard()
+    if (!card || isInAnswerCard(at.relatedTarget ?? null)) {
+      return false
+    }
+    const stop = followToAnswerCard(
+      card,
+      { x: last.at.clientX, y: last.at.clientY },
+      { x: at.clientX, y: at.clientY },
+      (rested) => {
+        const latest = crossing.current
+        crossing.current = null
+        leave(last)
+        if (rested) {
+          latest?.over()
+        }
+      }
+    )
+    crossing.current = stop && { over, stop }
+    return stop !== null
+  }
+
+  useImperativeHandle(ref, () => {
+    const over: BloodCardsHandle['over'] = (control, at) => {
       const row = control?.row
       const id = row?.kind === 'thread' ? ids[row.at]?.id : undefined
       const key = id ?? (control && botOf(control))
       const last = now.current
+      const card = openAnswerCard()
+      // Whatever row the pointer comes over meanwhile.
+      if (card && last?.key !== key && answerCardHasFocus(card)) {
+        return
+      }
       if (last && last.key === key) {
+        crossing.current?.stop()
+        crossing.current = null
         last.at = at
         if (last.trigger) {
           point(last.trigger, 'pointermove', at)
         }
         return
       }
-      now.current = null
-      if (last?.trigger) {
-        point(last.trigger, 'pointerout')
-        onLeft()
+      if (last && keepsCard(last, at, () => over(control, at))) {
+        return
+      }
+      if (last) {
+        leave(last)
       }
       if (!control || key === null) {
         return
@@ -112,26 +173,32 @@ export function BloodCards({
         }
       }
       setTimeout(show, RESTS_MS)
-    },
-    holds: () => Boolean(now.current?.trigger),
-    dismiss: (held = false) => {
-      const trigger = now.current?.trigger
-      if (trigger) {
-        // Not the main button, which would take hold of the row for a drag.
-        point(trigger, 'pointerdown', { button: 2 })
-        if (!held) {
-          // Else Orca keeps the order of the bots as during a press.
-          point(trigger, 'pointerup', { button: 2 })
-        }
-        point(trigger, 'pointerout')
-      }
-      now.current = null
-      if (trigger) {
-        onLeft()
-      }
-      setShown((old) => (old.length > 0 ? [] : old))
     }
-  }))
+    return {
+      over,
+      enter: () => Boolean(now.current?.trigger) && focusAnswerCard(),
+      holds: () => Boolean(now.current?.trigger),
+      dismiss: (held = false) => {
+        crossing.current?.stop()
+        crossing.current = null
+        const trigger = now.current?.trigger
+        if (trigger) {
+          // Not the main button, which would take hold of the row for a drag.
+          point(trigger, 'pointerdown', { button: 2 })
+          if (!held) {
+            // Else Orca keeps the order of the bots as during a press.
+            point(trigger, 'pointerup', { button: 2 })
+          }
+          point(trigger, 'pointerout')
+        }
+        now.current = null
+        if (trigger) {
+          onLeft()
+        }
+        setShown((old) => (old.length > 0 ? [] : old))
+      }
+    }
+  })
 
   const triggers = useRef(new Map<string, Element>())
   const enter = useCallback((id: string, trigger: Element): void => {

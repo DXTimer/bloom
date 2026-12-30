@@ -13,16 +13,38 @@ import { EMPTY_STRUCTURED_AGENT_SESSION } from '../../../shared/agent-session/vi
 import type { AgentJournalRenderItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
 
 export type FixturePrompt =
-  | { kind: 'question'; question: string }
+  | { kind: 'question'; question: string; options?: string[] }
   | { kind: 'approval'; title: string; detail: string }
+  /** Waits on nothing; its agent said this last. */
+  | { kind: 'says'; text: string }
 
-function promptItem(sessionId: string, prompt: FixturePrompt): AgentJournalRenderItem {
+function saidItem(sessionId: string, text: string): AgentJournalRenderItem {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the card reads only the words.
+  return {
+    itemId: `${sessionId}:said`,
+    revision: 1,
+    sequence: 1,
+    observedAt: 0,
+    body: {
+      kind: 'message',
+      role: 'assistant',
+      state: 'completed',
+      blocks: [{ type: 'text', text }]
+    }
+  } as unknown as AgentJournalRenderItem
+}
+
+function promptItem(
+  sessionId: string,
+  prompt: Exclude<FixturePrompt, { kind: 'says' }>
+): AgentJournalRenderItem {
   const body =
     prompt.kind === 'question'
       ? {
           kind: 'question',
           question: prompt.question,
-          options: [],
+          options: (prompt.options ?? []).map((label, index) => ({ id: `o${index}`, label })),
+          freeTextQuestionId: 'q1',
           resolution: { state: 'pending' }
         }
       : {
@@ -57,7 +79,9 @@ export function stubSessionPrompts(
     const snapshot = (prompt: FixturePrompt): StructuredAgentSessionReadSnapshot => ({
       state: {
         ...EMPTY_STRUCTURED_AGENT_SESSION,
-        currentRequests: [promptItem(sessionId, prompt)]
+        ...(prompt.kind === 'says'
+          ? { items: [saidItem(sessionId, prompt.text)] }
+          : { currentRequests: [promptItem(sessionId, prompt)] })
       },
       loadingOlder: false,
       olderHistoryGeneration: 0,
@@ -75,6 +99,7 @@ export function stubSessionPrompts(
         return () => listeners.delete(listener)
       },
       subscribeCommandsChanged: none,
+      retain: none,
       activate: none,
       retainHistory: none,
       trimHistory: () => {},

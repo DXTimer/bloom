@@ -1,0 +1,75 @@
+import { inRowCardGraceArea, type Point } from '../sidebar/rows/bot-row-card-grace'
+
+/** On a hover card that takes answers: it waits for the pointer on its way and for who types in it. */
+export const ANSWER_CARD_ATTRIBUTE = 'data-answer-card'
+
+/** Resting this long between the row and its card means the pointer is not on its way. */
+const ON_ITS_WAY_MS = 300
+
+export function openAnswerCard(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[${ANSWER_CARD_ATTRIBUTE}][data-state="open"]`)
+}
+
+export function isInAnswerCard(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(`[${ANSWER_CARD_ATTRIBUTE}]`) !== null
+}
+
+/** Someone types in it or walks through it by keyboard; a click alone leaves no such focus. */
+export function answerCardHasFocus(card: HTMLElement): boolean {
+  return card.matches(':focus-visible') || card.querySelector(':focus-visible') !== null
+}
+
+/** Moves the focus from a row into its open card: to its question, else to the card. */
+export function focusAnswerCard(): boolean {
+  const card = openAnswerCard()
+  if (!card) {
+    return false
+  }
+  const question = card.querySelector<HTMLElement>('[data-bot-question-card]')
+  ;(question ?? card).focus({ preventScroll: true })
+  return true
+}
+
+/**
+ * Follows the pointer from the row it left to that row's card. Null when it is not on its way there.
+ * `onEnd` runs once, before anything else hears the move that ends it; `rested`: by standing still.
+ */
+export function followToAnswerCard(
+  card: HTMLElement,
+  exit: Point,
+  now: Point,
+  onEnd: (rested: boolean) => void
+): (() => void) | null {
+  const isOnItsWay = (pointer: Point): boolean =>
+    inRowCardGraceArea(pointer, exit, card.getBoundingClientRect())
+  if (!isOnItsWay(now)) {
+    return null
+  }
+  const stop = (): void => {
+    clearTimeout(rest)
+    document.removeEventListener('pointermove', onMove, true)
+    document.removeEventListener('pointerout', onOut, true)
+  }
+  const end = (rested: boolean): void => {
+    stop()
+    onEnd(rested)
+  }
+  const onMove = (event: PointerEvent): void => {
+    clearTimeout(rest)
+    if (!isOnItsWay({ x: event.clientX, y: event.clientY })) {
+      end(false)
+      return
+    }
+    rest = setTimeout(() => end(true), ON_ITS_WAY_MS)
+  }
+  // React tells the card of the pointer already as the pointer leaves what is before it.
+  const onOut = (event: PointerEvent): void => {
+    if (isInAnswerCard(event.relatedTarget)) {
+      end(false)
+    }
+  }
+  let rest = setTimeout(() => end(true), ON_ITS_WAY_MS)
+  document.addEventListener('pointerout', onOut, { capture: true, passive: true })
+  document.addEventListener('pointermove', onMove, { capture: true, passive: true })
+  return stop
+}

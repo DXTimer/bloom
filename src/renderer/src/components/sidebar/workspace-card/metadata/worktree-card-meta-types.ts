@@ -70,6 +70,8 @@ export type WorktreeCardDetailsHoverProps = WorktreeCardMetaBadgesProps & {
   children: React.ReactElement
   branchName?: string
   workspaceTitle?: string
+  /** Says what the workspace is and does in place of its title and branch; it may take answers. */
+  summary?: React.ReactNode
   /** Lines between the title and the branch. */
   identityNotes?: readonly string[]
   /** The name a rename starts from, when the title shows something else. */

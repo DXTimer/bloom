@@ -1,16 +1,17 @@
 // The bot row hover card's Needs you part: what each ask is, in a line, and one way to answer them.
 // A bare "4 need you" says neither what nor where, so the card names them and opens the bot's Needs you.
-import React from 'react'
+import React, { useState } from 'react'
 import { ArrowRight, CircleAlert, CircleHelp, Inbox, Shield, UserPlus } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
+import { openBotHomeTab, useListedBotItemsNeedingOwner } from '@/lib/bot-catalog'
 import type { BotRef } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botNeedsYouCount } from '../../../../../shared/bots/needs-you/bot-now'
 import { botActivityRowTitle } from '../work/bot-activity-row-title'
 import { botConnectorTitleText } from '../connectors/bot-connector-titles'
+import { BotHoverChatQuestion, BotHoverItemQuestions } from './BotHoverQuestions'
 import { pairedAskTitle } from './BotPairedAskNeedRow'
 import { useBotNow, type BotNeedView } from './use-bot-now'
 import { openBotItemList } from '../items/opening/bot-item-open'
@@ -85,10 +86,32 @@ export function BotHoverNeedsYou({
   const now = useBotNow(bot)
   const items = useListedBotItemsNeedingOwner(bot) ?? 0
   const total = botNeedsYouCount(now.needsYou, items)
-  if (total === 0) {
-    return null
+  const chatAsks = now.ownNeeds.some(({ kind }) => kind === 'chat')
+  // Once shown they stay, so an answer given here is still read after nothing waits any more.
+  const [answers, setAnswers] = useState({ chat: chatAsks, items: items > 0 })
+  if ((chatAsks && !answers.chat) || (items > 0 && !answers.items)) {
+    setAnswers({ chat: answers.chat || chatAsks, items: answers.items || items > 0 })
   }
-  const shownNeeds = visibleWithOverflow(now.ownNeeds, SHOWN)
+  const questions = (
+    <>
+      {answers.chat && bot.chatSessionId ? (
+        <BotHoverChatQuestion
+          key={bot.chatSessionId}
+          bot={bot}
+          sessionId={bot.chatSessionId}
+          onOpenChat={() => void openBotHomeTab(bot)}
+        />
+      ) : null}
+      {answers.items ? <BotHoverItemQuestions bot={bot} /> : null}
+    </>
+  )
+  if (total === 0) {
+    return <div className="mt-2.5 flex flex-col gap-2 empty:hidden">{questions}</div>
+  }
+  const shownNeeds = visibleWithOverflow(
+    now.ownNeeds.filter(({ kind }) => kind !== 'chat' || !bot.chatSessionId),
+    SHOWN
+  )
   const asks = shownNeeds.visible.map((need) => askOf(need, bot, t))
   const moreAsks = shownNeeds.hiddenCount
   return (
@@ -113,6 +136,7 @@ export function BotHoverNeedsYou({
           <ArrowRight className="size-3" />
         </span>
       </button>
+      {questions}
       {asks.map((ask) => (
         <Tooltip key={ask.key}>
           <TooltipTrigger asChild>
