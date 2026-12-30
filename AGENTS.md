@@ -50,6 +50,8 @@ Use `useAppStoreKey`, `useAppStoreEntry` or `useAppStoreFields` from `@/store/us
 
 All UI work — layout, color, typography, spacing, component selection, UX behavior — must follow [`docs/STYLEGUIDE.md`](./docs/STYLEGUIDE.md). Use the tokens defined in `src/renderer/src/assets/main.css` (the canonical source) and the shadcn primitives in `src/renderer/src/components/ui/`. Don't invent new color values, font sizes, or shadow tiers when a documented one already covers the role.
 
+Its section [Bloom: what the owner decided](./docs/STYLEGUIDE.md#bloom-what-the-owner-decided) comes first: all UI work follows it, and it wins where rules conflict.
+
 # Electron UI Validation
 
 - Always run tests and agent-launched apps in the background with `ORCA_BACKGROUND_LAUNCH=1`.
