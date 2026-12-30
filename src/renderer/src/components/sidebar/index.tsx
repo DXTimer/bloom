@@ -329,7 +329,8 @@ function Sidebar({
                       {studio ? <StudioSidebarGroup which="nav" /> : null}
                       {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
                       <BloodSidebarSlot
-                        enabled={rowsMounted && !hiddenByRailPage && sidebarBody !== 'agents'}
+                        enabled={rowsMounted && !hiddenByRailPage}
+                        covered={sidebarBody === 'agents'}
                       >
                         {!rowsMounted ||
                         ((activityInbox || studio) && sidebarBody === 'agents') ? null : (

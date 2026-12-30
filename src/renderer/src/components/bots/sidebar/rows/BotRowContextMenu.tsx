@@ -42,9 +42,9 @@ import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { botErrorMessage } from '../../core/bot-presentation'
 import { openBotSettings } from '@/lib/bots/settings/bot-settings-open'
 import { useBotGroupDelete } from '../../groups/use-bot-group-delete'
-import { useDeleteBot } from '../../core/use-delete-bot'
 import { appStoreActions } from '@/store/actions'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
+import { useRequestBotRowDelete } from './bot-row-menu-scope'
 
 function BotSidebarRowMenuItems({
   entryKey,
@@ -153,14 +153,14 @@ export function BotRowMenuFooter({
   offline: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const handleDelete = useDeleteBot(bot)
+  const requestDelete = useRequestBotRowDelete()
   return (
     <>
       <ContextMenuSeparator />
       <ContextMenuItem
         variant="destructive"
         disabled={offline}
-        onSelect={() => void handleDelete()}
+        onSelect={(event) => requestDelete(event, [bot])}
       >
         <Trash2 className="size-3.5" />
         {t('bots.row.delete', 'Delete bot')}

@@ -27541,6 +27541,8 @@
       "dashboardLabel": "Agent Dashboard",
       "openActivity": "View activity",
       "closeActivity": "Turn off activity view",
+      "back": "Back",
+      "backToSidebar": "Back to sidebar",
       "projects": "Projects",
       "workspaces": "Workspaces"
     }
@@ -37106,10 +37108,6 @@
     "terminal": "Terminal",
     "openTerminal": "Open the terminal",
     "hideTerminal": "Hide the terminal",
-    "connecting": "Connecting",
-    "offline": "Offline",
-    "bot": "Bot",
-    "agents": "Bots and workers",
     "activity": "Activity",
     "tasks": "Tasks",
     "computers": "Computers",

@@ -2,7 +2,6 @@ import { MoveToBotFolder } from '../../folders/BotFolderMenu'
 import React, { useMemo } from 'react'
 import { BellMinus, BellRing, Mail, MailOpen, Pause, Play, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -31,25 +30,12 @@ import { resolveBotBatchMenuPlan } from './bot-batch-menu-policy'
 import { BotBatchWindowMenuItems } from './BotBatchWindowMenuItems'
 import { botErrorMessage } from '../../core/bot-presentation'
 import type { BotSidebarSelectionEntry } from './use-bot-sidebar-selection'
-import { deleteConfirmedBot } from '../../core/use-delete-bot'
+import { useRequestBotRowDelete } from '../rows/bot-row-menu-scope'
 
 const EMPTY_MUTED_MAP: Readonly<Record<string, boolean>> = {}
 
 const isHostOffline = (hostId: ExecutionHostId): boolean => readBotHostState(hostId) !== 'live'
 const isSharedHost = (hostId: ExecutionHostId): boolean => sharedBotHostOf(hostId) !== null
-
-function formatBotNamesSummary(bots: readonly Bot[], t: ReturnType<typeof useTranslate>): string {
-  const maxVisible = 5
-  const names = bots.slice(0, maxVisible).map((bot) => bot.name)
-  const extra = bots.length - names.length
-  if (extra <= 0) {
-    return names.join(', ')
-  }
-  return t('bots.batchMenu.andMore', '{{names}} and {{count}} more', {
-    names: names.join(', '),
-    count: extra
-  })
-}
 
 /** Bulk context menu rendered when right-clicking inside a 2+ selection in the Bots sidebar. */
 export function BotBatchContextMenuContent({
@@ -60,7 +46,7 @@ export function BotBatchContextMenuContent({
   onClearSelection?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const confirm = useConfirmationDialog()
+  const requestDelete = useRequestBotRowDelete()
   const snapshot = useWindowOwnershipSnapshot()
   const notificationsMutedByWorktree = useAppStoreKey(
     'notificationsMutedByWorktree',
@@ -129,36 +115,12 @@ export function BotBatchContextMenuContent({
     onClearSelection?.()
   }
 
-  const handleDeleteAll = (): void => {
+  const handleDeleteAll = (event: Event): void => {
     if (deletableBots.length === 0) {
       return
     }
-    const botsToDelete = [...deletableBots]
+    requestDelete(event, [...deletableBots])
     onClearSelection?.()
-    void (async () => {
-      const confirmed = await confirm({
-        title: t('bots.batchMenu.deleteTitle', 'Delete {{count}} bots?', {
-          count: botsToDelete.length,
-          defaultValue_one: 'Delete {{count}} bot?'
-        }),
-        description: t(
-          'bots.batchMenu.deleteDescription',
-          'Their folders stay on disk, with their soul and memory: {{names}}.',
-          { names: formatBotNamesSummary(botsToDelete, t) }
-        ),
-        confirmLabel: t('bots.batchMenu.deleteConfirm', 'Delete {{count}} bots', {
-          count: botsToDelete.length,
-          defaultValue_one: 'Delete {{count}} bot'
-        }),
-        confirmVariant: 'destructive'
-      })
-      if (!confirmed) {
-        return
-      }
-      for (const bot of botsToDelete) {
-        await deleteConfirmedBot(bot)
-      }
-    })()
   }
 
   const isUnreadAction = unreadTargets.length > 0

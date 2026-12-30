@@ -1,5 +1,4 @@
 import React, { useId, useState } from 'react'
-import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
 import { WORKTREE_CARD_SURFACE_CLASS_NAME } from '@/components/sidebar/workspace-card/surface/worktree-card-frame-geometry'
@@ -21,6 +20,7 @@ import {
 import { BotBatchContextMenuContent } from '../ordering/BotBatchContextMenu'
 import { BotSidebarRowMenuContent } from './BotRowContextMenu'
 import { BOT_ROW_END_CLASS_NAME, BotRowText, type BotRowFold } from './BotRowText'
+import { BotRowMenuRoot, BotRowMenuTrigger } from './BotRowMenuRoot'
 import type {
   BotSidebarRowSelection,
   BotSidebarSelectionEntry
@@ -192,14 +192,14 @@ export function BotSidebarRow({
     windowMarkerKey
   })
   return (
-    <ContextMenu
+    <BotRowMenuRoot
       onOpenChange={(open) => {
         if (!open) {
           setBatchMenuEntries(null)
         }
       }}
     >
-      <ContextMenuTrigger asChild>
+      <BotRowMenuTrigger asChild>
         <div
           data-worktree-card-surface="true"
           data-worktree-card-active={isActive ? 'primary' : undefined}
@@ -341,7 +341,7 @@ export function BotSidebarRow({
             </HoverCardContent>
           </ActivityThreadHoverCardRoot>
         </div>
-      </ContextMenuTrigger>
+      </BotRowMenuTrigger>
       {batchMenuEntries && batchMenuEntries.length > 1 ? (
         <BotBatchContextMenuContent
           entries={batchMenuEntries}
@@ -361,6 +361,6 @@ export function BotSidebarRow({
           menuFooter={menuFooter}
         />
       )}
-    </ContextMenu>
+    </BotRowMenuRoot>
   )
 }

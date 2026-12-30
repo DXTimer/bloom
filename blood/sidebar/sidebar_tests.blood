@@ -147,3 +147,19 @@ test "folders, pins and bots in a folder stand where the app put them and answer
     }
     assert heard == [(20, 0), (20, 1), (20, 2), (20, 3)]
 }
+
+test "a folded Projects section leaves its header, whose title and bell still answer" {
+    for open in ["true", "false"] {
+        let s = State.fed_by_app(560.0)
+        let text = "{\"threads\":[],\"projects\":[],\"rows\":[],\"look\":{},\"words\":{\"threads\":\"Projects\"},\"open\":$open}"
+        let taken = try { s.feed(std.json.Cursor.new(std.bytes.of_str(text)))? } catch { std.json.Bad { .. } => false }
+        assert taken
+        let r = rig(s)
+        assert (r.w.rect_of(ui.key("sidebar").child("body")) is .Some(_)) == (open == "true")
+        let top = match r.w.rect_of(ui.key("sidebar").child("threads")) { .Some(at) => at.y, .None => -1.0 }
+        assert top > 0.0
+        r.click(mut s, 40.0, top + 16.0)
+        r.click(mut s, 260.0, top + 16.0)
+        assert [m.code() for m in s.told] == [(7, 0), (11, 0)]
+    }
+}
