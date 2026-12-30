@@ -33897,6 +33897,14 @@
       "itemsNeedYou_few": "{{count}} элемента, отмеченных для вас",
       "itemsNeedYou_many": "{{count}} элементов, отмеченных для вас"
     },
+    "finishedFilter": {
+      "title": "Завершившие исполнители",
+      "hour": "Последний час",
+      "today": "Сегодня",
+      "week": "Последние 7 дней",
+      "all": "Все",
+      "hidden": "Скрыть"
+    },
     "chats": {
       "replying": "Отвечает…",
       "replyingState": "Отвечает",
@@ -33947,7 +33955,6 @@
       "finishedWorkers_other": "Завершено: {{count}}",
       "finishedWorkers_few": "Завершено: {{count}}",
       "finishedWorkers_many": "Завершено: {{count}}",
-      "finishedNews": "просмотрены не все",
       "showMoreWorkers_one": "Показать ещё {{count}} исполнителя",
       "showMoreWorkers_other": "Показать ещё {{count}} исполнителя",
       "showMoreWorkers_few": "Показать ещё {{count}} исполнителя",

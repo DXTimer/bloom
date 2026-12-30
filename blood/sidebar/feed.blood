@@ -45,6 +45,7 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
         .FindBot => (28, 0)
         .FolderMenu(at) => (29, at)
         .Review(at) => (30, at)
+        .FinishedFilter => (31, 0)
         _ => (15, 0)
     }
 }
@@ -112,7 +113,6 @@ priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
         title_w: l.f64_or("titleWidth", 0.0)?.to_f32()
         title: l.str_or("title", "")?
         name_w: l.f64_or("nameWidth", 0.0)?.to_f32()
-        dot: l.f64_or("dot", 0.0)?.to_u32()
         value: l.str_or("value", "")?
         loud: l.bool_or("loud", false)?
         needs: l.str_or("needs", "")?
@@ -170,7 +170,7 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
         let at = f.f64_or("at", 0.0)?.to_u64()
         if at < items.len() { faces.push(at) }
     }
-    Bots { items: move items, faces: move faces, first: c.bool_or("first", false)?, find: match c.str_or("find", "")? { "shut" => .Shut, "field" => .Field, "results" => .Results, _ => .Never } }
+    Bots { items: move items, faces: move faces, first: c.bool_or("first", false)?, filter: c.f64_or("filter", 0.0)?.to_u32(), find: match c.str_or("find", "")? { "shut" => .Shut, "field" => .Field, "results" => .Results, _ => .Never } }
 }
 
 priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
@@ -222,7 +222,7 @@ priv fn read_words(w: std.json.Cursor) -> Words fails { std.json.Bad } {
         more: w.str_or("more", "")?, fewer: w.str_or("fewer", "")?, needs_you: w.str_or("needsYou", "")?, failed: w.str_or("failed", "")?
         compose: w.str_or("compose", "")?, options: w.str_or("options", "")?, bell: w.str_or("bell", "")?, fold_all: w.str_or("foldAll", "")?
         mark_done: w.str_or("markDone", "")?, mark_undone: w.str_or("markUndone", "")?, settings: w.str_or("settings", "")?
-        bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?, find_bot: w.str_or("findBot", "")?
+        bots: w.str_or("bots", "")?, new_bot: w.str_or("newBot", "")?, new_bot_menu: w.str_or("newBotMenu", "")?, find_bot: w.str_or("findBot", "")?, finished_filter: w.str_or("finishedFilter", "")?
     }
 }
 

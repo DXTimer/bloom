@@ -5,6 +5,7 @@ import {
   BotRowMarkGlyph,
   type BotRowMark
 } from '@/components/bots/sidebar/rows/BotRowText'
+import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
 import { workerDockWorkerCount } from '@/components/native-chat/tools/tasks/dock/worker-dock-labels'
 import type { AppState } from '@/store/types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -39,6 +40,19 @@ export function worktreeLineMark(status: TitleStatus | null): LineMark | null {
   return status.pendingBrowserPrompt ? 'page-prompt' : status.liveWork
 }
 
+/** Its worker is finished and nothing else is to be said of it. */
+export function isFinishedLine(
+  card: Pick<WorktreeCardController, 'lineDone'>,
+  status: TitleStatus | null
+): boolean {
+  return (
+    card.lineDone === true &&
+    status !== null &&
+    isPlain(status) &&
+    worktreeLineMark(status) === null
+  )
+}
+
 /** What the end of a one-line card shows, by what the Bot options let through. */
 export function worktreeLineEnd(
   card: WorktreeCardController,
@@ -48,12 +62,14 @@ export function worktreeLineEnd(
   const { lineageChildCount, lineageCollapsed, onLineageToggle, windowMarkerOwnerKey } = card
   const fold =
     !windowMarkerOwnerKey && lineageChildCount > 0 && onLineageToggle ? onLineageToggle : null
-  const mark = worktreeLineMark(status) ?? (card.lineDone && isPlain(status) ? 'done' : null)
+  const mark = worktreeLineMark(status) ?? (isFinishedLine(card, status) ? 'done' : null)
   const hasState = Boolean(mark || (status.vmState && status.showStatus) || status.offline)
   return {
     fold,
     mark,
     showCount: fold !== null && lineageCollapsed,
+    finishedAt:
+      mark === 'done' && display.status && display.timestamp ? card.lineDoneAt : undefined,
     // Open in another window: only its state shows, before the window icon.
     stateShown: hasState && display.status && (mark !== null || !windowMarkerOwnerKey),
     // Empty, the slot keeps marks and the fold arrow lined up.
@@ -75,11 +91,12 @@ export function WorktreeCardLineEnd({
   const countId = useId()
   const { lineageChildCount, lineageCollapsed } = card
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
-  const { fold, mark, showCount, stateShown, hasTimeSlot, at } = worktreeLineEnd(
+  const { fold, mark, showCount, finishedAt, stateShown, hasTimeSlot, at } = worktreeLineEnd(
     card,
     status,
     display
   )
+  const finishedTime = useFinishedWorkerTime(finishedAt)
   const label =
     mark === 'page-prompt'
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
@@ -104,6 +121,11 @@ export function WorktreeCardLineEnd({
           <span id={countId} className="sr-only">
             {workerDockWorkerCount(t, lineageChildCount)}
           </span>
+        </span>
+      ) : null}
+      {finishedTime ? (
+        <span className="text-3xs leading-none text-muted-foreground tabular-nums">
+          {finishedTime}
         </span>
       ) : null}
       <span className={stateShown ? slotClassName : 'sr-only'}>

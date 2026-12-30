@@ -165,15 +165,16 @@ export function attachedLineCard(
     lineOwnerHostId,
     lineNotes,
     lineTaskOf,
-    lineDoneOf,
+    lineFinishOf,
     onOpen
   }: Pick<
     React.ComponentProps<typeof AttachedWorktreeCards>,
-    'showProjectName' | 'lineOwnerHostId' | 'lineNotes' | 'lineTaskOf' | 'lineDoneOf' | 'onOpen'
+    'showProjectName' | 'lineOwnerHostId' | 'lineNotes' | 'lineTaskOf' | 'lineFinishOf' | 'onOpen'
   >
 ) {
   const row = rows[index]
   const marker = markerOf(row.worktree, row.repo)
+  const finish = lineFinishOf?.(row.worktree)
   const rowActive = marker.windowMarkerOwnerKey === null && isActive(row.worktree)
   return {
     worktree: row.worktree,
@@ -190,7 +191,8 @@ export function attachedLineCard(
     lineOwnerHostId,
     lineNote: lineNotes?.get(row.worktree.id),
     lineTask: lineTaskOf?.(row.worktree),
-    lineDone: lineDoneOf?.(row.worktree),
+    lineDone: finish !== undefined,
+    lineDoneAt: finish?.at,
     nativeDragEnabled: false,
     flushSurface: true,
     contentIndent: projection.frames[index].contentIndent,
@@ -215,7 +217,7 @@ export function AttachedWorktreeCards({
   affiliateListMode = false,
   lineNotes,
   lineTaskOf,
-  lineDoneOf,
+  lineFinishOf,
   startedRoots,
   guideGoesOn = false,
   onOpen
@@ -234,8 +236,8 @@ export function AttachedWorktreeCards({
   lineNotes?: ReadonlyMap<string, string>
   /** What a line's worker was asked to do, which names the line. */
   lineTaskOf?: BotWorkerTaskOf
-  /** Whether a line's worker is finished, which gives it a check mark. */
-  lineDoneOf?: (worktree: Worktree) => boolean
+  /** The end of a line's finished worker, which gives it a check mark and its time. */
+  lineFinishOf?: (worktree: Worktree) => { at: number | undefined } | undefined
   /** The roots the chat above them started, which lines lead to. */
   startedRoots?: ReadonlySet<Worktree>
   /** The line past them leads to more, under these. */
@@ -269,7 +271,7 @@ export function AttachedWorktreeCards({
               lineOwnerHostId,
               lineNotes,
               lineTaskOf,
-              lineDoneOf,
+              lineFinishOf,
               onOpen
             })
             return (

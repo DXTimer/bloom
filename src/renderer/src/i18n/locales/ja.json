@@ -33377,6 +33377,14 @@
       "moreAsks_one": "ほか {{count}} 件のリクエスト",
       "itemsNeedYou_one": "あなた向けにマークした項目 {{count}} 件"
     },
+    "finishedFilter": {
+      "title": "完了したワーカー",
+      "hour": "過去 1 時間",
+      "today": "今日",
+      "week": "過去 7 日間",
+      "all": "すべて",
+      "hidden": "非表示"
+    },
     "chats": {
       "replying": "返信中…",
       "replyingState": "返信中",
@@ -33413,7 +33421,6 @@
       "searchRetry": "再試行",
       "finishedWorkers_other": "{{count}} 件完了",
       "finishedWorkers_one": "{{count}} 件完了",
-      "finishedNews": "未確認のものがあります",
       "showMoreWorkers_other": "さらに {{count}} 件のワーカーを表示",
       "runningCount": "実行中 {{count}} 件",
       "showMoreCount": "さらに {{count}} 件を表示",

@@ -121,6 +121,8 @@ export type BotWorkspaceTask = {
   latest?: string
   /** All its workers there are over and the newest did not fail. Absent from older hosts. */
   done?: true
+  /** When the newest finished; absent where no time is on record. */
+  doneAt?: number
 }
 
 export const CHAT_TREE_CAPS = {

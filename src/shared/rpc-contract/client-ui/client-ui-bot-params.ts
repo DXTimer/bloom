@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { FINISHED_WORKER_FILTERS } from '../../bots/sidebar/bot-sidebar-view'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 /** `botSidebarView` in ui.set: the Bots section's sort, display and filters. */
@@ -19,7 +20,8 @@ export const BotSidebarViewParam = lazyZodSchema(() =>
         status: z.boolean()
       })
       .optional(),
-    hideSleepingWorkers: z.boolean()
+    hideSleepingWorkers: z.boolean(),
+    finishedWorkers: z.enum(FINISHED_WORKER_FILTERS).optional()
   })
 )
 

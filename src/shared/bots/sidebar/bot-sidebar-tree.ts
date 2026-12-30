@@ -74,6 +74,10 @@ export type BotSidebarFinishedInput<T> = {
   isDone: (line: T) => boolean
   /** Neither it nor a workspace under it asks, works, failed or was cut off. */
   isCalm: (line: T) => boolean
+  /** The finish time on record. */
+  doneAt: (line: T) => number | undefined
+  /** The owner's filter lets it through; the rest is neither listed nor counted. */
+  shows: (line: T) => boolean
   /** Where it stands before the count as long as nothing may move under the pointer; else undefined. */
   placeOf: (line: T) => number | undefined
   isOpen: (chatId: string) => boolean
@@ -151,15 +155,16 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
       ? (line: T) => line === input.activeLine
       : (line: T) => line.id === input.activeLineId
   const chats = groups.map(({ chat, workspaces }): BotSidebarChatView<T> => {
-    const foldable = workspaces.length > 0
-    const open = foldable && input.foldOf(chat.chatId) === 'open'
     const steps = input.stepsOf(chat.chatId)
     const behind = input.finished
-    const finished = behind
+    const behindCount = behind
       ? finishedLines(chat.chatId, workspaces, behind, liveIds, isActiveLine)
-      : null
-    const hidden = new Set(finished?.all)
+      : []
+    const finished = behind && countedLines(chat.chatId, behindCount, behind, isActiveLine)
+    const hidden = new Set(behindCount)
     const shown = workspaces.filter((line) => !hidden.has(line))
+    const foldable = shown.length > 0 || Boolean(finished)
+    const open = foldable && input.foldOf(chat.chatId) === 'open'
     // With a count, only lines with nothing to say are paged: a failure or a question always shows.
     const mustShow = (line: T): boolean =>
       isActiveLine(line) ||
@@ -187,7 +192,7 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
           ? null
           : { count: nextStepCount(shown, limit, page.visible.length, mustShow) },
       steps,
-      finished
+      finished: finished ?? null
     }
   })
   const listed = new Set(groups.flatMap((group) => group.workspaces.map((line) => line.id)))
@@ -243,26 +248,38 @@ function inPlace<T>(lines: T[], placeOf: (line: T) => number | undefined): T[] {
   return lines.map((line) => (placeOf(line) === undefined ? line : held[next++]!.line))
 }
 
-/** The chat's finished lines: never a live one, one that asks, failed or was cut off, or, closed, the open one. */
+/** The chat's finished lines: never a live one, one that asks, failed or was cut off, or the open one where it
+ *  would not be listed. */
 function finishedLines<T extends BotSidebarWorkspaceLike>(
   chatId: string,
   lines: readonly T[],
-  { isDone, isCalm, placeOf, isOpen, stepsOf }: BotSidebarFinishedInput<T>,
+  { isDone, isCalm, placeOf, shows, isOpen }: BotSidebarFinishedInput<T>,
   liveIds: ReadonlySet<string>,
   isActiveLine: (line: T) => boolean
-): BotSidebarFinishedLines<T> | null {
+): T[] {
   const open = isOpen(chatId)
-  const all = lines.filter(
+  return lines.filter(
     (line) =>
       isDone(line) &&
       !liveIds.has(line.id) &&
       isCalm(line) &&
       placeOf(line) === undefined &&
-      (open || !isActiveLine(line))
+      ((open && shows(line)) || !isActiveLine(line))
   )
+}
+
+/** Those the filter shows, newest first; a line without a time comes last. */
+function countedLines<T>(
+  chatId: string,
+  lines: readonly T[],
+  { doneAt, shows, isOpen, stepsOf }: BotSidebarFinishedInput<T>,
+  isActiveLine: (line: T) => boolean
+): BotSidebarFinishedLines<T> | null {
+  const all = lines.filter(shows).sort((a, b) => (doneAt(b) ?? 0) - (doneAt(a) ?? 0))
   if (all.length === 0) {
     return null
   }
+  const open = isOpen(chatId)
   const steps = stepsOf(chatId)
   const limit = (steps + 1) * CHAT_TREE_CAPS.step
   const page = open
@@ -291,8 +308,10 @@ function unreportedWorkspaceIds(chats: readonly BotChatTreeChat[]): Set<string> 
   )
 }
 
-/** Workspaces whose newest known worker finished, with none running there, keyed as `workspaceChatsByHost` is. */
-export function finishedBotWorkspaces(chats: readonly BotChatTreeChat[]): Set<string> {
+/** When the newest known worker finished in each workspace where it did and none runs, keyed as `workspaceChatsByHost` is. */
+export function finishedBotWorkspaces(
+  chats: readonly BotChatTreeChat[]
+): Map<string, { at: number | undefined }> {
   const keyOf = ({ hostId, worktreeId }: BotChatTreeWorker): string | undefined =>
     worktreeId && botWorkspaceHostKey(hostId ?? LOCAL_EXECUTION_HOST_ID, worktreeId)
   const newest = new Map<string, BotChatTreeWorker>()
@@ -304,10 +323,12 @@ export function finishedBotWorkspaces(chats: readonly BotChatTreeChat[]): Set<st
     }
   }
   const running = new Set(chats.flatMap((chat) => chat.running.map(keyOf)))
-  return new Set(
+  return new Map(
     // One that ended without a report (closed, or its computer restarted) is 'done' too, but never settled.
-    [...newest].flatMap(([key, { state, settledAt }]) =>
-      state === 'done' && settledAt !== undefined && !running.has(key) ? [key] : []
+    [...newest].flatMap(([key, { state, settledAt, settledUndated }]) =>
+      state === 'done' && settledAt !== undefined && !running.has(key)
+        ? [[key, { at: settledUndated ? undefined : settledAt }] as const]
+        : []
     )
   )
 }

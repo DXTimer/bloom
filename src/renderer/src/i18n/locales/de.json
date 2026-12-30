@@ -33023,6 +33023,14 @@
       "itemsNeedYou_one": "{{count}} Element für dich markiert",
       "itemsNeedYou_other": "{{count}} Elemente für dich markiert"
     },
+    "finishedFilter": {
+      "title": "Fertige Worker",
+      "hour": "Letzte Stunde",
+      "today": "Heute",
+      "week": "Letzte 7 Tage",
+      "all": "Alle",
+      "hidden": "Ausblenden"
+    },
     "chats": {
       "replying": "Antwortet…",
       "replyingState": "Antwortet",
@@ -33059,7 +33067,6 @@
       "searchRetry": "Erneut versuchen",
       "finishedWorkers_one": "{{count}} fertig",
       "finishedWorkers_other": "{{count}} fertig",
-      "finishedNews": "noch nicht alle angesehen",
       "showMoreWorkers_one": "{{count}} weiteren Worker anzeigen",
       "showMoreWorkers_other": "{{count}} weitere Worker anzeigen",
       "runningCount": "{{count}} laufend",

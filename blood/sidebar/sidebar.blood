@@ -42,6 +42,8 @@ pub enum Msg {
     /// The three dots on a folder, and what waits on the user in it.
     FolderMenu(u64)
     Review(u64)
+    /// Which finished workers the lists show.
+    FinishedFilter
     /// Buttons whose target is outside this prototype.
     Elsewhere
 }
@@ -85,6 +87,8 @@ pub struct Bots {
     /// There is certainly no bot yet.
     pub first: bool
     pub find: Find
+    /// The picture of the filter button while it leaves workers out; 0 is the plain one.
+    pub filter: u32 = 0u32
 }
 /// Searching bots: the page puts its field over the room left for it, and its results over all of the list's.
 @derive(Copy, Eq, Show)
@@ -137,8 +141,6 @@ pub struct BotLine {
     pub title_w: f32
     pub title: str
     pub name_w: f32
-    /// The picture of a dot right after the title: something under it is new.
-    pub dot: u32
     pub value: str
     /// A time that says something new.
     pub loud: bool
@@ -188,6 +190,7 @@ pub struct Words {
     pub new_bot: str = "New bot"
     pub new_bot_menu: str = "New bot"
     pub find_bot: str = "Search bots"
+    pub finished_filter: str = "Finished workers"
 }
 
 const OVERSCAN: f32 = 400.0
@@ -264,7 +267,7 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             let _ = s.list.scroll_by(dy)
             return cmds
         }
-        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .FoldBot(_) | .OpenLine(_) | .FoldLine(_) | .FindBot | .FolderMenu(_) | .Review(_) | .Elsewhere => return cmds
+        .Search | .New | .Filter | .Bell | .ProjectMenu(_) | .ProjectNew(_) | .Settings | .RowMenu(_) | .Pick(_) | .MenuShut | .OpenBot(_) | .BotMenu | .FirstBot | .FoldBot(_) | .OpenLine(_) | .FoldLine(_) | .FindBot | .FolderMenu(_) | .Review(_) | .FinishedFilter | .Elsewhere => return cmds
     }
     s.lay_rows()
     cmds
@@ -492,14 +495,9 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
 }
 
 /// A name with its arrow right after it, where a header has one; a long name makes way for the arrow.
-priv fn name_and_fold(mut v: ui.View<Msg>, s: State, name: str, natural: f32, look: ui.Style, f: Fold, msg: Msg, at_rest: bool, dot: u32 = 0u32) {
+priv fn name_and_fold(mut v: ui.View<Msg>, s: State, name: str, natural: f32, look: ui.Style, f: Fold, msg: Msg, at_rest: bool) {
     v.row("name", ui.Box { h: .Fixed(20.0), align: .Center }) { mut v =>
         v.row("text", ui.Box { h: .Fill, align: .Center, max_w: natural }) { mut v => words(mut v, "words", name, .Fill, look) }
-        if dot > 0u32 {
-            gap(mut v, "before-dot", 5.0, 1.0)
-            v.image("dot", ui.Size { w: 7.0, h: 24.0 }, ui.ImageId { raw: dot })
-            v.decorative()
-        }
         if f.name == "" { return }
         v.row("fold", ui.Box { align: .Center, style: v.style(if at_rest { ui.Style {} } else { when_hovered(true) }), pad: ui.Insets { left: ARROW_GAP, top: 0.0, right: 4.0, bottom: 0.0 }, ..fixed(ARROW_GAP + 14.0, 20.0) }) { mut v =>
             v.on_click(msg)
@@ -599,7 +597,7 @@ priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
             }
         }
         let ink = s.look.ink(if l.active { s.look.picked } else if l.quiet { s.look.muted } else { s.look.title }, fade, l.size, if l.bold { SEMIBOLD } else { REGULAR })
-        if !link { name_and_fold(mut v, s, l.title, l.name_w, ink, l.fold, .FoldLine(l.at), false, l.dot) }
+        if !link { name_and_fold(mut v, s, l.title, l.name_w, ink, l.fold, .FoldLine(l.at), false) }
         if link {
             words(mut v, "title", l.title, .Fixed(l.title_w), ui.Style { hover_color: .Some(s.look.tint(s.look.title, fade)), inherit_hover: true, ..ink })
             if l.end > 0u32 { v.image("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }) }
@@ -682,6 +680,21 @@ const FIND_FIELD: f32 = 38.0
 const FIND_LEAST: f32 = 148.0
 const FIND_LEAST_ONE: f32 = 96.0
 
+/// In its own color while it leaves finished workers out.
+priv fn filter_button(mut v: ui.View<Msg>, s: State, on: u32) {
+    if on == 0u32 {
+        glyph_button(mut v, s, "finished", s.words.finished_filter, .Filter, 24.0, .FinishedFilter)
+        return
+    }
+    let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(s.look.tint(s.look.foreground, SEARCH_HOVER_MIX)) })
+    v.row("finished", ui.Box { align: .Center, justify: .Center, style: look, ..fixed(24.0, 24.0) }) { mut v =>
+        v.on_click(.FinishedFilter)
+        v.image("glyph", ui.Size { w: 14.0, h: 14.0 }, ui.ImageId { raw: on })
+        v.decorative()
+    }
+    name_control(mut v, s, s.words.finished_filter)
+}
+
 /// Filled while the field is open.
 priv fn find_button(mut v: ui.View<Msg>, s: State, open: bool) {
     let tint = s.look.tint(s.look.foreground, SEARCH_HOVER_MIX)
@@ -759,6 +772,8 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots, shut: f32) {
             glyph(mut v, s, "chevron", .Down)
             v.space()
             if all.find != .Never {
+                filter_button(mut v, s, all.filter)
+                gap(mut v, "after-filter", 4.0, 1.0)
                 find_button(mut v, s, all.find != .Shut)
                 gap(mut v, "apart", 4.0, 1.0)
             }

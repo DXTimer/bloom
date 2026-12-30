@@ -32260,6 +32260,14 @@
       "itemsNeedYou_one": "Sizin için işaretlediği {{count}} öğe",
       "itemsNeedYou_other": "Sizin için işaretlediği {{count}} öğe"
     },
+    "finishedFilter": {
+      "title": "Tamamlanan çalışanlar",
+      "hour": "Son bir saat",
+      "today": "Bugün",
+      "week": "Son 7 gün",
+      "all": "Tümü",
+      "hidden": "Gizle"
+    },
     "chats": {
       "home": "Home Chat",
       "untitled": "Yeni sohbet",
@@ -32305,7 +32313,6 @@
       "searchFailed": "Bu botun sohbetlerinde arama yapılamadı.",
       "finishedWorkers_one": "{{count}} tamamlandı",
       "finishedWorkers_other": "{{count}} tamamlandı",
-      "finishedNews": "henüz hepsine bakılmadı",
       "showMoreWorkers_one": "{{count}} çalışan daha göster",
       "showMoreWorkers_other": "{{count}} çalışan daha göster",
       "runningCount": "{{count}} çalışıyor",
