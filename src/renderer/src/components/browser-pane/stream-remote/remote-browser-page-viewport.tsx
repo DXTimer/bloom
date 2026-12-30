@@ -43,10 +43,6 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RemoteBrowserRuntimeTarget } from './remote-browser-page-input-model'
 import type { RemoteBrowserKeyboardProxyHandlers } from './remote-browser-page-input-params'
 import { useWorkspaceDocPageFileDrop } from '../navigate/browser-page-workspace-file-drop'
-import {
-  BrowserPageFeedbackBadge,
-  type BrowserPageFeedbackBadgeHandle
-} from '../assemble-chrome/feedback/browser-page-feedback-badge'
 import { useBrowserAgentCursor } from '../agent-cursor/use-browser-agent-cursor'
 import { RemoteBrowserPageDriverOverlay } from './remote-browser-page-driver-overlay'
 import type { RemoteBrowserPageDriver } from './use-remote-browser-stream-viewer-state'
@@ -57,7 +53,6 @@ export function RemoteBrowserPageViewport({
   imageRef,
   keyboardProxyRef,
   attachKeyboardProxy,
-  feedbackBadgeRef,
   find,
   hasFrame,
   streamFrameUrlRef,
@@ -96,7 +91,6 @@ export function RemoteBrowserPageViewport({
   keyboardProxyRef: React.RefObject<HTMLTextAreaElement | null>
   /** Sets keyboardProxyRef and attaches the native beforeinput listener when the proxy mounts. */
   attachKeyboardProxy: (node: HTMLTextAreaElement | null) => void
-  feedbackBadgeRef: React.RefObject<BrowserPageFeedbackBadgeHandle | null>
   find: RemoteBrowserPageFind
   hasFrame: boolean
   streamFrameUrlRef: React.RefObject<string | null>
@@ -203,7 +197,6 @@ export function RemoteBrowserPageViewport({
       {pageDriver ? (
         <RemoteBrowserPageDriverOverlay pageDriver={pageDriver} runtimeTarget={runtimeTarget} />
       ) : null}
-      <BrowserPageFeedbackBadge ref={feedbackBadgeRef} />
       <BrowserFind
         browserPageId={browserTab.id}
         isOpen={find.findOpen}

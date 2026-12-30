@@ -22869,7 +22869,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI Zoom",
         "editorZoom": "Editor Zoom",
-        "terminalZoom": "Terminal Zoom"
+        "terminalZoom": "Terminal Zoom",
+        "chatZoom": "Chat Zoom",
+        "browserZoom": "Page Zoom"
       },
       "issueCopy": {
         "urlCopied": "URL copied",

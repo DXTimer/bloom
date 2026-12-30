@@ -1,6 +1,6 @@
 import { nativeChatOwnsFontZoom } from '@/components/native-chat/appearance/native-chat-font-size'
-import { writeNativeChatFontSize } from '@/components/native-chat/appearance/native-chat-font-size-write'
-import { applyUIZoom } from '@/app-shell/chrome/ui-zoom'
+import { zoomNativeChatFontSize } from '@/components/native-chat/appearance/native-chat-font-size-write'
+import { changeUIZoom } from '@/app-shell/chrome/change-ui-zoom'
 import { shortcutPlatform } from '@/app-shell/chrome/app-window-chrome'
 import { dispatchTerminalZoom, subscribeTerminalZoom } from '@/app-shell/chrome/zoom-dispatch'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
@@ -12,41 +12,70 @@ import {
   nextEditorFontZoomLevel
 } from '../../../../../shared/editor/editor-font-zoom'
 import { resolveEditorBaseFontSize } from '../../../../../shared/editor/editor-typography'
-import {
-  zoomLevelToPercent,
-  stepUIZoomLevel
-} from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
+import type { UIZoomDirection } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
 import { normalizeTerminalShortcutPolicy } from '../../../../../shared/keybindings/effective'
 import {
   getWindowShortcutActionId,
   windowShortcutActionCapturesTerminal
 } from '../../../../../shared/keybindings/window-shortcut-policy'
 import { resolveZoomShortcutDirection } from '../../../../../shared/keybindings/zoom-shortcut-direction'
-import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
+import {
+  addZoomLevelChangedListener,
+  dispatchZoomLevelChanged,
+  type ZoomLevelChangedEventDetail
+} from '@/app-shell/chrome/zoom-events'
 
 import { useAppStore } from '@/store/index'
-import { focusedBrowserPageId, resolveZoomTarget } from '@/app-shell/chrome/resolve-zoom-target'
+import {
+  focusedBrowserPageId,
+  isZoomBubbleFocused,
+  resolveZoomTarget
+} from '@/app-shell/chrome/resolve-zoom-target'
 import { dispatchBrowserPageZoom } from '@/components/browser-pane/host-guest/viewport/browser-page-zoom'
 import {
   requestFrontDialogViewerZoom,
   requestViewerZoom
 } from '@/components/editor/viewer-viewport/viewer-zoom-request'
 
+function changeEditorFontZoom(direction: UIZoomDirection): void {
+  const { editorFontZoomLevel, setEditorFontZoomLevel, settings } = useAppStore.getState()
+  const next = nextEditorFontZoomLevel(editorFontZoomLevel, direction)
+  setEditorFontZoomLevel(next)
+  void window.api.ui.set({ editorFontZoomLevel: next })
+
+  // Why: mirror the editor's base font + clamping so the percent matches the rendered size.
+  const baseFontSize = resolveEditorBaseFontSize(settings)
+  const sizeAt = (level: number): number => computeEditorFontSize(baseFontSize, level)
+  const actual = sizeAt(next)
+  dispatchZoomLevelChanged({
+    type: 'editor',
+    percent: Math.round((actual / baseFontSize) * 100),
+    canZoomIn: sizeAt(nextEditorFontZoomLevel(next, 'in')) > actual,
+    canZoomOut: sizeAt(nextEditorFontZoomLevel(next, 'out')) < actual,
+    zoom: changeEditorFontZoom
+  })
+}
+
 export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
+  let lastZoom: ZoomLevelChangedEventDetail | null = null
   unsubs.push(
+    addZoomLevelChangedListener((detail) => {
+      lastZoom = detail
+    }),
     subscribeTerminalZoom((direction) => {
-      const store = useAppStore.getState()
-      const { activeView, activeTabType, editorFontZoomLevel, setEditorFontZoomLevel, settings } =
-        store
+      // Focus in the zoom bubble keeps the chord on the surface the bubble is about.
+      if (lastZoom && isZoomBubbleFocused(document.activeElement)) {
+        lastZoom.zoom(direction)
+        return
+      }
+      const { activeView, activeTabType, settings } = useAppStore.getState()
       const target = resolveZoomTarget({
         activeView,
         activeTabType,
         activeElement: document.activeElement
       })
       if (target === 'chat' && nativeChatOwnsFontZoom(settings?.nativeChatAppearance)) {
-        void writeNativeChatFontSize(
-          direction === 'in' ? 'increase' : direction === 'out' ? 'decrease' : 'reset'
-        )
+        zoomNativeChatFontSize(direction)
         return
       }
       if (target === 'terminal') {
@@ -64,15 +93,7 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
         if (requestViewerZoom(direction)) {
           return
         }
-        const next = nextEditorFontZoomLevel(editorFontZoomLevel, direction)
-        setEditorFontZoomLevel(next)
-        void window.api.ui.set({ editorFontZoomLevel: next })
-
-        // Why: mirror the editor's base font + clamping so the overlay percent matches the rendered size.
-        const baseFontSize = resolveEditorBaseFontSize(settings)
-        const actual = computeEditorFontSize(baseFontSize, next)
-        const percent = Math.round((actual / baseFontSize) * 100)
-        dispatchZoomLevelChanged('editor', percent)
+        changeEditorFontZoom(direction)
         return
       }
       // Why: viewer dialogs are portaled outside every pane, so only the editor branch above reached them.
@@ -80,13 +101,7 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
         return
       }
 
-      const current = window.api.ui.getZoomLevel()
-      const next = stepUIZoomLevel(current, direction)
-
-      applyUIZoom(next)
-      void window.api.ui.set({ uiZoomLevel: next })
-
-      dispatchZoomLevelChanged('ui', zoomLevelToPercent(next))
+      changeUIZoom(direction)
     })
   )
 

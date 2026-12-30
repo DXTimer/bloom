@@ -2,8 +2,12 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   clampNativeChatFontSize,
   DEFAULT_NATIVE_CHAT_FONT_SIZE,
+  MAX_NATIVE_CHAT_FONT_SIZE,
+  MIN_NATIVE_CHAT_FONT_SIZE,
   resolveNativeChatAppearanceSettings
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
+import type { UIZoomDirection } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
+import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
 import { useAppStore } from '../../../store/index'
 import {
   chatFontSizeForAction,
@@ -32,4 +36,22 @@ export function writeNativeChatFontSize(action: Exclude<ChatFontSizeAction, null
     return window.api.ui.set({ nativeChatFontSize: next })
   }
   return writeNativeChatAppearance((appearance) => chatFontSizeForAction(appearance, action))
+}
+
+/** One zoom chord on the chat: steps the text size, then shows what it became. */
+export function zoomNativeChatFontSize(direction: UIZoomDirection): void {
+  const action = direction === 'in' ? 'increase' : direction === 'out' ? 'decrease' : 'reset'
+  void writeNativeChatFontSize(action).then(() => {
+    const { settings, nativeChatFontSize } = useAppStore.getState()
+    const size =
+      (isMainWindow() ? null : nativeChatFontSize) ??
+      resolveNativeChatAppearanceSettings(settings?.nativeChatAppearance).fontSize
+    dispatchZoomLevelChanged({
+      type: 'chat',
+      percent: Math.round((size / DEFAULT_NATIVE_CHAT_FONT_SIZE) * 100),
+      canZoomIn: size < MAX_NATIVE_CHAT_FONT_SIZE,
+      canZoomOut: size > MIN_NATIVE_CHAT_FONT_SIZE,
+      zoom: zoomNativeChatFontSize
+    })
+  })
 }

@@ -24002,7 +24002,9 @@
       "ZoomOverlay": {
         "uiZoom": "Zoom da interface",
         "editorZoom": "Zoom do editor",
-        "terminalZoom": "Zoom do terminal"
+        "terminalZoom": "Zoom do terminal",
+        "chatZoom": "Zoom do chat",
+        "browserZoom": "Zoom da página"
       },
       "issueCopy": {
         "urlCopied": "URL copiada",

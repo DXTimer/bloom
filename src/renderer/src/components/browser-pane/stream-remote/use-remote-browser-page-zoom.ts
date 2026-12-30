@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useRuntimeEnvironmentCapability } from '@/runtime/rpc/compatibility/use-runtime-environment-capability'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { BROWSER_PAGE_ZOOM_RUNTIME_CAPABILITY } from '../../../../../shared/browser/runtime/browser-runtime-capabilities'
 import type { BrowserPageZoomDirection } from '../../../../../shared/browser/site-settings/browser-page-zoom'
-import type { BrowserPageFeedbackBadgeHandle } from '../assemble-chrome/feedback/browser-page-feedback-badge'
 import {
   addBrowserPageZoomEventListener,
-  publishBrowserPageSiteDisplay
+  publishBrowserPageSiteDisplay,
+  showBrowserPageZoom
 } from '../host-guest/viewport/browser-page-zoom'
-import { useBrowserPageZoomFeedback } from '../host-guest/viewport/use-browser-page-zoom-feedback'
 import type { RemoteBrowserStreamLifecycle } from './remote-browser-stream-lifecycle'
 import type { BrowserPageSiteDisplaySource } from '../assemble-chrome/toolbar/browser-page-site-display-source'
 import { useRemoteBrowserPageSiteDisplaySource } from './use-remote-browser-page-site-display'
@@ -59,7 +58,6 @@ export function useRemoteBrowserPageZoom({
 }): {
   /** Null on hosts without browser.zoom, whose panes keep scrolling and Orca's own zoom. */
   requestZoom: ((direction: BrowserPageZoomDirection, gesture?: 'key' | 'wheel') => void) | null
-  feedbackBadgeRef: RefObject<BrowserPageFeedbackBadgeHandle | null>
   /** The ⋯ menu's Zoom and Appearance and the address field's zoom chip; null on hosts that can't report them. */
   siteDisplaySource: BrowserPageSiteDisplaySource | null
 } {
@@ -67,7 +65,6 @@ export function useRemoteBrowserPageZoom({
     runtimeEnvironmentId,
     BROWSER_PAGE_ZOOM_RUNTIME_CAPABILITY
   )
-  const { feedbackBadgeRef, showBrowserZoomFeedback } = useBrowserPageZoomFeedback()
   // Coalesce waiting pinch and held-key zoom steps to one latest pending direction so slow links do not build a backlog.
   const inFlightRef = useRef(false)
   const pendingRef = useRef<BrowserPageZoomDirection | null>(null)
@@ -94,7 +91,7 @@ export function useRemoteBrowserPageZoom({
       )
         .then((display) => {
           if (isCurrentRemoteOperationToken(token) && display?.site) {
-            showBrowserZoomFeedback(display.zoomLevel)
+            showBrowserPageZoom(browserPageId, display.zoomLevel)
             // The address field's zoom chip and an open ⋯ menu follow it, as they do a local page's.
             publishBrowserPageSiteDisplay({ browserPageId, display })
             onZoomed()
@@ -127,8 +124,7 @@ export function useRemoteBrowserPageZoom({
       onZoomed,
       runtimeTarget,
       runtimeWorktree,
-      setPaneNotice,
-      showBrowserZoomFeedback
+      setPaneNotice
     ]
   )
 
@@ -152,5 +148,5 @@ export function useRemoteBrowserPageZoom({
     streaming,
     onZoomed
   })
-  return { requestZoom: supported ? requestZoom : null, feedbackBadgeRef, siteDisplaySource }
+  return { requestZoom: supported ? requestZoom : null, siteDisplaySource }
 }

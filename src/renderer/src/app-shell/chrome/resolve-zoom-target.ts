@@ -13,6 +13,12 @@ function closestFocusedElement(element: unknown, selector: string): unknown {
   return null
 }
 
+export const ZOOM_BUBBLE_ATTRIBUTE = 'data-zoom-bubble'
+
+export function isZoomBubbleFocused(activeElement: unknown): boolean {
+  return Boolean(closestFocusedElement(activeElement, `[${ZOOM_BUBBLE_ATTRIBUTE}]`))
+}
+
 const BROWSER_PAGE_ID_ATTRIBUTES = [
   'data-browser-page-pane-id',
   'data-browser-page-viewport-id',

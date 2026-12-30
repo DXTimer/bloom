@@ -1,77 +1,180 @@
-import { useEffect, useRef, useState } from 'react'
-import { Search } from 'lucide-react'
-import {
-  ZOOM_LEVEL_CHANGED_EVENT,
-  type ZoomLevelChangedEventDetail
-} from '@/app-shell/chrome/zoom-events'
-
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Minus, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { keepFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
+import { getUIZoomFactor } from './ui-zoom'
+import {
+  addZoomLevelChangedListener,
+  type ZoomLevelChangedEventDetail,
+  type ZoomTargetType
+} from './zoom-events'
+import { ZOOM_BUBBLE_ATTRIBUTE } from './resolve-zoom-target'
 
-// Unmount after fading so the fixed overlay cannot interfere with Radix layering, outside clicks or focus.
-const DISPLAY_MS = 1500
-const FADE_MS = 300
+const DISPLAY_MS = 2000
+const FADE_MS = 150
+// A browser page loses focus to any press outside it, a few ms after the click.
+const PAGE_BLUR_MS = 50
+const GAP_DIP = 8
+// The panel tabs and the toolbar right under the header, whose buttons the bubble would cover.
+const BUTTON_ROWS_PX = 72
 
-export function ZoomOverlay(): React.JSX.Element | null {
+function zoomTitle(t: ReturnType<typeof useTranslate>, type: ZoomTargetType): string {
+  switch (type) {
+    case 'ui':
+      return t('auto.components.ZoomOverlay.uiZoom', 'UI Zoom')
+    case 'editor':
+      return t('auto.components.ZoomOverlay.editorZoom', 'Editor Zoom')
+    case 'terminal':
+      return t('auto.components.ZoomOverlay.terminalZoom', 'Terminal Zoom')
+    case 'chat':
+      return t('auto.components.ZoomOverlay.chatZoom', 'Chat Zoom')
+    case 'browser':
+      return t('auto.components.ZoomOverlay.browserZoom', 'Page Zoom')
+  }
+}
+
+function topBelowHeaderDip(): number {
+  const headerBottom =
+    document.querySelector('[data-studio-bar]')?.getBoundingClientRect().bottom ??
+    Number.parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--app-header-height')
+    )
+  return (headerBottom + BUTTON_ROWS_PX) * getUIZoomFactor() + GAP_DIP
+}
+
+/** The percentage after a zoom step, as in a browser: under the header, gone after a moment. */
+export function ZoomOverlay(): React.JSX.Element {
   const t = useTranslate()
-  const [visible, setVisible] = useState(false)
   const [detail, setDetail] = useState<ZoomLevelChangedEventDetail | null>(null)
-  const hideTimerRef = useRef<number | undefined>(undefined)
-  const unmountTimerRef = useRef<number | undefined>(undefined)
+  const [visible, setVisible] = useState(false)
+  const [topDip, setTopDip] = useState(0)
+  const timerRef = useRef<number | undefined>(undefined)
+  const hoveredRef = useRef(false)
+  const focusedRef = useRef(false)
+  const pressedFromRef = useRef<Element | null>(null)
 
-  useEffect(() => {
-    const onZoomLevelChanged = (e: Event): void => {
-      const customEvent = e as CustomEvent<ZoomLevelChangedEventDetail>
-      setDetail(customEvent.detail)
-      setVisible(true)
-
-      window.clearTimeout(hideTimerRef.current)
-      window.clearTimeout(unmountTimerRef.current)
-
-      hideTimerRef.current = window.setTimeout(() => {
-        setVisible(false)
-        // Release the fixed overlay after its CSS fade completes.
-        unmountTimerRef.current = window.setTimeout(() => {
-          setDetail(null)
-        }, FADE_MS)
-      }, DISPLAY_MS)
+  const keepUntilLeft = useCallback(() => {
+    window.clearTimeout(timerRef.current)
+    setVisible(true)
+    if (hoveredRef.current || focusedRef.current) {
+      return
     }
-
-    window.addEventListener(ZOOM_LEVEL_CHANGED_EVENT, onZoomLevelChanged)
-    return () => {
-      window.removeEventListener(ZOOM_LEVEL_CHANGED_EVENT, onZoomLevelChanged)
-      window.clearTimeout(hideTimerRef.current)
-      window.clearTimeout(unmountTimerRef.current)
-    }
+    timerRef.current = window.setTimeout(() => {
+      setVisible(false)
+      timerRef.current = window.setTimeout(() => setDetail(null), FADE_MS)
+    }, DISPLAY_MS)
   }, [])
 
-  if (!detail) {
-    return null
-  }
+  useEffect(() => {
+    const unsubscribe = addZoomLevelChangedListener((next) => {
+      setDetail(next)
+      // The header grows with the zoom; the button under the pointer must not move away.
+      if (!hoveredRef.current) {
+        setTopDip(topBelowHeaderDip())
+      }
+      keepUntilLeft()
+    })
+    return () => {
+      unsubscribe()
+      window.clearTimeout(timerRef.current)
+    }
+  }, [keepUntilLeft])
 
-  const title =
-    detail.type === 'ui'
-      ? t('auto.components.ZoomOverlay.uiZoom', 'UI Zoom')
-      : detail.type === 'editor'
-        ? t('auto.components.ZoomOverlay.editorZoom', 'Editor Zoom')
-        : t('auto.components.ZoomOverlay.terminalZoom', 'Terminal Zoom')
+  const hold = (ref: { current: boolean }, held: boolean) => () => {
+    ref.current = held
+    keepUntilLeft()
+  }
+  const title = detail ? zoomTitle(t, detail.type) : ''
 
   return (
-    <div
-      className={`pointer-events-none fixed inset-0 z-50 flex items-center justify-center transition-opacity duration-300 ${
-        visible ? 'opacity-100' : 'opacity-0'
-      }`}
-    >
-      <div
-        className={`flex items-center gap-3 rounded-full bg-popover/95 px-5 py-2.5 text-popover-foreground shadow-2xl border border-border/50 backdrop-blur-md transition-transform duration-300 ease-out ${
-          visible ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'
-        }`}
-      >
-        <Search className="size-4 text-muted-foreground" />
-        <div className="flex items-baseline gap-2">
-          <span className="text-xs font-medium text-muted-foreground">{title}</span>
-          <span className="text-sm font-bold tabular-nums">{detail.percent}%</span>
-        </div>
+    <>
+      <div role="status" className="sr-only">
+        {detail ? `${title} ${detail.percent}%` : ''}
       </div>
-    </div>
+      {detail ? (
+        <div
+          {...{ [ZOOM_BUBBLE_ATTRIBUTE]: '' }}
+          {...keepFocusPressProps}
+          data-paints-over-native-views=""
+          role="group"
+          aria-label={title}
+          onPointerEnter={hold(hoveredRef, true)}
+          onPointerLeave={hold(hoveredRef, false)}
+          onFocus={hold(focusedRef, true)}
+          onBlur={hold(focusedRef, false)}
+          // An open dialog would take a press here as a press outside it, and close.
+          onPointerDown={(event) => {
+            event.stopPropagation()
+            pressedFromRef.current = document.activeElement
+          }}
+          onClick={() => {
+            const page = pressedFromRef.current
+            if (page instanceof HTMLElement && page.tagName === 'WEBVIEW') {
+              window.setTimeout(() => {
+                if (document.activeElement === document.body) {
+                  page.focus()
+                }
+              }, PAGE_BLUR_MS)
+            }
+          }}
+          // Undoes the window's zoom, so sizes and offsets here are window DIP.
+          style={{ zoom: 1 / getUIZoomFactor(), top: topDip }}
+          className={cn(
+            'pointer-events-auto fixed right-3 z-[65] flex items-center gap-1 rounded-md border border-floating-border bg-popover py-1 pr-1 pl-3 text-popover-foreground shadow-floating transition-opacity duration-150 motion-reduce:transition-none',
+            !visible && 'opacity-0'
+          )}
+        >
+          {detail.type === 'ui' ? null : (
+            <span className="mr-1 text-xs text-muted-foreground">{title}</span>
+          )}
+          <span className="mr-1 min-w-10 text-sm font-medium tabular-nums">{detail.percent}%</span>
+          <ZoomStepButton
+            label={t('settings.appearance.uiZoom.zoomOut', 'Zoom out')}
+            disabled={!detail.canZoomOut}
+            onStep={() => detail.zoom('out')}
+          >
+            <Minus />
+          </ZoomStepButton>
+          <ZoomStepButton
+            label={t('settings.appearance.uiZoom.zoomIn', 'Zoom in')}
+            disabled={!detail.canZoomIn}
+            onStep={() => detail.zoom('in')}
+          >
+            <Plus />
+          </ZoomStepButton>
+          <Button variant="ghost" size="xs" onClick={() => detail.zoom('reset')}>
+            {t('auto.components.settings.UIZoomControl.c2c64b24d0', 'Reset')}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+/** aria-disabled, not disabled: at the last step a disabled button would drop keyboard focus. */
+function ZoomStepButton({
+  label,
+  disabled,
+  onStep,
+  children
+}: {
+  label: string
+  disabled: boolean
+  onStep: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-xs"
+      aria-label={label}
+      aria-disabled={disabled}
+      className={cn(disabled && 'cursor-default hover:bg-transparent dark:hover:bg-transparent')}
+      onClick={disabled ? undefined : onStep}
+    >
+      {children}
+    </Button>
   )
 }

@@ -22738,7 +22738,9 @@
       "ZoomOverlay": {
         "uiZoom": "介面縮放",
         "editorZoom": "編輯器縮放",
-        "terminalZoom": "終端機縮放"
+        "terminalZoom": "終端機縮放",
+        "chatZoom": "聊天縮放",
+        "browserZoom": "頁面縮放"
       },
       "issueCopy": {
         "urlCopied": "已複製 URL",

@@ -21617,7 +21617,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI 확대/축소",
         "editorZoom": "편집기 확대/축소",
-        "terminalZoom": "터미널 확대/축소"
+        "terminalZoom": "터미널 확대/축소",
+        "chatZoom": "채팅 확대/축소",
+        "browserZoom": "페이지 확대/축소"
       },
       "issueCopy": {
         "urlCopied": "URL 복사됨",
