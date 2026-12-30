@@ -21,6 +21,9 @@ export const PROJECTS_SECTION_GROUP_KEY = 'projects-section'
 
 export const RECENT_SESSIONS_GROUP_KEY = 'recent-sessions'
 
+/** Studio's Terminal panel, at the bottom of the right column. */
+export const TERMINAL_PANEL_GROUP_KEY = 'terminal-panel'
+
 /** Repo, project, and project-group headers; never status, PR, pinned, lineage, or host sections. */
 export function isProjectSectionGroupKey(key: string): boolean {
   return /^(?:repo|project):/.test(key) || isProjectGroupHeaderKey(key)
@@ -40,6 +43,7 @@ export function isWholeListGroupKey(key: string): boolean {
     BOTS_GROUP_KEY,
     PROJECTS_SECTION_GROUP_KEY,
     RECENT_SESSIONS_GROUP_KEY,
+    TERMINAL_PANEL_GROUP_KEY,
     ALL_GROUP_KEY
   ].includes(key)
 }
