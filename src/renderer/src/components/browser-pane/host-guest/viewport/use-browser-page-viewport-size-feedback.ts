@@ -54,6 +54,7 @@ export function useBrowserPageViewportSizeFeedback(
     // Why reset per enable: ResizeObserver's first callback is the current size, not a resize.
     // Why host DIP: the baseline must survive measurements taken before the guest zoom is readable.
     let previousHostDip: BrowserPageViewportSize | null = null
+    let previousUIZoomFactor = getUIZoomFactor()
     const observer = new ResizeObserver((entries) => {
       const box = entries.at(-1)?.contentRect
       if (!box) {
@@ -70,9 +71,16 @@ export function useBrowserPageViewportSizeFeedback(
       const hostDip = { width: box.width * uiZoomFactor, height: box.height * uiZoomFactor }
       const previous = previousHostDip
       previousHostDip = hostDip
+      // Why: UI zoom moves the page's edges too, and its own percentage is already on screen.
+      const uiZoomed = previousUIZoomFactor !== uiZoomFactor
+      previousUIZoomFactor = uiZoomFactor
       // Why skip the flash but keep the baseline: a size computed at a guessed zoom is worse than
       // no size, yet the first resize after dom-ready must still be announced.
-      if (!previous || (previous.width === hostDip.width && previous.height === hostDip.height)) {
+      if (
+        uiZoomed ||
+        !previous ||
+        (previous.width === hostDip.width && previous.height === hostDip.height)
+      ) {
         return
       }
       const guestZoomLevel = readGuestZoomLevel(webviewRef.current)

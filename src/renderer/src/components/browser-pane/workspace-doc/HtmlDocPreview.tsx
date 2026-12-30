@@ -38,7 +38,6 @@ import { useDocPreviewGuestTools } from './use-doc-preview-guest-tools'
 import { useDocPreviewZoom } from './use-doc-preview-zoom'
 import { useDocPreviewReload } from './use-doc-preview-reload'
 import { useDocPreviewHostRecovery } from '@/lib/browser/documents/use-doc-preview-host-recovery'
-import { BrowserPageFeedbackBadge } from '../assemble-chrome/feedback/browser-page-feedback-badge'
 import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { copyPathText } from '@/lib/clipboard/copy-path-text'
 import { formatClipboardFilePath } from '@/lib/clipboard/clipboard-file-path'
@@ -338,7 +337,7 @@ export function HtmlDocPreview({
     previewId,
     remintCount: recovery.remintCount
   })
-  const feedbackBadgeRef = useDocPreviewZoom({ previewId, isActive, isActiveRef, webviewRef })
+  useDocPreviewZoom({ previewId, isActive, isActiveRef, webviewRef })
 
   const handleOpenSource = (): void => openDocPreviewSource(previewDocument)
 
@@ -395,7 +394,6 @@ export function HtmlDocPreview({
         />
       ) : null}
       <div className="relative flex min-h-0 flex-1 overflow-hidden" ref={containerRef}>
-        <BrowserPageFeedbackBadge ref={feedbackBadgeRef} />
         <BrowserGuestAnnotateOverlays
           markup={guestTools.markup}
           grab={guestTools.grab}

@@ -21613,7 +21613,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI ズーム",
         "editorZoom": "エディターのズーム",
-        "terminalZoom": "ターミナルのズーム"
+        "terminalZoom": "ターミナルのズーム",
+        "chatZoom": "チャットのズーム",
+        "browserZoom": "ページのズーム"
       },
       "issueCopy": {
         "urlCopied": "URL をコピーしました",

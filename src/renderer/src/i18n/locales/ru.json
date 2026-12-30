@@ -23506,7 +23506,9 @@
       "ZoomOverlay": {
         "uiZoom": "Масштаб интерфейса",
         "editorZoom": "Масштаб редактора",
-        "terminalZoom": "Масштаб терминала"
+        "terminalZoom": "Масштаб терминала",
+        "chatZoom": "Масштаб чата",
+        "browserZoom": "Масштаб страницы"
       },
       "issueCopy": {
         "urlCopied": "URL скопирован",

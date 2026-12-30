@@ -105,7 +105,7 @@ export function ClientHostedBrowserPagePane(props: Props) {
       addressBarInputRef,
       startAddressBarFocusGrab
     })
-  const zoom = useBrowserPageZoomFeedback()
+  const zoom = useBrowserPageZoomFeedback(browserTab.id)
   const reload = useBrowserPageReloadActions({
     browserTab: initialization.reloadPage,
     onInitializationAction: initialization.initializationAction,

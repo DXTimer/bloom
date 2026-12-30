@@ -129,7 +129,7 @@ export function BrowserPagePane({
   })
   const slotViewport = useBrowserPageSlotViewport(workspaceId)
 
-  const zoom = useBrowserPageZoomFeedback()
+  const zoom = useBrowserPageZoomFeedback(browserTab.id)
   // Why: presets, agent viewports and remote viewers override the guest's metrics, so the box no longer is its viewport.
   const hasFixedViewport = useHasFixedPageViewport(browserTab.id, browserTab.viewportPresetId)
   useBrowserPageViewportSizeFeedback(

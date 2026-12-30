@@ -21618,7 +21618,9 @@
       "ZoomOverlay": {
         "uiZoom": "界面缩放",
         "editorZoom": "编辑器缩放",
-        "terminalZoom": "终端缩放"
+        "terminalZoom": "终端缩放",
+        "chatZoom": "聊天缩放",
+        "browserZoom": "页面缩放"
       },
       "issueCopy": {
         "urlCopied": "URL 已复制",

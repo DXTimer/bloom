@@ -1,4 +1,10 @@
-import type { BrowserPageZoomCommand } from '../../../../../../shared/browser/site-settings/browser-page-zoom'
+import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
+import {
+  browserPageZoomLevelToPercent,
+  nextBrowserPageZoomLevel,
+  normalizeBrowserPageZoomLevel,
+  type BrowserPageZoomCommand
+} from '../../../../../../shared/browser/site-settings/browser-page-zoom'
 import type { BrowserPageSiteDisplay } from '../../../../../../shared/browser/site-settings/browser-site-display'
 
 export const ORCA_BROWSER_PAGE_ZOOM_EVENT = 'orca:browser-page-zoom'
@@ -6,6 +12,22 @@ export const ORCA_BROWSER_PAGE_ZOOM_EVENT = 'orca:browser-page-zoom'
 /** Zoom chords that land in Orca's own window while a browser pane holds focus. */
 export function dispatchBrowserPageZoom(command: BrowserPageZoomCommand): void {
   window.dispatchEvent(new CustomEvent(ORCA_BROWSER_PAGE_ZOOM_EVENT, { detail: command }))
+}
+
+/** Shows the page's zoom in the window's zoom bubble. */
+export function showBrowserPageZoom(
+  browserPageId: string,
+  level: number,
+  percent = browserPageZoomLevelToPercent(level)
+): void {
+  const nearest = normalizeBrowserPageZoomLevel(level)
+  dispatchZoomLevelChanged({
+    type: 'browser',
+    percent,
+    canZoomIn: nextBrowserPageZoomLevel(level, 'in') !== nearest,
+    canZoomOut: nextBrowserPageZoomLevel(level, 'out') !== nearest,
+    zoom: (direction) => dispatchBrowserPageZoom({ browserPageId, direction })
+  })
 }
 
 export function addBrowserPageZoomEventListener(

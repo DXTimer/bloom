@@ -22577,7 +22577,9 @@
       "ZoomOverlay": {
         "uiZoom": "Zoom de l’interface",
         "editorZoom": "Zoom de l’éditeur",
-        "terminalZoom": "Zoom du terminal"
+        "terminalZoom": "Zoom du terminal",
+        "chatZoom": "Zoom du chat",
+        "browserZoom": "Zoom de la page"
       },
       "issueCopy": {
         "urlCopied": "URL copiée",

@@ -21920,7 +21920,9 @@
       "ZoomOverlay": {
         "uiZoom": "Zoom de la interfaz",
         "editorZoom": "Zoom del editor",
-        "terminalZoom": "Zoom del terminal"
+        "terminalZoom": "Zoom del terminal",
+        "chatZoom": "Zoom del chat",
+        "browserZoom": "Zoom de la página"
       },
       "issueCopy": {
         "urlCopied": "URL copiada",

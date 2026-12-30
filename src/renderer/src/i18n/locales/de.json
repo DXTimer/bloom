@@ -22706,7 +22706,9 @@
       "ZoomOverlay": {
         "uiZoom": "Oberflächenzoom",
         "editorZoom": "Editorzoom",
-        "terminalZoom": "Terminalzoom"
+        "terminalZoom": "Terminalzoom",
+        "chatZoom": "Chatzoom",
+        "browserZoom": "Seitenzoom"
       },
       "issueCopy": {
         "urlCopied": "URL kopiert",

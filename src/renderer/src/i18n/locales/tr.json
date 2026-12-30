@@ -22623,7 +22623,9 @@
       "ZoomOverlay": {
         "uiZoom": "Arayüz Yakınlaştırması",
         "editorZoom": "Düzenleyici Yakınlaştırması",
-        "terminalZoom": "Terminal Yakınlaştırması"
+        "terminalZoom": "Terminal Yakınlaştırması",
+        "chatZoom": "Sohbet Yakınlaştırması",
+        "browserZoom": "Sayfa Yakınlaştırması"
       },
       "issueCopy": {
         "urlCopied": "URL kopyalandı",
