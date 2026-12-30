@@ -55,14 +55,14 @@ export function StudioGroup({
             type="button"
             aria-expanded={!folded}
             aria-controls={contentId}
-            className="-mx-2 flex h-full flex-1 items-center gap-2 rounded-md px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
+            className="-mx-2 flex h-full flex-1 items-center gap-2 rounded-md px-2 text-left text-muted-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-worktree-sidebar-ring"
             onClick={fold.toggle}
           >
             {heading}
             <ChevronDown
               aria-hidden
               className={cn(
-                '-ml-0.5 size-3 text-muted-foreground transition-transform motion-reduce:transition-none',
+                '-ml-0.5 size-3 transition-transform motion-reduce:transition-none',
                 folded && '-rotate-90'
               )}
             />

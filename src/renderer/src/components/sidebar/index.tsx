@@ -327,11 +327,12 @@ function Sidebar({
                   ) : (
                     <>
                       {studio ? <StudioSidebarGroup which="nav" /> : null}
-                      {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
                       <BloodSidebarSlot
                         enabled={rowsMounted && !hiddenByRailPage}
                         covered={sidebarBody === 'agents'}
                       >
+                        {/* With Blood, the computers are only in the top bar's menu. */}
+                        {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
                         {!rowsMounted ||
                         ((activityInbox || studio) && sidebarBody === 'agents') ? null : (
                           <SidebarNav
@@ -350,8 +351,9 @@ function Sidebar({
                         {sections.order.map((section) =>
                           rowsMounted || section === 'threads' ? sectionContent[section] : null
                         )}
+                        {/* Blood draws it itself, between Bots and Projects. */}
+                        {studioGroups ? <StudioSidebarGroup which="sessions" /> : null}
                       </BloodSidebarSlot>
-                      {studioGroups ? <StudioSidebarGroup which="sessions" /> : null}
                     </>
                   )}
                 </SidebarContentViewport>

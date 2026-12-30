@@ -65,7 +65,7 @@ export default function StudioTerminalPanel(): React.JSX.Element {
           <ChevronDown
             aria-hidden
             className={cn(
-              '-ml-0.5 size-3 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
+              'mr-0.5 ml-auto size-3 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none',
               folded && '-rotate-90'
             )}
           />

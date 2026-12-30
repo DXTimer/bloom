@@ -8,6 +8,48 @@ The identity is **monochrome and quiet**: neutral grays carry the chrome, color 
 - Reach for **CSS variables** before hardcoded hex.
 - Match the nearest **shadcn primitive** before writing custom CSS.
 
+## Bloom: what the owner decided
+
+These rules come from the owner using Bloom. Where another rule in this guide or its deep dives says something else, these win. A new wish of the owner wins over both: then update this section in the same change.
+
+1. **Calm first.** Show a thing once: what is in the top bar is not repeated in the sidebar. No control without a use, and no two controls for one thing.
+2. **Leave the rest alone.** Do not move or restyle what was not asked for. The top bar stays as it is.
+3. **Do not take over the screen.** Confirm in a small popover beside the thing itself, without dimming the window (`bots/core/BotDeletePopover.tsx`). Never take the focus from where the person works, and never move content under the pointer.
+4. **Align.** In a list, texts share one left edge, and times, counts, check marks and arrows share one right edge. Measure it.
+5. **Fold arrows.** The whole header folds, by mouse and keyboard. The arrow always shows, down while open and right while folded. The fold is remembered, and nothing stops running because of it.
+   - A panel with its own box and header (Terminal): at the right edge of the header, as far from the edge as the buttons in the header of its neighbour.
+   - A section title in a list (Bots, Projects, Recent sessions) and a bot's name: right after the text, because buttons or times stand at the right.
+   - A row in a list ("6 finished"): at the right edge, under the check marks.
+6. **Section titles look the same:** same size, weight and softer colour, no icon.
+7. **Room follows content.** A panel or popover is as high as what is in it, up to a maximum, and then scrolls. No reserved empty space. A folded part gives its room to its neighbours, Bots first.
+8. **Spacing** is small and even. Things that belong together stand close together.
+9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot for something new, and bold is not a signal on its own. A running thing has a spinner, a finished one a check mark, and what needs the owner always stays visible.
+10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
+11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
+12. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+
+### Values
+
+Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/studio.css`, its panels in `looks/panels.css`, and its parts in `components/looks/studio/`. Blood draws the lists of bots and projects from `blood/sidebar/theme.blood`, `sidebar.blood` and `icons.blood`; a size that both draw has to change in both.
+
+| What                 | Value                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
+| Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
+| Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
+| Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
+| Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
+| Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
+| Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
+| Header buttons       | 24px with a 14px icon                                                                                                                                   |
+| Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks  |
+| Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
+| Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
+| Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
+| Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                     |
+| State colours        | `--agent-working`, `--agent-done`, `--agent-question` with `--agent-question-text`, `--destructive`                                                     |
+| Text contrast        | 4.5:1 or more, light and dark                                                                                                                           |
+
 ## Deep dives
 
 Read only when the task touches the topic:
@@ -81,7 +123,7 @@ These apply to every UI change. Rationale: [ux-rules.md](./styleguide/ux-rules.m
 - **UI copy must not overclaim.** Never imply the app took an action, made a decision, or observed a fact without real state or result data. Use neutral process language while pending; reserve result verbs ("skipped", "protected", "found", "verified", "deleted") for actual results. Copy is typo-free, concise, specific, and free of filler ("please", "simply", "just").
 - **Match in-flight feedback to duration:** 0–100 ms none; 100 ms–1 s disabled only; 1–3 s disabled + spinner or label swap; 3 s+ or multi-step stage labels/progress. Pre-reserve space for label/icon swaps (`width`, not `min-width`). Bind disabled immediately; defer visible loading ~200 ms so local stays clean and SSH gets feedback.
 - **Match siblings:** adjacent components in the same flow share icons, shortcut conventions, and submit semantics. Diverge only for a real role difference, or fix both. With no sibling, match the surrounding chrome.
-- **Fold arrows lead section headings:** a heading that folds puts its chevron before the title (down while open, right while folded), so every arrow sits in one column whatever the title's length; titles of headings that don't fold line up with the folding ones. Only a full-width accordion row with trailing controls puts its chevron at the far end.
+- **Fold arrows:** see rule 5 under [Bloom](#bloom-what-the-owner-decided).
 - **Keep the back-out path quiet:** Cancel, Dismiss, Close, and Discard are not destructive: ghost, no color, no shortcut chip, no animated affordance. Esc still works.
 - Primary action obvious; common workflows in 1–2 actions; default focus on the likely field or primary action; Enter submits it, Esc backs out.
 - Respect reduced motion per element: `motion-reduce:` for movement, still-but-working states for spinners (`LoadingSpinner`), and `motionSafeScrollBehavior()` for scripted scrolls.
