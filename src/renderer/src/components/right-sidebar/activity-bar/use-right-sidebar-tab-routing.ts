@@ -9,6 +9,7 @@ import { resolveRightSidebarEffectiveTab } from './right-sidebar-effective-tab'
 import { useInstalledPluginRouteReconciliation } from '../plugin-panels/use-installed-plugin-route-reconciliation'
 import type { RightSidebarActivityItems } from './use-right-sidebar-activity-items'
 import { openBotConnectorPage } from '@/lib/bots/settings/bot-connector-page'
+import { showBotHomeOverview } from '@/components/bots/items/opening/bot-home-overview'
 import { endSharedBotPendingOpen } from '@/lib/shared-bot-pending-open'
 import { appStoreActions } from '@/store/actions'
 import { selectPendingCreationShown } from '@/lib/workspace/creation/worktree-creation-surface'
@@ -138,6 +139,10 @@ export function useRightSidebarTabRouting(
     // Connectors again, while it shows a connector's page: back to the list.
     if (tab === 'bot-connectors' && effectiveTab === 'bot-connectors') {
       openBotConnectorPage(null)
+    }
+    // Home again, while it shows an item: back to the overview.
+    if (tab === 'bot-activity' && effectiveTab === 'bot-activity') {
+      showBotHomeOverview()
     }
     // A mouse switch leaves focus where it is (#46611); keyboard activation moves into Agents search.
     setRightSidebarTab(tab, { focusVaultSearch: fromKeyboard })

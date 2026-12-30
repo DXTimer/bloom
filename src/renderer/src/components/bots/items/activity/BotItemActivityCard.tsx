@@ -81,6 +81,8 @@ type CardProps = {
   tag?: React.ReactNode
   /** A row that needs nothing: an answered ask or an event. */
   quiet?: boolean
+  /** The ask the owner answers now: straight on the page, with no card or author line around it. */
+  bare?: boolean
   /** Opens out of a waiting card in its place: the picture stays put while the rest comes in. */
   grows?: boolean
   children?: React.ReactNode
@@ -95,6 +97,7 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
       at,
       tag,
       quiet = false,
+      bare = false,
       grows: opensGrowing = false,
       children,
       className,
@@ -105,6 +108,22 @@ export const BotItemActivityCard = forwardRef<HTMLDivElement, CardProps>(
     // Kept: dropping the wrapper later would rebuild the answer and close what was opened in it.
     const [grows] = useState(opensGrowing)
     const hasHeader = Boolean(avatar || name || heading || tag)
+    if (bare) {
+      return (
+        <div
+          ref={ref}
+          {...surface}
+          data-item-activity-card=""
+          // The negative margin gives a highlight's ring room around the words.
+          className={cn(
+            '-mx-2 my-1.5 rounded-lg px-2 py-1 outline-none focus:ring-2 focus:ring-ring/50',
+            className
+          )}
+        >
+          {children}
+        </div>
+      )
+    }
     return (
       <div className={cn('relative my-1.5 rounded-[12px] bg-sidebar', BOT_ITEM_RAIL_CARD)}>
         <div

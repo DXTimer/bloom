@@ -1,4 +1,5 @@
-// The open item's top: number and title, when it was made, its status (and snooze) and its links. It
+// The open item's top: Back, number and title on one line; its status, when it was made and its links on
+// one small line under it; and its snooze. It
 // stays at the top of the item's scroll the whole time (CSS sticky, nothing read on scroll), so the
 // links are in view while the owner reads the activity or answers a question below.
 import { useState } from 'react'
@@ -22,6 +23,7 @@ import {
   type BotItem,
   type BotItemStatus
 } from '../../../../../shared/bots/items/bot-items'
+import { BotItemBackButton, BotItemOwnerName } from './BotItemBack'
 import { BotItemLinkChips } from './links/BotItemLinkChips'
 import { BotItemStatusIcon } from './status/BotItemStatusIcon'
 import { BotItemSnoozeMenuItems, type BotItemSnoozing } from './status/BotItemSnooze'
@@ -61,23 +63,27 @@ export function BotItemHeader({
     <div
       ref={headerRef}
       className={cn(
-        'sticky top-0 z-10 flex shrink-0 flex-col gap-3 border-b border-border/60 bg-[var(--bot-item-surface,var(--sidebar))] pt-1 pb-2',
+        'sticky top-0 z-10 flex shrink-0 flex-col gap-0.5 border-b border-border/60 bg-[var(--bot-item-surface,var(--sidebar))] pt-0.5 pb-1.5',
         BOT_ITEM_GUTTER
       )}
     >
+      {/* Outside the fieldset: going back works offline too. */}
+      <div className="flex h-6 min-w-0 items-center gap-1">
+        <BotItemBackButton />
+        <h2
+          data-bot-item-title=""
+          title={item.title}
+          className="min-w-0 truncate text-sm font-semibold text-foreground"
+        >
+          <span className="font-normal tabular-nums text-muted-foreground">
+            {formatBotItemNumber(item.number)}
+          </span>{' '}
+          {item.title}
+        </h2>
+      </div>
       <fieldset disabled={offline} className="contents">
         <div>
-          <h2
-            data-bot-item-title=""
-            title={item.title}
-            className="line-clamp-2 break-words text-[15px] font-semibold leading-[21px] text-foreground [@media(max-height:620px)]:line-clamp-1"
-          >
-            <span className="font-normal tabular-nums text-muted-foreground">
-              {formatBotItemNumber(item.number)}
-            </span>{' '}
-            {item.title}
-          </h2>
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2">
             <StatusMenu
               item={item}
               waiting={botHostTakes(bot, BOTS_ITEM_WAITING_CAPABILITY)}
@@ -88,6 +94,14 @@ export function BotItemHeader({
             <NativeChatMessageTimestamp
               timestamp={item.createdAt}
               className="shrink-0 text-muted-foreground"
+            />
+            <BotItemOwnerName />
+            {/* The rest of the line, or a line of their own where that leaves too little. */}
+            <BotItemLinkChips
+              bot={bot}
+              links={item.links}
+              chat={chatTitle}
+              className="grow basis-24"
             />
           </div>
           {snoozed && item.snoozedUntil !== null ? (
@@ -114,7 +128,6 @@ export function BotItemHeader({
             </div>
           ) : null}
         </div>
-        <BotItemLinkChips bot={bot} links={item.links} chat={chatTitle} />
       </fieldset>
     </div>
   )

@@ -2,7 +2,8 @@
 // the text as Markdown, its images and its file links. An agent's Needs you question is a comment too:
 // its body and attachments, then its question footer (BotItemQuestionLines). A reply to a question quotes it, and leads back to it.
 // Older plain comments clamp to 3 lines behind an Underlined Show more control; the latest bot comment shows whole. Asks always show whole:
-// an open ask's context reads muted over the bold question and its reply rows, a Needs you tag by its name.
+// an open ask stands on the page with no card or author line: its context reads muted over the bold
+// question and its reply rows.
 // Answered, a one-question ask folds to "Answered <question>", which opens the whole comment again;
 // the owner's answer stays its own card.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -152,6 +153,8 @@ export function BotItemCommentCard({
   const showSender = showsBotItemSenderHeader(event.actor)
   const name = showSender ? botItemActorName(event, item, t, bot, viewerAccountId) : undefined
   const fullTime = useNativeChatMessageTimeLabel(event.at)
+  // The header above says Needs you and when; another agent's ask still names who asks.
+  const bare = rows && event.actor.kind === 'bot' && event.actor.botId === item.owner.botId
   const jump =
     'rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50'
   return (
@@ -167,6 +170,7 @@ export function BotItemCommentCard({
       grows={grows}
       tag={waiting ? <NeedsYouTag /> : null}
       quiet={done || !showSender}
+      bare={bare}
       {...{ [BOT_ITEM_COMMENT_ATTRIBUTE]: event.id }}
       tabIndex={-1}
       role="article"

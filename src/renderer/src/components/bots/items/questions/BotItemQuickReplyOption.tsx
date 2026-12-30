@@ -2,6 +2,7 @@ import { Check, Star } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotItemQuickReply } from '../../../../../../shared/bots/items/bot-item-ask'
+import { useBotItemInlineAnswer } from './bot-item-inline-answer'
 import { QUICK_REPLY_ROW, QUICK_REPLY_SLOT, QuickReplyKey } from './BotItemQuickReplyKey'
 
 export function BotItemQuickReplyOption({
@@ -25,6 +26,7 @@ export function BotItemQuickReplyOption({
   onActivate: (edit: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const inline = useBotItemInlineAnswer()
   const suggested = t('bots.items.ask.suggested', 'Suggested')
   return (
     <button
@@ -34,10 +36,9 @@ export function BotItemQuickReplyOption({
       aria-pressed={pressed}
       className={cn(
         QUICK_REPLY_ROW,
-        'items-start py-[7.5px] outline-none focus:relative focus:z-10 focus:ring-2 focus:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
-        // The suggested row takes the card's own surface, lifted off the block's tint.
+        'items-start py-[4.5px] outline-none focus:relative focus:z-10 focus:ring-2 focus:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
         reply.recommended
-          ? 'bg-background hover:bg-background/70 dark:bg-muted dark:hover:bg-muted/70'
+          ? 'bg-accent hover:bg-accent/70 dark:hover:bg-accent/70'
           : multi && pressed
             ? 'bg-foreground/[0.06] hover:bg-foreground/[0.08] focus:bg-foreground/[0.08] dark:bg-foreground/[0.08] dark:hover:bg-foreground/[0.11] dark:focus:bg-foreground/[0.11]'
             : 'hover:bg-foreground/5 focus:bg-foreground/5'
@@ -68,12 +69,9 @@ export function BotItemQuickReplyOption({
         ) : null}
       </span>
       {reply.recommended ? (
-        <span title={suggested} className={QUICK_REPLY_SLOT}>
-          <Star
-            role="img"
-            aria-label={suggested}
-            className="size-3.5 fill-current text-theme-accent"
-          />
+        <span title={suggested} className={cn(QUICK_REPLY_SLOT, 'gap-1 text-xs text-theme-accent')}>
+          <Star role="img" aria-label={suggested} className="size-3.5 fill-current" />
+          {inline ? t('components.native-chat.botQuestion.recommended', 'Recommended') : null}
         </span>
       ) : null}
       {!multi && pressed ? (

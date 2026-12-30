@@ -10,7 +10,6 @@ import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBotItemViewFileContext, useBotItemWebLinkSource } from './links/bot-item-link-context'
-import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../shared/bots/items/bot-items'
 import { botItemEarlyQuestion } from '#shared/bots/items/bot-item-question-view'
@@ -48,8 +47,7 @@ import { setBotItemsStatus } from './list/use-bot-items'
 import { useBotItemSnoozing } from './status/BotItemSnooze'
 import { useBotItemView, type BotItemViewRead } from './use-bot-item-view'
 import { useBotItemColdRestoreOutcome, type BotItemRestoreResult } from './bot-item-cold-restore'
-import { useBotItemCommentAttachments } from './comments/use-bot-item-comment-attachments'
-import { useBotItemPendingComments } from './comments/use-bot-item-pending-comments'
+import { useBotItemAnswerSends } from './questions/use-bot-item-answer-sends'
 import { BotItemReadFailed } from './BotItemReadFailed'
 import { BotItemNavRow } from './BotItemStepper'
 import { BotItemActivityLoading, BotItemLoading, BotItemUnread } from './BotItemLoading'
@@ -171,19 +169,7 @@ export function BotItemBody(
   const fileContext = useBotItemViewFileContext(bot)
   const resolveWebLinkSource = useBotItemWebLinkSource(bot.hostId)
   const runtimeContext = fileContext?.runtimeContext
-  const attachTo = useMemo(() => {
-    const worktreeId = runtimeContext?.worktreeId
-    return worktreeId
-      ? { worktreeId, runtimeEnvironmentId: runtimeTargetEnvironmentId(runtimeContext.target) }
-      : null
-  }, [runtimeContext])
-  const { session: attachSession } = useBotItemCommentAttachments(viewBot, item, attachTo)
-  const pending = useBotItemPendingComments(
-    viewBot,
-    item.uid,
-    view.events,
-    attachSession && { ...attachSession, worktreeId: attachTo?.worktreeId }
-  )
+  const { attachTo, pending } = useBotItemAnswerSends(viewBot, item, view.events, runtimeContext)
   const [activityMounted, setActivityMounted] = useState(false)
   // Queue one interruptible mount so store updates cannot keep Activity waiting in a new lane.
   useEffect(() => void startTransition(() => setActivityMounted(true)), [])
@@ -256,7 +242,9 @@ export function BotItemBody(
     follow.scrollMessageToTop
   )
   const questionReveal = useBotItemQuestionReveal(scrollRef, follow.scrollMessageToTop)
-  const waitingOn = waitingLine ? { ...waitingLine, asker: item.owner.name ?? bot.name } : null
+  const waitingOn = waitingLine
+    ? { ...waitingLine, asker: item.owner.name ?? bot.name, alone: !steps }
+    : null
   const links = useBotItemLinkHost(fileLinkContext, pane, resolveWebLinkSource)
   return (
     <div

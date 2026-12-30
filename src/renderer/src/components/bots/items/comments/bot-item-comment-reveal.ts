@@ -51,12 +51,20 @@ function stickyHeaderInset(scroller: HTMLElement): number {
   return Number.parseFloat(scroller.style.scrollPaddingTop) || 0
 }
 
-/** Where a question card lands below the sticky header: its end when it is taller than the room there (less the
- *  8px inset), so its question and quick replies show. */
-function botItemQuestionCardEdge(card: HTMLElement, scroller: HTMLElement): 'end' | undefined {
+/** Where a question card lands below the sticky header: the card, or its end when it is taller than the room
+ *  there (less the 8px inset), so its question and quick replies show; its question, when even those don't fit. */
+function botItemQuestionLanding(
+  card: HTMLElement,
+  scroller: HTMLElement
+): { target: HTMLElement; edge?: 'end' } {
   // Room between the sticky header and the end fade, where text is dimmed.
-  const room = scroller.clientHeight - stickyHeaderInset(scroller) - nativeChatDockFade(scroller)
-  return card.offsetHeight > room - 8 ? 'end' : undefined
+  const room =
+    scroller.clientHeight - stickyHeaderInset(scroller) - nativeChatDockFade(scroller) - 8
+  if (card.offsetHeight <= room) {
+    return { target: card }
+  }
+  const lines = card.querySelector<HTMLElement>('[data-bot-item-question]')
+  return lines && lines.offsetHeight > room ? { target: lines } : { target: card, edge: 'end' }
 }
 
 /** Whether the card's question lines (or the whole card when it has none) show whole below the sticky header. */
@@ -139,7 +147,8 @@ export function useBotItemQuestionReveal(
       return
     }
     if (!botItemQuestionLinesShown(card, scroller)) {
-      scrollTo(card, botItemQuestionCardEdge(card, scroller), 8)
+      const { target, edge } = botItemQuestionLanding(card, scroller)
+      scrollTo(target, edge, 8)
     }
     flash(card)
   }, [held, scrollRef, scrollTo])
@@ -240,16 +249,17 @@ export function useScrollToInitialBotItemQuestion(
       }
       return
     }
-    const target = questionCard(scrollRef.current, questionId)
-    if (!target) {
+    const scroller = scrollRef.current
+    const card = questionCard(scroller, questionId)
+    if (!scroller || !card) {
       if (!hasEarlier && refreshed) {
         settled.current = { questionId, final: true }
       }
       return
     }
     settled.current = { questionId, final: refreshed }
-    const scroller = scrollRef.current
-    scrollMessageToTop(target, scroller ? botItemQuestionCardEdge(target, scroller) : undefined, 8)
+    const { target, edge } = botItemQuestionLanding(card, scroller)
+    scrollMessageToTop(target, edge, 8)
   }, [
     questionId,
     eventsRead,

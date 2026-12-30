@@ -65,6 +65,10 @@ import { BotItemsReadFailed } from '../items/list/BotItemsReadFailed'
 import { beginItemChatFollow, useItemChatFollow } from '../items/opening/bot-item-beside-chat-open'
 import { BotItemPane } from '../items/BotItemPane'
 import { hasPendingBotItemOpenRequest, useBotItemOpenRequest } from '../items/opening/bot-item-open'
+import {
+  useBotHomeOverviewScroll,
+  useShowBotHomeOverview
+} from '../items/opening/bot-home-overview'
 import { botItemWalkReturnRow } from '../../../../../shared/bots/items/bot-item-walk'
 import { useBotItems } from '../items/list/use-bot-items'
 import { useBotItemsFilter } from '../items/list/use-bot-items-filter'
@@ -269,12 +273,15 @@ function BotActivityTab({
     walk.close()
   }
   useBotItemOpenRequest(bot, (uid, _owner, follow) => openItem(uid, follow), showList)
+  useShowBotHomeOverview(walk.uid === null ? null : showList)
   const back = (): void => {
     const left = walk.close()
     const listed = BOT_ITEM_GROUP_IDS.flatMap((id) => walkList.groups[id].map((item) => item.uid))
     setReturnTo(left ? botItemWalkReturnRow(left.walk, left.uid, listed) : null)
   }
   const gutterResize = useRightSidebarGutterResize(scroll)
+  // Before the focus below, which may bring Back's row into view.
+  useBotHomeOverviewScroll(botRefKey(bot), Boolean(openUid && !coldOffline), scroll)
   useBotItemBackFocus(walk.uid !== null, scroll)
   const automationRows = useMemo(
     () => botAutomationCardRows(bot, activity, clock),

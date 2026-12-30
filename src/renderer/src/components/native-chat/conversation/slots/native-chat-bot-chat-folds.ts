@@ -107,6 +107,38 @@ function foldSlot(
   }
 }
 
+/** An item's question is asked mid-turn, before the words that explain it: its card goes under the
+ *  turn's last row. One that holds its turn's bar stays with it. */
+function questionsAfterTheirTurn(
+  slots: readonly NativeChatTranscriptSlot[]
+): readonly NativeChatTranscriptSlot[] {
+  const moves = (slot: NativeChatTranscriptSlot): slot is NativeChatMessageSlot =>
+    slot.kind === 'message' &&
+    slot.needsYou?.some((asked) => asked.questionId) === true &&
+    slot.turnKey !== undefined &&
+    slot.status === undefined &&
+    slot.turnHead === undefined &&
+    slot.turnDiff === undefined &&
+    slot.openedPullRequests === undefined
+  // A turn whose only drawn rows are its asks has nothing to put them under.
+  const followed = new Set(slots.filter((slot) => !moves(slot)).map(({ turnKey }) => turnKey))
+  const asksByTurn = Map.groupBy(
+    slots.filter((slot) => moves(slot) && followed.has(slot.turnKey)),
+    ({ turnKey }) => turnKey
+  )
+  if (asksByTurn.size === 0) {
+    return slots
+  }
+  const moved = new Set([...asksByTurn.values()].flat())
+  const rest = slots.filter((slot) => !moved.has(slot))
+  const lastOfTurn = new Map(rest.map(({ turnKey }, index) => [turnKey, index]))
+  return rest.flatMap((slot, index) =>
+    lastOfTurn.get(slot.turnKey) === index
+      ? [slot, ...(asksByTurn.get(slot.turnKey) ?? [])]
+      : [slot]
+  )
+}
+
 /** How drawn slots group: item asks draw as Needs you cards everywhere, and a bot's chat folds its
  *  background updates. */
 export function nativeChatGroupedSlots(
@@ -122,25 +154,27 @@ export function nativeChatGroupedSlots(
     | 'unfoldBotUpdates'
   >
 ): NativeChatTranscriptSlot[] {
-  const withQuestions = slots.map((slot) => {
-    if (slot.kind !== 'message' || !slot.drawsMessage || !slot.message.botItemNote) {
-      return slot
-    }
-    const needsYou = nativeChatBotNoteAskedItems(slot.message.botItemNote)
-    if (!needsYou.length) {
-      return slot
-    }
-    if (input.botChat && input.resolvedAskMessageIds?.has(slot.message.id)) {
-      return slot
-    }
-    const next = { ...slot, needsYou }
-    return {
-      ...next,
-      estimatedHeight: nativeChatMessageSlotHeight(next.message, next, input.typography)
-    }
-  })
+  const withQuestions = questionsAfterTheirTurn(
+    slots.map((slot) => {
+      if (slot.kind !== 'message' || !slot.drawsMessage || !slot.message.botItemNote) {
+        return slot
+      }
+      const needsYou = nativeChatBotNoteAskedItems(slot.message.botItemNote)
+      if (!needsYou.length) {
+        return slot
+      }
+      if (input.botChat && input.resolvedAskMessageIds?.has(slot.message.id)) {
+        return slot
+      }
+      const next = { ...slot, needsYou }
+      return {
+        ...next,
+        estimatedHeight: nativeChatMessageSlotHeight(next.message, next, input.typography)
+      }
+    })
+  )
   if (!input.botChat) {
-    return withQuestions
+    return [...withQuestions]
   }
   return nativeChatBotChatFolds(withQuestions, input.workers ?? [], input)
 }
