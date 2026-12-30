@@ -150,8 +150,8 @@ export function renderDaemonUnreachableBanner(
   t: Translate = translate
 ): React.JSX.Element {
   return (
-    <div className="flex items-start gap-2 border-b border-border bg-yellow-500/10 px-3 py-2 text-[11px] text-foreground">
-      <AlertTriangle className="mt-0.5 size-3 shrink-0 text-yellow-500" />
+    <div className="flex shrink-0 items-start gap-2 border-b border-border bg-status-warning-background px-3 py-2 text-[11px] text-foreground">
+      <AlertTriangle className="mt-0.5 size-3 shrink-0 text-status-warning" />
       <div className="flex-1">
         <div className="font-medium">
           {t(

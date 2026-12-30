@@ -60,7 +60,8 @@ export function ResourceUsageStatusTrigger({
         data-resource-manager-trigger=""
         {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
         {...pointerProps}
-        className="relative inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70 data-[state=open]:bg-accent"
+        // Why -mx-2: the icons beside it then stand as far off as CPU, RAM and Disk do from each other.
+        className="relative -mx-2 inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70 data-[state=open]:bg-accent"
         onPointerEnter={(event) => {
           onIntent()
           pointerProps.onPointerEnter?.(event)

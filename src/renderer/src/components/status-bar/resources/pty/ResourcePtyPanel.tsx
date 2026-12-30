@@ -290,7 +290,7 @@ export function ResourcePtyPanel({
     start(group, targets)
   })
   return (
-    <div ref={panelRef} className="flex h-full min-h-0 flex-col">
+    <div ref={panelRef} className="flex min-h-0 flex-1 flex-col">
       {active && <ResourcePtyEndAnnouncements status={status} />}
       {inventory.sessionsError && (
         <div
@@ -316,6 +316,7 @@ export function ResourcePtyPanel({
       <div
         ref={setScrollElement}
         data-resource-pty-body
+        data-resource-list=""
         tabIndex={-1}
         className={`min-h-0 flex-1 ${RESOURCE_LIST_CLS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`}
       >
