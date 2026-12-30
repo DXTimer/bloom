@@ -51,7 +51,11 @@ function showItem(bot: Bot, uid: string): void {
   )
 }
 
-export function BotHoverItemQuestions({ bot }: { bot: Bot }): React.JSX.Element | null {
+/** Those shown while the card is open; null reads nothing. `waiting`: how many of them still wait. */
+export function useBotHoverItemQuestions(bot: Bot | null): {
+  shown: readonly AskedItem[]
+  waiting: number
+} {
   const { read } = useBotNeedsYouItems(bot)
   const now = useNow(MINUTE_MS)
   const [shown, setShown] = useState<readonly AskedItem[]>([])
@@ -71,6 +75,16 @@ export function BotHoverItemQuestions({ bot }: { bot: Bot }): React.JSX.Element 
   if (next) {
     setShown([...shown, next])
   }
+  return { shown, waiting: shown.filter(isOpen).length }
+}
+
+export function BotHoverItemQuestions({
+  bot,
+  shown
+}: {
+  bot: Bot
+  shown: readonly AskedItem[]
+}): React.JSX.Element | null {
   if (shown.length === 0) {
     return null
   }

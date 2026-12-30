@@ -72,13 +72,10 @@ export function AgentAnsweredLine({ words }: { words: string }): React.JSX.Eleme
 /** Something only the chat can settle, said here; a click shows it there. */
 export function OpenInChat({
   text,
-  code = null,
   label,
   onOpen
 }: {
   text: string
-  /** The command or path a permission is for. */
-  code?: string | null
   label: string
   onOpen: () => void
 }): React.JSX.Element {
@@ -90,11 +87,6 @@ export function OpenInChat({
       onClick={onOpen}
     >
       <span className="line-clamp-5 [overflow-wrap:anywhere]">{text}</span>
-      {code ? (
-        <code className="line-clamp-3 rounded-sm bg-foreground/5 px-1.5 py-1 font-mono text-[11px] leading-4 [overflow-wrap:anywhere]">
-          {code}
-        </code>
-      ) : null}
       <span className="flex items-center gap-1 text-xs text-muted-foreground group-hover/open:text-foreground">
         {label}
         <ArrowRight aria-hidden className="size-3" />

@@ -11,7 +11,11 @@ import type { Bot } from '../../../../../shared/bot-types'
 import { botNeedsYouCount } from '../../../../../shared/bots/needs-you/bot-now'
 import { botActivityRowTitle } from '../work/bot-activity-row-title'
 import { botConnectorTitleText } from '../connectors/bot-connector-titles'
-import { BotHoverChatQuestion, BotHoverItemQuestions } from './BotHoverQuestions'
+import {
+  BotHoverChatQuestion,
+  BotHoverItemQuestions,
+  useBotHoverItemQuestions
+} from './BotHoverQuestions'
 import { pairedAskTitle } from './BotPairedAskNeedRow'
 import { useBotNow, type BotNeedView } from './use-bot-now'
 import { openBotItemList } from '../items/opening/bot-item-open'
@@ -92,6 +96,8 @@ export function BotHoverNeedsYou({
   if ((chatAsks && !answers.chat) || (items > 0 && !answers.items)) {
     setAnswers({ chat: answers.chat || chatAsks, items: answers.items || items > 0 })
   }
+  const asked = useBotHoverItemQuestions(answers.items ? bot : null)
+  const moreItems = items - asked.waiting
   const questions = (
     <>
       {answers.chat && bot.chatSessionId ? (
@@ -102,7 +108,7 @@ export function BotHoverNeedsYou({
           onOpenChat={() => void openBotHomeTab(bot)}
         />
       ) : null}
-      {answers.items ? <BotHoverItemQuestions bot={bot} /> : null}
+      {answers.items ? <BotHoverItemQuestions bot={bot} shown={asked.shown} /> : null}
     </>
   )
   if (total === 0) {
@@ -159,12 +165,12 @@ export function BotHoverNeedsYou({
           })}
         </div>
       ) : null}
-      {items > 0 ? (
+      {moreItems > 0 ? (
         <div className="flex min-w-0 items-center gap-1.5 text-xs leading-4">
           <Inbox className={cn(GLYPH, 'text-muted-foreground')} />
           <span className="min-w-0 truncate text-foreground">
             {t('bots.hover.itemsNeedYou', '{{count}} items it flagged for you', {
-              count: items,
+              count: moreItems,
               defaultValue_one: '{{count}} item it flagged for you'
             })}
           </span>

@@ -1,21 +1,29 @@
 // What a hover card says of one agent's chat: its open question or permission first, else its last words.
 import { useMemo, useState } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   selectBotLinkPrompt,
   targetBotLinkItem
 } from '@/lib/agent-session/open/bot-link-item-target'
-import { approvalDetailChip } from '#shared/agent-session/requests/prompts/agent-session-approval-detail-chip'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 import { parseAskFromStatus } from '#shared/native-chat/input/native-chat-ask'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
-import { approvalJournalTitleTranslated } from '../../native-chat/prompts/native-chat-interactive-prompt'
 import { useChatPrompt } from '../../native-chat/prompts/use-chat-prompt'
 import { useStructuredAgentSessionAsyncQuestionSkip } from '../../native-chat/prompts/use-structured-agent-session-async-question-skip'
-import { permissionNeedText } from '../needs-you/BotSessionNeedRow'
 import { AgentAnsweredLine, AgentQuestion, OpenInChat } from './AgentQuestion'
 import { useAgentAnswers } from './agent-answers'
 import { lastChatMessage, lastStatusMessage } from './worker-last-message'
+
+/** What it asks for in words; the command or file itself is read whole in the chat. */
+function permissionWords(t: Translate, tool: string): string {
+  if (/bash|shell|exec|command|terminal/i.test(tool)) {
+    return t('bots.answerCard.permissionCommand', 'Asks permission to run a command')
+  }
+  if (/edit|write|patch|delete|file change/i.test(tool)) {
+    return t('bots.answerCard.permissionFile', 'Asks permission to change a file')
+  }
+  return t('bots.answerCard.permission', 'Asks for your permission')
+}
 
 function LastMessage({ text }: { text: string }): React.JSX.Element | null {
   return text ? (
@@ -67,14 +75,11 @@ export function ChatCardBody({
   }
   const given = answer?.state === 'sent' ? answer.lines.map(({ words }) => words).join(' · ') : null
   if (prompt?.body.kind === 'approval') {
-    const { body } = prompt
-    const title = approvalJournalTitleTranslated(body)
     return (
       <>
         {children?.('asks')}
         <OpenInChat
-          text={/[?？]$/.test(title) ? title : permissionNeedText(t, title || null)}
-          code={body.detail ? approvalDetailChip(body.detail) : null}
+          text={permissionWords(t, prompt.body.toolName ?? prompt.body.title)}
           label={t('bots.answerCard.readInChat', 'Read and answer it in the chat')}
           onOpen={() => openAt(prompt.itemId)}
         />
@@ -156,10 +161,9 @@ export function TerminalCardBody({
       <OpenInChat
         text={
           entry.toolName
-            ? permissionNeedText(t, entry.toolName)
+            ? permissionWords(t, entry.toolName)
             : t('bots.needs.waiting', 'Waiting for you')
         }
-        code={entry.toolName ? entry.toolInput : null}
         label={t('bots.answerCard.readInChat', 'Read and answer it in the chat')}
         onOpen={onOpen}
       />

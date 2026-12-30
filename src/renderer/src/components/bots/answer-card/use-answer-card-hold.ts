@@ -17,6 +17,7 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
   /** Where the focus came from, which gets it back. */
   const cameFrom = useRef<HTMLElement | null>(null)
   const stopWaiting = useRef<(() => void) | null>(null)
+  const stopWatching = useRef<(() => void) | null>(null)
 
   const settle = useCallback(
     (open: boolean) => {
@@ -26,7 +27,13 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
     },
     [onOpenChange]
   )
-  useEffect(() => () => stopWaiting.current?.(), [])
+  useEffect(
+    () => () => {
+      stopWaiting.current?.()
+      stopWatching.current?.()
+    },
+    []
+  )
 
   const change = useCallback(
     (open: boolean): void => {
@@ -51,6 +58,26 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
       stopWaiting.current = () => document.removeEventListener('pointermove', onMove)
     },
     [settle]
+  )
+
+  const unwatch = useCallback((): void => {
+    stopWatching.current?.()
+    stopWatching.current = null
+  }, [])
+  /** An answered option goes from under the pointer, and the browser then never says it left the card. */
+  const watch = useCallback(
+    (node: HTMLElement): void => {
+      unwatch()
+      const onMove = (event: globalThis.PointerEvent): void => {
+        if (!(event.target instanceof Node && node.contains(event.target))) {
+          unwatch()
+          change(false)
+        }
+      }
+      document.addEventListener('pointermove', onMove, { passive: true })
+      stopWatching.current = () => document.removeEventListener('pointermove', onMove)
+    },
+    [change, unwatch]
   )
 
   const giveBack = useCallback((): void => {
@@ -93,6 +120,8 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
         }
         settle(false)
       },
+      onPointerEnter: (event: PointerEvent<HTMLElement>): void => watch(event.currentTarget),
+      onPointerLeave: unwatch,
       onPointerDownCapture: (event: PointerEvent<HTMLElement>): void =>
         noteAnswerCardKeys(event.currentTarget, false),
       onKeyDown: (event: KeyboardEvent<HTMLElement>): void => {
@@ -120,7 +149,7 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
         }
       }
     }),
-    [giveBack, settle]
+    [giveBack, settle, unwatch, watch]
   )
   return { onOpenChange: change, content }
 }
