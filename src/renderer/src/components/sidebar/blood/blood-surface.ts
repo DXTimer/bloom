@@ -70,7 +70,8 @@ export const BLOOD_TOLD = {
   lineMenu: 27,
   findBot: 28,
   folderMenu: 29,
-  review: 30
+  review: 30,
+  finishedFilter: 31
 } as const
 export type BloodTold = { what: number; at: number }
 

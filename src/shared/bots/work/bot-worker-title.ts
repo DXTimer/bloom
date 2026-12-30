@@ -4,6 +4,7 @@ import { getRuntimePathBasename } from '../../file-access/cross-platform-path'
 import type { Worktree } from '../../worktree/types'
 import { clipActivityTitle } from './bot-activity-recorded-workers'
 import type { BotWorkspaceTask } from '../chat-tree/bot-chat-tree'
+import type { finishedBotWorkspaces } from '../sidebar/bot-sidebar-tree'
 import type { BotChatTreePlaced } from '../chat-tree/bot-chat-tree-model'
 import { botDispatchHost, botWorkspaceHostKey } from '../workspaces/bot-workspace-chats'
 
@@ -55,7 +56,9 @@ export function botWorkspaceTasks(
         {
           title: clipActivityTitle(title),
           ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) }),
-          ...(open.has(key) || latest.failed ? {} : { done: true as const })
+          ...(open.has(key) || latest.failed
+            ? {}
+            : { done: true as const, ...(latest.undated ? {} : { doneAt: latest.at }) })
         }
       ]
     })
@@ -88,13 +91,13 @@ function botHostKeyOf(
 }
 
 /** `finished` as `finishedBotWorkspaces` gives it, by the bot's host's own names. */
-export function isBotWorkspaceFinished(
-  finished: ReadonlySet<string>,
+export function botWorkspaceFinish(
+  finished: ReturnType<typeof finishedBotWorkspaces>,
   worktree: Pick<Worktree, 'id' | 'hostId'>,
   botHostId: string
-): boolean {
+): { at: number | undefined } | undefined {
   const key = botHostKeyOf(worktree, botHostId)
-  return key !== undefined && finished.has(key)
+  return key === undefined ? undefined : finished.get(key)
 }
 
 type NamedWorktree = Pick<Worktree, 'displayName' | 'displayNameMode' | 'path' | 'branch'>

@@ -33646,6 +33646,14 @@
       "itemsNeedYou_other": "{{count}} éléments signalés pour vous",
       "itemsNeedYou_many": "{{count}} éléments signalés pour vous"
     },
+    "finishedFilter": {
+      "title": "Workers terminés",
+      "hour": "Dernière heure",
+      "today": "Aujourd’hui",
+      "week": "7 derniers jours",
+      "all": "Tous",
+      "hidden": "Les masquer"
+    },
     "chats": {
       "replying": "Répond…",
       "replyingState": "Répond",
@@ -33683,7 +33691,6 @@
       "finishedWorkers_one": "{{count}} terminé",
       "finishedWorkers_other": "{{count}} terminés",
       "finishedWorkers_many": "{{count}} terminés",
-      "finishedNews": "pas encore tous consultés",
       "showMoreWorkers_one": "Afficher {{count}} worker de plus",
       "showMoreWorkers_other": "Afficher {{count}} workers de plus",
       "showMoreWorkers_many": "Afficher {{count}} workers de plus",

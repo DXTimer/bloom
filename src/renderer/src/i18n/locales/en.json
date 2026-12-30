@@ -34549,6 +34549,14 @@
         "linksBelongElsewhere": "{{name}}’s connectors belong to another Orca account."
       }
     },
+    "finishedFilter": {
+      "title": "Finished workers",
+      "hour": "Last hour",
+      "today": "Today",
+      "week": "Last 7 days",
+      "all": "All",
+      "hidden": "Hide them"
+    },
     "chats": {
       "replying": "Replying…",
       "replyingState": "Replying",
@@ -34591,7 +34599,6 @@
       "searchRetry": "Try again",
       "finishedWorkers_one": "{{count}} finished",
       "finishedWorkers_other": "{{count}} finished",
-      "finishedNews": "not all looked at yet",
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers",
       "runningCount": "{{count}} running",

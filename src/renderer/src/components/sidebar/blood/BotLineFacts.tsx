@@ -7,11 +7,9 @@ import {
   useBotSidebarChatRow,
   type useBotSidebarChatFacts
 } from '@/components/bots/sidebar/rows/BotSidebarChats'
-import { botFinishedLabel, botFinishedNews } from '@/components/bots/sidebar/rows/BotFinishedRow'
-import {
-  toggleBotFinishedLines,
-  useAnyLineUnread
-} from '@/components/bots/work/use-bot-finished-lines'
+import { botFinishedLabel } from '@/components/bots/sidebar/rows/BotFinishedRow'
+import { toggleBotFinishedLines } from '@/components/bots/work/use-bot-finished-lines'
+import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
 import { repoMarkAppearance } from '@/components/repo/RepoMark'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -57,7 +55,6 @@ const MUTED = 'var(--muted-foreground)'
 const PLAIN = {
   link: false,
   height: ROW,
-  news: '',
   value: '',
   loud: false,
   needs: '',
@@ -130,7 +127,6 @@ export function FinishedRowFacts({
   finished: NonNullable<ChatFacts['recent'][number]['finished']>
 }): null {
   const t = useTranslate()
-  const news = useAnyLineUnread(all)
   useSaidLine(
     book,
     id,
@@ -138,7 +134,6 @@ export function FinishedRowFacts({
       ...PLAIN,
       text,
       title: botFinishedLabel(t, all.length),
-      news: news ? botFinishedNews(t) : '',
       quiet: true,
       endMarks: [icon(open ? 'fold-down' : 'fold-right', 16, CHECK_SHIFT - 2, MUTED)],
       endWidth: 12,
@@ -333,12 +328,13 @@ function WorkerLineWithStatus({
   const intlLocale = useIntlLocale()
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
   const project = useLineProject(display.projectBadge || display.projectName, card.worktree)
-  const { fold, mark, showCount, stateShown, hasTimeSlot, at } = worktreeLineEnd(
+  const { fold, mark, showCount, finishedAt, stateShown, hasTimeSlot, at } = worktreeLineEnd(
     card,
     status,
     display
   )
   const showsTime = !stateShown && hasTimeSlot && at !== null
+  const finishedTime = useFinishedWorkerTime(finishedAt)
   const now = useNow(30_000, showsTime)
   const agentType = lineAgentType(card, status)
   const host = useHostMark(card)
@@ -362,13 +358,13 @@ function WorkerLineWithStatus({
     marks.push({ ...host, x: x + (side - host.size) / 2 })
     x += side + MARK_GAP
   }
-  const unread = card.showUnreadEmphasis || status.unread
+  const unread = (card.showUnreadEmphasis || status.unread) && mark !== 'done'
   const offline = stateShown && !mark && !status.vmState && status.offline
   const time = offline
     ? t('sidebar.cardSlot.offline', 'offline')
     : showsTime
       ? formatUiShortTimeAgo(at, intlLocale, now)
-      : ''
+      : finishedTime
   const active = card.isActiveSurface
   useSaidLine(
     book,

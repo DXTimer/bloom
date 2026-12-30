@@ -96,7 +96,7 @@ export function useBotSidebarChatFacts({
   const { hostId } = bot
   const {
     input: finished,
-    isDone,
+    finishOf,
     setShown
   } = useBotFinishedLines({
     bot,
@@ -181,7 +181,7 @@ export function useBotSidebarChatFacts({
     (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
   const others = useConfirmedBotOthersWorkScope(bot)
   const down = useBotHostDown(bot.hostId)
-  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, isDone, hostId)
+  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, finishOf, hostId)
   return { view, recent, older, front, frontRowShown, others: down ? null : others, workerLines }
 }
 

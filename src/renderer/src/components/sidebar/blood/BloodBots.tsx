@@ -173,6 +173,7 @@ function BotRows({
       : search.showingResults
         ? 'results'
         : 'field'
+  const filtered = useAppStoreKey('botSidebarView', (view) => view.finishedWorkers !== 'all')
   const { book, shown, spots, lineKeys } = useBotRows({
     probe,
     list,
@@ -180,6 +181,7 @@ function BotRows({
     open,
     first,
     find,
+    filtered,
     onRows
   })
 
@@ -352,6 +354,9 @@ function BotRows({
             onNewFolder: () => folderMenu.current?.make()
           }
         }
+      }
+      if (what === BLOOD_TOLD.finishedFilter) {
+        return { kind: 'finishedFilter' }
       }
       const kind =
         what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu

@@ -163,7 +163,7 @@ describe('buildBotSidebarTree on who started a line and whether it is finished',
       ended('again', { settledAt: 2 })
     ]
     const chats = [{ ...home, running: [running('again')], finished }]
-    expect([...finishedBotWorkspaces(chats)]).toEqual([`${LOCAL}reported`])
+    expect([...finishedBotWorkspaces(chats)]).toEqual([[`${LOCAL}reported`, { at: 2 }]])
   })
 })
 
@@ -171,7 +171,7 @@ describe('buildBotSidebarTree on who started a line and whether it is finished',
 describe('buildBotSidebarTree with finished workers behind a count', () => {
   const ids = ['asks', 'works', 'failed', 'cut-off', 'stays', 'open', 'done-1', 'done-2']
   const done = new Set(['asks', 'failed', 'stays', 'open', 'done-1', 'done-2'])
-  const viewOf = (isOpen: boolean) => {
+  const viewOf = (isOpen: boolean, shows = (_id: string): boolean => true) => {
     const home: BotChatTreeChat = {
       ...chat('home', true, []),
       origin: 'home',
@@ -188,6 +188,8 @@ describe('buildBotSidebarTree with finished workers behind a count', () => {
       finished: {
         isDone: ({ id }) => done.has(id),
         isCalm: ({ id }) => id !== 'asks' && id !== 'failed',
+        doneAt: ({ id }) => ({ 'done-1': 1, 'done-2': 2 })[id],
+        shows: ({ id }) => shows(id),
         placeOf: ({ id }) => ({ stays: 0, works: 1 })[id],
         isOpen: () => isOpen,
         stepsOf: () => 0
@@ -200,13 +202,22 @@ describe('buildBotSidebarTree with finished workers behind a count', () => {
     const { lines, finished } = viewOf(false)
     // The two that hold their place do so in their order.
     expect(lines).toEqual(['stays', 'asks', 'failed', 'cut-off', 'works', 'open'])
-    expect(finished?.all.map(({ id }) => id)).toEqual(['done-1', 'done-2'])
+    expect(finished?.all.map(({ id }) => id)).toEqual(['done-2', 'done-1'])
     expect(finished?.lines).toEqual([])
   })
 
-  it('lists the finished ones once opened, the open one where it stood', () => {
+  it('lists the finished ones once opened, newest first, one without a time last', () => {
     const { lines, finished } = viewOf(true)
     expect(lines).toEqual(['stays', 'asks', 'failed', 'cut-off', 'works'])
-    expect(finished?.lines.map(({ id }) => id)).toEqual(['open', 'done-1', 'done-2'])
+    expect(finished?.lines.map(({ id }) => id)).toEqual(['done-2', 'done-1', 'open'])
+  })
+
+  it('leaves out what the filter does, but never the open one or one that says something', () => {
+    for (const isOpen of [false, true]) {
+      const { lines, finished } = viewOf(isOpen, () => false)
+      expect(lines).toEqual(['stays', 'asks', 'failed', 'cut-off', 'works', 'open'])
+      expect(finished).toBeNull()
+    }
+    expect(viewOf(false, (id) => id === 'done-1').finished?.all).toHaveLength(1)
   })
 })

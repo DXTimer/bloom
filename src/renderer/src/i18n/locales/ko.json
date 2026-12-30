@@ -33336,6 +33336,14 @@
       "moreAsks_one": "+{{count}}건의 추가 요청",
       "itemsNeedYou_one": "사용자님을 위해 표시한 항목 {{count}}개"
     },
+    "finishedFilter": {
+      "title": "완료된 워커",
+      "hour": "지난 1시간",
+      "today": "오늘",
+      "week": "지난 7일",
+      "all": "모두",
+      "hidden": "숨기기"
+    },
     "chats": {
       "replying": "답변 중…",
       "replyingState": "답변 중",
@@ -33372,7 +33380,6 @@
       "searchRetry": "다시 시도",
       "finishedWorkers_other": "{{count}}개 완료",
       "finishedWorkers_one": "{{count}}개 완료",
-      "finishedNews": "아직 확인하지 않은 항목 있음",
       "showMoreWorkers_other": "워커 {{count}}개 더 보기",
       "runningCount": "{{count}}개 실행 중",
       "showMoreCount": "{{count}}개 더 보기",
