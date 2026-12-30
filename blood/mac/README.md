@@ -46,7 +46,7 @@ python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/b
 
 With `promote`, see above. `build.sh` only makes Bloom the first time; after that it refuses.
 
-Coming from the first copy, with its two windows: the sidebar now floats inside the one window and its rows are one line high, unless you had chosen two lines yourself.
+Coming from an earlier copy, with two windows or in the Attached or Floating look: it opens in Studio, in one window. Your theme and other settings stay. Rows are one line high, unless you had chosen two lines yourself.
 
 Threads, settings, projects and sign-ins stay, because they are in `data` and `home`.
 
@@ -56,7 +56,7 @@ The script says what it does in seven steps. If one fails it stops, names the st
 
 ## What to expect
 
-- **One window**, with the sidebar as a loose panel on the left. Settings > Appearance > Window look offers Attached, Floating and Studio. The panel is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
+- **One window**, in the Studio look, with the sidebar as a panel on the left. The panel is empty until there is a project: choose Add project and take `~/Applications/OrcaBlood/home/projects/practice`.
 - **Bots**: the copy starts without any and shows "New bot". A bot needs an agent that is signed in inside the copy. Your bots in the installed Orca do not appear here.
 - **Without signing in** you can still try it: open a terminal in the practice project. Plain terminals are listed only after you switch on "Plain terminals" in the sidebar's filter menu, as in Orca itself.
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.

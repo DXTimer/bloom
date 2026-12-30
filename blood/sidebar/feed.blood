@@ -1,5 +1,5 @@
 /// What the Orca app and the sidebar say to each other, in both layouts: the app sends rows, the sidebar sends back
-/// what was clicked. Attached (web/surface.blood) and Detached (detached/) both use it.
+/// what was clicked. The page (web/surface.blood) and the separate window (detached/) both use it.
 namespace orca
 
 /// A sidebar with nothing in it yet, which only the app fills.

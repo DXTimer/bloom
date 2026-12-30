@@ -12,8 +12,7 @@ const libs = process.env.LD_LIBRARY_PATH
 const settings = {
   theme: 'dark',
   experimentalUnifiedSidebar: true,
-  experimentalBloodSidebar: true,
-  bloodSidebarLayout: 'attached'
+  experimentalBloodSidebar: true
 }
 const results = []
 const check = (what, ok, seen = '') => {
@@ -173,14 +172,6 @@ try {
     .getByRole('button')
     .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')))
   check('every button has a name', names.every(Boolean), `${names.length} buttons`)
-
-  await page.getByRole('button', { name: 'Settings', exact: true }).first().click()
-  await page.getByText('Appearance', { exact: true }).first().click()
-  await page.getByRole('radio', { name: 'Floating', exact: true }).click()
-  await page.keyboard.press('Escape')
-  await sleep(1500)
-  const floating = await blood.boundingBox()
-  check('Settings makes it float', floating?.x > 0 && floating.y > 0, JSON.stringify(floating))
 } catch (error) {
   check('the run finished', false, error.stack)
   await run?.page.screenshot({ path: join(dir, 'failed.png') }).catch(() => {})

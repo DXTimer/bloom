@@ -321,7 +321,6 @@ describe('one group of calls without a plan, drawn', () => {
         ...getDefaultSettings('/home/test'),
         experimentalUnifiedSidebar: true,
         experimentalBloodSidebar: true,
-        bloodSidebarLayout: 'studio',
         nativeChatAppearance: { steps }
       }
     })

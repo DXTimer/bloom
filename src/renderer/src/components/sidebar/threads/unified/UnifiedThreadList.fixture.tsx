@@ -91,7 +91,9 @@ function seed(view: Partial<UnifiedSidebarView> | null, options: Options = {}): 
       : {}),
     settings: {
       ...getDefaultSettings('/home/test'),
-      ...(view ? { experimentalUnifiedSidebar: true, unifiedSidebarView: view } : undefined)
+      experimentalUnifiedSidebar: Boolean(view),
+      experimentalBloodSidebar: false,
+      ...(view && { unifiedSidebarView: view })
     }
   })
   const far: ExecutionHostId = 'runtime:devbox'

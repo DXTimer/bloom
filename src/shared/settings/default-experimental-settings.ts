@@ -13,6 +13,9 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   // New profiles only; saved profiles without a choice keep both off (keepAppRailAndActivityCenterOffForExistingProfiles).
   experimentalAppRail: true,
   experimentalActivityCenter: true,
+  // Together the Studio look; off brings back Orca's own sidebar.
+  experimentalUnifiedSidebar: true,
+  experimentalBloodSidebar: true,
   experimentalEphemeralVms: false,
   experimentalBunAotRuntime: false,
   experimentalWslHosts: true,

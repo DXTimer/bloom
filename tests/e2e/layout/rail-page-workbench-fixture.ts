@@ -30,6 +30,7 @@ export const test = electronTest.extend<{
     waitForArtifacts?: Promise<void>
   }
 }>({
+  orcaSidebar: true,
   // oxlint-disable-next-line no-empty-pattern -- Playwright fixtures require object destructuring.
   inventory: async ({}, provideFixture) => {
     await provideFixture({ artifacts: [], artifactsUnavailable: false, artifactRequests: 0 })

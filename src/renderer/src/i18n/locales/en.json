@@ -3630,13 +3630,6 @@
       "lastWorkspace": "Last workspace",
       "blood": "Draw the thread list with Blood",
       "bloodDescription": "A private test. Always lists threads, and is dark only."
-    },
-    "bloodSidebarLayout": {
-      "attached": "Attached",
-      "title": "Window look",
-      "description": "Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Studio changes the whole window.",
-      "floating": "Floating",
-      "studio": "Studio"
     }
   },
   "menu": {

@@ -19,19 +19,6 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
   ])
 }))
 
-export const getBloodSidebarLayoutEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('settings.bloodSidebarLayout.title', 'Window look'),
-  description: translate(
-    'settings.bloodSidebarLayout.description',
-    'Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Studio changes the whole window.'
-  ),
-  keywords: searchKeywords([
-    ['settings.bloodSidebarLayout.attached', 'Attached'],
-    ['settings.bloodSidebarLayout.floating', 'Floating'],
-    ['settings.bloodSidebarLayout.studio', 'Studio']
-  ])
-}))
-
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(
     'auto.components.settings.appearance.search.leftSidebarAppearance.0a5d3677f0',
@@ -171,6 +158,5 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ])
   },
   getSidebarSectionsEntry(),
-  getBloodSidebarLayoutEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])
