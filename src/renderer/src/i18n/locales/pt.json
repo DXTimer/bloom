@@ -33358,6 +33358,14 @@
       "itemsNeedYou_other": "{{count}} itens que marcou para você",
       "itemsNeedYou_many": "{{count}} itens que marcou para você"
     },
+    "finishedFilter": {
+      "title": "Workers concluídos",
+      "hour": "Última hora",
+      "today": "Hoje",
+      "week": "Últimos 7 dias",
+      "all": "Todos",
+      "hidden": "Ocultar"
+    },
     "chats": {
       "home": "Home Chat",
       "untitled": "Novo chat",
@@ -33410,7 +33418,6 @@
       "finishedWorkers_one": "{{count}} concluído",
       "finishedWorkers_other": "{{count}} concluídos",
       "finishedWorkers_many": "{{count}} concluídos",
-      "finishedNews": "nem todos vistos ainda",
       "showMoreWorkers_one": "Mostrar mais {{count}} worker",
       "showMoreWorkers_other": "Mostrar mais {{count}} workers",
       "showMoreWorkers_many": "Mostrar mais {{count}} workers",

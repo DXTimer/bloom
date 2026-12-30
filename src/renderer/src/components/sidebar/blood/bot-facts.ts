@@ -22,8 +22,6 @@ export type LineFacts = FeedFold & {
   /** Where its title starts, from the row's left edge. */
   text: number
   title: string
-  /** For who does not see the dot after its title; empty is no dot. */
-  news: string
   value: string
   loud: boolean
   needs: string

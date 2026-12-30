@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '#shared/bot-types'
 import type { BotSidebarFinishedLines } from '#shared/bots/sidebar/bot-sidebar-tree'
 import type { Worktree } from '#shared/worktree/types'
-import { toggleBotFinishedLines, useAnyLineUnread } from '../../work/use-bot-finished-lines'
+import { toggleBotFinishedLines } from '../../work/use-bot-finished-lines'
 import { BOT_ROW_END_CLASS_NAME } from './BotRowText'
 
 export function botFinishedLabel(t: Translate, count: number): string {
@@ -13,10 +13,6 @@ export function botFinishedLabel(t: Translate, count: number): string {
     count,
     defaultValue_one: '{{count}} finished'
   })
-}
-
-export function botFinishedNews(t: Translate): string {
-  return t('bots.chats.finishedNews', 'not all looked at yet')
 }
 
 /** The row a chat's finished workers stand behind; a press anywhere on it shows or hides them. */
@@ -36,7 +32,6 @@ export function BotFinishedRow({
   goesOn: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const news = useAnyLineUnread(finished.all)
   const Arrow = finished.open ? ChevronDown : ChevronRight
   return (
     <div className="relative">
@@ -46,7 +41,7 @@ export function BotFinishedRow({
         data-bot-finished-row={chatId}
         aria-expanded={finished.open}
         className={cn(
-          'worktree-sidebar-card-hover ml-1 flex h-6 w-[calc(100%-0.25rem)] cursor-pointer items-center gap-1.25 rounded-md border border-transparent text-left text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          'worktree-sidebar-card-hover ml-1 flex h-6 w-[calc(100%-0.25rem)] cursor-pointer items-center rounded-md border border-transparent text-left text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
           BOT_ROW_END_CLASS_NAME.worker
         )}
         // Past its margin and border.
@@ -54,12 +49,6 @@ export function BotFinishedRow({
         onClick={() => toggleBotFinishedLines(bot, chatId, finished.open)}
       >
         <span className="truncate">{botFinishedLabel(t, finished.all.length)}</span>
-        {news ? (
-          <>
-            <span aria-hidden className="size-1.75 shrink-0 rounded-full bg-activity-bell-dot" />
-            <span className="sr-only">{botFinishedNews(t)}</span>
-          </>
-        ) : null}
         {/* Drawn as large and as thin as the check marks, and on their middle. */}
         <Arrow
           aria-hidden

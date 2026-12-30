@@ -32588,6 +32588,14 @@
       "pairedAskThisServer": "此服务器",
       "pairedServerAccess": "允许 {{server}} 上的智能体向这里的 bots 发送消息？"
     },
+    "finishedFilter": {
+      "title": "已完成的工作者",
+      "hour": "最近一小时",
+      "today": "今天",
+      "week": "最近 7 天",
+      "all": "全部",
+      "hidden": "隐藏"
+    },
     "chats": {
       "untitled": "新聊天",
       "home": "主聊天",
@@ -32630,7 +32638,6 @@
       "searchRetry": "重试",
       "finishedWorkers_one": "{{count}} 个已完成",
       "finishedWorkers_other": "{{count}} 个已完成",
-      "finishedNews": "尚未全部查看",
       "showMoreWorkers_one": "再显示 {{count}} 个工作者",
       "showMoreWorkers_other": "再显示 {{count}} 个工作者",
       "runningCount": "{{count}} 个运行中",

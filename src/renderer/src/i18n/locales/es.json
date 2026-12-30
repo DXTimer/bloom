@@ -33884,6 +33884,14 @@
       "itemsNeedYou_other": "{{count}} elementos que marcó para ti",
       "itemsNeedYou_many": "{{count}} elementos que marcó para ti"
     },
+    "finishedFilter": {
+      "title": "Trabajadores terminados",
+      "hour": "Última hora",
+      "today": "Hoy",
+      "week": "Últimos 7 días",
+      "all": "Todos",
+      "hidden": "Ocultarlos"
+    },
     "chats": {
       "replying": "Respondiendo…",
       "replyingState": "Respondiendo",
@@ -33921,7 +33929,6 @@
       "finishedWorkers_one": "{{count}} terminado",
       "finishedWorkers_other": "{{count}} terminados",
       "finishedWorkers_many": "{{count}} terminados",
-      "finishedNews": "no todos vistos aún",
       "showMoreWorkers_one": "Mostrar {{count}} trabajador más",
       "showMoreWorkers_other": "Mostrar {{count}} trabajadores más",
       "showMoreWorkers_many": "Mostrar {{count}} trabajadores más",

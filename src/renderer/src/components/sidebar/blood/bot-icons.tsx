@@ -9,6 +9,7 @@ import {
   CircleDashed,
   GitBranch,
   Layers,
+  ListFilter,
   Loader2,
   MessageCircleQuestion,
   Moon,
@@ -29,6 +30,7 @@ const ICONS: Record<string, ReactElement> = {
   check: <Check />,
   dashed: <CircleDashed />,
   down: <ChevronDown />,
+  filter: <ListFilter />,
   gauge: <GaugeMaxIcon strokeWidth={2.5} />,
   // As wide and as thin as the check at 12px, when drawn at 16.
   'fold-down': <ChevronDown strokeWidth={1.5} />,

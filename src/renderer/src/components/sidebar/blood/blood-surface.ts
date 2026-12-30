@@ -71,8 +71,9 @@ export const BLOOD_TOLD = {
   findBot: 28,
   folderMenu: 29,
   review: 30,
-  openSession: 31,
-  toggleSessions: 32
+  finishedFilter: 31,
+  openSession: 32,
+  toggleSessions: 33
 } as const
 export type BloodTold = { what: number; at: number }
 

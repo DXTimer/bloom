@@ -198,6 +198,6 @@ test "Recent sessions stands between the bots and Projects, and its header and r
         assert top == projects - 32.0 - 17.0 - rows
         r.click(mut s, 200.0, top + 16.0)
         if open == "true" { r.click(mut s, 100.0, top + 32.0 + 40.0) }
-        assert [m.code() for m in s.told] == if open == "true" { [(32, 0), (31, 1)] } else { [(32, 0)] }
+        assert [m.code() for m in s.told] == if open == "true" { [(33, 0), (32, 1)] } else { [(33, 0)] }
     }
 }

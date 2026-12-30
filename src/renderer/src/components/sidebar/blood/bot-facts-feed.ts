@@ -20,10 +20,18 @@ const FIRST_LINE_PICTURE = 100_000
 /** `pl-3` around a row in a folder, SidebarBotsSectionContent.tsx. */
 const FOLDER_INDENT = 12
 const ROW = 48
-/** BotFinishedRow.tsx */
-const NEWS_DOT: readonly LineMark[] = [
-  { kind: 'dot', x: 0, size: 7, ink: 'var(--activity-bell-dot)' }
+/** The filter button's own size, blood/sidebar/icons.blood. */
+const FILTER_SIZE = 14
+const FILTER_ON: readonly LineMark[] = [
+  {
+    kind: 'icon',
+    icon: 'filter',
+    x: 0,
+    size: FILTER_SIZE,
+    ink: 'var(--worktree-sidebar-accent-foreground)'
+  }
 ]
+const FILTER_PICTURE = 999
 /** `text-[13px]`, BotSidebarRow.tsx. */
 const NAME_SIZE = 13
 const PINS_HEADER = 28
@@ -56,6 +64,8 @@ export type BotRowsView = {
   open: boolean
   first: boolean
   find: FeedBots['find']
+  /** The filter leaves finished workers out. */
+  filtered: boolean
 }
 
 /** Blood's feed from what the data components said, with its pictures and where each row stands. */
@@ -94,14 +104,13 @@ export function feedOfFacts(
   ): FeedBotLine => {
     const { marks, endMarks, link, ...said } = facts
     const at = lineKeys.push(place.key) - 1
-    const id = FIRST_LINE_PICTURE + 4 * at
+    const id = FIRST_LINE_PICTURE + 3 * at
     const middle = middleOf(facts.height)
     spots.set(spotKey('line', at), { top: listed + top, height: facts.height })
     const tree = place.tree && painter.tree(place.tree, top - from, facts.height, middle)
     return {
       ...said,
       at,
-      dot: facts.news ? picture(id + 3, painter.marks(NEWS_DOT, 7, facts.height, middle)) : 0,
       tree: picture(id + 2, tree?.image ?? null),
       treeLeft: tree ? tree.left + indent : 0,
       treeWidth: tree?.width ?? 0,
@@ -179,8 +188,11 @@ export function feedOfFacts(
       lines: under.lines
     }
   })
+  const filter = view.filtered
+    ? picture(FILTER_PICTURE, painter.marks(FILTER_ON, FILTER_SIZE, FILTER_SIZE, FILTER_SIZE / 2))
+    : 0
   return {
-    feed: { shown: true, open, first, find, items, faces: faces.map(({ at }) => ({ at })) },
+    feed: { shown: true, open, first, find, filter, items, faces: faces.map(({ at }) => ({ at })) },
     pictures,
     lineKeys,
     spots

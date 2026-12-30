@@ -33143,6 +33143,14 @@
       "moreAsks_one": "另有 {{count}} 個請求",
       "itemsNeedYou_one": "為你標記的 {{count}} 個項目"
     },
+    "finishedFilter": {
+      "title": "已完成的工作者",
+      "hour": "最近一小時",
+      "today": "今天",
+      "week": "最近 7 天",
+      "all": "全部",
+      "hidden": "隱藏"
+    },
     "chats": {
       "replying": "正在回覆…",
       "replyingState": "正在回覆",
@@ -33179,7 +33187,6 @@
       "searchRetry": "重試",
       "finishedWorkers_other": "{{count}} 個已完成",
       "finishedWorkers_one": "{{count}} 個已完成",
-      "finishedNews": "尚未全部查看",
       "showMoreWorkers_other": "再顯示 {{count}} 個工作者",
       "runningCount": "{{count}} 個執行中",
       "showMoreCount": "再顯示 {{count}} 個",

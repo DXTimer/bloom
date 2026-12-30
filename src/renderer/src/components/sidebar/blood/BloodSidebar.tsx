@@ -203,7 +203,7 @@ function Blood({
     }
     if (subject.kind === 'line') {
       const line = lineAt(subject.at)
-      return line ? [line.title, line.news, line.needs, line.value].filter(Boolean).join(', ') : ''
+      return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
     }
     if (subject.kind === 'session') {
       const session = feed.sessions.items[subject.at]

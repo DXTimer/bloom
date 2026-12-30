@@ -13,14 +13,14 @@ import {
 export type BotWorkerLines = {
   lineNotes: ReadonlyMap<string, string>
   lineTaskOf: BotWorkerTaskOf
-  /** Its worker is finished, not only between two turns. */
-  lineDoneOf: (worktree: Parameters<BotWorkerTaskOf>[0]) => boolean
+  /** Set once its worker is finished, not only between two turns; `at` only where a time is on record. */
+  lineFinishOf: (worktree: Parameters<BotWorkerTaskOf>[0]) => { at: number | undefined } | undefined
 }
 
 export function useBotWorkerLines(
   notes: ReadonlyMap<string, BotChatTreeWorker['note']>,
   tasks: BotChatTreeRead['workspaceTasks'],
-  lineDoneOf: BotWorkerLines['lineDoneOf'],
+  lineFinishOf: BotWorkerLines['lineFinishOf'],
   botHostId: string
 ): BotWorkerLines {
   const t = useTranslate()
@@ -34,6 +34,6 @@ export function useBotWorkerLines(
           : t('bots.chats.fromClosedChatInline', 'from closed chat')
       )
     }
-    return { lineNotes, lineTaskOf: botWorkerTasks(tasks, botHostId), lineDoneOf }
-  }, [notes, tasks, lineDoneOf, botHostId, t])
+    return { lineNotes, lineTaskOf: botWorkerTasks(tasks, botHostId), lineFinishOf }
+  }, [notes, tasks, lineFinishOf, botHostId, t])
 }
