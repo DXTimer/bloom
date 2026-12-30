@@ -136,7 +136,8 @@ export default function StudioTopBar({
       data-window-controls-inset=""
       className="@container/bar flex shrink-0 select-none items-center gap-3 pr-[calc(6px+var(--window-controls-width,0px))]"
     >
-      <div className="flex h-full shrink-0 items-center">{leftControls}</div>
+      {/* The sidebar button has 8px of its own around its icon; without them the gaps on both sides of the name are equal. */}
+      <div className="-mr-2 flex h-full shrink-0 items-center">{leftControls}</div>
       <div className="flex shrink-0 items-center gap-2">
         <span className="h-5 w-1 rounded-full bg-primary" aria-hidden />
         <span data-studio-name="" className="text-2xl leading-none">

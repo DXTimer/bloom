@@ -1,6 +1,6 @@
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 
-export function shouldShowWorktreeHistoryControls(activeView: UISlice['activeView']): boolean {
+function hasWorktreeHistory(activeView: UISlice['activeView']): boolean {
   return (
     activeView === 'terminal' ||
     activeView === 'tasks' ||
@@ -14,7 +14,5 @@ export function shouldShowWorktreeHistoryControls(activeView: UISlice['activeVie
 export function canNavigateWorktreeHistory(
   state: Pick<UISlice, 'activeView' | 'activeModal'>
 ): boolean {
-  return (
-    state.activeModal !== 'bot-templates' && shouldShowWorktreeHistoryControls(state.activeView)
-  )
+  return state.activeModal !== 'bot-templates' && hasWorktreeHistory(state.activeView)
 }

@@ -401,9 +401,9 @@ test('Tasks retains keyboard view selection, draft filtering and rail history', 
 
   await rail(orcaPage, 'automations').click()
   await expect(header.getByRole('heading', { name: 'Automations', exact: true })).toBeVisible()
-  await orcaPage.getByRole('button', { name: 'Go back', exact: true }).click()
+  await orcaPage.evaluate(() => window.__store!.getState().goBackWorktree())
   await expect(root.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible()
-  await orcaPage.getByRole('button', { name: 'Go forward', exact: true }).click()
+  await orcaPage.evaluate(() => window.__store!.getState().goForwardWorktree())
   await expect(header.getByRole('heading', { name: 'Automations', exact: true })).toBeVisible()
 })
 

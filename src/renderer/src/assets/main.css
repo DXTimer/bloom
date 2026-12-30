@@ -3026,16 +3026,6 @@ html.native-shell body > .status-bar-change-notice-card {
   color: var(--foreground);
 }
 
-/* Keep back/forward arrows grouped more tightly than other titlebar actions. */
-.sidebar-toggle-compact {
-  padding: 4px 5px;
-  color: var(--foreground);
-}
-
-.sidebar-toggle-compact:disabled {
-  color: var(--muted-foreground);
-}
-
 .sidebar-toggle:disabled {
   cursor: default;
   opacity: 0.45;

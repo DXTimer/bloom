@@ -149,6 +149,9 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
     onZoomReset: () => {
       routeMenuZoomToFocusedWindow('reset')
     },
+    onNavigateHistory: (direction) => {
+      sendToFocusedFullWindow('ui:worktreeHistoryNavigate', direction)
+    },
     onToggleLeftSidebar: () => {
       sendToFocusedFullWindow('ui:toggleLeftSidebar')
     },

@@ -45,6 +45,7 @@ type RegisterAppMenuOptions = AppMenuQuitHandlers & {
   onZoomIn: () => void
   onZoomOut: () => void
   onZoomReset: () => void
+  onNavigateHistory: (direction: 'back' | 'forward') => void
   onToggleLeftSidebar: () => void
   onToggleRightSidebar: () => void
   onToggleAppearance: (key: AppearanceMenuKey) => void
@@ -70,6 +71,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     onZoomIn,
     onZoomOut,
     onZoomReset,
+    onNavigateHistory,
     onToggleLeftSidebar,
     onToggleRightSidebar,
     onToggleAppearance,
@@ -248,6 +250,15 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const viewMenu: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.view', 'View'),
     submenu: [
+      {
+        ...shortcutHint(translateMain('menu.back', 'Back'), 'worktree.history.back'),
+        click: () => onNavigateHistory('back')
+      },
+      {
+        ...shortcutHint(translateMain('menu.forward', 'Forward'), 'worktree.history.forward'),
+        click: () => onNavigateHistory('forward')
+      },
+      { type: 'separator' },
       ...createAppMenuReloadAndDevToolsItems({
         forceReloadBindings: actionBindings('app.forceReload'),
         onBeforeReload,
