@@ -236,8 +236,47 @@
     margin-left: 3px;
   }
 
+  [data-studio-right] {
+    position: relative;
+  }
+
+  [data-studio-terminal-panel] {
+    height: 28%;
+    transition: height 260ms ease-out;
+  }
+
+  /* Out of the flow, so it keeps its size while its panel folds and the terminal never wraps its text anew. */
   [data-studio-terminal-slot] {
     anchor-name: --studio-terminal;
+    position: absolute;
+    width: calc(100% - 2px);
+    height: calc(28% - var(--app-header-height) - 2px);
+  }
+
+  /* Both hang from the header; what slides out at the bottom is cut off. */
+  [data-studio-terminal-slot],
+  &[data-studio-terminal=''] > [data-floating-terminal-panel] {
+    clip-path: inset(0);
+    transition: clip-path 260ms ease-out;
+  }
+
+  &[data-studio-terminal-folded] {
+    [data-studio-terminal-panel] {
+      height: calc(var(--app-header-height) + 2px);
+    }
+
+    [data-studio-terminal-slot],
+    &[data-studio-terminal=''] > [data-floating-terminal-panel] {
+      clip-path: inset(0 0 100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-studio-terminal-panel],
+    [data-studio-terminal-slot],
+    &[data-studio-terminal=''] > [data-floating-terminal-panel] {
+      transition: none;
+    }
   }
 }
 
