@@ -33,6 +33,25 @@ function reopenTerminal(): void {
   }
 }
 
+/** Unfolded with a key, the header keeps the keyboard, or a second press would reach the shell. */
+function keepFocus(header: HTMLElement): void {
+  const done = new AbortController()
+  const { signal } = done
+  const stop = (): void => done.abort()
+  document.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (target instanceof Element && target.closest('[data-floating-terminal-panel]')) {
+        header.focus({ preventScroll: true })
+      }
+    },
+    { signal }
+  )
+  document.addEventListener('keydown', stop, { capture: true, signal })
+  document.addEventListener('pointerdown', stop, { capture: true, signal })
+  window.setTimeout(stop, 1000)
+}
+
 /** Folded, the terminal is closed but keeps running, so whatever opens it also unfolds the panel. */
 export function useTerminalFold(): {
   folded: boolean
@@ -66,9 +85,8 @@ export function useTerminalFold(): {
         closing.current = null
       }
       if (folded) {
-        // Pressed with a pointer, the header hands the keyboard to the terminal; pressed with a key, it keeps it.
-        if (event.detail > 0) {
-          event.currentTarget.blur()
+        if (event.detail === 0) {
+          keepFocus(event.currentTarget)
         }
         reopenTerminal()
       } else {
