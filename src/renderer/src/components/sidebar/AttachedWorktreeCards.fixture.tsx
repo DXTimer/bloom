@@ -103,6 +103,8 @@ function lineageFixture(newCardStyle: boolean, collapsedWorktree?: Worktree) {
       useAppStore.setState({
         settings: {
           ...getDefaultSettings('/home/fixture'),
+          experimentalUnifiedSidebar: false,
+          experimentalBloodSidebar: false,
           experimentalNewWorktreeCardStyle: newCardStyle
         },
         worktreeCardProperties: ['status', 'branch'],

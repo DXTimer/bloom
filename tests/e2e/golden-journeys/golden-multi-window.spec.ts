@@ -64,7 +64,7 @@ test('@golden multi-window journey: pop out project and workspace, type, create 
 
   const repoAPath = createSeededTestRepo({ publishPath: false })
   const repoBPath = createSeededTestRepo({ publishPath: false })
-  const session = createRestartSession(testInfo)
+  const session = createRestartSession(testInfo, {}, { orcaSidebar: true })
   let currentApp: ElectronApplication | undefined
 
   try {

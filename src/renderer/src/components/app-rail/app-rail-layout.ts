@@ -1,5 +1,5 @@
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { floatsBloodSidebar } from '../../../../shared/settings/blood-sidebar-layout'
+import { drawsSidebarInBlood } from '../../../../shared/settings/blood-sidebar-layout'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
@@ -19,7 +19,6 @@ type AppRailOnState = {
     | 'appRailAutoHide'
     | 'experimentalUnifiedSidebar'
     | 'experimentalBloodSidebar'
-    | 'bloodSidebarLayout'
   > | null
   appRailIntroStage: AppRailIntroStage | null
 }
@@ -82,7 +81,7 @@ export function selectWorkspaceListOpen(
   )
 }
 
-/** Space around the floating sidebar; main.css has the same number as --floating-sidebar-gap. */
+/** Space around the floating sidebar; looks/panels.css has the same number as --look-gap. */
 export const FLOATING_SIDEBAR_GAP = 8
 
 /** The sidebar shows as a loose panel: Blood draws it so, and it is open on this page. */
@@ -91,7 +90,7 @@ export function selectSidebarFloats(
 ): boolean {
   return (
     isMainWindow() &&
-    floatsBloodSidebar(state.settings) &&
+    drawsSidebarInBlood(state.settings) &&
     showsWorkspaceSidebarForView(state.activeView) &&
     selectWorkspaceListOpen(state)
   )

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { _electron } from '@stablyai/playwright-test'
 
 const repo = resolve(import.meta.dirname, '../../..')
+const mac = process.platform === 'darwin'
 const profile = () =>
   JSON.parse(
     execFileSync(
@@ -26,7 +27,8 @@ export async function startApp(
     libs,
     screen = ':97',
     keep = false,
-    visible = screen === ':97',
+    // On a Mac the window is never shown.
+    visible = !mac && screen === ':97',
     more = {},
     scale = 1
   }
@@ -75,8 +77,13 @@ export async function startApp(
     ...more
   }
   const app = await _electron.launch({
-    executablePath: join(repo, 'node_modules/electron/dist/electron'),
+    executablePath: join(
+      repo,
+      'node_modules/electron/dist',
+      mac ? 'Electron.app/Contents/MacOS/Electron' : 'electron'
+    ),
     args: [
+      ...(mac ? ['--use-mock-keychain'] : []),
       '--no-sandbox',
       '--disable-gpu',
       '--disable-gpu-compositing',
@@ -151,8 +158,11 @@ export async function addBots(page, bots = BOTS) {
   }
 }
 
-/** Xvfb looks for xkbcomp in /usr/bin, so it gets a private view of /usr with the sysroot on top. */
+/** Not needed on a Mac. Xvfb looks for xkbcomp in /usr/bin, so it gets a private view of /usr with the sysroot on top. */
 export async function virtualScreen(sysroot, screen = ':97', size = '1600x1000') {
+  if (mac) {
+    return { kill() {} }
+  }
   const child = spawn(
     'unshare',
     [

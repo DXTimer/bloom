@@ -15,7 +15,10 @@ import { closeElectronAppForE2E } from './electron-process-shutdown'
 import { recordElectronShutdownTiming } from './electron-shutdown-timing'
 import { getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { retryTransientMainEvaluate } from './electron-main-evaluate-retry'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import {
+  getE2ECompletedOnboardingProfile,
+  ORCA_SIDEBAR_SETTINGS
+} from './e2e-completed-onboarding-profile'
 import {
   assertElectronResolvedIsolatedHome,
   createElectronHomeIsolation
@@ -33,6 +36,8 @@ type OrcaTestFixtures = {
   orcaPage: Page
   // Dismiss pointer-blocking onboarding by default; onboarding specs explicitly opt out.
   dismissOnboarding: boolean
+  // Studio is the default; specs of Orca's own workspace list ask for it.
+  orcaSidebar: boolean
   // Seed a ready project unless a first-run golden needs the zero-project path.
   seedTestRepo: boolean
   seededRepoPath: string
@@ -138,6 +143,7 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
   electronApp: async (
     {
       dismissOnboarding,
+      orcaSidebar,
       launchEnv,
       orcaAppExtraEnv,
       orcaAppExtraArgs,
@@ -155,7 +161,11 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
       // Seed completed onboarding; an empty profile implies an existing-user cohort and can show a telemetry overlay.
       const profile = getE2ECompletedOnboardingProfile()
       // The sidebar intro can cover workspace rows in small windows.
-      const settings = { ...profile.settings, sidebarSectionsIntro: 'dismissed' }
+      const settings = {
+        ...profile.settings,
+        sidebarSectionsIntro: 'dismissed',
+        ...(orcaSidebar && ORCA_SIDEBAR_SETTINGS)
+      }
       writeFileSync(
         path.join(userDataDir, 'orca-data.json'),
         `${JSON.stringify({ ...profile, settings }, null, 2)}\n`
@@ -207,6 +217,7 @@ export const test = base.extend<OrcaTestFixtures, OrcaWorkerFixtures>({
   },
 
   dismissOnboarding: [true, { option: true }],
+  orcaSidebar: [false, { option: true }],
   seedTestRepo: [true, { option: true }],
   // Test-scoped so generation scenarios can isolate Git indexes and remotes.
   seededRepoPath: async ({ testRepoPath }, provideFixture) => {

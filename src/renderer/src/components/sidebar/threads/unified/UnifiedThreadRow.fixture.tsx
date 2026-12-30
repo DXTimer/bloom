@@ -129,6 +129,7 @@ const rows = (
       const view = unifiedSidebarView({
         ...getDefaultSettings('/home/test'),
         experimentalUnifiedSidebar: true,
+        experimentalBloodSidebar: false,
         unifiedSidebarView: saved
       })
       return view ? (

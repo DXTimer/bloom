@@ -8,8 +8,7 @@ const COLORS = {
   sidebar: ['var(--worktree-sidebar)'],
   foreground: ['var(--worktree-sidebar-foreground)'],
   title: ['var(--foreground)'],
-  // Studio's color for the selected row; the other looks keep the title's.
-  picked: ['var(--foreground)'],
+  picked: ['var(--worktree-sidebar-accent-foreground)'],
   // UnifiedThreadRow.tsx
   settled: ['color-mix(in srgb, var(--foreground) 25%, var(--muted-foreground))'],
   muted: ['var(--muted-foreground)'],
@@ -51,11 +50,7 @@ export function readBloodLook(host: Element): BloodLook {
   const style = getComputedStyle(probe)
   const read = (name: ColorName): number => {
     const [light, night = light]: readonly [string, string?] = COLORS[name]
-    const own = dark ? night : light
-    const color =
-      name === 'picked' && document.documentElement.dataset.look === 'studio'
-        ? 'var(--worktree-sidebar-accent-foreground)'
-        : own
+    const color = dark ? night : light
     probe.style.color = `color-mix(in srgb, ${color}, ${color})`
     return packed(style.color)
   }

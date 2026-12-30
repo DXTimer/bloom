@@ -101,6 +101,7 @@ function card(
   const settings: GlobalSettings = {
     ...getDefaultSettings('/home/test'),
     experimentalUnifiedSidebar: on,
+    experimentalBloodSidebar: false,
     experimentalNewWorktreeCardStyle: style === 'minimal' || style === 'pr',
     experimentalWorktreeCardV2: style === 'minimal',
     compactWorktreeCards: style === 'compact'

@@ -43,7 +43,7 @@ export async function runMultiWindowBotPopoutJourney(testInfo: TestInfo): Promis
   const stubRoot = mkdtempSync(path.join(os.tmpdir(), 'orca-mw-bot-golden-'))
   const stub = installClaudeStubForGolden(stubRoot)
   const stubEnv = { PATH: `${stub.binDir}${path.delimiter}${process.env.PATH ?? ''}` }
-  const session = createRestartSession(testInfo)
+  const session = createRestartSession(testInfo, {}, { orcaSidebar: true })
   let currentApp: ElectronApplication | undefined
 
   try {

@@ -15,7 +15,10 @@ import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import '../../browser/guest-lifecycle/browser-sidecar-launch'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
+import {
+  getE2ECompletedOnboardingProfile,
+  ORCA_SIDEBAR_SETTINGS
+} from './e2e-completed-onboarding-profile'
 import { getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { retryTransientMainEvaluate } from './electron-main-evaluate-retry'
 import { getElectronProcessForE2E } from './electron-process-handle'
@@ -107,7 +110,8 @@ function createRestartLaunchIsolation(
 // Keep launch policy aligned with the ordinary app fixture to avoid false persistence differences.
 export function createRestartSession(
   testInfo: TestInfo,
-  extraEnv: Record<string, string> = {}
+  extraEnv: Record<string, string> = {},
+  { orcaSidebar = false } = {}
 ): RestartSession {
   const mainPath = path.join(process.cwd(), 'out', 'main', 'index.js')
   const userDataDir = mkdtempSync(path.join(os.tmpdir(), 'orca-e2e-restart-'))
@@ -116,9 +120,11 @@ export function createRestartSession(
   let runtimeWsPort: number | null = null
 
   // Seed completed onboarding on both launches so first-run overlays cannot obscure persistence failures.
+  const profile = getE2ECompletedOnboardingProfile()
+  const settings = { ...profile.settings, ...(orcaSidebar && ORCA_SIDEBAR_SETTINGS) }
   writeFileSync(
     path.join(userDataDir, 'orca-data.json'),
-    `${JSON.stringify(getE2ECompletedOnboardingProfile(), null, 2)}\n`
+    `${JSON.stringify({ ...profile, settings }, null, 2)}\n`
   )
 
   const seedCodexResumeRollout = (sessionId: string, cwd: string): string => {

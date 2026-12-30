@@ -67,6 +67,8 @@ const hostStore = {
   activeView: 'terminal' as const,
   settings: {
     ...getDefaultSettings('/home/fixture'),
+    experimentalUnifiedSidebar: false,
+    experimentalBloodSidebar: false,
     botsEnabled: true,
     sidebarSectionsIntro: 'ready' as const
   }

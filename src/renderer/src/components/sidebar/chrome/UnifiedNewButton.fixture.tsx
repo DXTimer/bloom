@@ -109,6 +109,7 @@ function sidebar(options: Options = {}) {
         settings: {
           ...getDefaultSettings('/home/test'),
           experimentalUnifiedSidebar: true,
+          experimentalBloodSidebar: false,
           unifiedSidebarView: { workspaces: options.cards === true, threadRows: 'compact' }
         }
       })
