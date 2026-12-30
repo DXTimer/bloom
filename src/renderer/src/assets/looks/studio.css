@@ -3,7 +3,6 @@
   --studio-ground: linear-gradient(#ece9e4, #f0ece6);
   --studio-accent-ink: #873e16;
   --studio-serif: 'Charter Black', Charter, 'Iowan Old Style', Georgia, serif;
-  --studio-running: #fbe6d6;
   --studio-bar-height: 45px;
   --workspace-top-chrome: 61px;
 
@@ -61,7 +60,6 @@
 :root.dark[data-look='studio'] {
   --studio-ground: #1a1816;
   --studio-accent-ink: #eba57d;
-  --studio-running: #44301f;
 
   --background: #23201d;
   --editor-surface: #23201d;
@@ -163,7 +161,7 @@
     font-weight: 900;
   }
 
-  /* The files panel takes what its two neighbours leave. */
+  /* The files panel takes what the terminal panel leaves. */
   [data-studio-right] > [data-right-sidebar-open] {
     flex: 1 1 0;
     min-height: 0;
