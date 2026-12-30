@@ -24,13 +24,14 @@ export function ProviderUsageWindows({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const rows = resolveUsageWindowRows(limits && usageAfterReset(limits, now), t, {
+  const current = limits && usageAfterReset(limits, now)
+  const rows = resolveUsageWindowRows(current, t, {
     showEmptyWindows
   })
   if (rows.length === 0 && limits?.prepaidBalance) {
     return <ProviderBalanceRows balance={limits.prepaidBalance} />
   }
-  const credit = limits?.planCredit
+  const credit = current?.planCredit
   if (rows.length === 0 && credit) {
     return <PlanCreditRows credit={credit} now={now} />
   }

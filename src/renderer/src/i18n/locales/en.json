@@ -8301,7 +8301,8 @@
             "usedOfTotal": "{{used}} of {{total}} used",
             "title": "Credit left",
             "unreadable": "The balance cannot be read right now",
-            "left": "{{amount}} left"
+            "left": "{{amount}} left",
+            "afterReset": "Reset. Waiting for the new balance"
           }
         }
       },

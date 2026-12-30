@@ -43,10 +43,15 @@ export function PlanCreditDetails({
       </div>
       {amounts.left === null ? (
         <div className={mutedClass}>
-          {t(
-            'auto.components.status.bar.planCredit.unreadable',
-            'The balance cannot be read right now'
-          )}
+          {credit.resetsAt !== null && credit.resetsAt <= now
+            ? t(
+                'auto.components.status.bar.planCredit.afterReset',
+                'Reset. Waiting for the new balance'
+              )
+            : t(
+                'auto.components.status.bar.planCredit.unreadable',
+                'The balance cannot be read right now'
+              )}
         </div>
       ) : spent || reset ? (
         <div className={`tabular-nums ${mutedClass}`}>{spent ?? reset}</div>

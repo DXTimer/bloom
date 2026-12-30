@@ -10019,6 +10019,28 @@
                 "label": "Run Vibe to refresh",
                 "message": "Run vibe in a terminal on the computer running Orca and wait for it to start, then retry usage."
               }
+            },
+            "tokenPass": {
+              "rejected": {
+                "label": "Key rejected",
+                "message": "Vercel rejected the API key. Replace it in Settings."
+              },
+              "noPass": {
+                "label": "No active pass",
+                "message": "No active Token Pass for this key."
+              },
+              "offline": {
+                "message": "Could not reach Vercel. Check your internet connection."
+              },
+              "slowDown": {
+                "message": "Vercel asked to slow down. The next check waits a while."
+              },
+              "server": {
+                "message": "Vercel cannot read the balance right now."
+              },
+              "parse": {
+                "message": "Vercel sent an answer this version cannot read."
+              }
             }
           },
           "StatusBar": {

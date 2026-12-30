@@ -376,7 +376,7 @@ export function ProviderSegment({
       ? createPoolGroupLabelIndex(p.buckets)
       : undefined
 
-  // Beside a window bar, the dollars still need their own place when no month bar tells them.
+  // A plan of unknown size has no month percentage, so its dollars stand beside the window.
   const creditLeft = sections.length > 0 ? formatPlanCreditLeft(p.planCredit, t) : ''
   const balanceLabel = sections.length === 0 ? formatBalanceOnlyLabel(p, t) : ''
 

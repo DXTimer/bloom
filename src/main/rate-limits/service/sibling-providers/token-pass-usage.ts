@@ -26,6 +26,24 @@ type TokenPassTask = {
   resolve: (read: TokenPassRead | null) => ProviderRateLimits | null
 }
 
+/** Vercel can send a 5-hour window without a balance; the last balance of this month still holds then. */
+function withKnownBalance(
+  reading: ProviderRateLimits,
+  previous: ProviderRateLimits | null
+): ProviderRateLimits {
+  const known = previous?.planCredit
+  if (
+    reading.planCredit?.remaining !== null ||
+    !known ||
+    known.remaining === null ||
+    known.resetsAt !== reading.planCredit.resetsAt ||
+    (known.resetsAt !== null && known.resetsAt <= Date.now())
+  ) {
+    return reading
+  }
+  return { ...reading, planCredit: known, monthly: previous?.monthly ?? null }
+}
+
 export class TokenPassUsage {
   apiKeyResolver: TokenPassApiKeyResolver | null = null
   private readonly generation = new UsageConfigGeneration()
@@ -156,7 +174,10 @@ export class TokenPassUsage {
     const kind = reading.usageMetadata?.failureKind
     // Vercel's own "no pass" or "wrong key" is an answer, so older numbers must not stay beside it.
     const isAnswer = kind === 'no-subscription' || kind === 'stale-token'
-    return configChanged || isAnswer ? reading : this.host.applyStalePolicy(reading, previous)
+    if (configChanged || isAnswer) {
+      return reading
+    }
+    return this.host.applyStalePolicy(withKnownBalance(reading, previous), previous)
   }
 
   private apply(tokenPass: ProviderRateLimits | null): void {

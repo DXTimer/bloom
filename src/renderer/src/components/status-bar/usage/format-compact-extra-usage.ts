@@ -43,7 +43,7 @@ export function formatCompactExtraUsage(
       })
 }
 
-/** "$12.34 left" when no bar tells it: the plan's size is unknown. Blank otherwise. */
+/** "$12.34 left" for a plan of unknown size; blank when a known size gives it a percentage. */
 export function formatPlanCreditLeft(credit: PlanCredit | null | undefined, t: Translate): string {
   const left = credit && credit.total === null ? planCreditAmounts(credit).left : null
   return left === null
@@ -54,7 +54,7 @@ export function formatPlanCreditLeft(credit: PlanCredit | null | undefined, t: T
 /** The balance a chip with no usage window shows (e.g. OpenCode Zen); the chip text and its title both use it. */
 export function formatBalanceOnlyLabel(p: ProviderRateLimits, t: Translate): string {
   if (p.planCredit) {
-    return formatPlanCreditLeft(p.planCredit, t)
+    return formatPlanCreditLeft(p.planCredit, t) || '--'
   }
   return p.prepaidBalance
     ? formatPrepaidBalanceSummary(p.prepaidBalance)

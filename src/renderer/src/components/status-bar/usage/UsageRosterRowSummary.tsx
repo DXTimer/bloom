@@ -85,7 +85,7 @@ export function UsageRosterRowSummary({
           data-usage-balance
           className="text-right text-[12px] font-medium tabular-nums text-foreground"
         >
-          {formatBalanceOnlyLabel(p, t) || '—'}
+          {formatBalanceOnlyLabel(p, t)}
         </span>
       </span>
     )

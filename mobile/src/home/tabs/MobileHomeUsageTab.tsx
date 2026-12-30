@@ -299,8 +299,9 @@ function UsageCard(props: {
       : title === card.email
         ? card.subtitle
         : [card.email, card.subtitle].filter(Boolean).join(' · ')
+  const current = card.limits && usageAfterReset(card.limits, props.now)
   const windows = card.metered
-    ? resolveUsageWindowRows(card.limits && usageAfterReset(card.limits, props.now), t, {
+    ? resolveUsageWindowRows(current, t, {
         showEmptyWindows: card.managedProvider
       })
     : []
@@ -360,8 +361,8 @@ function UsageCard(props: {
         {windows.length === 0 && card.limits?.prepaidBalance ? (
           <ProviderBalanceRows balance={card.limits.prepaidBalance} />
         ) : null}
-        {card.limits?.planCredit ? (
-          <PlanCreditRows credit={card.limits.planCredit} now={props.now} />
+        {current?.planCredit ? (
+          <PlanCreditRows credit={current.planCredit} now={props.now} />
         ) : null}
         {/* As on Accounts: a System default with no reading shows no error, only its hint. */}
         {card.limits?.error && (card.metered || !card.managedProvider) ? (
