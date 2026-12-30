@@ -87,7 +87,7 @@ function botHostKeyOf(
     : botWorkspaceHostKey(hostId === botHostId ? LOCAL_EXECUTION_HOST_ID : hostId, id)
 }
 
-/** `finished` as `buildBotSidebarTree` gives it, by the bot's host's own names. */
+/** `finished` as `finishedBotWorkspaces` gives it, by the bot's host's own names. */
 export function isBotWorkspaceFinished(
   finished: ReadonlySet<string>,
   worktree: Pick<Worktree, 'id' | 'hostId'>,

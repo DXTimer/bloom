@@ -137,6 +137,8 @@ pub struct BotLine {
     pub title_w: f32
     pub title: str
     pub name_w: f32
+    /// The picture of a dot right after the title: something under it is new.
+    pub dot: u32
     pub value: str
     /// A time that says something new.
     pub loud: bool
@@ -490,9 +492,14 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
 }
 
 /// A name with its arrow right after it, where a header has one; a long name makes way for the arrow.
-priv fn name_and_fold(mut v: ui.View<Msg>, s: State, name: str, natural: f32, look: ui.Style, f: Fold, msg: Msg, at_rest: bool) {
+priv fn name_and_fold(mut v: ui.View<Msg>, s: State, name: str, natural: f32, look: ui.Style, f: Fold, msg: Msg, at_rest: bool, dot: u32 = 0u32) {
     v.row("name", ui.Box { h: .Fixed(20.0), align: .Center }) { mut v =>
         v.row("text", ui.Box { h: .Fill, align: .Center, max_w: natural }) { mut v => words(mut v, "words", name, .Fill, look) }
+        if dot > 0u32 {
+            gap(mut v, "before-dot", 5.0, 1.0)
+            v.image("dot", ui.Size { w: 7.0, h: 24.0 }, ui.ImageId { raw: dot })
+            v.decorative()
+        }
         if f.name == "" { return }
         v.row("fold", ui.Box { align: .Center, style: v.style(if at_rest { ui.Style {} } else { when_hovered(true) }), pad: ui.Insets { left: ARROW_GAP, top: 0.0, right: 4.0, bottom: 0.0 }, ..fixed(ARROW_GAP + 14.0, 20.0) }) { mut v =>
             v.on_click(msg)
@@ -592,7 +599,7 @@ priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
             }
         }
         let ink = s.look.ink(if l.active { s.look.picked } else if l.quiet { s.look.muted } else { s.look.title }, fade, l.size, if l.bold { SEMIBOLD } else { REGULAR })
-        if !link { name_and_fold(mut v, s, l.title, l.name_w, ink, l.fold, .FoldLine(l.at), false) }
+        if !link { name_and_fold(mut v, s, l.title, l.name_w, ink, l.fold, .FoldLine(l.at), false, l.dot) }
         if link {
             words(mut v, "title", l.title, .Fixed(l.title_w), ui.Style { hover_color: .Some(s.look.tint(s.look.title, fade)), inherit_hover: true, ..ink })
             if l.end > 0u32 { v.image("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }) }

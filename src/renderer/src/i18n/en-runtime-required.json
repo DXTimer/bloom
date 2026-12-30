@@ -1853,6 +1853,8 @@
       "resumeCount_other": "Resume {{count}} Bots"
     },
     "chats": {
+      "finishedWorkers_one": "{{count}} finished",
+      "finishedWorkers_other": "{{count}} finished",
       "moreMatches_one": "{{count}} more match. Search for more of a name to narrow it.",
       "moreMatches_other": "{{count}} more matches. Search for more of a name to narrow it.",
       "moreRuns_one": "{{count}} more run",

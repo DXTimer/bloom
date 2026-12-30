@@ -13,7 +13,7 @@ import { BotChatPaging } from '../chat-tree/BotChatRowControls'
 
 const INDENTS = { 57: 'pl-14.25', 37: 'pl-9.25', 35: 'pl-8.75', 15: 'pl-3.75' } as const
 
-/** The room before the paging in px, so it starts under the workers' names. */
+/** The room before the paging, and the row of finished workers, in px, so it starts under the workers' names. */
 export function botWorkerPagingIndent(
   lines: readonly Worktree[],
   { botSidebarView, repos }: Pick<AppState, 'botSidebarView' | 'repos'>

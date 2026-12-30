@@ -32,8 +32,6 @@ React still does this for the bots:
 - **Orca's own list of bots during a drag**, from the fourth pixel of movement until the drop, Escape, or a lost window or pointer. It lies over Blood's list, so where a bot may land, the marks and the scrolling at the edge are Orca's.
 - **The search field with its results, and the dialogs**, laid over the room Blood leaves for them.
 
-One thing is not taken over: in Orca, the chats under a bot stay as they are while the pointer or the focus is in the list; here a chat that becomes an older one may make way then. A menu that is open on it stays.
-
 ## What still happens twice
 
 Between two frames of the page Blood runs as often as needed, but the canvas is painted once, and only what changed goes to Blood. This stays double for now:

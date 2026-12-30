@@ -54,6 +54,30 @@ export type BotSidebarChatView<T> = {
   paging: BotSidebarWorkerPaging | null
   /** "Show more" steps taken; above 0, "Show fewer" applies. */
   steps: number
+  /** What stands behind the count under `lines`; null when nothing does, or the client has no such count. */
+  finished: BotSidebarFinishedLines<T> | null
+}
+
+/** A chat's finished workers, behind one row that counts them. */
+export type BotSidebarFinishedLines<T> = {
+  all: T[]
+  open: boolean
+  /** The ones shown while open. */
+  lines: T[]
+  paging: BotSidebarWorkerPaging | null
+  steps: number
+}
+
+/** Puts a chat's finished workers behind a count. */
+export type BotSidebarFinishedInput<T> = {
+  /** Its worker reported its work done. */
+  isDone: (line: T) => boolean
+  /** Neither it nor a workspace under it asks, works, failed or was cut off. */
+  isCalm: (line: T) => boolean
+  /** Where it stands before the count as long as nothing may move under the pointer; else undefined. */
+  placeOf: (line: T) => number | undefined
+  isOpen: (chatId: string) => boolean
+  stepsOf: (chatId: string) => number
 }
 
 export type BotSidebarTree<T> = {
@@ -64,8 +88,6 @@ export type BotSidebarTree<T> = {
   stray: T[]
   /** Of a chat's `lines`, the ones its data says that chat started; the rest are only listed there. */
   started: ReadonlySet<T>
-  /** Workspaces whose newest known worker finished, with none running there, keyed as `workspaceChatsByHost` is. */
-  finished: ReadonlySet<string>
   /** Each workspace's note: handed over, or from a closed chat. */
   notes: ReadonlyMap<string, BotSidebarLineNote>
 }
@@ -96,6 +118,7 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     stepsOf: (chatId: string) => number
     /** The viewer's own live lines; one whose chat is not listed moves under Home Chat. */
     lineLive?: BotLineLive
+    finished?: BotSidebarFinishedInput<T>
   } & ({ activeLineId: string | null } | { activeLine: T | undefined })
 ): BotSidebarTree<T> {
   const lineLive = input.lineLive ?? EMPTY_LINE_LIVE
@@ -109,6 +132,7 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     input.listedChats
   )
   const liveIds = botLiveWorkspaceIds(input.chats, lineLive)
+  const cutOff = unreportedWorkspaceIds(input.chats)
   // Lines under Home Chat whose own chat is not listed (closed, or no tab here).
   const listedChats = new Set(groups.map((group) => group.chat.chatId))
   const originOf = createWorkspaceOriginResolver(
@@ -130,8 +154,24 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     const foldable = workspaces.length > 0
     const open = foldable && input.foldOf(chat.chatId) === 'open'
     const steps = input.stepsOf(chat.chatId)
-    const limit = chatLinesLimit(workspaces, liveIds, steps)
-    const page = visibleWithOverflow(workspaces, limit, isActiveLine)
+    const behind = input.finished
+    const finished = behind
+      ? finishedLines(chat.chatId, workspaces, behind, liveIds, isActiveLine)
+      : null
+    const hidden = new Set(finished?.all)
+    const shown = workspaces.filter((line) => !hidden.has(line))
+    // With a count, only lines with nothing to say are paged: a failure or a question always shows.
+    const mustShow = (line: T): boolean =>
+      isActiveLine(line) ||
+      (behind !== undefined &&
+        (liveIds.has(line.id) ||
+          cutOff.has(line.id) ||
+          behind.isDone(line) ||
+          !behind.isCalm(line)))
+    const limit = behind
+      ? shown.filter(mustShow).length + CHAT_TREE_CAPS.finishedShown + steps * CHAT_TREE_CAPS.step
+      : chatLinesLimit(shown, liveIds, steps)
+    const page = visibleWithOverflow(shown, limit, mustShow)
     return {
       chat,
       foldable,
@@ -141,12 +181,13 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
         foldable && !open,
         movedCounts(chat, workspaces.filter(moved), lineLive)
       ),
-      lines: page.visible,
+      lines: behind ? inPlace(page.visible, behind.placeOf) : page.visible,
       paging:
         page.hiddenCount === 0
           ? null
-          : { count: nextStepCount(workspaces, limit, page.visible.length, isActiveLine) },
-      steps
+          : { count: nextStepCount(shown, limit, page.visible.length, mustShow) },
+      steps,
+      finished
     }
   })
   const listed = new Set(groups.flatMap((group) => group.workspaces.map((line) => line.id)))
@@ -179,7 +220,6 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
   return {
     chats,
     started,
-    finished: finishedWorkspaces(input.chats),
     stray: input.workspaces.filter(
       (line) =>
         isActiveLine(line) &&
@@ -191,7 +231,68 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
   }
 }
 
-function finishedWorkspaces(chats: readonly BotChatTreeChat[]): Set<string> {
+/** The lines that hold their place, in that order; the others stay between them where they were. */
+function inPlace<T>(lines: T[], placeOf: (line: T) => number | undefined): T[] {
+  const held = lines
+    .flatMap((line) => {
+      const place = placeOf(line)
+      return place === undefined ? [] : [{ line, place }]
+    })
+    .sort((a, b) => a.place - b.place)
+  let next = 0
+  return lines.map((line) => (placeOf(line) === undefined ? line : held[next++]!.line))
+}
+
+/** The chat's finished lines: never a live one, one that asks, failed or was cut off, or, closed, the open one. */
+function finishedLines<T extends BotSidebarWorkspaceLike>(
+  chatId: string,
+  lines: readonly T[],
+  { isDone, isCalm, placeOf, isOpen, stepsOf }: BotSidebarFinishedInput<T>,
+  liveIds: ReadonlySet<string>,
+  isActiveLine: (line: T) => boolean
+): BotSidebarFinishedLines<T> | null {
+  const open = isOpen(chatId)
+  const all = lines.filter(
+    (line) =>
+      isDone(line) &&
+      !liveIds.has(line.id) &&
+      isCalm(line) &&
+      placeOf(line) === undefined &&
+      (open || !isActiveLine(line))
+  )
+  if (all.length === 0) {
+    return null
+  }
+  const steps = stepsOf(chatId)
+  const limit = (steps + 1) * CHAT_TREE_CAPS.step
+  const page = open
+    ? visibleWithOverflow(all, limit, isActiveLine)
+    : { visible: [], hiddenCount: 0 }
+  return {
+    all,
+    open,
+    lines: page.visible,
+    paging:
+      page.hiddenCount === 0
+        ? null
+        : { count: nextStepCount(all, limit, page.visible.length, isActiveLine) },
+    steps
+  }
+}
+
+/** Workspaces a worker shows as ended without a report, or as failed. */
+function unreportedWorkspaceIds(chats: readonly BotChatTreeChat[]): Set<string> {
+  return new Set(
+    chats.flatMap((chat) =>
+      chat.finished.flatMap(({ worktreeId, state, settledAt }) =>
+        worktreeId && (state === 'failed' || settledAt === undefined) ? [worktreeId] : []
+      )
+    )
+  )
+}
+
+/** Workspaces whose newest known worker finished, with none running there, keyed as `workspaceChatsByHost` is. */
+export function finishedBotWorkspaces(chats: readonly BotChatTreeChat[]): Set<string> {
   const keyOf = ({ hostId, worktreeId }: BotChatTreeWorker): string | undefined =>
     worktreeId && botWorkspaceHostKey(hostId ?? LOCAL_EXECUTION_HOST_ID, worktreeId)
   const newest = new Map<string, BotChatTreeWorker>()

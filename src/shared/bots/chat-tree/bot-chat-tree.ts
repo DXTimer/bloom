@@ -224,6 +224,11 @@ export function botChatFoldKey(hostId: string, botId: string, chatId: string): s
   return `${botChatFoldPrefix(hostId, botId)}${chatId}`
 }
 
+/** The fold of a chat's finished workers, kept among the chats' own; closed until it is opened. */
+export function botChatFinishedFoldId(chatId: string): string {
+  return `${chatId}\u0000finished`
+}
+
 /** Folds kept; the oldest choices go first past this. */
 export const BOT_CHAT_FOLDS_MAX = 500
 

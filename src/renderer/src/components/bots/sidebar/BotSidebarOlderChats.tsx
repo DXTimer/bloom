@@ -19,6 +19,7 @@ export function olderRowView(chatView: BotSidebarChatView<Worktree>): BotSidebar
     open: false,
     lines: [],
     paging: null,
+    finished: null,
     trailing: at > 0 ? { kind: 'time', at } : null
   }
 }

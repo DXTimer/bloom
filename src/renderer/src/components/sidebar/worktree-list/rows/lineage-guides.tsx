@@ -17,18 +17,22 @@ function railXs(rail: LineageRail | null): number[] {
 /** From a bot's chat, whose icon it starts under, past the worker lines to each one the chat started. */
 export function StarterGuide({
   branch,
-  goesOn
+  goesOn,
+  reach = 8
 }: {
   /** The chat started this line. */
   branch: boolean
   /** It started one below it as well. */
   goesOn: boolean
+  /** How far in from the lines' left edge it ends; a line without an icon starts further on. */
+  reach?: number
 }): React.JSX.Element | null {
   return branch || goesOn ? (
     <span
       aria-hidden="true"
       data-worktree-lineage-guides=""
-      className="pointer-events-none absolute -top-1 bottom-0 -left-1 w-3"
+      className="pointer-events-none absolute -top-1 bottom-0 -left-1"
+      style={{ width: reach + 4 }}
     >
       {goesOn ? (
         <span data-worktree-lineage-guide="rail" className="absolute inset-y-0 left-0 w-px" />
