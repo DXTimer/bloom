@@ -10,7 +10,8 @@ import {
   structuredAgentSessionTargetForHost
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tabs'
-import { useAppStore } from '@/store'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import type { BotWorkspaceTask } from '#shared/bots/chat-tree/bot-chat-tree'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
@@ -18,6 +19,8 @@ import { ChatCardBody, TerminalCardBody } from './AgentCardBody'
 import { leadWorkerAgent, workerCardState } from './worker-card-state'
 import { WorkerCardStateLine } from './WorkerCardStateLine'
 import { lastStatusMessage } from './worker-last-message'
+
+const OWNER_FIELDS = [...workspaceOwnerKeys, 'unifiedTabsByWorktree'] as const
 
 export type WorkerCardProps = {
   worktreeId: string
@@ -52,7 +55,7 @@ export function WorkerCard({
   // Finished, its tab may be closed; its chat is still there to read.
   const closedChat = lead ? null : (task?.sessionId ?? null)
   const sessionId = lead ? chatPaneKeySessionId(lead.paneKey) : closedChat
-  const owner = useAppStore((state) => {
+  const owner = useAppStoreFields(OWNER_FIELDS, (state) => {
     const tab =
       lead && getStructuredAgentSessionTabsByPaneKey(state.unifiedTabsByWorktree).get(lead.paneKey)
     return tab

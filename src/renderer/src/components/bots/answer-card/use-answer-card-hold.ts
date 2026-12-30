@@ -11,12 +11,22 @@ import { ANSWER_CARD_ATTRIBUTE, answerCardHasFocus, noteAnswerCardKeys } from '.
 
 const STOPS = 'button:not(:disabled), textarea:not(:disabled), input:not(:disabled), a[href]'
 
+/** The browser reports a move, too, when something else comes under a pointer at rest. */
+function isStill(
+  at: { x: number; y: number } | null,
+  { clientX, clientY }: { clientX: number; clientY: number }
+): boolean {
+  return at !== null && Math.hypot(clientX - at.x, clientY - at.y) < 4
+}
+
 /** Keeps a hover card open while someone types in it or walks through it, also once the pointer left. */
 export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
   const card = useRef<HTMLDivElement | null>(null)
   /** Where the focus came from, which gets it back. */
   const cameFrom = useRef<HTMLElement | null>(null)
   const stopWaiting = useRef<(() => void) | null>(null)
+  /** Where it was pressed, until the pointer really moves on: an answer makes the card smaller. */
+  const pressedAt = useRef<{ x: number; y: number } | null>(null)
   const stopWatching = useRef<(() => void) | null>(null)
 
   const settle = useCallback(
@@ -38,7 +48,7 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
   const change = useCallback(
     (open: boolean): void => {
       const node = card.current
-      if (open || !node || !answerCardHasFocus(node)) {
+      if (open || !node || !(pressedAt.current || answerCardHasFocus(node))) {
         settle(open)
         return
       }
@@ -47,9 +57,13 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
       }
       // An answered question takes its field, and the focus, with it without a blur.
       const onMove = (event: globalThis.PointerEvent): void => {
-        if (event.target instanceof Node && node.contains(event.target)) {
+        if (
+          isStill(pressedAt.current, event) ||
+          (event.target instanceof Node && node.contains(event.target))
+        ) {
           return
         }
+        pressedAt.current = null
         if (!answerCardHasFocus(node)) {
           settle(false)
         }
@@ -69,6 +83,10 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
     (node: HTMLElement): void => {
       unwatch()
       const onMove = (event: globalThis.PointerEvent): void => {
+        if (isStill(pressedAt.current, event)) {
+          return
+        }
+        pressedAt.current = null
         if (!(event.target instanceof Node && node.contains(event.target))) {
           unwatch()
           change(false)
@@ -122,8 +140,10 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
       },
       onPointerEnter: (event: PointerEvent<HTMLElement>): void => watch(event.currentTarget),
       onPointerLeave: unwatch,
-      onPointerDownCapture: (event: PointerEvent<HTMLElement>): void =>
-        noteAnswerCardKeys(event.currentTarget, false),
+      onPointerDownCapture: (event: PointerEvent<HTMLElement>): void => {
+        noteAnswerCardKeys(event.currentTarget, false)
+        pressedAt.current = { x: event.clientX, y: event.clientY }
+      },
       onKeyDown: (event: KeyboardEvent<HTMLElement>): void => {
         const node = event.currentTarget
         noteAnswerCardKeys(node, true)

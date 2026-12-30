@@ -121,7 +121,7 @@ export function BloodCards({
   }
 
   useImperativeHandle(ref, () => {
-    const over: BloodCardsHandle['over'] = (control, at) => {
+    function over(control: BloodControl | null, at: Point): void {
       const row = control?.row
       const id = row?.kind === 'thread' ? ids[row.at]?.id : undefined
       const key = id ?? (control && botOf(control))
