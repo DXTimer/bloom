@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { FinishedFilterMenu } from '@/components/bots/sidebar/FinishedFilterMenu'
 import { BotSidebarNewMenu } from '@/components/bots/sidebar/BotSidebarNewMenu'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
@@ -22,6 +23,7 @@ export type BloodMenuSubject =
   /** The bot's own row, kept out of sight, has the menu. */
   | { kind: 'bot'; row: HTMLElement }
   | { kind: 'newBot'; menu: NewBotMenuProps }
+  | { kind: 'finishedFilter' }
 export type BloodMenuTarget = BloodMenuSubject & { x: number; y: number }
 
 /** How Blood's own window shows a menu that stays invisible here. */
@@ -93,6 +95,9 @@ function TargetMenu({ target, actions, projects }: Props): React.JSX.Element | n
   }
   if (target.kind === 'newBot') {
     return <NewBotMenu {...target.menu} />
+  }
+  if (target.kind === 'finishedFilter') {
+    return <FinishedFilterMenu />
   }
   if (target.kind === 'thread') {
     return <ThreadMenu thread={target.thread} archived={target.archived} actions={actions} />

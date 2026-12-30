@@ -5,7 +5,7 @@ import {
   getLineageChildrenInlineStyle,
   LINEAGE_CHILDREN_INLINE_OFFSET
 } from '@/components/sidebar/worktree-list/rows/indentation'
-import { LineageGuides } from '@/components/sidebar/worktree-list/rows/lineage-guides'
+import { LineageGuides, StarterGuide } from '@/components/sidebar/worktree-list/rows/lineage-guides'
 import { buildLineageRowProjection } from '@/components/sidebar/worktree-list/listing/lineage-row-projection'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -165,14 +165,16 @@ export function attachedLineCard(
     lineOwnerHostId,
     lineNotes,
     lineTaskOf,
+    lineFinishOf,
     onOpen
   }: Pick<
     React.ComponentProps<typeof AttachedWorktreeCards>,
-    'showProjectName' | 'lineOwnerHostId' | 'lineNotes' | 'lineTaskOf' | 'onOpen'
+    'showProjectName' | 'lineOwnerHostId' | 'lineNotes' | 'lineTaskOf' | 'lineFinishOf' | 'onOpen'
   >
 ) {
   const row = rows[index]
   const marker = markerOf(row.worktree, row.repo)
+  const finish = lineFinishOf?.(row.worktree)
   const rowActive = marker.windowMarkerOwnerKey === null && isActive(row.worktree)
   return {
     worktree: row.worktree,
@@ -189,6 +191,8 @@ export function attachedLineCard(
     lineOwnerHostId,
     lineNote: lineNotes?.get(row.worktree.id),
     lineTask: lineTaskOf?.(row.worktree),
+    lineDone: finish !== undefined,
+    lineDoneAt: finish?.at,
     nativeDragEnabled: false,
     flushSurface: true,
     contentIndent: projection.frames[index].contentIndent,
@@ -213,6 +217,9 @@ export function AttachedWorktreeCards({
   affiliateListMode = false,
   lineNotes,
   lineTaskOf,
+  lineFinishOf,
+  startedRoots,
+  guideGoesOn = false,
   onOpen
 }: {
   roots: readonly Worktree[]
@@ -229,6 +236,12 @@ export function AttachedWorktreeCards({
   lineNotes?: ReadonlyMap<string, string>
   /** What a line's worker was asked to do, which names the line. */
   lineTaskOf?: BotWorkerTaskOf
+  /** The end of a line's finished worker, which gives it a check mark and its time. */
+  lineFinishOf?: (worktree: Worktree) => { at: number | undefined } | undefined
+  /** The roots the chat above them started, which lines lead to. */
+  startedRoots?: ReadonlySet<Worktree>
+  /** The line past them leads to more, under these. */
+  guideGoesOn?: boolean
   /** Runs when a card is opened, as a sidebar card closes the workspace board. */
   onOpen?: () => void
 }): React.JSX.Element {
@@ -240,10 +253,11 @@ export function AttachedWorktreeCards({
   })
   const { families, collapsedGroups, repoOf, isActive, markerOf, lineageToggle } = attached
   if (compactLine) {
+    const lastStarted = roots.findLastIndex((root) => startedRoots?.has(root))
     // One block per root keeps a flex list's gap from opening between a line's stem and its children.
     return (
       <>
-        {families.map((family) => {
+        {families.map((family, at) => {
           const { rows, projection } = family
           const drawLine = (index: number): React.JSX.Element => {
             const row = rows[index]
@@ -257,6 +271,7 @@ export function AttachedWorktreeCards({
               lineOwnerHostId,
               lineNotes,
               lineTaskOf,
+              lineFinishOf,
               onOpen
             })
             return (
@@ -285,7 +300,15 @@ export function AttachedWorktreeCards({
               </React.Fragment>
             )
           }
-          return <div key={rows[0].rowKey}>{drawLine(0)}</div>
+          return (
+            <div key={rows[0].rowKey} className="relative">
+              <StarterGuide
+                branch={startedRoots?.has(rows[0].worktree) ?? false}
+                goesOn={guideGoesOn || at < lastStarted}
+              />
+              {drawLine(0)}
+            </div>
+          )
         })}
       </>
     )

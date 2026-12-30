@@ -1,0 +1,37 @@
+import { useIntlLocale } from '@/i18n/use-translate'
+import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
+import { useNowSnapshot } from '@/lib/window-activity/use-now'
+import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
+
+const dayOf = (at: number): number => {
+  const date = new Date(at)
+  // Counted in UTC, so a day the clocks change is one day too.
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
+}
+
+/** Today the time, the seven days before it the weekday, else the day and month. */
+function finishedWorkerTime(
+  at: number,
+  now: number,
+  locale: string,
+  hourCycle: SystemHourCycle | undefined
+): string {
+  const days = dayOf(now) - dayOf(at)
+  const format: Intl.DateTimeFormatOptions =
+    days <= 0
+      ? { hour: 'numeric', minute: '2-digit', hourCycle }
+      : days <= 7
+        ? { weekday: 'short' }
+        : { day: 'numeric', month: 'short' }
+  return new Intl.DateTimeFormat(locale, format).format(at)
+}
+
+export function useFinishedWorkerTime(at: number | undefined): string {
+  const locale = useIntlLocale()
+  const hourCycle = useSystemHourCycle()
+  return useNowSnapshot(
+    60_000,
+    (now) => (at === undefined ? '' : finishedWorkerTime(at, now, locale, hourCycle)),
+    at !== undefined
+  )
+}

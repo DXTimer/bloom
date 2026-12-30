@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react'
+import { useEffect, type MutableRefObject } from 'react'
 import {
   browserPageZoomLevelToPercent,
   nextBrowserPageZoomLevel,
@@ -6,9 +6,11 @@ import {
   type BrowserPageZoomDirection
 } from '../../../../../shared/browser/site-settings/browser-page-zoom'
 import { zoomLevelToPercent } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
-import { addBrowserPageZoomEventListener } from '../host-guest/viewport/browser-page-zoom'
+import {
+  addBrowserPageZoomEventListener,
+  showBrowserPageZoom
+} from '../host-guest/viewport/browser-page-zoom'
 import { resetBrowserPinchZoom } from '../host-guest/viewport/browser-pinch-zoom'
-import type { BrowserPageFeedbackBadgeHandle } from '../assemble-chrome/feedback/browser-page-feedback-badge'
 
 /** Reset displays exact app zoom (e.g. 120%) instead of snapping to Chrome's page-zoom presets. */
 export function docPreviewZoomBadgePercent(
@@ -29,9 +31,7 @@ export function useDocPreviewZoom({
   isActive: boolean
   isActiveRef: MutableRefObject<boolean>
   webviewRef: MutableRefObject<Electron.WebviewTag | null>
-}): RefObject<BrowserPageFeedbackBadgeHandle | null> {
-  const feedbackBadgeRef = useRef<BrowserPageFeedbackBadgeHandle>(null)
-
+}): void {
   useEffect(() => {
     if (!isActive) {
       return
@@ -58,7 +58,7 @@ export function useDocPreviewZoom({
         // getZoomLevel/setZoomLevel throw before dom-ready or if the guest detaches.
         return
       }
-      feedbackBadgeRef.current?.flash(`${docPreviewZoomBadgePercent(next, direction)}%`)
+      showBrowserPageZoom(previewId, next, docPreviewZoomBadgePercent(next, direction))
     }
     const removeGuestListener = window.api.ui.onZoomBrowserPage(handleZoom)
     const removeLocalListener = addBrowserPageZoomEventListener(handleZoom)
@@ -67,6 +67,4 @@ export function useDocPreviewZoom({
       removeLocalListener()
     }
   }, [isActive, isActiveRef, previewId, webviewRef])
-
-  return feedbackBadgeRef
 }

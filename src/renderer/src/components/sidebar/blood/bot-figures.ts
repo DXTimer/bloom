@@ -189,10 +189,6 @@ export function createBotFigures(brushes: BotBrushes) {
         )
         context.stroke()
       }
-      context.globalAlpha = one.alpha ?? 1
-      if (one.grey) {
-        context.filter = 'contrast(1.25) grayscale(1)'
-      }
       icon(context, one.icon, one.ink, { x, y: middle - size / 2, size })
     }
     context.restore()

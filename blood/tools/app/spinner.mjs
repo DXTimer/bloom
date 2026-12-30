@@ -10,8 +10,7 @@ const dir = resolve(process.argv[2])
 const SECONDS = 10
 const SIDES = {
   react: { experimentalBloodSidebar: false },
-  floating: { experimentalBloodSidebar: true, bloodSidebarLayout: 'floating' },
-  attached: { experimentalBloodSidebar: true, bloodSidebarLayout: 'attached' }
+  blood: { experimentalBloodSidebar: true }
 }
 const screen = await virtualScreen(`${process.env.HOME}/.cache/orca-blood/sysroot`)
 /** All of the app's own processes together, the way Electron counts them. */
@@ -46,8 +45,8 @@ const measure = async ({ app, page }) => {
 }
 let run
 try {
-  for (const [layout, settings] of Object.entries(SIDES)) {
-    run = await startApp(`${dir}/${layout}`, {
+  for (const [side, settings] of Object.entries(SIDES)) {
+    run = await startApp(`${dir}/${side}`, {
       settings: {
         theme: 'dark',
         experimentalUnifiedSidebar: true,
@@ -57,12 +56,12 @@ try {
       libs: process.env.LD_LIBRARY_PATH
     })
     await sleep(4000)
-    const world = await fill(`${dir}/${layout}`, run.data)
+    const world = await fill(`${dir}/${side}`, run.data)
     await sleep(8000)
-    console.log(`${layout}, one spinner: ${await measure(run)}`)
+    console.log(`${side}, one spinner: ${await measure(run)}`)
     await call(run.data, 'terminal.send', { terminal: world.terminals.totals, text: 'done\r' })
     await sleep(6000)
-    console.log(`${layout}, nothing moving: ${await measure(run)}`)
+    console.log(`${side}, nothing moving: ${await measure(run)}`)
     await run.stop()
     run = null
   }

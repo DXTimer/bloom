@@ -59,6 +59,9 @@ pub fn step_surface(
 ) -> u32 {
     let .Some(s) = std.hot.try_box_take<Held>(handle) else { return 0u32 }
     defer { std.hot.box_put<Held>(handle, move s) }
+    // With Projects folded no message follows a new size, and only a message would draw again.
+    if kind == ui.engine.EV_RESIZE { s.surface.win.invalidate() }
+    s.model.fit(if kind == ui.engine.EV_RESIZE { b.to_f32() / 16.0 } else { s.surface.win.vp().h })
     let h = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, draw, on)
     ui.web.write_header(h, mut header)
 }

@@ -22,7 +22,7 @@ WAIT = 15 * 60
 
 # What a new Bloom Dev takes over from Bloom, and nothing else: how the window looks.
 LOOK = {
-    'settings': '''theme bloodSidebarLayout experimentalUnifiedSidebar experimentalBloodSidebar unifiedSidebarView nativeChatAppearance
+    'settings': '''theme experimentalUnifiedSidebar experimentalBloodSidebar unifiedSidebarView nativeChatAppearance
         agentDefaultSurface leftSidebarAppearanceMode leftSidebarTintColor leftSidebarTintOpacity appFontFamily terminalFontFamily terminalFontSize
         terminalFontWeight terminalThemeDark terminalThemeLight terminalUseSeparateLightTheme showTitlebarAppName showTasksButton
         showAutomationsButton showArtifactsButton showSkillsButton showPluginsButton showMobileButton claudeCodeThemeSyncOffer'''.split(),
@@ -236,7 +236,7 @@ def look_like(bloom, copy):
     """Before its first start, a new Bloom Dev gets the look of Bloom, whose data is only read."""
     if os.path.exists(copy.at('data/profiles')):
         return
-    first, seen = read(copy.at('data/orca-data.json')), {'settings': {'bloodSidebarLayout': 'studio'}}
+    first, seen = read(copy.at('data/orca-data.json')), {}
     try:
         # immutable: opening it makes no files next to it.
         saved = sqlite3.connect(f'file:{bloom.at("data/profiles/local-default/profile-state.db")}?immutable=1', uri=True)

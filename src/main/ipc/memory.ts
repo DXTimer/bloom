@@ -1,8 +1,9 @@
-import { BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { MemorySnapshot } from '../../shared/diagnostics/process-stats-types'
 import type { Store } from '../persistence/loading-store/store'
 import { collectMemorySnapshot } from '../memory/collector'
+import { readComputerVitals } from '../memory/computer-vitals'
 import { countHiddenBrowserPages, readPerfNoticeSignals } from '../perf-notices/perf-notice-signals'
 
 import {
@@ -21,6 +22,7 @@ export function registerMemoryHandlers(store: Store, ipc: IpcHandleRegistrar = i
         : collectMemorySnapshot(store)
     }
   )
+  ipc.handle('memory:readComputerVitals', () => readComputerVitals(app.getPath('userData')))
   ipc.handle('memory:readPerfNoticeSignals', () => readPerfNoticeSignals(store))
   ipc.handle('memory:countHiddenBrowserPages', (_event, hiddenForMs: unknown) =>
     countHiddenBrowserPages(typeof hiddenForMs === 'number' ? hiddenForMs : 0)

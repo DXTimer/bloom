@@ -3630,13 +3630,6 @@
       "lastWorkspace": "Last workspace",
       "blood": "Draw the thread list with Blood",
       "bloodDescription": "A private test. Always lists threads, and is dark only."
-    },
-    "bloodSidebarLayout": {
-      "attached": "Attached",
-      "title": "Window look",
-      "description": "Attached keeps the sidebar against the window edge. Floating shows it as a loose panel. Studio changes the whole window.",
-      "floating": "Floating",
-      "studio": "Studio"
     }
   },
   "menu": {
@@ -8111,8 +8104,6 @@
                   "terminalSessionCount_one": "{{count}} terminal session",
                   "terminalSessionCount_other": "{{count}} terminal sessions",
                   "spaceScanReady": "Space scan ready",
-                  "sessionsGroupedByWorkspace": "Terminal sessions are grouped by workspace.",
-                  "noTerminalSessions": "No terminal sessions yet.",
                   "ariaLabel": "Resource Manager, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}"
                 }
@@ -22878,7 +22869,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI Zoom",
         "editorZoom": "Editor Zoom",
-        "terminalZoom": "Terminal Zoom"
+        "terminalZoom": "Terminal Zoom",
+        "chatZoom": "Chat Zoom",
+        "browserZoom": "Page Zoom"
       },
       "issueCopy": {
         "urlCopied": "URL copied",
@@ -30252,7 +30245,6 @@
     "memory": "Memory",
     "trackedMemoryOfCapacity": "{{tracked}} tracked out of {{capacity}} physical RAM",
     "countUnavailable": "terminal count unavailable",
-    "openToObserve": "Open Resources to observe terminal sessions.",
     "refresh": "Refresh",
     "killFailed": "The terminal could not be ended. Last-observed sessions are retained.",
     "owner": {
@@ -30300,7 +30292,17 @@
     "cleanupLocalOnly": "Cleanup shows {{host}} only",
     "showMachine": "Show {{host}}",
     "killAllLocalSessionsMenu": "Kill all local sessions…",
-    "unknownValue": "Unknown"
+    "unknownValue": "Unknown",
+    "computer": {
+      "title": "This computer",
+      "cpu": "CPU",
+      "ram": "RAM",
+      "ramOfTotal": "{{used}} of {{total}}",
+      "disk": "Disk",
+      "diskFree": "{{free}} free"
+    },
+    "usedByAppOn": "Used by {{app}} and its agents on {{host}}",
+    "usedByApp": "Used by {{app}} and its agents"
   },
   "browserExtensions": {
     "permission": {
@@ -31746,6 +31748,8 @@
       "replying": "Replying",
       "replyingIn": "Replying in {{place}}",
       "replyingOn": "Replying on {{place}}",
+      "workersBusy_one": "{{count}} worker busy",
+      "workersBusy_other": "{{count}} workers busy",
       "idle": "Idle",
       "waitingFor": "Waiting for {{label}}",
       "waitingForUntil": "Waiting for {{label}} · until {{time}}",
@@ -34545,6 +34549,14 @@
         "linksBelongElsewhere": "{{name}}’s connectors belong to another Orca account."
       }
     },
+    "finishedFilter": {
+      "title": "Finished workers",
+      "hour": "Last hour",
+      "today": "Today",
+      "week": "Last 7 days",
+      "all": "All",
+      "hidden": "Hide them"
+    },
     "chats": {
       "replying": "Replying…",
       "replyingState": "Replying",
@@ -34585,6 +34597,8 @@
       "moreRuns_other": "{{count}} more runs",
       "searchFailed": "Couldn't search this bot's chats.",
       "searchRetry": "Try again",
+      "finishedWorkers_one": "{{count}} finished",
+      "finishedWorkers_other": "{{count}} finished",
       "showMoreWorkers_one": "Show {{count}} more worker",
       "showMoreWorkers_other": "Show {{count}} more workers",
       "runningCount": "{{count}} running",

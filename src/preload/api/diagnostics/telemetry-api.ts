@@ -4,6 +4,7 @@ import type { PerfNoticeSignals } from '../../../shared/diagnostics/perf-notice-
 import type { TelemetryConsentState } from '../../../shared/telemetry/telemetry-consent-types'
 import type { OpenPerformanceCountInput } from '../../../shared/telemetry/schemas/telemetry-open-performance-schemas'
 import type { FrameMainWindowState } from '../../../shared/diagnostics/frame-window-state'
+import type { ComputerVitals } from '../../../shared/diagnostics/computer-vitals'
 import type { MemorySnapshot } from '../../../shared/diagnostics/process-stats-types'
 
 // Diagnostics IPC payloads; mirror the runtime types in `src/main/observability/{index,bundle}.ts`.
@@ -33,6 +34,8 @@ export type DiagnosticsUploadPayload =
 
 export type MemoryApi = {
   getSnapshot: (admission?: ResourceViewAdmission) => Promise<MemorySnapshot | null>
+  /** This computer, whichever machine is shown; null in the web client, which reads no computer. */
+  readComputerVitals: () => Promise<ComputerVitals | null>
   readPerfNoticeSignals: () => Promise<PerfNoticeSignals | null>
   countHiddenBrowserPages: (hiddenForMs: number) => Promise<number>
   resourceWindowVisible: () => Promise<boolean>

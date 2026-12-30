@@ -2,8 +2,9 @@ import { access } from 'node:fs/promises'
 import { hostname } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { app, ipcMain } from 'electron'
+import { app, ipcMain, systemPreferences } from 'electron'
 import type { AppIdentity } from '../../shared/app-lifecycle/identity/app-identity'
+import { systemHourCycle } from '#shared/i18n/system-hour-cycle'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { reportUnreadDockBadgeCount } from '../dock/unread-dock-badge-coordinator'
 import { setMainUiLanguage } from '../i18n/main-i18n'
@@ -42,6 +43,7 @@ const NATIVE_APP_IPC_CHANNELS = [
   'app:getFeatureWallAssetBaseUrl',
   'app:getLocalHostname',
   'app:getIdentity',
+  'app:getSystemHourCycle',
   'wsl:resolveMappedDrivePath',
   'wsl:resolveDriveMountPaths',
   'app:getKeyboardInputSourceId',
@@ -127,6 +129,16 @@ export function registerNativeAppHandlers(
     getFeatureWallAssetBaseUrl()
   )
   ipcMain.handle('app:getLocalHostname', (): string => hostname())
+  ipcMain.handle('app:getSystemHourCycle', () => {
+    const chosen = (key: string): boolean =>
+      process.platform === 'darwin' && systemPreferences.getUserDefault(key, 'boolean')
+    return systemHourCycle({
+      force24: chosen('AppleICUForce24HourTime'),
+      force12: chosen('AppleICUForce12HourTime'),
+      locale: app.getSystemLocale(),
+      country: app.getLocaleCountryCode()
+    })
+  })
   ipcMain.handle('app:getIdentity', (): AppIdentity => {
     const identity = getDevInstanceIdentity(!app.isPackaged)
     return {

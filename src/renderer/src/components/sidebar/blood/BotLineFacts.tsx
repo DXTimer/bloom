@@ -7,6 +7,9 @@ import {
   useBotSidebarChatRow,
   type useBotSidebarChatFacts
 } from '@/components/bots/sidebar/rows/BotSidebarChats'
+import { botFinishedLabel } from '@/components/bots/sidebar/rows/BotFinishedRow'
+import { toggleBotFinishedLines } from '@/components/bots/work/use-bot-finished-lines'
+import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
 import { repoMarkAppearance } from '@/components/repo/RepoMark'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -32,7 +35,7 @@ import {
   WorktreeCardTitleStatusProvider,
   type TitleStatus
 } from '../workspace-card/surface/worktree-card-title-status'
-import { lineAgentMark } from '../workspace-card/surface/WorktreeCardLineAgent'
+import { lineAgentType } from '../workspace-card/surface/WorktreeCardLineAgent'
 import { worktreeLineEnd } from '../workspace-card/surface/WorktreeCardLineEnd'
 import { useLineProject } from '../workspace-card/surface/WorktreeCardLineProject'
 import { NEW_CARD_MIN_CONTENT_INSET } from '../worktree-list/rows/indentation'
@@ -43,6 +46,9 @@ const ROW = 24
 /** `pl-1` and the glyph's `gap-1.5`, BotSidebarChats.tsx. */
 const CHAT_MARK = { x: 4, size: 12 }
 const MARK_GAP = 6
+/** The check's ink ends before its box does; the shift puts it on the edge the times have. An arrow
+ *  among the checks has its middle where theirs is. */
+const CHECK_SHIFT = 1.5
 /** The project's name under a title: 11/16 high text, pulled up by 4 with 4 under it. */
 const PROJECT_LINE = 16
 const MUTED = 'var(--muted-foreground)'
@@ -102,6 +108,42 @@ export function LinkFacts({
 }
 
 type ChatFacts = ReturnType<typeof useBotSidebarChatFacts>
+
+/** Tells what the row over a chat's finished workers says; draws nothing. */
+export function FinishedRowFacts({
+  book,
+  id,
+  text,
+  bot,
+  chatId,
+  finished: { all, open }
+}: {
+  book: BotFactsBook
+  id: string
+  /** Where the workers' titles start, from the row's left edge. */
+  text: number
+  bot: Bot
+  chatId: string
+  finished: NonNullable<ChatFacts['recent'][number]['finished']>
+}): null {
+  const t = useTranslate()
+  useSaidLine(
+    book,
+    id,
+    {
+      ...PLAIN,
+      text,
+      title: botFinishedLabel(t, all.length),
+      quiet: true,
+      endMarks: [icon(open ? 'fold-down' : 'fold-right', 16, CHECK_SHIFT - 2, MUTED)],
+      endWidth: 12,
+      is: 'fold',
+      open
+    },
+    { open: () => toggleBotFinishedLines(bot, chatId, open) }
+  )
+  return null
+}
 
 /** Tells what one chat's row says; draws nothing. */
 export function ChatLineFacts({
@@ -261,6 +303,8 @@ function endOf(
         endMarks: [{ kind: 'dot', x: 3, size: 6, ink: 'var(--color-red-500)' }],
         endWidth: 9
       }
+    case 'done':
+      return { endMarks: [icon('check', 12, CHECK_SHIFT, MUTED)], endWidth: 12 }
     case 'working':
       return { endMarks: [], endWidth: 0 }
     case null:
@@ -284,14 +328,15 @@ function WorkerLineWithStatus({
   const intlLocale = useIntlLocale()
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
   const project = useLineProject(display.projectBadge || display.projectName, card.worktree)
-  const { fold, mark, showCount, stateShown, hasTimeSlot, at } = worktreeLineEnd(
+  const { fold, mark, showCount, finishedAt, stateShown, hasTimeSlot, at } = worktreeLineEnd(
     card,
     status,
     display
   )
   const showsTime = !stateShown && hasTimeSlot && at !== null
+  const finishedTime = useFinishedWorkerTime(finishedAt)
   const now = useNow(30_000, showsTime)
-  const { agentType, active: agentActive } = lineAgentMark(card, status)
+  const agentType = lineAgentType(card, status)
   const host = useHostMark(card)
   const repos = useAppStoreKey('repos')
   const look = project && repoMarkAppearance(repos, project)
@@ -304,11 +349,7 @@ function WorkerLineWithStatus({
   }
   if (display.agentIcon) {
     if (agentType) {
-      marks.push({
-        ...icon(`agent:${agentType}`, 12, x + 1, 'var(--foreground)'),
-        grey: true,
-        alpha: agentActive ? 0.9 : 0.75
-      })
+      marks.push(icon(`agent:${agentType}`, 12, x + 1, 'var(--foreground)'))
     }
     x += 14 + MARK_GAP
   }
@@ -317,13 +358,13 @@ function WorkerLineWithStatus({
     marks.push({ ...host, x: x + (side - host.size) / 2 })
     x += side + MARK_GAP
   }
-  const unread = card.showUnreadEmphasis || status.unread
+  const unread = (card.showUnreadEmphasis || status.unread) && mark !== 'done'
   const offline = stateShown && !mark && !status.vmState && status.offline
   const time = offline
     ? t('sidebar.cardSlot.offline', 'offline')
     : showsTime
       ? formatUiShortTimeAgo(at, intlLocale, now)
-      : ''
+      : finishedTime
   const active = card.isActiveSurface
   useSaidLine(
     book,
@@ -340,7 +381,7 @@ function WorkerLineWithStatus({
       working: stateShown && mark === 'working',
       active,
       bold: unread,
-      quiet: mark === null && !unread && !active,
+      quiet: (mark === null || mark === 'done') && !unread && !active,
       dimmed: card.isDeleting || (card.isRuntimeDisconnected && !card.windowMarkerOwnerKey),
       foldName: fold
         ? botRowFoldLabel(t, { open: !card.lineageCollapsed, name: card.visibleCardTitle })

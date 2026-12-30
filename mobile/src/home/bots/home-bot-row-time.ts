@@ -4,6 +4,7 @@ import {
 } from '../../../../src/shared/agent-status/contracts/agent-status-freshness'
 import type { BotGroup } from '../../../../src/shared/bots/groups/bot-group'
 import type { BotListWait } from '../../../../src/shared/bots/automations/bot-list-waits'
+import { botRowLineAt } from '../../../../src/shared/bots/sidebar/bot-row-line'
 import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
 import type { BotComputerAnswer } from '../../bots/links/bot-link-host-reads'
 import type { PhoneBot } from '../../bots/core/host-bots-operations'
@@ -104,8 +105,9 @@ function nextBotRowTimeChangeAt(
   if (row.kind !== 'bot') {
     return next
   }
-  if (row.line?.kind === 'activity' && row.line.at !== null) {
-    next = Math.min(next, nextTimeAgoChangeAt(row.line.at, now))
+  const lineAt = botRowLineAt(row.line)
+  if (lineAt !== null) {
+    next = Math.min(next, nextTimeAgoChangeAt(lineAt, now))
   } else if (
     row.line?.kind === 'wait' &&
     row.line.more === 0 &&

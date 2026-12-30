@@ -79,6 +79,8 @@ const chatTreeRead = createBotHostRead<BotChatTreeRead>(
 )
 
 export type BotChatTree = BotChatTreeRead & {
+  /** Workspaces of its group rooms, whose workers its own lists show under Home Chat. */
+  roomWorkspaces?: ReadonlySet<string>
   /** Reads the chat's next 8 finished workers onto its list. */
   loadMore: (chatId: string) => void
   /** Whether the chats have been read. */

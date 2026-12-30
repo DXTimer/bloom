@@ -1,3 +1,4 @@
+import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { memoizeSuccessfulLoad } from '#shared/concurrency/memoize-successful-load'
 import bloodWasmUrl from './wasm/sidebar.wasm?url'
 import type { BloodFeed } from './blood-feed'
@@ -69,7 +70,8 @@ export const BLOOD_TOLD = {
   lineMenu: 27,
   findBot: 28,
   folderMenu: 29,
-  review: 30
+  review: 30,
+  finishedFilter: 31
 } as const
 export type BloodTold = { what: number; at: number }
 
@@ -127,7 +129,7 @@ export async function openBloodSurface(width: number, height: number): Promise<B
   // SAFETY: the wasm file is built from blood/web in this repository, which exports exactly these.
   const e = exports as unknown as BloodExports
   e.__wasm_call_ctors?.()
-  const surface = e.open_surface(width, height, 0)
+  const surface = e.open_surface(width, height, readPrefersReducedMotion() ? 1 : 0)
   const header = e.blood_alloc(HEADER_WORDS * 4, 16) >>> 0
   const rooms = new Map<PlaneName, { at: number; items: number }>()
 

@@ -21,6 +21,7 @@ export function useBotRows(args: {
   open: boolean
   first: boolean
   find: FeedBots['find']
+  filtered: boolean
   onRows: (rows: BloodBotRows) => void
 }): {
   book: BotFactsBook
@@ -29,7 +30,7 @@ export function useBotRows(args: {
   /** The name in the book of each line Blood has. */
   lineKeys: RefObject<readonly string[]>
 } {
-  const { probe, list, look, open, first, find, onRows } = args
+  const { probe, list, look, open, first, find, filtered, onRows } = args
   const { arranged, facts, rows, pinned, grouped, topCount } = list
   const t = useTranslate()
   const pinsName = t('auto.components.sidebar.worktree.list.groups.4aeefc5996', 'Pinned')
@@ -76,9 +77,10 @@ export function useBotRows(args: {
       faces,
       open,
       first,
-      find
+      find,
+      filtered
     }),
-    [shown, pinsName, inFolder, topCount, faces, open, first, find]
+    [shown, pinsName, inFolder, topCount, faces, open, first, find, filtered]
   )
 
   const latest = useRef({ view, onRows })

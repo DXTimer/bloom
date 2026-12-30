@@ -119,6 +119,10 @@ export type BotWorkspaceTask = {
   title: string
   /** The newest task, when it is not the first. */
   latest?: string
+  /** All its workers there are over and the newest did not fail. Absent from older hosts. */
+  done?: true
+  /** When the newest finished; absent where no time is on record. */
+  doneAt?: number
 }
 
 export const CHAT_TREE_CAPS = {
@@ -209,7 +213,7 @@ export function chatFoldSummary(t: BotChatTranslate, counts: ChatFoldCounts): st
     .join(' · ')
 }
 
-/** A manual fold; a chat with none starts folded. */
+/** A manual fold; with none a chat starts folded on the phone and open on the desktop. */
 export type BotChatFold = 'open' | 'folded'
 
 /** Prefix shared by every chat fold key of one bot on one host. */
@@ -220,6 +224,11 @@ export function botChatFoldPrefix(hostId: string, botId: string): string {
 /** One chat of one bot on one host: bot ids are per host, chat ids per bot. */
 export function botChatFoldKey(hostId: string, botId: string, chatId: string): string {
   return `${botChatFoldPrefix(hostId, botId)}${chatId}`
+}
+
+/** The fold of a chat's finished workers, kept among the chats' own; closed until it is opened. */
+export function botChatFinishedFoldId(chatId: string): string {
+  return `${chatId}\u0000finished`
 }
 
 /** Folds kept; the oldest choices go first past this. */
@@ -258,7 +267,7 @@ export function botOwnChatTree<
     workspaceChats: Readonly<Record<string, string>>
     workspaceChatsByHost?: Readonly<Record<string, string>>
   }
->(tree: T): T {
+>(tree: T): T & { roomWorkspaces?: ReadonlySet<string> } {
   const rooms = tree.chats.filter((chat) => isBotGroupMemberSession(chat.chatId))
   const home = tree.chats.find((chat) => chat.origin === 'home' && !chat.closed)
   if (rooms.length === 0 || !home) {
@@ -298,6 +307,11 @@ export function botOwnChatTree<
       roomIds.has(chat.chatId) ? [] : chat === home ? [merged] : [chat]
     ),
     workspaceChats,
+    roomWorkspaces: new Set(
+      Object.entries(tree.workspaceChats).flatMap(([workspace, chatId]) =>
+        roomIds.has(chatId) ? [workspace] : []
+      )
+    ),
     ...(workspaceChatsByHost ? { workspaceChatsByHost } : {})
   }
 }

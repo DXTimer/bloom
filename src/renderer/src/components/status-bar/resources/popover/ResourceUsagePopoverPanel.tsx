@@ -13,6 +13,10 @@ import { renderResourceUsagePopoverBody } from './resource-usage-popover-body'
 import { OrphanTerminalsBanner, ResourceUsageCleanupPanel } from './resource-usage-cleanup-panel'
 import { HostRecoveryBlock } from './resource-usage-host-notice-row'
 import { LocalOnlyGate } from './resource-usage-machine-scope'
+import { LOOK_APP_NAME } from '@/components/looks/look-app-name'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { ComputerVitalsSection } from '../computer/ComputerVitalsSection'
+import { formatTerminalSessionCount } from './resource-manager-terminal-copy'
 import { UsageMachineSwitcher } from '../../usage/UsageMachineSwitcher'
 
 export { ResourceUsageDialogs } from './ResourceUsageDialogs'
@@ -155,6 +159,24 @@ export function ResourceUsagePopoverPanel({
             </p>
           )}
           {daemonUnreachable && renderDaemonUnreachableBanner({ daemonActions }, t)}
+          {!isPairedWebClientWindow() && <ComputerVitalsSection />}
+          <div className="flex shrink-0 items-baseline justify-between gap-3 px-3 pt-2.5 text-2xs text-muted-foreground">
+            <h3 className="min-w-0 truncate">
+              {serverEnvironmentId
+                ? t('resourceManager.usedByAppOn', 'Used by {{app}} and its agents on {{host}}', {
+                    app: LOOK_APP_NAME,
+                    host: controller.machine.shownLabel ?? serverEnvironmentId
+                  })
+                : t('resourceManager.usedByApp', 'Used by {{app}} and its agents', {
+                    app: LOOK_APP_NAME
+                  })}
+            </h3>
+            {controller.triggerSessionCount !== null && (
+              <span className="shrink-0 tabular-nums">
+                {formatTerminalSessionCount(controller.triggerSessionCount, t)}
+              </span>
+            )}
+          </div>
           {(ownerSplit || serverProblem) && (
             <div className="min-h-0 max-h-[40%] overflow-y-auto scrollbar-sleek">
               {renderResourceUsageSummary(

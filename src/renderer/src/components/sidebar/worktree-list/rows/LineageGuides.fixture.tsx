@@ -90,6 +90,8 @@ function setup(newCardStyle: boolean) {
     useAppStore.setState({
       settings: {
         ...getDefaultSettings('/home/fixture'),
+        experimentalUnifiedSidebar: false,
+        experimentalBloodSidebar: false,
         experimentalNewWorktreeCardStyle: newCardStyle
       },
       worktreeCardProperties: ['status', 'branch', 'inline-agents']

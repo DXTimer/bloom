@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import type { PaneManager } from '@/lib/pane-manager/pane-manager'
+import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
+import type { UIZoomDirection } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
 import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
 import { subscribeTerminalZoom } from '@/app-shell/chrome/zoom-dispatch'
 import { safeFit } from '@/lib/pane-manager/terminal-fit/pane-fit'
@@ -32,20 +34,7 @@ export function useTerminalFontZoom({
     const MAX_FONT_SIZE = 32
     const FONT_SIZE_STEP = 1
 
-    return subscribeTerminalZoom((direction) => {
-      const container = containerRef.current
-      if (!container || !getPaneOwnedActiveHelperTextarea(container, document.activeElement)) {
-        return
-      }
-      const manager = managerRef.current
-      if (!manager) {
-        return
-      }
-      const pane = manager.getActivePane()
-      if (!pane) {
-        return
-      }
-
+    const zoomPane = (pane: ManagedPane, direction: UIZoomDirection): void => {
       const globalSize = settingsRef.current?.terminalFontSize ?? 14
       const currentSize = getTerminalFontSizeOverride(pane.leafId) ?? globalSize
 
@@ -66,8 +55,30 @@ export function useTerminalFontZoom({
       overridePendingPaneMetricOptions(pane, { fontSize: nextSize })
       safeFit(pane)
 
-      const percent = Math.round((nextSize / globalSize) * 100)
-      dispatchZoomLevelChanged('terminal', percent)
+      dispatchZoomLevelChanged({
+        type: 'terminal',
+        percent: Math.round((nextSize / globalSize) * 100),
+        canZoomIn: nextSize < MAX_FONT_SIZE,
+        canZoomOut: nextSize > MIN_FONT_SIZE,
+        zoom: (next) => {
+          // The pane can close while its bubble is still up.
+          const live = managerRef.current?.getPanes().find(({ leafId }) => leafId === pane.leafId)
+          if (live) {
+            zoomPane(live, next)
+          }
+        }
+      })
+    }
+
+    return subscribeTerminalZoom((direction) => {
+      const container = containerRef.current
+      if (!container || !getPaneOwnedActiveHelperTextarea(container, document.activeElement)) {
+        return
+      }
+      const pane = managerRef.current?.getActivePane()
+      if (pane) {
+        zoomPane(pane, direction)
+      }
     })
   }, [containerRef, isActive, managerRef, settingsRef])
 }

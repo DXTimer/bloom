@@ -203,10 +203,10 @@ const sidebar = async (visible = true) => {
   }
   return { page, panel, pages: () => browser.contexts().flatMap((each) => each.pages()).length }
 }
-const floats = async ({ page, panel, pages }) => {
+const inStudio = async ({ page, panel, pages }) => {
   const at = await panel.boundingBox()
-  const float = await page.locator('[data-sidebar-floats]').count()
-  return at.x >= 8 && float === 1 && pages() === 1 && !childNamed(native)
+  const look = await page.locator('[data-look-panels]').count()
+  return at.x >= 8 && look === 1 && pages() === 1 && !childNamed(native)
 }
 const native = join(repo, 'blood/out/orca-sidebar')
 const rows = ({ panel }) =>
@@ -215,7 +215,7 @@ start()
 const data = join(root, 'data')
 try {
   let shown = await sidebar()
-  check('it starts with the sidebar floating in its one window', await floats(shown))
+  check('it starts in Studio, in its one window', await inStudio(shown))
   check(
     'it is ready for work',
     await until(() => existsSync(join(data, 'orca-runtime.json')), 30_000)
@@ -356,7 +356,7 @@ try {
   const kept = { ...(await settingsNow()), bloodSidebarLayout: undefined }
   const were = { ...JSON.parse(settings), bloodSidebarLayout: undefined }
   check('and the same settings', JSON.stringify(kept) === JSON.stringify(were))
-  check('a saved window of its own now floats', await floats(shown))
+  check('a saved window of its own now opens in Studio', await inStudio(shown))
   const again = await rows(shown)
   check('and the rows are compact', again.length > 0 && again.every((each) => each < 32), again)
   desk.shot(join(pictures, 'copy-again.png'))

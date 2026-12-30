@@ -1,5 +1,6 @@
 import { Pressable, Text } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
+import { botRowLineAt } from '../../../src/shared/bots/sidebar/bot-row-line'
 import type { Worktree, WorktreeRowView } from '../worktree/workspace-list/workspace-list-types'
 import {
   mobileBotGroupLine,
@@ -104,7 +105,7 @@ export function MobileBotHomeRow({
   // Tapping opens the chat whose words the row shows.
   const pressPaneKey = waiting ? sideChatPaneKey(waiting, bot.line.chatSessionId) : previewPaneKey
   const more = askText && needsYou > 1 ? `+${needsYou - 1}` : null
-  const ageAt = !down && !limitText && !askText && line?.kind === 'activity' ? line.at : null
+  const ageAt = !down && !limitText && !askText ? botRowLineAt(line) : null
   const age = ageAt === null ? null : <BotActivityAge at={ageAt} />
   // The desktop's mark before a thread's label, which leads an activity line.
   const placeSource =

@@ -6893,8 +6893,6 @@
                   "terminalSessionCount_one": "터미널 세션 {{count}}개",
                   "terminalSessionCount_other": "터미널 세션 {{count}}개",
                   "spaceScanReady": "저장 공간 스캔 준비됨",
-                  "sessionsGroupedByWorkspace": "터미널 세션은 워크스페이스별로 그룹화됩니다.",
-                  "noTerminalSessions": "아직 터미널 세션이 없습니다.",
                   "ariaLabel": "리소스 관리자, {{sessions}}",
                   "ariaLabelWithSpaceScan": "리소스 관리자, {{sessions}}, {{spaceScan}}"
                 }
@@ -21619,7 +21617,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI 확대/축소",
         "editorZoom": "편집기 확대/축소",
-        "terminalZoom": "터미널 확대/축소"
+        "terminalZoom": "터미널 확대/축소",
+        "chatZoom": "채팅 확대/축소",
+        "browserZoom": "페이지 확대/축소"
       },
       "issueCopy": {
         "urlCopied": "URL 복사됨",
@@ -29638,7 +29638,6 @@
     "memory": "메모리",
     "trackedMemoryOfCapacity": "물리 RAM {{capacity}} 중 {{tracked}} 집계됨",
     "countUnavailable": "터미널 수를 사용할 수 없음",
-    "openToObserve": "리소스를 열어 터미널 세션을 확인하세요.",
     "refresh": "새로고침",
     "killFailed": "터미널을 종료할 수 없습니다. 마지막으로 관찰된 세션이 유지됩니다.",
     "owner": {
@@ -32992,6 +32991,8 @@
       "replying": "답변 중",
       "replyingIn": "{{place}}에서 답변 중",
       "replyingOn": "{{place}}에 답변 중",
+      "workersBusy_other": "워커 {{count}}개 작업 중",
+      "workersBusy_one": "워커 {{count}}개 작업 중",
       "waitingCount": "대기 중인 이벤트: {{count}}개",
       "settings": "봇 설정…",
       "waitingFor": "{{label}} 대기 중",
@@ -33335,6 +33336,14 @@
       "moreAsks_one": "+{{count}}건의 추가 요청",
       "itemsNeedYou_one": "사용자님을 위해 표시한 항목 {{count}}개"
     },
+    "finishedFilter": {
+      "title": "완료된 워커",
+      "hour": "지난 1시간",
+      "today": "오늘",
+      "week": "지난 7일",
+      "all": "모두",
+      "hidden": "숨기기"
+    },
     "chats": {
       "replying": "답변 중…",
       "replyingState": "답변 중",
@@ -33369,6 +33378,8 @@
       "title": "채팅",
       "search": "채팅 및 워커 검색",
       "searchRetry": "다시 시도",
+      "finishedWorkers_other": "{{count}}개 완료",
+      "finishedWorkers_one": "{{count}}개 완료",
       "showMoreWorkers_other": "워커 {{count}}개 더 보기",
       "runningCount": "{{count}}개 실행 중",
       "showMoreCount": "{{count}}개 더 보기",

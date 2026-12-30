@@ -15,6 +15,12 @@ const SEEN_FIRST_RUN_CONTEXTUAL_TOUR_IDS = [
 ] as const
 const SEEN_FIRST_RUN_FEATURE_INTERACTION_TIMESTAMP = Date.parse('2026-01-01T00:00:00.000Z')
 
+/** Studio is the default; specs of Orca's own workspace list start with this. */
+export const ORCA_SIDEBAR_SETTINGS = {
+  experimentalUnifiedSidebar: false,
+  experimentalBloodSidebar: false
+}
+
 export function getE2ECompletedOnboardingProfile() {
   return {
     settings: {

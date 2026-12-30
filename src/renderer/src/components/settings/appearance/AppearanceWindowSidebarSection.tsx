@@ -21,7 +21,6 @@ import {
   normalizeSettingsSearchQuery,
   type SettingsSearchEntry
 } from '../search/settings-search'
-import { BloodSidebarLayoutSetting } from './BloodSidebarLayoutSetting'
 import { SidebarSectionsSetting } from './SidebarSectionsSetting'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
 
@@ -95,12 +94,6 @@ export function AppearanceWindowSidebarSection({
       ) : null}
 
       <SidebarSectionsSetting
-        settings={settings}
-        updateSettings={updateSettings}
-        forceVisible={forceVisiblePrimary}
-      />
-
-      <BloodSidebarLayoutSetting
         settings={settings}
         updateSettings={updateSettings}
         forceVisible={forceVisiblePrimary}

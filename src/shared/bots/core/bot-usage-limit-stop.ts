@@ -76,6 +76,7 @@ const LIVE_LINES: ReadonlySet<BotRowLine['kind']> = new Set([
   'reading',
   'replying',
   'needYouElsewhere',
+  'workersBusy',
   'workingElsewhere'
 ])
 

@@ -6796,8 +6796,6 @@
                   "terminalSessionCount_other": "{{count}} sessões de terminal",
                   "terminalSessionCount_many": "{{count}} sessões de terminal",
                   "spaceScanReady": "Verificação de espaço pronta",
-                  "sessionsGroupedByWorkspace": "As sessões de terminal são agrupadas por espaço de trabalho.",
-                  "noTerminalSessions": "Nenhuma sessão de terminal ainda.",
                   "ariaLabel": "Gerenciador de Recursos, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Gerenciador de Recursos, {{sessions}}, {{spaceScan}}"
                 }
@@ -24004,7 +24002,9 @@
       "ZoomOverlay": {
         "uiZoom": "Zoom da interface",
         "editorZoom": "Zoom do editor",
-        "terminalZoom": "Zoom do terminal"
+        "terminalZoom": "Zoom do terminal",
+        "chatZoom": "Zoom do chat",
+        "browserZoom": "Zoom da página"
       },
       "issueCopy": {
         "urlCopied": "URL copiada",
@@ -30059,7 +30059,6 @@
     "browserProcesses": "Abas do navegador",
     "sharedAgentProcesses": "Processos de agentes compartilhados",
     "countUnavailable": "contagem de terminais indisponível",
-    "openToObserve": "Abra Recursos para observar as sessões de terminal.",
     "ptys": "PTYs",
     "memory": "Memória",
     "trackedMemoryOfCapacity": "{{tracked}} contabilizados de um total de {{capacity}} de RAM física",
@@ -33016,6 +33015,9 @@
       "replying": "Respondendo",
       "replyingIn": "Respondendo em {{place}}",
       "replyingOn": "Respondendo a {{place}}",
+      "workersBusy_one": "{{count}} worker ocupado",
+      "workersBusy_other": "{{count}} workers ocupados",
+      "workersBusy_many": "{{count}} workers ocupados",
       "waitingCount": "Eventos pendentes: {{count}}",
       "waitingFor": "Aguardando {{label}}",
       "waitingForUntil": "Aguardando {{label}} · até {{time}}",
@@ -33356,6 +33358,14 @@
       "itemsNeedYou_other": "{{count}} itens que marcou para você",
       "itemsNeedYou_many": "{{count}} itens que marcou para você"
     },
+    "finishedFilter": {
+      "title": "Workers concluídos",
+      "hour": "Última hora",
+      "today": "Hoje",
+      "week": "Últimos 7 dias",
+      "all": "Todos",
+      "hidden": "Ocultar"
+    },
     "chats": {
       "home": "Home Chat",
       "untitled": "Novo chat",
@@ -33405,6 +33415,9 @@
       "moreRuns_many": "Mais {{count}} execuções",
       "moreRuns_other": "Mais {{count}} execuções",
       "searchFailed": "Não foi possível buscar os chats deste bot.",
+      "finishedWorkers_one": "{{count}} concluído",
+      "finishedWorkers_other": "{{count}} concluídos",
+      "finishedWorkers_many": "{{count}} concluídos",
       "showMoreWorkers_one": "Mostrar mais {{count}} worker",
       "showMoreWorkers_other": "Mostrar mais {{count}} workers",
       "showMoreWorkers_many": "Mostrar mais {{count}} workers",

@@ -157,13 +157,10 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     experimentalSlackQuestionCards?: boolean
     /** Experimental: combine pack files in shallow clones too. Host-owned; default off. */
     experimentalShallowCloneRepack?: boolean
-    /** Experimental: threads and workspaces share one sidebar list. Unset means no choice, so a
-     *  later default can still apply. */
+    /** Threads and workspaces share one sidebar list. On unless turned off. */
     experimentalUnifiedSidebar?: boolean
-    /** Experimental: Blood draws the Unified sidebar's thread list. Off unless chosen. */
+    /** Blood draws the Unified sidebar's thread list, in the Studio look. On unless turned off. */
     experimentalBloodSidebar?: boolean
-    /** The sidebar's shape, or a look for the whole window. Read with `bloodSidebarLayout()`. */
-    bloodSidebarLayout?: 'attached' | 'floating' | 'studio'
     /** Absent until a choice is made in the Unified sidebar. */
     unifiedSidebarView?: Partial<UnifiedSidebarView>
   } & WslDriveRuntimeAskSetting &

@@ -4,6 +4,8 @@ import { test } from '../../desktop/electron-fixtures/orca-app'
 import { waitForActiveWorktree, waitForSessionReady } from '../../desktop/renderer-probes/store'
 import { dismissSetupScriptPrompts } from './sidebar-setup-prompt'
 
+test.use({ orcaSidebar: true })
+
 test.beforeEach(async ({ orcaPage }) => {
   await orcaPage.setViewportSize({ width: 1440, height: 900 })
   await waitForSessionReady(orcaPage)

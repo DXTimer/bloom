@@ -7,7 +7,7 @@ import { openBotHomeTab } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
-import { botChatFoldKey } from '#shared/bots/chat-tree/bot-chat-tree'
+import { botChatFinishedFoldId, botChatFoldKey } from '#shared/bots/chat-tree/bot-chat-tree'
 import type { BotRowLineChat } from '#shared/bots/sidebar/bot-row-line'
 import {
   botLiveWorkspaceIds,
@@ -18,7 +18,8 @@ import { buildBotSidebarTree, type BotSidebarChatView } from '#shared/bots/sideb
 import type { Worktree } from '#shared/worktree/types'
 import { useBotWorkerLines, type BotWorkerLines } from '../../work/use-bot-worker-lines'
 import { BotChatStatusSlot } from '../../chats/BotChatOriginIcon'
-import { BotWorkerPaging } from '../../work/BotWorkerPaging'
+import { useBotFinishedLines, useShownBotLines } from '../../work/use-bot-finished-lines'
+import { botChatShownLines, BotChatWorkerLines } from './BotChatWorkerLines'
 import { useBotChatPress } from '../../chat-tree/BotChatRowControls'
 import { useConfirmedBotOthersWorkScope } from '@/lib/bot-own-work'
 import type { BotOthersWorkScope } from '#shared/bots/sharing/bot-others-work'
@@ -34,6 +35,7 @@ import {
 import { openBotSession } from '../../chats/bot-session-open'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import {
+  findFinishedRevealChatId,
   findFoldedRevealChatId,
   toRevealHeld,
   useBotsRevealRequest
@@ -79,7 +81,7 @@ export function useBotSidebarChatFacts({
   | 'steps'
   | 'showOlder'
 > & { held: boolean }) {
-  const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
+  const { chats, workspaceChats, workspaceChatsByHost: byHost, roomWorkspaces } = tree
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats, ownChats), [chats, ownChats])
@@ -92,6 +94,21 @@ export function useBotSidebarChatFacts({
     useShallow((s) => foldKeys.map((key) => s.botChatFolds[key]))
   )
   const { hostId } = bot
+  const {
+    input: finished,
+    finishOf,
+    setShown
+  } = useBotFinishedLines({
+    bot,
+    chats,
+    listed,
+    tasks: tree.workspaceTasks,
+    workspaces,
+    lineageChildrenByParentIdentity,
+    lineLive,
+    steps,
+    held
+  })
   const view = useMemo(() => {
     const foldById = new Map(listed.map((chat, index) => [chat.chatId, folds[index]]))
     return buildBotSidebarTree({
@@ -100,35 +117,45 @@ export function useBotSidebarChatFacts({
       workspaces,
       workspaceChats,
       workspaceChatsByHost: byHost,
+      roomWorkspaces,
       botHostId: hostId,
-      foldOf: (chatId) => foldById.get(chatId),
+      // The bot's own arrow folds all of it, so a chat shows its workers until it is folded.
+      foldOf: (chatId) => foldById.get(chatId) ?? 'open',
       stepsOf: (chatId) => steps[chatId] ?? 0,
       activeLine,
-      lineLive
+      lineLive,
+      finished
     })
   }, [
     chats,
     listed,
     workspaceChats,
     byHost,
+    roomWorkspaces,
     hostId,
     workspaces,
     folds,
     steps,
     activeLine,
-    lineLive
+    lineLive,
+    finished
   ])
+  useShownBotLines(view.chats, setShown)
   // A reveal of a worker line under a folded chat opens that chat, once per request.
   const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
   const revealWorker = reveal?.target.hostDown ? undefined : reveal?.target.worker
   const revealNonce = reveal?.nonce ?? null
   const setBotChatFold = appStoreActions.setBotChatFold
   const foldedHolder = findFoldedRevealChatId(view.chats, revealWorker)
+  const finishedHolder = findFinishedRevealChatId(view.chats, revealWorker)
   useEffect(() => {
     if (revealNonce !== null && foldedHolder) {
       setBotChatFold(bot.hostId, bot.id, foldedHolder, 'open')
     }
-  }, [revealNonce, foldedHolder, setBotChatFold, bot.hostId, bot.id])
+    if (revealNonce !== null && finishedHolder) {
+      setBotChatFold(bot.hostId, bot.id, botChatFinishedFoldId(finishedHolder), 'open')
+    }
+  }, [revealNonce, foldedHolder, finishedHolder, setBotChatFold, bot.hostId, bot.id])
   const front = useBotHomeFrontTab(bot.folderWorkspaceId)
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats, lineLive), [chats, lineLive])
   const revealHeld = useMemo(() => toRevealHeld(reveal), [reveal])
@@ -154,7 +181,7 @@ export function useBotSidebarChatFacts({
     (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
   const others = useConfirmedBotOthersWorkScope(bot)
   const down = useBotHostDown(bot.hostId)
-  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, hostId)
+  const workerLines = useBotWorkerLines(view.notes, tree.workspaceTasks, finishOf, hostId)
   return { view, recent, older, front, frontRowShown, others: down ? null : others, workerLines }
 }
 
@@ -271,7 +298,10 @@ export function BotSidebarChats({
   const visibleRootWorkers = useMemo(
     () =>
       onShortcutWorkersChange
-        ? [...recent.flatMap((chatView) => (chatView.open ? chatView.lines : [])), ...view.stray]
+        ? [
+            ...recent.flatMap((chatView) => (chatView.open ? botChatShownLines(chatView) : [])),
+            ...view.stray
+          ]
         : null,
     [onShortcutWorkersChange, recent, view.stray]
   )
@@ -296,8 +326,9 @@ export function BotSidebarChats({
       onOlderFocus={setOlderFocused}
       workerLines={workerLines}
       others={others}
+      started={view.started}
       lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-      onStep={(next) => onStep(chatView.chat.chatId, next)}
+      onStep={onStep}
       onOpen={onOpen}
     />
   )
@@ -382,6 +413,7 @@ export function BotSidebarChat({
   onOlderFocus,
   workerLines,
   others,
+  started,
   lineageChildrenByParentIdentity,
   onStep,
   onOpen
@@ -396,11 +428,13 @@ export function BotSidebarChat({
   onOlderFocus: (chatId: string | null) => void
   workerLines: BotWorkerLines
   others: BotOthersWorkScope | null
+  /** The lines its data says a chat of the bot started. */
+  started: ReadonlySet<Worktree>
   lineageChildrenByParentIdentity: ReadonlyMap<string, Worktree[]>
-  onStep: (steps: number) => void
+  onStep: (chatId: string, steps: number) => void
   onOpen: () => void
 }): React.JSX.Element {
-  const { chat, foldable, open, lines, paging, steps } = view
+  const { chat, foldable, open } = view
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const { title, waiting, label, value } = useBotSidebarChatRow(bot, view, others)
   // A press only switches to the chat; only the chevron shows or hides its workers.
@@ -470,19 +504,15 @@ export function BotSidebarChat({
         </div>
       </BotChatContextMenu>
       {open ? (
-        <div className="-ml-1 flex flex-col gap-1">
-          <AttachedWorktreeCards
-            roots={lines}
-            lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
-            compactLine
-            lineOwnerHostId={bot.hostId}
-            {...workerLines}
-            onOpen={onOpen}
-          />
-          {paging || steps > 0 ? (
-            <BotWorkerPaging lines={lines} paging={paging} steps={steps} onStep={onStep} />
-          ) : null}
-        </div>
+        <BotChatWorkerLines
+          bot={bot}
+          view={view}
+          workerLines={workerLines}
+          started={started}
+          lineageChildrenByParentIdentity={lineageChildrenByParentIdentity}
+          onStep={onStep}
+          onOpen={onOpen}
+        />
       ) : null}
     </div>
   )

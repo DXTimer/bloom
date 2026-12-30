@@ -130,6 +130,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
     hooks: createHooksApi(),
     memory: {
       getSnapshot: () => Promise.resolve(null),
+      readComputerVitals: () => Promise.resolve(null),
       // The web client reads no local host, so it has nothing to warn about.
       readPerfNoticeSignals: () => Promise.resolve(null),
       countHiddenBrowserPages: () => Promise.resolve(0),

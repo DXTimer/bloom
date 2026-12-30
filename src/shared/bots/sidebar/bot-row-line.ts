@@ -1,5 +1,5 @@
-// A bot row's second line: what needs the owner, else what the bot is doing or did last across its
-// own chats and threads, else what it waits for; a wait is passive and can last days, so it never hides activity.
+// A bot row's second line: what needs the owner, else how many workers are busy, else what the bot is
+// doing or did last across its own chats and threads, else what it waits for; a wait is passive and can last days, so it never hides activity.
 // The desktop sidebar and the phone's Bots list both pick it here, each reading its own agent rows.
 import {
   CONNECTOR_SOURCE_NAMES,
@@ -32,9 +32,11 @@ export type BotRowLine =
       at: number | null
       paneKey?: string
     }
-  /** Its chats and threads are quiet; this many of its runs and workers wait on the owner. */
+  /** This many wait on the owner: its runs and workers, or a chat that does not say what it asks. */
   | { kind: 'needYouElsewhere'; count: number }
-  /** Its chats and threads are quiet; this many of its runs and workers are working. */
+  /** This many of its workers are working; `at` is its own newest chat's or thread's. */
+  | { kind: 'workersBusy'; count: number; at: number | null }
+  /** Its chats and threads are quiet; this many of its runs are working. */
   | { kind: 'workingElsewhere'; count: number }
   /** Nothing else to say; with several waits only their count, `more` past the first. */
   | { kind: 'wait'; wait: BotListWait; more: number }
@@ -64,7 +66,7 @@ export type BotRowLineReader<R> = {
   /** Stopped on a question or approval for the owner. */
   needsYou: (row: R) => boolean
   updatedAt: (row: R) => number
-  /** What the agent itself reported, or null when it has said nothing yet. */
+  /** What the agent itself reported, without its commands; null when it has said nothing yet. */
   status: (row: R, now: number) => string | null
   at: (row: R) => number | null
 }
@@ -85,6 +87,8 @@ export type BotRowLineInput<R> = {
   /** Its own side chats, once read; until then, and from an older host, they count as the rest do. */
   chats?: readonly BotRowLineChat[]
   waits: readonly BotListWait[]
+  /** What its chats ask the owner, by pane, where the app reads it; the agent rows of a chat do not say. */
+  questions?: ReadonlyMap<string, string>
   /** Its workers' workspaces, live; older hosts and surfaces without them send none. */
   workers?: Pick<BotWorkspaceLiveCounts, 'permission' | 'working'>
   /** The bot's Needs you count (`botNeedsYouCount`), where it is read: the count the line falls back
@@ -104,8 +108,8 @@ function threadPlace(link: BotRowLineLink): BotRowPlace {
   return { source: link.source, label: link.place ?? key ?? CONNECTOR_SOURCE_NAMES[link.source] }
 }
 
-/** Paused; else what needs the owner, its chats' or threads' first, then the rest's; else what is
- *  working, the same way; else its newest activity since its Chat began; a wait only when none says
+/** Paused; else what needs the owner, its chats' or threads' first, then the rest's; else its busy
+ *  workers; else what is working, its chats and threads first; else its newest activity since its Chat began; a wait only when none says
  *  anything. */
 export function selectBotRowLine<R>(
   input: BotRowLineInput<R>,
@@ -150,22 +154,26 @@ export function selectBotRowLine<R>(
   const needYouElsewhere =
     input.needsYou ??
     others.filter(read.needsYou).length + (workers?.permission ?? 0) + (input.itemsNeedingYou ?? 0)
-  const workingElsewhere =
-    others.filter((row) => read.live(row) && !read.needsYou(row)).length + (workers?.working ?? 0)
+  const workingElsewhere = others.filter((row) => read.live(row) && !read.needsYou(row)).length
   const newestOf = (only: (row: R) => boolean) =>
     newestBotActivity(
       candidates.filter(({ row }) => only(row)),
       ({ row }) => read.updatedAt(row)
     )
-  const say = (pick: { row: R; place: BotRowPlace | null; paneKey: string }): BotRowLine => {
-    const text = read.status(pick.row, input.now)
+  const say = (
+    pick: { row: R; place: BotRowPlace | null; paneKey: string },
+    text = read.status(pick.row, input.now)
+  ): BotRowLine => {
     return text
       ? { kind: 'activity', place: pick.place, text, at: read.at(pick.row), paneKey: pick.paneKey }
       : { kind: 'replying', place: pick.place, paneKey: pick.paneKey }
   }
   const asking = newestOf(read.needsYou)
   if (asking) {
-    return say(asking)
+    const line = say(asking, input.questions?.get(asking.paneKey))
+    return line.kind === 'activity'
+      ? line
+      : { kind: 'needYouElsewhere', count: Math.max(1, needYouElsewhere) }
   }
   if (needYouElsewhere > 0) {
     return { kind: 'needYouElsewhere', count: needYouElsewhere }
@@ -177,6 +185,10 @@ export function selectBotRowLine<R>(
       input.links.some((link) => starting.has(link.sessionId)))
   ) {
     return { kind: 'reading' }
+  }
+  if (workers?.working) {
+    const newest = newestOf(() => true)
+    return { kind: 'workersBusy', count: workers.working, at: newest && read.at(newest.row) }
   }
   const working = newestOf(read.live)
   if (working) {
@@ -198,6 +210,11 @@ export function selectBotRowLine<R>(
   // A deadline that has passed is the wait's end, not a wait.
   const [wait, ...moreWaits] = input.waits.filter((w) => w.by === undefined || w.by > input.now)
   return wait ? { kind: 'wait', wait, more: moreWaits.length } : null
+}
+
+/** When what the line says happened, for the row's age; null where it says no time. */
+export function botRowLineAt(line: BotRowLine | null | undefined): number | null {
+  return line?.kind === 'activity' || line?.kind === 'workersBusy' ? line.at : null
 }
 
 /** The non-Home chat pane a row's line previews (side chat or thread), or undefined when the line
@@ -265,6 +282,11 @@ export function botRowLineText(
       return t('bots.panel.needYou', '{{count}} need you', {
         count: line.count,
         defaultValue_one: '{{count}} needs you'
+      })
+    case 'workersBusy':
+      return t('bots.row.workersBusy', '{{count}} workers busy', {
+        count: line.count,
+        defaultValue_one: '{{count}} worker busy'
       })
     case 'workingElsewhere':
       return t('bots.panel.working', '{{count}} working', { count: line.count })

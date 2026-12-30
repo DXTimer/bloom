@@ -20,6 +20,8 @@ import {
 import { splitMarkerEchoCommand } from '../terminal/input/terminal-marker-echo-command'
 import { waitForPtyShellEcho } from '../terminal/lifecycle/terminal-pty-readiness'
 
+test.use({ orcaSidebar: true })
+
 async function createWorkspace(page: Page, name: string): Promise<void> {
   await openSidebarWorkspaceComposer(page)
   const dialog = page.getByRole('dialog', { name: /Create (Workspace|Worktree)/i })

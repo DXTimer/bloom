@@ -9535,6 +9535,8 @@
     "row": {
       "replyingIn": "正在 {{place}} 中回覆",
       "replyingOn": "正在 {{place}} 上回覆",
+      "workersBusy_other": "{{count}} 個工作者忙碌中",
+      "workersBusy_one": "{{count}} 個工作者忙碌中",
       "paused": "已暫停",
       "reading": "正在閱讀你的訊息",
       "replying": "正在回覆",

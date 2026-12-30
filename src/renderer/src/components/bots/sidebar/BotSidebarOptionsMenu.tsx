@@ -35,8 +35,10 @@ import {
 import {
   BOT_SIDEBAR_SORT_CHOICES,
   countActiveBotSidebarFilters,
+  FINISHED_WORKER_FILTERS,
   type BotSidebarSortBy
 } from '../../../../../shared/bots/sidebar/bot-sidebar-view'
+import { FINISHED_FILTER_LABELS, finishedFilterTitle } from './finished-filter-labels'
 import { BOT_SORT_LABELS } from './ordering/bot-manual-sort-switch'
 import { appStoreActions } from '@/store/actions'
 
@@ -135,6 +137,16 @@ export function BotSidebarOptionsMenu({
         choices={choices}
         value={view.sortBy}
         onChange={(sortBy) => setView({ sortBy })}
+      />
+      <OptionChoiceSubmenu
+        label={finishedFilterTitle(t)}
+        choices={FINISHED_WORKER_FILTERS.map((id) => ({
+          id,
+          label: FINISHED_FILTER_LABELS[id](t),
+          description: null
+        }))}
+        value={view.finishedWorkers}
+        onChange={(finishedWorkers) => setView({ finishedWorkers })}
       />
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>

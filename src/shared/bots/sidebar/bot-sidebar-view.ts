@@ -16,6 +16,28 @@ export const BOT_SIDEBAR_SORT_CHOICES = [
 
 export type BotSidebarSortBy = (typeof BOT_SIDEBAR_SORT_CHOICES)[number]['id']
 
+/** Which finished workers list under a bot's chats; the rest only stay out of the list. */
+export const FINISHED_WORKER_FILTERS = ['hour', 'today', 'week', 'all', 'hidden'] as const
+export type FinishedWorkerFilter = (typeof FINISHED_WORKER_FILTERS)[number]
+
+const HOUR_MS = 3_600_000
+
+/** From when on a worker must have finished to be listed. */
+export function finishedWorkersSince(filter: FinishedWorkerFilter, now: number): number {
+  switch (filter) {
+    case 'hour':
+      return now - HOUR_MS
+    case 'today':
+      return new Date(now).setHours(0, 0, 0, 0)
+    case 'week':
+      return now - 7 * 24 * HOUR_MS
+    case 'all':
+      return Number.NEGATIVE_INFINITY
+    case 'hidden':
+      return Number.POSITIVE_INFINITY
+  }
+}
+
 /** The Bots section's "Bot options": how this computer's bots list, on desktop and on a paired phone. */
 export type BotSidebarView = {
   sortBy: BotSidebarSortBy
@@ -28,6 +50,7 @@ export type BotSidebarView = {
   hidePoppedOutBots: boolean
   /** A bot's worker lines with nothing running drop off, as the projects' Hide sleeping. */
   hideSleepingWorkers: boolean
+  finishedWorkers: FinishedWorkerFilter
   /** What worker lines show; a display choice, not a filter. */
   workerDisplay: WorkerRowDisplay
 }
@@ -39,6 +62,7 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
   hideSharedBots: false,
   hidePoppedOutBots: false,
   hideSleepingWorkers: false,
+  finishedWorkers: 'today',
   workerDisplay: {
     projectBadge: false,
     projectName: false,
@@ -72,6 +96,9 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     hideSharedBots: saved.hideSharedBots === true,
     hidePoppedOutBots: saved.hidePoppedOutBots === true,
     hideSleepingWorkers: saved.hideSleepingWorkers === true,
+    finishedWorkers:
+      FINISHED_WORKER_FILTERS.find((filter) => filter === saved.finishedWorkers) ??
+      DEFAULT_BOT_SIDEBAR_VIEW.finishedWorkers,
     workerDisplay: normalizeWorkerDisplay(saved.workerDisplay)
   }
 }

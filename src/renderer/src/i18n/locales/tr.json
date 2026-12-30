@@ -7935,8 +7935,6 @@
                   "terminalSessionCount_one": "{{count}} terminal oturumu",
                   "terminalSessionCount_other": "{{count}} terminal oturumu",
                   "spaceScanReady": "Alan taraması hazır",
-                  "sessionsGroupedByWorkspace": "Terminal oturumları çalışma alanına göre gruplandırılır.",
-                  "noTerminalSessions": "Henüz terminal oturumu yok.",
                   "ariaLabel": "Kaynak Yöneticisi, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Kaynak Yöneticisi, {{sessions}}, {{spaceScan}}"
                 }
@@ -22625,7 +22623,9 @@
       "ZoomOverlay": {
         "uiZoom": "Arayüz Yakınlaştırması",
         "editorZoom": "Düzenleyici Yakınlaştırması",
-        "terminalZoom": "Terminal Yakınlaştırması"
+        "terminalZoom": "Terminal Yakınlaştırması",
+        "chatZoom": "Sohbet Yakınlaştırması",
+        "browserZoom": "Sayfa Yakınlaştırması"
       },
       "issueCopy": {
         "urlCopied": "URL kopyalandı",
@@ -29472,7 +29472,6 @@
     "memory": "Bellek",
     "trackedMemoryOfCapacity": "{{capacity}} fiziksel RAM’in {{tracked}} kadarı izleniyor",
     "countUnavailable": "terminal sayısı alınamıyor",
-    "openToObserve": "Terminal oturumlarını izlemek için Kaynaklar bölümünü açın.",
     "refresh": "Yenile",
     "killFailed": "Terminal sonlandırılamadı. Son gözlemlenen oturumlar korunur.",
     "owner": {
@@ -31926,6 +31925,8 @@
       "replying": "Yanıtlıyor",
       "replyingIn": "{{place}} içinde yanıtlıyor",
       "replyingOn": "{{place}} üzerinde yanıtlıyor",
+      "workersBusy_one": "{{count}} çalışan meşgul",
+      "workersBusy_other": "{{count}} çalışan meşgul",
       "waitingCount": "Beklenen olay sayısı: {{count}}",
       "waitingFor": "{{label}} bekleniyor",
       "waitingForUntil": "{{label}} bekleniyor · {{time}} saatine kadar",
@@ -32259,6 +32260,14 @@
       "itemsNeedYou_one": "Sizin için işaretlediği {{count}} öğe",
       "itemsNeedYou_other": "Sizin için işaretlediği {{count}} öğe"
     },
+    "finishedFilter": {
+      "title": "Tamamlanan çalışanlar",
+      "hour": "Son bir saat",
+      "today": "Bugün",
+      "week": "Son 7 gün",
+      "all": "Tümü",
+      "hidden": "Gizle"
+    },
     "chats": {
       "home": "Home Chat",
       "untitled": "Yeni sohbet",
@@ -32302,6 +32311,8 @@
       "moreRuns_one": "{{count}} çalıştırma daha",
       "moreRuns_other": "{{count}} çalıştırma daha",
       "searchFailed": "Bu botun sohbetlerinde arama yapılamadı.",
+      "finishedWorkers_one": "{{count}} tamamlandı",
+      "finishedWorkers_other": "{{count}} tamamlandı",
       "showMoreWorkers_one": "{{count}} çalışan daha göster",
       "showMoreWorkers_other": "{{count}} çalışan daha göster",
       "runningCount": "{{count}} çalışıyor",

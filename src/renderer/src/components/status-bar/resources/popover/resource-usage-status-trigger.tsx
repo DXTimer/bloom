@@ -1,94 +1,107 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { Activity, AlertTriangle } from 'lucide-react'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { PopoverTrigger } from '@/components/ui/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
-import { translate } from '@/i18n/i18n'
-import type { Translate } from '@/i18n/use-translate'
+import { useTranslate } from '@/i18n/use-translate'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../../composition/status-bar-context-menu-policy'
+import { ComputerVitalsReadout } from '../computer/ComputerVitalsReadout'
 
 export function focusResourceManagerTrigger(): void {
   document.querySelector<HTMLElement>('[data-resource-manager-trigger]')?.focus()
 }
 
-export function renderResourceUsageStatusTrigger(
-  {
-    daemonUnreachable,
-    resourceManagerAriaLabel,
-    spaceScanReady,
-    commitToneClass,
-    triggerSessionCount,
-    orphanCount,
-    resourceManagerTooltipLines,
-    onIntent
-  }: {
-    daemonUnreachable: boolean
-    resourceManagerAriaLabel: string
-    spaceScanReady: boolean
-    commitToneClass: string | null
-    triggerSessionCount: number | null
-    orphanCount: number
-    resourceManagerTooltipLines: { id: string; text: string; emphasized: boolean }[]
-    /** Hover or focus: load the popover body before the click that opens it. */
-    onIntent?: () => void
-  },
-  t: Translate = translate
-): React.JSX.Element {
+type TriggerPointerProps = Pick<
+  React.ComponentProps<'button'>,
+  'onPointerEnter' | 'onPointerLeave' | 'onClick'
+>
+
+export function ResourceUsageStatusTrigger({
+  daemonUnreachable,
+  resourceManagerAriaLabel,
+  spaceScanReady,
+  commitToneClass,
+  triggerSessionCount,
+  orphanCount,
+  otherMachineShown,
+  pointerProps,
+  onIntent
+}: {
+  daemonUnreachable: boolean
+  resourceManagerAriaLabel: string
+  spaceScanReady: boolean
+  commitToneClass: string | null
+  triggerSessionCount: number | null
+  orphanCount: number
+  otherMachineShown: boolean
+  pointerProps: TriggerPointerProps
+  /** Hover or focus: load the popover body before the click that opens it. */
+  onIntent: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const descriptionId = useId()
+  // The web client reads no computer of its own, so it keeps the terminal count.
+  const showsComputer = !isPairedWebClientWindow()
+  const terminalCount = (
+    <>
+      <Activity className={cn('size-3', commitToneClass)} />
+      <span className="text-[11px] tabular-nums text-muted-foreground empty:hidden">
+        {triggerSessionCount}
+        {orphanCount > 0 && (
+          <span className="ml-0.5 text-status-warning-text">({orphanCount})</span>
+        )}
+      </span>
+    </>
+  )
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            data-resource-manager-trigger=""
-            {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-            className="relative inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 hover:bg-accent/70"
-            onPointerEnter={onIntent}
-            onFocus={onIntent}
-            aria-label={
-              daemonUnreachable
-                ? t(
-                    'auto.components.status.bar.ResourceUsageStatusSegment.59f178fe11',
-                    '{{value0}}, daemon unreachable',
-                    { value0: resourceManagerAriaLabel }
-                  )
-                : resourceManagerAriaLabel
-            }
-          >
-            {spaceScanReady ? (
-              <span
-                className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
-                aria-hidden="true"
-              />
-            ) : null}
-            <Activity className={cn('size-3', commitToneClass ?? 'text-muted-foreground')} />
-            <span className="text-[11px] tabular-nums text-muted-foreground empty:hidden">
-              {triggerSessionCount}
-              {orphanCount > 0 && (
-                <span className="ml-0.5 text-status-warning-text">({orphanCount})</span>
-              )}
-            </span>
-            {daemonUnreachable && (
-              <AlertTriangle
-                className="size-3 text-yellow-500"
-                aria-label={t(
-                  'auto.components.status.bar.ResourceUsageStatusSegment.ca95d077db',
-                  'Daemon unreachable'
-                )}
-              />
+    <PopoverTrigger asChild>
+      <button
+        type="button"
+        data-resource-manager-trigger=""
+        {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
+        {...pointerProps}
+        className="relative inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 text-muted-foreground hover:bg-accent/70 data-[state=open]:bg-accent"
+        onPointerEnter={(event) => {
+          onIntent()
+          pointerProps.onPointerEnter?.(event)
+        }}
+        onFocus={onIntent}
+        aria-describedby={showsComputer ? descriptionId : undefined}
+        aria-label={
+          daemonUnreachable
+            ? t(
+                'auto.components.status.bar.ResourceUsageStatusSegment.59f178fe11',
+                '{{value0}}, daemon unreachable',
+                { value0: resourceManagerAriaLabel }
+              )
+            : resourceManagerAriaLabel
+        }
+      >
+        {spaceScanReady ? (
+          <span
+            className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
+            aria-hidden="true"
+          />
+        ) : null}
+        {showsComputer ? (
+          <ComputerVitalsReadout
+            descriptionId={descriptionId}
+            otherMachineShown={otherMachineShown}
+            narrow={terminalCount}
+          />
+        ) : (
+          terminalCount
+        )}
+        {daemonUnreachable && (
+          <AlertTriangle
+            className="size-3 text-status-warning"
+            aria-label={t(
+              'auto.components.status.bar.ResourceUsageStatusSegment.ca95d077db',
+              'Daemon unreachable'
             )}
-          </button>
-        </PopoverTrigger>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={6}>
-        <div className="space-y-0.5">
-          {resourceManagerTooltipLines.map((line) => (
-            <div key={line.id} className={line.emphasized ? 'text-primary' : ''}>
-              {line.text}
-            </div>
-          ))}
-        </div>
-      </TooltipContent>
-    </Tooltip>
+          />
+        )}
+      </button>
+    </PopoverTrigger>
   )
 }

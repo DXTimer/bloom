@@ -5,7 +5,9 @@ import {
   type ProgramStatusPresentation
 } from '../../program-status/presentation'
 import { agentNoUpdateLabel, type AgentRowState } from './agent-row-decay-state'
-import { formatAgentToolPreview } from './agent-row-tool-preview'
+import { CODEX_ASYNC_QUESTION_TOOL } from '../../native-chat/input/questions/codex-async-question-input'
+import { isAskUserQuestionTool } from '../lifecycle/agent-question-answered-intent'
+import { agentRowToolInput, formatAgentToolPreview } from './agent-row-tool-preview'
 import { agentVerdictStatusLine } from './agent-verdict-status-line'
 
 export type CompactAgentStatusEntry = Parameters<typeof agentVerdictStatusLine>[0] &
@@ -23,6 +25,8 @@ export function compactAgentStatusLine(args: {
   /** Without `noUpdate` the silence line reads in English, as mobile shows it. */
   labels: { stopping: string; monitoring: string; noUpdate?: typeof agentNoUpdateLabel }
   lastAssistantMessage?: string
+  /** Of the tools, says only what the agent asks its user, never a command; null while one runs. */
+  hidesTools?: boolean
 }): string | null {
   const { entry, state, presentation } = args
   // Program-reported blocks need user attention before other row details.
@@ -49,6 +53,11 @@ export function compactAgentStatusLine(args: {
     return args.labels.monitoring
   }
   const toolPreview = formatAgentToolPreview(entry, state)
+  if (toolPreview && args.hidesTools) {
+    const asks =
+      isAskUserQuestionTool(entry.toolName) || entry.toolName === CODEX_ASYNC_QUESTION_TOOL
+    return (asks && agentRowToolInput(entry, state)) || null
+  }
   if (toolPreview) {
     return toolPreview
   }

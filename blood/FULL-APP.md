@@ -2,30 +2,23 @@
 
 **Yes, it can.** Orca runs with the Blood sidebar in place of the React one, inside its one window. This is still the short version; the route comparison, the full table of functions, the speed measurement and the owner's decisions follow.
 
-## Two shapes, one route
+## One look, one route
 
-- **Floating (the default)**: a rounded panel that lies loose in the window, 8 px from the edges and the content.
-- **Attached**: the same sidebar against the edge of the window, where the React one is.
+The sidebar is a panel in Studio, the look of the whole window. It is Blood code as WebAssembly, drawn on a canvas in Orca's page. Orca's own code works out the rows, so the list and its order are Orca's.
 
-Both are the same Blood code as WebAssembly, drawn on a canvas in Orca's page. Orca's own code works out the rows, so the list and its order are Orca's. Settings > Appearance > Window look switches between them and Studio; Settings > Experimental switches back to React.
+The earlier looks, Attached and Floating, are gone. A profile that saved one of them opens in Studio and keeps its other settings. Orca's own sidebar stays: it shows when Blood fails or is switched off in Settings > Experimental, and in windows for one project, bot or workspace.
 
 **The native figures in [SPEED.md](SPEED.md) do not hold for this route.** Electron's start and memory are already paid, and Chromium draws.
 
-| Picture                                                                                   | What runs                                                       |
-| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| [floating.png](pictures/floating.png)                                                     | Floating, with threads and bots                                 |
-| [floating-bots-folded.png](pictures/floating-bots-folded.png)                             | The bots folded to their pictures                               |
-| [floating-no-bots.png](pictures/floating-no-bots.png)                                     | No bots yet                                                     |
-| [floating-hidden.png](pictures/floating-hidden.png)                                       | Hidden: no gap stays                                            |
-| [floating-wide.png](pictures/floating-wide.png)                                           | Made wider by its edge                                          |
-| [floating-setting.png](pictures/floating-setting.png)                                     | The setting                                                     |
-| [attached.png](pictures/attached.png)                                                     | Attached                                                        |
-| [beside-react.png](pictures/beside-react.png), [folded](pictures/beside-react-folded.png) | Blood left, React right: same threads, bots, width and settings |
-| [private-copy-open.png](pictures/private-copy-open.png)                                   | The private copy, laid out as on the Mac                        |
+| Picture                                                   | What runs                                       |
+| --------------------------------------------------------- | ----------------------------------------------- |
+| [studio.png](pictures/studio.png)                         | Studio, with threads and bots                   |
+| [studio-bots-folded.png](pictures/studio-bots-folded.png) | The bots folded to their pictures               |
+| [studio-no-bots.png](pictures/studio-no-bots.png)         | No bots yet                                     |
+| [studio-hidden.png](pictures/studio-hidden.png)           | The sidebar hidden: the content takes its place |
+| [studio-wide.png](pictures/studio-wide.png)               | Made wider by its edge                          |
 
-All are screenshots of the running app on Linux. The threads and bots are test content, and their agents are stand-ins.
-
-**Beside React at double size**, text and icons are within one or two device pixels, and the letter spacing is even. The chats under each bot and the search button for bots came later and are not in these pictures.
+All are screenshots of the running app on a Mac. The threads and bots are test content, and their agents are stand-ins.
 
 ## How the bots work
 
@@ -39,8 +32,6 @@ React still does this for the bots:
 - **Orca's own list of bots during a drag**, from the fourth pixel of movement until the drop, Escape, or a lost window or pointer. It lies over Blood's list, so where a bot may land, the marks and the scrolling at the edge are Orca's.
 - **The search field with its results, and the dialogs**, laid over the room Blood leaves for them.
 
-One thing is not taken over: in Orca, the chats under a bot stay as they are while the pointer or the focus is in the list; here a chat that becomes an older one may make way then. A menu that is open on it stays.
-
 ## What still happens twice
 
 Between two frames of the page Blood runs as often as needed, but the canvas is painted once, and only what changed goes to Blood. This stays double for now:
@@ -51,17 +42,17 @@ Between two frames of the page Blood runs as often as needed, but the canvas is 
 
 ## What was proved, and how
 
-All in the running app, built from this branch, on a private screen of a Linux server without a graphics card.
+All in the running app, built from this branch. The first two ran on a Mac, with a window that was never shown; the last on a private screen of a Linux server, before Studio became the only look.
 
-- `tools/app/prove-floating.mjs`, 22 steps, all pass: the panel's place, compact rows, bots (open, menu, rename, plus, folded faces), resizing with the status bar following, hiding and Control-B, the setting, Attached, a saved "own window" that now floats, a chosen two-line view that stays, and no empty strip when the Bots section is off.
-- `tools/app/prove.mjs`, for the threads, menus, Search, New and Done in Attached: all pass.
-- `tools/app/try-copy.mjs`: the private copy in a made-up home folder, with every file change traced. No file in that home changed. Built again over a used copy with the old window chosen, it floats, has compact rows, and keeps its workspaces and settings. The only writes elsewhere went to the copy's own folder in `/tmp`, used because the test's path is very long.
+- `tools/app/prove-studio.mjs`, 23 steps, all pass: a saved earlier look that opens in Studio, the panel's place, compact rows, bots (open, menu, rename, plus, folded faces), resizing, hiding and Control-B, no other look in Settings, Orca's own sidebar with Blood off, a chosen two-line view that stays, and no empty strip when the Bots section is off.
+- `tools/app/prove.mjs`, for the threads, menus, Search, New and Done: all pass.
+- `tools/app/try-copy.mjs`: the private copy in a made-up home folder, with every file change traced. No file in that home changed. Built again over a used copy with the old window chosen, it opened in one window, had compact rows, and kept its workspaces and settings. The only writes elsewhere went to the copy's own folder in `/tmp`, used because the test's path is very long.
 
 **Not tried on a Mac yet:** the place of the three window buttons in the panel, dragging the window by it, full screen, and speed. The build script changed (one step fewer) and has not run on a Mac in this form.
 
 ## React and Blood in one build
 
-Both sidebars are in every build, so they can be compared with the same app and threads. `tools/app/spinner.mjs` does that on Linux. One run of 10 seconds each, all of the app's processes together:
+Both sidebars are in every build, so they can be compared with the same app and threads. `tools/app/spinner.mjs` does that on Linux. The run below was made with the two earlier looks: 10 seconds each, all of the app's processes together:
 
 |                 | One spinner     | Nothing moving | Memory, nothing moving |
 | --------------- | --------------- | -------------- | ---------------------- |
@@ -69,7 +60,7 @@ Both sidebars are in every build, so they can be compared with the same app and 
 | Blood, Floating | 24.0%           | 5.8%           | 781 MB                 |
 | Blood, Attached | 22.4%           | 11.8%          | 784 MB                 |
 
-**No gain shows here.** With one run each, the differences are no larger than the noise: Floating and Attached are the same drawing, yet differ by 6 points at rest. Blood drew 11.8 times a second with a spinner and at most 0.1 times without.
+**No gain shows here.** With one run each, the differences are no larger than the noise: Floating and Attached were the same drawing, yet differ by 6 points at rest. Blood drew 11.8 times a second with a spinner and at most 0.1 times without.
 
 On a MacBook with an M5 Pro, in a window of 1800 by 1043 points that was never shown, three samples of 20 seconds each, all processes together: a ring that repaints the sidebar 12 times a second, as it was before, 7 to 12% of a core; the ring on its own layer, as it is now, about 6%; a ring that stands still 0.4%. What is left is Chromium putting out 12 frames a second for the window, and Orca's own rings do the same. A turning animation by timer was not cheaper.
 
@@ -82,7 +73,7 @@ On a MacBook with an M5 Pro, in a window of 1800 by 1043 points that was never s
 - **Its makers call it experimental.** It runs on the page's main thread, like Blood.
 - **It is larger.** Their full gallery is 25.5 MB, or 7.1 MB compressed. A sidebar needs less, but I did not measure how much. Blood's file is 0.9 MB, or 0.27 MB compressed.
 
-**What could be reused:** the rows as JSON, the numbers for clicks, the bots' data, the menus, the settings, the floating panel in CSS, and the Mac copy's scripts. **What would be new:** the glue between the page and Rune, and a web build of the trial's sidebar without its live part, which uses a socket and threads that a page does not have. A Rune copy needs its own name, app ID and folders beside this one.
+**What could be reused:** the rows as JSON, the numbers for clicks, the bots' data, the menus, the settings, the panel in CSS, and the Mac copy's scripts. **What would be new:** the glue between the page and Rune, and a web build of the trial's sidebar without its live part, which uses a socket and threads that a page does not have. A Rune copy needs its own name, app ID and folders beside this one.
 
 ## Left of the separate window
 

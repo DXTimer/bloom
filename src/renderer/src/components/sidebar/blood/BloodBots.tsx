@@ -46,7 +46,9 @@ import { BotDragList, type BotDragListHandle } from './BotDragList'
 import type { GuestPlace } from './BotGuest'
 import { BotGuests, type BotGuestsHandle, type GuestId } from './BotGuests'
 import { BotRowsFacts, isActiveBotRow } from './BotRowsFacts'
+import { BotListHeld } from './BotListFacts'
 import { useBotInView } from './use-bot-in-view'
+import { useBotListHeld } from './use-bot-list-held'
 import { useBotPress, type BotPress } from './use-bot-press'
 import { useBotRows } from './use-bot-rows'
 import { useBotScroll } from './use-bot-scroll'
@@ -171,6 +173,7 @@ function BotRows({
       : search.showingResults
         ? 'results'
         : 'field'
+  const filtered = useAppStoreKey('botSidebarView', (view) => view.finishedWorkers !== 'all')
   const { book, shown, spots, lineKeys } = useBotRows({
     probe,
     list,
@@ -178,6 +181,7 @@ function BotRows({
     open,
     first,
     find,
+    filtered,
     onRows
   })
 
@@ -191,6 +195,8 @@ function BotRows({
   const above = search.open ? FIND_FIELD : first && shown.length > 0 ? FIRST_BOT : 0
   const listTop = open && place && !search.showingResults ? place.top + above : undefined
   const listHeight = place ? place.height - above : 0
+
+  const held = useBotListHeld({ mirror, controls, top: listTop, height: listHeight })
 
   const buttonOf = useCallback(
     (control: BloodControl | undefined): HTMLButtonElement | null =>
@@ -349,6 +355,9 @@ function BotRows({
           }
         }
       }
+      if (what === BLOOD_TOLD.finishedFilter) {
+        return { kind: 'finishedFilter' }
+      }
       const kind =
         what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu
           ? 'bot'
@@ -422,20 +431,23 @@ function BotRows({
     >
       <FolderActions ref={folderMenu} />
       <div ref={stand} data-bot-sidebar-list="" hidden />
-      <span ref={probe} className="invisible absolute" />
-      <BotRowsFacts
-        book={book}
-        shown={shown}
-        facts={facts}
-        permissions={permissions}
-        savedIds={savedIds}
-        pinned={pinned}
-        allBots={allBots}
-        open={open}
-        activeId={activeId}
-        activeGroupId={activeGroupId}
-        onReview={onReview}
-      />
+      {/* The attribute gives it the color of the app's tree lines. */}
+      <span ref={probe} data-worktree-lineage-guides="" className="invisible absolute" />
+      <BotListHeld value={held}>
+        <BotRowsFacts
+          book={book}
+          shown={shown}
+          facts={facts}
+          permissions={permissions}
+          savedIds={savedIds}
+          pinned={pinned}
+          allBots={allBots}
+          open={open}
+          activeId={activeId}
+          activeGroupId={activeGroupId}
+          onReview={onReview}
+        />
+      </BotListHeld>
       <BotGuests
         ref={guests}
         renaming={renameShown ? renameId : null}

@@ -48,7 +48,11 @@ import {
   WorktreeCardLineProject,
   WorktreeCardLineProjectName
 } from '../surface/WorktreeCardLineProject'
-import { WorktreeCardLineEnd, worktreeLineMark } from '../surface/WorktreeCardLineEnd'
+import {
+  WorktreeCardLineEnd,
+  isFinishedLine,
+  worktreeLineMark
+} from '../surface/WorktreeCardLineEnd'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import { ReviewIcon } from '@/components/github/review-status-icon'
 import { getReviewStatusLabel, STALE_REVIEW_SHIMMER } from '../review/worktree-review-presentation'
@@ -82,8 +86,9 @@ function CardTitle({
   const isWindowMarker = Boolean(card.windowMarkerOwnerKey || card.windowMarkerLabel)
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
-  const unread = card.showUnreadEmphasis || rolledUpUnread
-  const quietLine = worktreeLineMark(useWorktreeCardTitleStatus()) === null && card.compactLine
+  const status = useWorktreeCardTitleStatus()
+  const unread = (card.showUnreadEmphasis || rolledUpUnread) && !isFinishedLine(card, status)
+  const quietLine = worktreeLineMark(status) === null && card.compactLine
   return (
     <WorktreeTitleInlineRename
       displayName={card.visibleCardTitle}

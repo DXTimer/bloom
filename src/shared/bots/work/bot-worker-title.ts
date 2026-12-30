@@ -4,6 +4,7 @@ import { getRuntimePathBasename } from '../../file-access/cross-platform-path'
 import type { Worktree } from '../../worktree/types'
 import { clipActivityTitle } from './bot-activity-recorded-workers'
 import type { BotWorkspaceTask } from '../chat-tree/bot-chat-tree'
+import type { finishedBotWorkspaces } from '../sidebar/bot-sidebar-tree'
 import type { BotChatTreePlaced } from '../chat-tree/bot-chat-tree-model'
 import { botDispatchHost, botWorkspaceHostKey } from '../workspaces/bot-workspace-chats'
 
@@ -21,8 +22,12 @@ export function botWorkspaceTasks(
   type Titled = BotChatTreePlaced['dispatch'] & { title: string }
   const newest = new Map<string, Titled>()
   const firstOfWorker = new Map<string, Titled>()
+  const open = new Set<string>()
   for (const { dispatch } of placed) {
     const { worktreeId, title } = dispatch
+    if (worktreeId && !dispatch.settled) {
+      open.add(botWorkspaceHostKey(botDispatchHost(dispatch), worktreeId))
+    }
     if (!worktreeId || !title) {
       continue
     }
@@ -50,7 +55,10 @@ export function botWorkspaceTasks(
         key,
         {
           title: clipActivityTitle(title),
-          ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) })
+          ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) }),
+          ...(open.has(key) || latest.failed
+            ? {}
+            : { done: true as const, ...(latest.undated ? {} : { doneAt: latest.at }) })
         }
       ]
     })
@@ -66,13 +74,30 @@ export function botWorkerTasks(
   tasks: Readonly<Record<string, BotWorkspaceTask>> | undefined,
   botHostId: string
 ): BotWorkerTaskOf {
-  return ({ id, hostId = LOCAL_EXECUTION_HOST_ID }) => {
-    if (!tasks || (hostId === LOCAL_EXECUTION_HOST_ID && hostId !== botHostId)) {
-      return undefined
-    }
-    const key = botWorkspaceHostKey(hostId === botHostId ? LOCAL_EXECUTION_HOST_ID : hostId, id)
-    return Object.hasOwn(tasks, key) ? tasks[key] : undefined
+  return (worktree) => {
+    const key = tasks && botHostKeyOf(worktree, botHostId)
+    return key && Object.hasOwn(tasks, key) ? tasks[key] : undefined
   }
+}
+
+/** The viewer's row as the bot's host names it; undefined for one only the viewer's computer has. */
+function botHostKeyOf(
+  { id, hostId = LOCAL_EXECUTION_HOST_ID }: Pick<Worktree, 'id' | 'hostId'>,
+  botHostId: string
+): string | undefined {
+  return hostId === LOCAL_EXECUTION_HOST_ID && hostId !== botHostId
+    ? undefined
+    : botWorkspaceHostKey(hostId === botHostId ? LOCAL_EXECUTION_HOST_ID : hostId, id)
+}
+
+/** `finished` as `finishedBotWorkspaces` gives it, by the bot's host's own names. */
+export function botWorkspaceFinish(
+  finished: ReturnType<typeof finishedBotWorkspaces>,
+  worktree: Pick<Worktree, 'id' | 'hostId'>,
+  botHostId: string
+): { at: number | undefined } | undefined {
+  const key = botHostKeyOf(worktree, botHostId)
+  return key === undefined ? undefined : finished.get(key)
 }
 
 type NamedWorktree = Pick<Worktree, 'displayName' | 'displayNameMode' | 'path' | 'branch'>

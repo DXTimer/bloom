@@ -12,13 +12,17 @@ import {
   useListedBotItemsNeedingOwner
 } from '@/lib/bot-catalog'
 import { botAttentionCount, usePublishedBotNeedsYou } from '../../needs-you/bot-needs-you-published'
-import { useStructuredAgentSessionsStarting } from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
+import {
+  useStructuredAgentSessionQuestions,
+  useStructuredAgentSessionsStarting
+} from '@/components/native-chat/session/status/structured-agent-session-status-hooks'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { formatUiRelativeTime } from '@/i18n/relative-time-format'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { chatPaneKey } from '../../../../../../shared/agent-session/view/structured-agent-session-projection'
+import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { AgentStatusEntry } from '../../../../../../shared/agent-status/contracts/agent-status-types'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
@@ -36,6 +40,7 @@ import {
   type BotRowStatus
 } from '../../../../../../shared/bots/sidebar/bot-row-status'
 import {
+  botRowLineAt,
   botRowLineText,
   botRowReplyingAt
 } from '../../../../../../shared/bots/sidebar/bot-row-line'
@@ -149,6 +154,15 @@ export function useBotRowLine(
     [bot.paused, bot.chatSessionId, links]
   )
   const startingSessionIds = useStructuredAgentSessionsStarting(sessionIds, botTarget(bot))
+  const chatSessions = useMemo(
+    () => paneKeys.flatMap((paneKey) => chatPaneKeySessionId(paneKey) ?? []),
+    [paneKeys]
+  )
+  const asked = useStructuredAgentSessionQuestions(chatSessions, botTarget(bot))
+  const questions = useMemo(
+    () => new Map([...asked].map(([sessionId, text]) => [chatPaneKey(sessionId), text])),
+    [asked]
+  )
   const waits = useBotWaits(bot)
   const pairedServerAsk = useBotPairedServerAsk(bot)
   const statusWorkers = useBotStatusWorkerWorkspaces(skipHostReads ? null : bot, home)
@@ -212,6 +226,7 @@ export function useBotRowLine(
     chatStartedAt: bot.chatStartedAt,
     links,
     chats,
+    questions,
     waits,
     workers,
     needsYou: needsYou ?? published ?? undefined,
@@ -253,9 +268,8 @@ export function botRowLineAge(
   now: number,
   intlLocale: string
 ): string | null {
-  return line?.kind === 'activity' && line.at !== null
-    ? formatUiShortTimeAgo(line.at, intlLocale, now)
-    : null
+  const at = botRowLineAt(line)
+  return at === null ? null : formatUiShortTimeAgo(at, intlLocale, now)
 }
 
 export function BotActivityAge({ at }: { at: number }): React.JSX.Element {

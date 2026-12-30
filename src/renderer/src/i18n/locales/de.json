@@ -8007,8 +8007,6 @@
                   "terminalSessionCount_one": "{{count}} Terminal-Sitzung",
                   "terminalSessionCount_other": "{{count}} Terminal-Sitzungen",
                   "spaceScanReady": "Speicherplatz-Scan bereit",
-                  "sessionsGroupedByWorkspace": "Terminal-Sitzungen sind nach Arbeitsbereich gruppiert.",
-                  "noTerminalSessions": "Noch keine Terminal-Sitzungen.",
                   "ariaLabel": "Ressourcenverwaltung, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Ressourcenverwaltung, {{sessions}}, {{spaceScan}}"
                 }
@@ -22708,7 +22706,9 @@
       "ZoomOverlay": {
         "uiZoom": "Oberflächenzoom",
         "editorZoom": "Editorzoom",
-        "terminalZoom": "Terminalzoom"
+        "terminalZoom": "Terminalzoom",
+        "chatZoom": "Chatzoom",
+        "browserZoom": "Seitenzoom"
       },
       "issueCopy": {
         "urlCopied": "URL kopiert",
@@ -30039,7 +30039,6 @@
     "memory": "Arbeitsspeicher",
     "trackedMemoryOfCapacity": "{{tracked}} von {{capacity}} physischem Arbeitsspeicher erfasst",
     "countUnavailable": "Terminal-Anzahl nicht verfügbar",
-    "openToObserve": "Ressourcen öffnen, um Terminal-Sitzungen zu beobachten.",
     "refresh": "Aktualisieren",
     "killFailed": "Das Terminal konnte nicht beendet werden. Die zuletzt beobachteten Sitzungen bleiben erhalten.",
     "owner": {
@@ -32679,6 +32678,8 @@
       "replying": "Antwortet",
       "replyingIn": "Antwortet in {{place}}",
       "replyingOn": "Antwortet auf {{place}}",
+      "workersBusy_one": "{{count}} Worker aktiv",
+      "workersBusy_other": "{{count}} Worker aktiv",
       "waitingCount": "Ausstehende Ereignisse: {{count}}",
       "settings": "Bot-Einstellungen…",
       "waitingFor": "Wartet auf {{label}}",
@@ -33022,6 +33023,14 @@
       "itemsNeedYou_one": "{{count}} Element für dich markiert",
       "itemsNeedYou_other": "{{count}} Elemente für dich markiert"
     },
+    "finishedFilter": {
+      "title": "Fertige Worker",
+      "hour": "Letzte Stunde",
+      "today": "Heute",
+      "week": "Letzte 7 Tage",
+      "all": "Alle",
+      "hidden": "Ausblenden"
+    },
     "chats": {
       "replying": "Antwortet…",
       "replyingState": "Antwortet",
@@ -33056,6 +33065,8 @@
       "title": "Chats",
       "search": "Chats und Worker durchsuchen",
       "searchRetry": "Erneut versuchen",
+      "finishedWorkers_one": "{{count}} fertig",
+      "finishedWorkers_other": "{{count}} fertig",
       "showMoreWorkers_one": "{{count}} weiteren Worker anzeigen",
       "showMoreWorkers_other": "{{count}} weitere Worker anzeigen",
       "runningCount": "{{count}} laufend",

@@ -1,5 +1,4 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useWindowLook } from '@/components/looks/use-window-look'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -76,15 +75,14 @@ function Blood({
   } = useBloodRows(actions, view, look)
 
   const t = useTranslate()
-  const studio = useWindowLook() === 'studio'
   const feed = useMemo(() => {
     const { words } = shown.feed
     return {
       ...shown.feed,
       bots: botRows.feed,
-      words: studio ? { ...words, threads: t('studio.projects', 'Projects') } : words
+      words: { ...words, threads: t('studio.projects', 'Projects') }
     }
-  }, [shown, botRows, studio, t])
+  }, [shown, botRows, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     if (subject) {

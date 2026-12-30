@@ -384,7 +384,6 @@ export function RemoteBrowserPagePane({
         imageRef={imageRef}
         keyboardProxyRef={keyboardProxyRef}
         attachKeyboardProxy={attachKeyboardProxy}
-        feedbackBadgeRef={zoom.feedbackBadgeRef}
         find={find}
         hasFrame={frameState.hasFrame}
         streamFrameUrlRef={frameState.streamFrameUrlRef}

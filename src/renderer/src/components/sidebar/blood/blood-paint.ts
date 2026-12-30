@@ -75,17 +75,35 @@ function clipTo(context: CanvasRenderingContext2D, [x, y, w, h, ...radii]: Clip)
 }
 
 function paintQuad({ context }: BloodPainter, { quads }: BloodFrame, at: number): void {
-  const fill = colorAt(quads, at + 56)
-  if (!fill || quads.getUint32(at + 32, true) !== 0) {
+  if (quads.getUint32(at + 32, true) !== 0) {
     return
   }
-  context.fillStyle = fill
-  context.beginPath()
-  context.roundRect(
-    ...rectAt(quads, at),
-    [0, 2, 4, 6].map((offset) => half(quads, at + 40 + offset))
-  )
-  context.fill()
+  const fill = colorAt(quads, at + 56)
+  const line = half(quads, at + 48)
+  const ink = line > 0 ? colorAt(quads, at + 64) : null
+  const [x, y, w, h] = rectAt(quads, at)
+  const radii = [0, 2, 4, 6].map((offset) => half(quads, at + 40 + offset))
+  if (fill) {
+    context.fillStyle = fill
+    context.beginPath()
+    context.roundRect(x, y, w, h, radii)
+    context.fill()
+  }
+  if (ink) {
+    // A stroke lies on both sides of its path, a border inside the box.
+    const inset = line / 2
+    context.strokeStyle = ink
+    context.lineWidth = line
+    context.beginPath()
+    context.roundRect(
+      x + inset,
+      y + inset,
+      w - line,
+      h - line,
+      radii.map((radius) => Math.max(0, radius - inset))
+    )
+    context.stroke()
+  }
 }
 
 const drawings = new WeakMap<HTMLImageElement, Map<string, OffscreenCanvas>>()

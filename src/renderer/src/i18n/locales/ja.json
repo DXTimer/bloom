@@ -6891,8 +6891,6 @@
                   "terminalSessionCount_one": "{{count}} 件のターミナルセッション",
                   "terminalSessionCount_other": "{{count}} 件のターミナルセッション",
                   "spaceScanReady": "スペースのスキャンが完了しました",
-                  "sessionsGroupedByWorkspace": "ターミナルセッションはワークスペースごとにグループ化されます。",
-                  "noTerminalSessions": "ターミナルセッションはまだありません。",
                   "ariaLabel": "リソースマネージャー、{{sessions}}",
                   "ariaLabelWithSpaceScan": "リソースマネージャー、{{sessions}}、{{spaceScan}}"
                 }
@@ -21615,7 +21613,9 @@
       "ZoomOverlay": {
         "uiZoom": "UI ズーム",
         "editorZoom": "エディターのズーム",
-        "terminalZoom": "ターミナルのズーム"
+        "terminalZoom": "ターミナルのズーム",
+        "chatZoom": "チャットのズーム",
+        "browserZoom": "ページのズーム"
       },
       "issueCopy": {
         "urlCopied": "URL をコピーしました",
@@ -29622,7 +29622,6 @@
     "memory": "メモリ",
     "trackedMemoryOfCapacity": "物理メモリ {{capacity}} のうち {{tracked}} を集計",
     "countUnavailable": "ターミナル数を取得できません",
-    "openToObserve": "リソースを開いてターミナルセッションを監視します。",
     "refresh": "更新",
     "killFailed": "ターミナルを終了できませんでした。最後に観測されたセッションを保持しています。",
     "owner": {
@@ -33033,6 +33032,8 @@
       "replying": "返信中",
       "replyingIn": "{{place}} で返信中",
       "replyingOn": "{{place}} で返信中",
+      "workersBusy_other": "{{count}} 件のワーカーが作業中",
+      "workersBusy_one": "{{count}} 件のワーカーが作業中",
       "waitingCount": "待機中のイベント：{{count}} 件",
       "settings": "ボットの設定…",
       "waitingFor": "{{label}} を待機中",
@@ -33376,6 +33377,14 @@
       "moreAsks_one": "ほか {{count}} 件のリクエスト",
       "itemsNeedYou_one": "あなた向けにマークした項目 {{count}} 件"
     },
+    "finishedFilter": {
+      "title": "完了したワーカー",
+      "hour": "過去 1 時間",
+      "today": "今日",
+      "week": "過去 7 日間",
+      "all": "すべて",
+      "hidden": "非表示"
+    },
     "chats": {
       "replying": "返信中…",
       "replyingState": "返信中",
@@ -33410,6 +33419,8 @@
       "title": "チャット",
       "search": "チャットとワーカーを検索",
       "searchRetry": "再試行",
+      "finishedWorkers_other": "{{count}} 件完了",
+      "finishedWorkers_one": "{{count}} 件完了",
       "showMoreWorkers_other": "さらに {{count}} 件のワーカーを表示",
       "runningCount": "実行中 {{count}} 件",
       "showMoreCount": "さらに {{count}} 件を表示",

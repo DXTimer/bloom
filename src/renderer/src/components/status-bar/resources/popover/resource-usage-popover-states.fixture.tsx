@@ -8,6 +8,8 @@ import type {
 import type { PtyListedSession } from '../../../../../../shared/terminal/pty/lifecycle/pty-listed-session'
 import type { WorkspaceSpaceAnalysis } from '../../../../../../shared/workspace-disk-space/workspace-space-types'
 import type { AppState } from '../../../../store/types'
+import type { ComputerVitals } from '../../../../../../shared/diagnostics/computer-vitals'
+import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import type { TerminalTab } from '../../../../../../shared/workspace-layout/terminal-tab-types'
@@ -216,6 +218,17 @@ const SCENARIO_SPACE: WorkspaceSpaceAnalysis = {
   worktrees: []
 }
 
+const VITALS: ComputerVitals = {
+  cpuPercent: 24,
+  memory: { usedBytes: 22 * GiB, totalBytes: 36 * GiB },
+  disk: { freeBytes: 640e9, totalBytes: 2e12 }
+}
+const HIGH_VITALS: ComputerVitals = {
+  cpuPercent: 100,
+  memory: { usedBytes: 34 * GiB, totalBytes: 36 * GiB },
+  disk: { freeBytes: 140e9, totalBytes: 1e12 }
+}
+
 function scenarioStore(kind: ScenarioKind): Partial<AppState> {
   const repo = (id: string, displayName: string): Repo => ({
     id,
@@ -294,14 +307,16 @@ async function openResourcePopover(frame: HTMLElement, width: number): Promise<H
 function popoverScenario(
   kind: ScenarioKind,
   width: number,
-  interact?: (frame: HTMLElement) => Promise<void>
+  interact?: (frame: HTMLElement) => Promise<void>,
+  store?: Partial<AppState>
 ) {
   return defineFixture({
     width: width + 32,
-    store: scenarioStore(kind),
+    store: { ...scenarioStore(kind), ...store },
     setup: () => {
       const snapshot = scenarioSnapshot(kind)
       window.api.memory.getSnapshot = async () => snapshot
+      window.api.memory.readComputerVitals = async () => VITALS
       window.api.pty.listSessions = async () => {
         if (kind === 'stale') {
           throw new Error('Fixture PTY inventory unavailable')
@@ -355,3 +370,36 @@ export const spaceFailed320 = popoverScenario('spaceFailed', 320, async (frame) 
   ].find((el) => el.textContent === 'Scan failed')
   status?.focus()
 })
+
+const BUILD_BOX = [{ id: 'env-build-box', name: 'build-box' }]
+const REMOTE_STORE: Partial<AppState> = {
+  usageMachine: toRuntimeExecutionHostId('env-build-box'),
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the label needs only id and name.
+  runtimeEnvironments: BUILD_BOX as unknown as AppState['runtimeEnvironments']
+}
+
+/** The open session runs on a server: its list is the server's, the totals stay this computer's. */
+export const remote380 = popoverScenario('normal', 380, undefined, REMOTE_STORE)
+
+function barFixture(width: number, vitals: ComputerVitals, store: Partial<AppState> = {}) {
+  return defineFixture({
+    width,
+    store,
+    setup: () => {
+      window.api.memory.readComputerVitals = async () => vitals
+    },
+    render: () => (
+      <div className="@container/status-bar flex h-6 items-center justify-end bg-shell-frame px-3.5 text-xs">
+        <ResourceUsageStatusSegment />
+      </div>
+    ),
+    interact: () => new Promise((resolve) => setTimeout(resolve, 150))
+  })
+}
+
+export const barWide = barFixture(980, VITALS)
+export const barWideHigh = barFixture(980, HIGH_VITALS)
+export const barNumbers = barFixture(700, VITALS)
+export const barIcon = barFixture(500, VITALS)
+export const barIconHigh = barFixture(500, HIGH_VITALS)
+export const barRemote = barFixture(980, VITALS, REMOTE_STORE)

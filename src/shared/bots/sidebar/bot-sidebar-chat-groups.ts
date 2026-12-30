@@ -115,15 +115,19 @@ function addHostClaim(map: Map<string, Set<string>>, worktreeId: string, host: s
   }
 }
 
+/** `recorded`: a Dispatch or the workspace's own stamp names the chat; otherwise it is only where the line is put. */
+type WorkspaceOrigin = { chatId: string; recorded: boolean }
+
 /** Host-aware origin chat resolver: unpaginated host Dispatch > durable CLI origin > unambiguous workspaceChats (#70885). */
-export function createWorkspaceOriginChatResolver(
+export function createWorkspaceOriginResolver(
   chats: readonly BotChatTreeChat[],
   workspaces: readonly BotSidebarWorkspaceLike[],
   workspaceChats: Readonly<Record<string, string>>,
   workspaceChatsByHost?: Readonly<Record<string, string>>,
   botHostId: string = LOCAL_EXECUTION_HOST_ID
-): (workspace: BotSidebarWorkspaceLike) => string | undefined {
+): (workspace: BotSidebarWorkspaceLike) => WorkspaceOrigin | undefined {
   const chatIdBySession = botChatIdBySession(chats)
+  const homeId = chats.find((chat) => chat.origin === 'home' && !chat.closed)?.chatId
   const hostsById = new Map<string, Set<string>>()
   for (const workspace of workspaces) {
     addHostClaim(hostsById, workspace.id, workspaceHostKey(workspace))
@@ -170,21 +174,24 @@ export function createWorkspaceOriginChatResolver(
     if (viewerDispatchByHost) {
       const match = viewerDispatchByHost.get(hostKey)
       if (match !== undefined) {
-        return match
+        return { chatId: match, recorded: true }
       }
-    } else if (!multiHost && Object.hasOwn(workspaceChats, workspace.id)) {
-      return workspaceChats[workspace.id]
     } else {
-      const visibleDispatch = visibleDispatchByHost?.get(hostKey)
-      if (visibleDispatch) {
-        return visibleDispatch.chatId
+      const visible = visibleDispatchByHost?.get(hostKey)?.chatId
+      const chatId =
+        !multiHost && Object.hasOwn(workspaceChats, workspace.id)
+          ? workspaceChats[workspace.id]
+          : visible
+      if (chatId !== undefined) {
+        // An older host also puts a workspace no chat is known for under Home.
+        return { chatId, recorded: chatId === visible || chatId !== homeId }
       }
     }
     const owner = workspace.botOwner
     if (owner?.originChatSessionId && !owner.released) {
       const resolved = chatIdBySession.get(owner.originChatSessionId)
       if (resolved !== undefined) {
-        return resolved
+        return { chatId: resolved, recorded: true }
       }
       // Hidden worker origins on the bot's own host remap to their starter in `workspaceChats`; deleted/other-host origins fall back to Home.
       if (host !== botHostId || multiHost) {
@@ -196,8 +203,16 @@ export function createWorkspaceOriginChatResolver(
     if (multiHost || (viewerDispatchByHost && host !== botHostId)) {
       return undefined
     }
-    return workspaceChats[workspace.id]
+    const chatId = workspaceChats[workspace.id]
+    return chatId === undefined ? undefined : { chatId, recorded: false }
   }
+}
+
+export function createWorkspaceOriginChatResolver(
+  ...input: Parameters<typeof createWorkspaceOriginResolver>
+): (workspace: BotSidebarWorkspaceLike) => string | undefined {
+  const originOf = createWorkspaceOriginResolver(...input)
+  return (workspace) => originOf(workspace)?.chatId
 }
 
 /** The sidebar's chats (`botSidebarListedChats`) in the panel's order, each with the bot workspaces its

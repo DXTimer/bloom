@@ -6,6 +6,7 @@ import {
   repoMarkKey,
   type resolveRepoMarkAppearances
 } from '#shared/repository/appearance/repo-mark-appearance'
+import { finishedFilterTitle } from '@/components/bots/sidebar/finished-filter-labels'
 import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -69,10 +70,16 @@ export type FeedBotLine = FeedFold & {
   /** Only for a link. */
   titleWidth: number
   title: string
+  /** How wide its title is, for the arrow after it. */
+  nameWidth: number
   value: string
   /** A time that says something new. */
   loud: boolean
   needs: string
+  /** The picture of the tree lines past it, from the end of the line before it to its own; 0 is none. */
+  tree: number
+  treeLeft: number
+  treeWidth: number
   /** The painter's numbers for what stands before the title and at the end; 0 is nothing. */
   picture: number
   end: number
@@ -93,6 +100,8 @@ type FeedBot = FeedFold & {
   kind: 'bot' | 'folder' | 'pins'
   /** Room above it, part of its height. */
   above: number
+  /** The room under its box, part of its height; a folder and a heading have no box. */
+  under: number
   indent: number
   /** The name of a folder's options button. */
   menuName: string
@@ -100,6 +109,8 @@ type FeedBot = FeedFold & {
   height: number
   lines: FeedBotLine[]
   name: string
+  /** How wide its name is, for the arrow after it. */
+  nameWidth: number
   line: string
   age: string
   needs: string
@@ -117,6 +128,8 @@ export type FeedBots = {
   first: boolean
   /** The search button, the field under the header, or results in the list's place. */
   find: 'never' | 'shut' | 'field' | 'results'
+  /** The picture of the filter button while it leaves workers out; 0 is the plain button. */
+  filter: number
   items: FeedBot[]
   /** The folded header's faces, as places in `items`. */
   faces: { at: number }[]
@@ -126,6 +139,7 @@ export const NO_FEED_BOTS: FeedBots = {
   open: false,
   first: false,
   find: 'never',
+  filter: 0,
   items: [],
   faces: []
 }
@@ -153,7 +167,8 @@ export type BloodFeed = {
     | 'bots'
     | 'newBot'
     | 'newBotMenu'
-    | 'findBot',
+    | 'findBot'
+    | 'finishedFilter',
     string
   >
   bots: FeedBots
@@ -248,7 +263,8 @@ export function buildBloodRows(args: {
       bots: t('bots.section.title', 'Bots'),
       newBot: t('bots.section.newBot', 'New bot'),
       newBotMenu: t('bots.folders.createMenu', 'New bot, group chat or folder'),
-      findBot: t('bots.search.open', 'Search bots')
+      findBot: t('bots.search.open', 'Search bots'),
+      finishedFilter: finishedFilterTitle(t)
     },
     bots: NO_FEED_BOTS,
     look: args.look.colors,
