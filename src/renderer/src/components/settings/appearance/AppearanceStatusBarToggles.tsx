@@ -4,6 +4,7 @@ import { getProviderDisplayName } from '#shared/agent-usage/display/usage-provid
 import type { ProviderRateLimits } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type { StatusBarItem } from '../../../../../shared/ui-chrome/ui-chrome-types'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
+import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { Checkbox } from '../../ui/checkbox'
 import { ProviderIcon } from '../../status-bar/usage/provider-usage-labels'
@@ -91,7 +92,11 @@ export function AppearanceStatusBarProviders(props: {
             <label
               key={toggle.id}
               data-settings-search-title={toggle.title}
-              className="flex h-6 min-w-0 scroll-mt-6 cursor-pointer items-center gap-2 whitespace-nowrap text-settings-detail text-foreground"
+              className={cn(
+                'flex h-6 min-w-0 scroll-mt-6 cursor-pointer items-center gap-2 whitespace-nowrap text-settings-detail text-foreground',
+                // Its full name does not fit one column.
+                toggle.id === 'token-pass' && 'col-span-2'
+              )}
             >
               <Checkbox
                 checked={statusBarItems.includes(toggle.id)}
