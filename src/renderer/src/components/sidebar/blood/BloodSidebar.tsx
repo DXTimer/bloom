@@ -24,12 +24,12 @@ import { useBloodArrowKeys } from './use-blood-arrow-keys'
 import { useBloodRows } from './use-blood-rows'
 import { useBloodSurface } from './use-blood-surface'
 
-/** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. */
-export default function BloodSidebar(): React.JSX.Element | null {
+/** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. `covered`: another view shows in its place. */
+export default function BloodSidebar({ covered }: { covered: boolean }): React.JSX.Element | null {
   const actions = useUnifiedThreads((state) => state.actions)
   const settings = useAppStoreKey('settings')
   const view = useMemo(() => unifiedSidebarView(settings), [settings])
-  return actions && view ? <Blood actions={actions} view={view} /> : null
+  return actions && view ? <Blood actions={actions} view={view} covered={covered} /> : null
 }
 
 const ROW_MENU = {
@@ -39,12 +39,20 @@ const ROW_MENU = {
   line: BLOOD_TOLD.lineMenu
 } as const
 
+/** The list's keys, which are free while another view shows. */
+function ListShortcuts(props: Parameters<typeof useThreadListShortcuts>[0]): null {
+  useThreadListShortcuts(props)
+  return null
+}
+
 function Blood({
   actions,
-  view
+  view,
+  covered
 }: {
   actions: UnifiedThreadActions
   view: UnifiedSidebarView
+  covered: boolean
 }): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const rings = useRef<BloodRingsHandle | null>(null)
@@ -66,12 +74,6 @@ function Blood({
     projects,
     cards: subjects
   } = useBloodRows(actions, view, look)
-  useThreadListShortcuts({
-    scroller: mirror,
-    threads: steppable,
-    selectedKey: frontKey,
-    open: actions.open
-  })
 
   const t = useTranslate()
   const studio = useWindowLook() === 'studio'
@@ -200,7 +202,19 @@ function Blood({
   }
 
   return (
-    <div ref={setHost} className="relative isolate min-h-0 flex-1" data-blood-sidebar="">
+    <div
+      ref={setHost}
+      className={cn('relative isolate min-h-0 flex-1', covered && 'hidden')}
+      data-blood-sidebar=""
+    >
+      {covered ? null : (
+        <ListShortcuts
+          scroller={mirror}
+          threads={steppable}
+          selectedKey={frontKey}
+          open={actions.open}
+        />
+      )}
       <canvas
         ref={canvasRef}
         aria-hidden
@@ -251,6 +265,7 @@ function Blood({
             key={control.id}
             type="button"
             data-blood-control={control.id}
+            data-activity-bell={isBell(control) ? '' : undefined}
             aria-label={nameOf(control)}
             aria-describedby={isBell(control) ? bellId : undefined}
             aria-current={control.selected || undefined}
@@ -300,7 +315,7 @@ function Blood({
         botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
         onLeft={() => bots.current?.left()}
       />
-      <BloodBellMark target={bell} />
+      {covered ? null : <BloodBellMark target={bell} />}
       <BloodBots
         ref={bots}
         look={look}
