@@ -11,6 +11,7 @@ pub fn State.fed_by_app(view: f32) -> State {
     s.live = true
     s.rows = [.Edge]
     s.lay_rows()
+    s.fit(view)
     s
 }
 

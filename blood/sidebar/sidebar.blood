@@ -254,7 +254,8 @@ pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .ToggleBots => s.bots_open = !s.bots_open
         .ToggleThreads => s.threads_open = !s.threads_open
         .Scroll { dy, view } => {
-            if view != s.view {
+            // The page's own list already knows its height, also while it slides.
+            if view != s.view && !s.on_page() {
                 s.view = view
                 s.lay_rows()
             }
@@ -669,7 +670,7 @@ priv fn needs_badge(mut v: ui.View<Msg>, s: State, count: str) {
     }
 }
 
-/// SidebarBotsSplit.tsx keeps room for the field and a row or two.
+/// Searching keeps room for the field and a row or two.
 const FIND_FIELD: f32 = 38.0
 const FIND_LEAST: f32 = 148.0
 const FIND_LEAST_ONE: f32 = 96.0
@@ -684,7 +685,64 @@ priv fn find_button(mut v: ui.View<Msg>, s: State, open: bool) {
     name_control(mut v, s, s.words.find_bot)
 }
 
-priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
+/// What stands over the Bots header, between the bots and the Projects header, and a header itself.
+const OVER_BOTS: f32 = 51.5
+const HEADER_H: f32 = 32.0
+const FIRST_BOT_H: f32 = 24.0
+const BOTS_END: f32 = 4.5
+const TO_PROJECTS: f32 = 16.5
+const FOOT_H: f32 = 37.0
+/// Under a folded Projects header, as much as there is over it.
+const DOCK: f32 = 8.0
+
+/// The room from the Bots header to the line over Projects: `list` for the bots and their search field, `rest` stays empty.
+@derive(Copy, Eq, Show)
+pub struct Split { pub list: f32, pub rest: f32, pub projects: f32 }
+
+priv fn least(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+priv fn most(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+
+/// Two lists in one room: one that is short leaves the rest to the other, two long ones get half each.
+pub fn share(room: f32, bots: f32, projects: f32) -> f32 { least(bots, most((room / 2.0).floor(), (room - projects).floor())) }
+
+/// `shut` goes from 0 to 1 as Projects folds: its header slides to the bottom and the bots get all the room, needed or
+/// not, so nothing that happens to a bot moves the header.
+pub fn State.split(s: State, all: Bots, tall: f32, shut: f32) -> Split {
+    let left = most(tall - s.top - OVER_BOTS - 2.0 * HEADER_H - TO_PROJECTS - if s.own_window { FOOT_H } else { 0.0 }, 0.0)
+    let first = if all.first { FIRST_BOT_H } else { 0.0 }
+    let listed = s.bots_open && all.items.len() > 0
+    let end = if !s.bots_open { 0.5 } else if listed { first + BOTS_END } else { first + 1.5 }
+    let list: f32 = 0.0
+    if listed {
+        let free = most(left - end, 0.0)
+        let natural: f32 = 0.0
+        for b in all.items { natural = natural + b.height }
+        let projects: f32 = 0.0
+        for r in s.rows { projects = projects + r.height(s.threads, s.layout) }
+        let finding = all.find is .Field | .Results
+        let asked = if !finding { 0.0 } else if all.items.len() > 1 { FIND_LEAST } else { FIND_LEAST_ONE }
+        list = least(most(share(free, natural + if finding { FIND_FIELD } else { 0.0 }, projects), asked), free)
+    }
+    let open = list + end
+    let block = open + (most(left - DOCK, end) - open) * shut
+    if listed { list = most(block - end, 0.0) }
+    Split { list, rest: most(block - end - list, 0.0), projects: most(left - open, 0.0) }
+}
+
+/// The height of the list of projects in a sidebar this tall. The list has to know it before it is drawn.
+pub fn State.fit(mut s: State, tall: f32) {
+    let view = match s.bots {
+        .Some(all) => s.split(all, tall, 0.0).projects
+        .None => most(tall - OVER_BOTS - HEADER_H, 0.0)
+    }
+    if view != s.view {
+        s.view = view
+        s.lay_rows()
+    }
+}
+
+priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots, shut: f32) {
+    let split = s.split(all, v.vp().h, shut)
     let count = all.items.len()
     v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleBots)
@@ -706,7 +764,7 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
         }
     }
     if !s.bots_open {
-        gap(mut v, "bots-end", 1.0, 0.5)
+        gap(mut v, "bots-end", 1.0, 0.5 + split.rest)
         return
     }
     if all.first {
@@ -720,22 +778,15 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
         }
     }
     if count > 0 {
-        // SidebarBotsSplit.tsx: at most 40% of the sidebar, then the bots scroll on their own.
-        let natural: f32 = 0.0
-        for b in all.items { natural = natural + b.height }
-        let most = v.vp().h * 0.4 - 32.0
         let finding = all.find is .Field | .Results
-        if finding { natural = natural + FIND_FIELD }
-        let least = if !finding { 0.0 } else if count > 1 { FIND_LEAST } else { FIND_LEAST_ONE }
-        let room = if natural < most { natural } else { most }
-        if room < least { room = least }
+        let room = split.list
         if all.find == .Results {
-            gap(mut v, "results", 1.0, room + 4.5)
+            gap(mut v, "results", 1.0, room + BOTS_END)
             return
         }
         if finding {
             gap(mut v, "field", 1.0, FIND_FIELD)
-            room = room - FIND_FIELD
+            room = most(room - FIND_FIELD, 0.0)
         }
         v.scroll("bot-list", ui.Box { h: .Fixed(room), pad: ui.Insets { left: LIST_LEFT, top: 0.0, right: SCROLL_LANE, bottom: 0.0 } }) { mut v =>
             for i in 0..count {
@@ -756,7 +807,7 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots) {
             }
         }
     }
-    gap(mut v, "bots-end", 1.0, if count == 0 { 1.5 } else { 4.5 })
+    gap(mut v, "bots-end", 1.0, if count == 0 { 1.5 + split.rest } else { BOTS_END })
 }
 
 priv fn threads_header(mut v: ui.View<Msg>, s: State) {
@@ -1132,6 +1183,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
 priv fn side(mut v: ui.View<Msg>, s: State) {
     let bg = v.style(ui.Style { bg: if s.on_page() { .None } else { .Some(s.look.tint(s.look.sidebar, 1.0)) } })
+    let shut = v.spring("projects-shut", if s.threads_open { 0.0 } else { 1.0 }, motion.GLIDE)
     v.col("sidebar", ui.Box { h: .Fill, style: bg }) { mut v =>
         if s.top > 0.0 { gap(mut v, "buttons", 1.0, s.top) }
         if !s.list_only {
@@ -1141,7 +1193,7 @@ priv fn side(mut v: ui.View<Msg>, s: State) {
             if s.fed && s.bots is .None {
                 threads_header(mut v, s)
             } else {
-            if s.bots is .Some(all) { app_bots(mut v, s, all) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
+            if s.bots is .Some(all) { app_bots(mut v, s, all, shut) } else if s.live { gap(mut v, "no-bots", 1.0, 32.0) } else { bots(mut v, s) }
             gap(mut v, "c", 1.0, 7.5)
             let line = v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) })
             v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
@@ -1149,7 +1201,7 @@ priv fn side(mut v: ui.View<Msg>, s: State) {
             threads_header(mut v, s)
             }
         }
-        if s.threads_open { thread_list(mut v, s) } else if s.own_window { v.space() }
+        if s.threads_open || (s.bots is .Some(_) && shut < 1.0) { thread_list(mut v, s) } else if s.own_window { v.space() }
         if s.own_window { footer(mut v, s) }
     }
     if s.bench {

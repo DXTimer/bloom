@@ -147,6 +147,8 @@ export function useBloodSurface(args: {
       let published = ''
       /** Only a scroll happened since the buttons were last right. */
       let onlyScrolled = false
+      /** The headers' buttons stand where the step before the last one put them. */
+      let slid = false
 
       stop = () => {
         cancelAnimationFrame(nextFrame)
@@ -240,6 +242,17 @@ export function useBloodSurface(args: {
           setControls(now)
         }
       }
+      /** The headers' buttons carry marks, which would trail behind a header that slides; React is too slow for each frame. */
+      const slideHeaders = (): void => {
+        for (const { id, row, rect } of controlsNow()) {
+          const button = row
+            ? null
+            : canvas.parentElement?.querySelector<HTMLElement>(`[data-blood-control="${id}"]`)
+          if (button) {
+            button.style.top = `${rect[1]}px`
+          }
+        }
+      }
       const paint = (): void => {
         cancelAnimationFrame(nextFrame)
         nextFrame = 0
@@ -257,6 +270,11 @@ export function useBloodSurface(args: {
           publish()
         } else {
           followSoon()
+        }
+        if (moves || slid) {
+          // Also after the last step, for React sees no change when a slide ends where it began.
+          slideHeaders()
+          slid = moves
         }
         if (moves) {
           ask()
