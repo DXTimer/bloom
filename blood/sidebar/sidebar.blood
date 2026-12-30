@@ -876,7 +876,11 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
     let fill = row_fill(mut v, s, selected, ROW_RADIUS)
     v.row("card", ui.Box { h: .Fixed(28.0), align: .Center, style: fill, pad: ui.Insets.xy(ROW_PAD_X, 0.0), gap: ROW_GAP }) { mut v =>
         v.on_click(.Open(at))
-        if t.done { chip(mut v, s, s.projects[t.project]) } else { gap(mut v, "lead", LEAD_W, 1.0) }
+        if t.done {
+            chip(mut v, s, s.projects[t.project])
+        } else {
+            v.row("lead", ui.Box { align: .Center, justify: .Center, ..fixed(LEAD_W, LEAD_W) }) { mut v => glyph(mut v, s, "agent", agent_icon(t.agent)) }
+        }
         // Chromium sets this line 1.5px above the middle of its 16.25px box.
         v.row("words", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: 0.0, bottom: if s.on_page() { 0.0 } else { 3.0 } } }) { mut v =>
             words(mut v, "title", t.title, .Fill, s.look.ink(title_ink(s.look, t, selected), 1.0, 13.0, REGULAR))
@@ -885,7 +889,8 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
             v.image("review", ui.Size { w: 14.0, h: 14.0 }, ui.ImageId { raw: t.review })
             v.decorative()
         }
-        glyph(mut v, s, "agent", agent_icon(t.agent))
+        // A done row's lead is its project.
+        if t.done { glyph(mut v, s, "agent", agent_icon(t.agent)) }
         v.stack("corner", fixed(24.0, 20.0)) { mut v =>
             v.row("rest", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v =>
                 match t.mark() {
