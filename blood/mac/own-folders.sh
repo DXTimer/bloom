@@ -91,6 +91,20 @@ own_cli() {
 
 quoted() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
+# Quits the app, if it is open, as a person would. Fails when it is still there after 30 seconds.
+#   quit_app ROOT NAME
+quit_app() {
+  local tries pids
+  for ((tries = 0; tries < 150; tries++)); do
+    # Only the app itself is started with this flag; its terminal helper, which outlives it on purpose, is not.
+    pids=$(ps -axo pid=,command= | awk -v app="$1/$2.app/" '{ pid = $1; sub(/^ *[0-9]+ +/, ""); if (index($0, app) == 1 && index($0, "--use-mock-keychain")) print pid }')
+    [ -n "$pids" ] || return 0
+    [ "$tries" -gt 0 ] || kill $pids 2> /dev/null || true
+    sleep 0.2
+  done
+  return 1
+}
+
 # Ends what still runs from the old app: the helper that keeps terminals open after quitting. Threads are kept on disk.
 #   end_helpers ROOT NAME
 end_helpers() {

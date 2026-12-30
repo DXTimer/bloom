@@ -1,13 +1,13 @@
 #!/bin/bash
 # Removes Bloom: the app, its folders with all its threads and settings, the build and its tools. No sudo.
-#   blood/mac/undo.sh [--test FOLDER] [--yes]
+#   blood/mac/undo.sh [--dev | --test FOLDER] [--yes]
 set -euo pipefail
 . "$(dirname "$0")/place.sh"
 undo() {
-  local root id name old scheme port test yes remember
+  local root id name old scheme port icon test apart yes remember
   place "$@"
-  [ -f "$root/.made-by-orca-blood" ] || { echo "Bloom is not at $root; nothing removed." >&2; exit 1; }
-  echo "This removes $root, with everything made inside Bloom: its threads, its settings, and any work that is only in $root/home."
+  [ -f "$root/.made-by-orca-blood" ] || { echo "$name is not at $root; nothing removed." >&2; exit 1; }
+  echo "This removes $root, with everything made inside $name: its threads, its settings, and any work that is only in $root/home."
   if [ -z "$yes" ]; then
     read -r -p "Type yes to go on: " answer
     [ "$answer" = yes ] || { echo "Nothing removed."; exit 1; }

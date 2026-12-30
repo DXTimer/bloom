@@ -1,3 +1,17 @@
+# Bloom: read this first
+
+Bloom is the app the person works in every day. Bloom Dev is a second app next to it, for trying changes. You may be running inside Bloom.
+
+- **Work only in this folder**, `~/bloom`, on its branch `bloom-dev`. No other worktree or checkout: Bloom Dev is built from here.
+- **Build only Bloom Dev**, with `dev`. It builds, opens Bloom Dev behind the other windows and runs the checks. `bloom status` says what is where.
+- **Never build into, edit, close or restart Bloom** (`~/Applications/OrcaBlood`), also not to test something. The same for `/Applications/Orca.app`. Read its files only when you need to.
+- **`promote` and `rollback` only when the person asks for that in so many words**, for this change, now. "Looks good" is not that. An agent then runs `promote --yes COMMIT` and ends its turn, because Bloom closes and comes back.
+- **Commit** when a change works in Bloom Dev; only a committed build that passed its checks can be promoted. No lines in commits that credit Claude or another agent.
+- **Nothing is pushed.** There is no remote here, and there should not be one. The person puts Bloom online.
+- Bloom Dev has practice data and signed-out agents. Do not copy threads, settings or sign-ins from Bloom into it.
+
+How it works, and what rollback does with threads: `blood/mac/README.md`.
+
 # Never steal focus
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds Bloom, a private copy of Orca with the Blood sidebar, for the Mac it runs on. No sudo.
-#   blood/mac/build.sh                 from a checkout at ~/Applications/OrcaBlood/code (see README.md)
+#   blood/mac/build.sh                 the first time, from a checkout at ~/Applications/OrcaBlood/code (see README.md)
+#   blood/mac/build.sh --dev           "Bloom Dev", from any other checkout; the command `dev` does this and more
 #   blood/mac/build.sh --test FOLDER   "Bloom Test" into FOLDER, from any checkout, next to the real copy
 # Everything goes into that one folder. undo.sh removes it again.
 set -euo pipefail
@@ -29,16 +30,20 @@ trap explain EXIT
 quiet() { "$@" >> "$log" 2>&1; }
 
 say "1/7 Checking this Mac"
+if [ "$root" = "$HOME/Applications/OrcaBlood" ] && { [ -d "$root/$name.app" ] || [ -d "$root/$old.app" ] || [ -f "$root/build.json" ]; }; then
+  stop "Bloom is installed and changes only through the command promote. Try a change with the command dev, in Bloom Dev."
+fi
 [ "$(uname -sm)" = "Darwin arm64" ] || stop "this is for a Mac with an Apple chip."
 [ "$(id -u)" != 0 ] || stop "run it as yourself, not with sudo."
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] || stop "it needs macOS 14 or newer."
 case $code in *" "*) stop "the checkout may not have a space in its path: $code" ;; esac
-[ -n "$test" ] || [ "$code" = "$(cd "$root" 2>/dev/null && pwd -P)/code" ] || stop "put the checkout at $root/code first (see blood/mac/README.md); this one is at $code."
-if [ -n "$test" ]; then
+[ -n "$test$apart" ] || [ "$code" = "$(cd "$root" 2>/dev/null && pwd -P)/code" ] || stop "put the checkout at $root/code first (see blood/mac/README.md); this one is at $code."
+if [ -n "$test$apart" ]; then
   # The real copy runs from its checkout, so a test build there would change it while it is open.
-  [ ! "$code" -ef "$HOME/Applications/OrcaBlood/code" ] || stop "make a test copy from another checkout; this one belongs to the real copy."
-  # undo.sh removes the whole folder, so it may hold nothing else.
-  [ -f "$root/.made-by-orca-blood" ] || [ -z "$(ls -A "$root" 2> /dev/null)" ] || stop "$root is not empty and not a test copy; choose a new folder."
+  [ ! "$code" -ef "$HOME/Applications/OrcaBlood/code" ] || stop "build this from another checkout; this one belongs to the real copy."
+  [ "$code" = "$root/code" ] || [ ! -f "$code/../.made-by-orca-blood" ] || stop "this checkout is what another copy runs from; build from a checkout of your own."
+  # undo.sh removes the whole folder, so it may hold nothing else. The command dev locks it first.
+  [ -f "$root/.made-by-orca-blood" ] || [ -z "$(ls -A "$root" 2> /dev/null | grep -vx .busy)" ] || stop "$root is not empty and was not made by this script; choose a new folder."
 fi
 xcode-select -p > /dev/null 2>&1 || stop "Apple's developer tools are missing. Run: xcode-select --install"
 for tool in clang git python3 curl shasum codesign plutil ditto; do
@@ -50,6 +55,7 @@ free=$(df -g "$root" | awk 'NR == 2 { print $4 }')
 [ "$free" -ge 15 ] || stop "it needs 15 GB of free space for the build; there are $free GB."
 # Only the app itself is started with this flag; its terminal helper, which outlives it on purpose, is not.
 for each in "$name" "$old"; do
+  [ -z "$apart" ] || break
   if ps -axo command= | grep -F "$root/$each.app/" | grep -F -e --use-mock-keychain | grep -vq grep; then stop "$each is open. Quit it first."; fi
 done
 printf '   macOS %s, %s GB free, code at %s\n' "$(sw_vers -productVersion)" "$free" "$(git -C "$code" rev-parse --short HEAD)"
@@ -100,24 +106,17 @@ say "5/7 Making $name.app"
 step="making the app"
 app=$root/$name.app
 . "$here/own-folders.sh"
+. "$here/make-app.sh"
+if [ -n "$apart" ]; then
+  quit_app "$root" "$name" || stop "$name does not quit."
+  /usr/bin/python3 "$here/bloom.py" copy-code "$code" "$root/code.new"
+  rm -rf "$root/code"
+  mv "$root/code.new" "$root/code"
+  code=$root/code
+fi
 end_helpers "$root" "$name"
 end_helpers "$root" "$old"
-rm -rf "$app"
-ditto node_modules/electron/dist/Electron.app "$app"
-plist=$app/Contents/Info.plist
-for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood; do
-  plutil -replace "${pair%%=*}" -string "${pair#*=}" "$plist"
-done
-plutil -remove CFBundleIconName "$plist" 2> /dev/null || true
-plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
-plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
-cp "$here/icon.icns" "$app/Contents/Resources/electron.icns"
-ditto "$here/app" "$app/Contents/Resources/app"
-plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
-quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
-quiet node --input-type=module -e "
-  import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
-  buildDevSwiftCliHelpers(process.argv[1])" "$app/Contents/MacOS" || echo "   (left out: Orca's small keyboard helpers; the app works without them)"
+make_app "$app" "$code"
 
 say "6/7 Giving it folders of its own"
 step="making its folders"
@@ -133,15 +132,10 @@ printf '%s\n' "$code" > "$root/code.txt"
 
 say "7/7 Signing it for this Mac"
 step="signing the app"
-quiet xattr -cr "$app"
-for program in "$app/Contents/MacOS"/*; do
-  [ "$(basename "$program")" = orca-blood ] || quiet codesign --force --identifier "$id" --sign - "$program"
-done
-quiet codesign --force --deep --sign - "$app"
-quiet codesign --verify --deep --strict "$app"
+sign_app "$app"
 # Else macOS may keep showing the name it knew this file by, and opening the app by its ID could find the old one.
 register=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-if [ -d "$root/$old.app" ]; then
+if [ "$old" != "$name" ] && [ -d "$root/$old.app" ]; then
   quiet "$register" -u "$root/$old.app" || true
   rm -rf "$root/$old.app"
 fi
@@ -152,5 +146,5 @@ HOME=$real "$here/check.sh" "$@"
 cat <<EOF
 
 Ready. Open it with:   open "$app"
-Remove it all with:    $here/undo.sh${test:+ --test "$root"}
+Remove it all with:    $here/undo.sh${*:+ $*}
 EOF

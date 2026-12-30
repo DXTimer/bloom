@@ -1,16 +1,21 @@
 # Which copy the scripts here work on: the person's own, or with "--test FOLDER" one to try things in.
-#   place "$@"      sets root, id, name, old, scheme, port, and test, yes, remember (each empty when not asked for)
+#   place "$@"      sets root, id, name, old, scheme, port, icon, and test, apart, yes, remember (each empty when not asked for)
+# `apart` is a copy that runs from its own copy of the checkout, so the checkout can change while the app is open.
 # `name` is the app: its file, the Dock, the menu bar. `old` is what its file was called before; build.sh replaces that one.
 # The folder, the app ID and the link scheme keep their first names, so threads, permissions and sign-ins stay.
 # Test copies run side by side when their folders are called orca-WORD-test: each WORD is an app of its own.
 place() {
+  # In a terminal of a copy, HOME is that copy's own home folder; these scripts are about the person's.
+  if [ "${HOME##*/}" = home ] && [ -f "$HOME/../.made-by-orca-blood" ]; then HOME=$(eval echo "~$(id -un)"); fi
   local own=$HOME/Applications/OrcaBlood
-  test= yes= remember=
+  test= apart= yes= remember= icon=icon.icns
   root=$own id=blood.orca.private name=Bloom old="Orca Blood" scheme=orca-blood port=6769
   while [ $# -gt 0 ]; do
     case $1 in
       --yes) yes=1 ;;
       --remember) remember=1 ;;
+      --apart) apart=1 ;;
+      --dev) apart=1 root=$HOME/Applications/BloomDev id=blood.bloom.dev name="Bloom Dev" old="Bloom Dev" scheme=bloom-dev port=6759 icon=icon-dev.icns ;;
       --test)
         case ${2:-} in /*) ;; *) echo "--test needs a full path to a folder of its own." >&2; exit 1 ;; esac
         test=1 root=$(real_path "$2") id=blood.orca.test name="Bloom Test" old="Orca Blood Test" scheme=orca-blood-test
@@ -24,12 +29,13 @@ place() {
   local checkout
   checkout=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)
   if holds "$own" "$root"; then echo "$root is in the folder of the real copy." >&2; exit 1; fi
-  if holds "$root" "$own" || holds "$root" "$HOME" || holds "$root" "$checkout"; then
+  if holds "$root" "$own" || holds "$root" "$HOME" || { [ -z "$apart" ] && holds "$root" "$checkout"; }; then
     echo "$root holds the real copy, your home folder or this checkout; choose a folder of its own." >&2; exit 1
   fi
   local word=${root##*/}
   word=${word#orca-} word=${word%-test}
   case $word in blood | *[!a-z]*) return 0 ;; esac
+  [ "$word" != dev ] || icon=icon-dev.icns
   id=blood.orca.test.$word name="Bloom Test $word" old="Orca Test $word" scheme=orca-$word-test port=$((6770 + $(printf %s "$word" | cksum | cut -d' ' -f1) % 200))
 }
 

@@ -18,28 +18,41 @@ open ~/Applications/OrcaBlood/"Bloom.app"
 
 The folder, the app ID and the link scheme keep the names of the first copy, which was called Orca Blood. Threads, sign-ins and macOS's permissions hang on those. Its file `Orca Blood.app` becomes `Bloom.app` at the next build. The name in the window is in `src/renderer/src/components/looks/look-app-name.ts`; the one of the app is in `place.sh`.
 
-## Try things next to it
+## Work on it: Bloom Dev
+
+Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second app with a blue icon and its own folder `~/Applications/BloomDev`, with its own data, home folder, app ID, port and links. Both can be open at the same time. The source is one checkout at `~/bloom`; in Bloom, add that folder as a project.
+
+```sh
+git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remove origin && git checkout -b bloom-dev
+python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/bin, and lets nothing be pushed from ~/bloom
+```
+
+| Command        | What it does                                                                                                |
+| -------------- | ----------------------------------------------------------------------------------------------------------- |
+| `dev`          | Builds `~/bloom` into Bloom Dev, opens it behind the other windows, and runs types, lint, format and tests. |
+| `promote`      | Puts exactly the build that is in Bloom Dev into Bloom. It shows what changes and asks first.               |
+| `rollback`     | Puts the version before back into Bloom. It asks first.                                                     |
+| `bloom status` | Says what is in both, and how the last promote or rollback ended.                                           |
+
+`promote` refuses a build with changes that were not committed, a build whose checks failed, and refuses while an agent works in Bloom. It can be started in Bloom itself: the rest runs apart, waits until no agent works in Bloom, closes it, keeps the old version, and opens the new one. If that does not open well, the old version, its threads and its settings come back by themselves. If the Mac stops halfway, `rollback` puts back what was there. Terminals in Bloom end, as at every update; chats stay.
+
+**Threads after a rollback.** Before each promote and rollback, the threads and settings are copied to `~/Applications/OrcaBlood/saved-data`; the last five copies stay. `rollback` puts back the app and the code, and keeps today's threads, also those made after the promote. An older version can fail to read what a newer one wrote; if it does not open, the newer one comes back. `rollback --data` also puts back the threads and settings of that moment: threads made since then are then no longer in Bloom, only in that folder. Projects, files and the agents' sign-ins are in `home`; neither command changes or copies that folder.
+
+## Try things in a test copy
 
 `blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Bloom Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
 
 ## Update it
 
-Quit Bloom first; the script stops if it is still open. Then, with the new bundle:
-
-```sh
-cd ~/Applications/OrcaBlood/code
-git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca
-git checkout -q -B orca-blood FETCH_HEAD
-blood/mac/build.sh
-```
+With `promote`, see above. `build.sh` only makes Bloom the first time; after that it refuses.
 
 Coming from the first copy, with its two windows: the sidebar now floats inside the one window and its rows are one line high, unless you had chosen two lines yourself.
 
-Only the app is made again. Threads, settings, projects and sign-ins stay, because they are in `data` and `home`, which the script does not replace. Terminals and agents that kept running in the copy after quitting are ended. If git says that local changes would be overwritten, stop: something was changed by hand in `code`.
+Threads, settings, projects and sign-ins stay, because they are in `data` and `home`.
 
 ## If it stops
 
-The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The checkout has to stay where it is, because the app runs from it.
+The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The folder `code` has to stay where it is, because the app runs from it.
 
 ## What to expect
 
@@ -99,4 +112,4 @@ Left over, because macOS or Orca decides:
 ~/Applications/OrcaBlood/code/blood/mac/undo.sh
 ```
 
-It asks first, then ends the copy's programs and removes `~/Applications/OrcaBlood` and the files named after the app. Work that is only in the copy goes with it.
+It asks first, then ends the copy's programs and removes `~/Applications/OrcaBlood` and the files named after the app. Work that is only in the copy goes with it. `undo.sh --dev` does the same for Bloom Dev.

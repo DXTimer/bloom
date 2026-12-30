@@ -10,6 +10,7 @@ import type { PreloadApi } from '../../api-types'
 
 export const updaterApi = {
   off: Boolean(process.env.ORCA_BLOOD_COPY),
+  copyName: process.env.ORCA_BLOOD_COPY && process.env.ORCA_DEV_DOCK_TITLE,
   getStatus: () => ipcRenderer.invoke('updater:getStatus'),
   getVersion: () => ipcRenderer.invoke('updater:getVersion'),
   check: (options) => ipcRenderer.invoke('updater:check', options),

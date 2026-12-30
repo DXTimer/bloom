@@ -1,10 +1,13 @@
-// Makes blood/mac/icon.icns: Orca's own icon with dark red in place of black, so the two are told apart at once.
-//   node blood/mac/draw-icon.mjs [PREVIEW.png]     (the result is in git)
+// Makes blood/mac/icon.icns and icon-dev.icns: Orca's own icon with dark red (Bloom) or blue (Bloom Dev) in place of
+// black, so the three are told apart at once.
+//   node blood/mac/draw-icon.mjs [dev] [PREVIEW.png]     (the result is in git)
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { crc32, deflateSync, inflateSync } from 'node:zlib'
 
-const RED = [150, 16, 28]
+const dev = process.argv[2] === 'dev'
+const preview = process.argv[dev ? 3 : 2]
+const COLOUR = dev ? [20, 78, 176] : [150, 16, 28]
 const SIZE = 1024
 const here = import.meta.dirname
 const file = readFileSync(resolve(here, '../../resources/build/icon.png'))
@@ -35,7 +38,7 @@ for (let y = 0; y < SIZE; y++) {
 }
 for (let at = 0; at < pixels.length; at += 4) {
   const light = (pixels[at] + pixels[at + 1] + pixels[at + 2]) / 765
-  RED.forEach((part, i) => {
+  COLOUR.forEach((part, i) => {
     pixels[at + i] = Math.round(255 * light + part * (1 - light))
   })
 }
@@ -91,8 +94,8 @@ const NAMES = {
 const entries = []
 for (let size = SIZE; size >= 32; size /= 2) {
   const picture = png(size)
-  if (size === 512 && process.argv[2]) {
-    writeFileSync(process.argv[2], picture)
+  if (size === 512 && preview) {
+    writeFileSync(preview, picture)
   }
   for (const name of NAMES[size]) {
     const head = Buffer.alloc(8)
@@ -106,4 +109,4 @@ const body = Buffer.concat(entries)
 const head = Buffer.alloc(8)
 head.write('icns', 'latin1')
 head.writeUInt32BE(body.length + 8, 4)
-writeFileSync(join(here, 'icon.icns'), Buffer.concat([head, body]))
+writeFileSync(join(here, dev ? 'icon-dev.icns' : 'icon.icns'), Buffer.concat([head, body]))
