@@ -2,8 +2,8 @@
 // the question's card in chat send through the same one.
 import { useMemo } from 'react'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import type { Bot } from '../../../../../../shared/bot-types'
-import type { BotItem, BotItemEvent } from '../../../../../../shared/bots/items/bot-items'
+import type { Bot } from '#shared/bot-types'
+import type { BotItem, BotItemEvent } from '#shared/bots/items/bot-items'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { useBotItemCommentAttachments } from '../comments/use-bot-item-comment-attachments'
 import { useBotItemPendingComments } from '../comments/use-bot-item-pending-comments'

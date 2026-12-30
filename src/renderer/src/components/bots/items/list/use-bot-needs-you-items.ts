@@ -2,16 +2,13 @@
 // mark pruner, calling `bots.items.owner.list` with `needsYouOnly: true` and `summary: true` so the host skips
 // non-needs-you open items, Closed pages, counts, item links, worker joins and `.git/HEAD` reads.
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
-import type { Bot } from '../../../../../shared/bot-types'
-import type {
-  BotChangeKind,
-  BotChangeScope
-} from '../../../../../shared/bots/core/bot-change-scope'
-import { BOT_ITEM_LIMITS, type BotItem } from '../../../../../shared/bots/items/bot-items'
-import { mergeNamedBotItems } from '../../../../../shared/bots/items/bot-item-merge'
-import type { BotItemsListRead } from '../../../../../shared/bots/items/bot-item-schema'
-import { botItemsNoticeParts } from '../../../../../shared/bots/items/bot-items-notice-parts'
-import { reuseEqualJson } from '../../../../../shared/reuse-equal-json'
+import type { Bot } from '#shared/bot-types'
+import type { BotChangeKind, BotChangeScope } from '#shared/bots/core/bot-change-scope'
+import { BOT_ITEM_LIMITS, type BotItem } from '#shared/bots/items/bot-items'
+import { mergeNamedBotItems } from '#shared/bots/items/bot-item-merge'
+import type { BotItemsListRead } from '#shared/bots/items/bot-item-schema'
+import { botItemsNoticeParts } from '#shared/bots/items/bot-items-notice-parts'
+import { reuseEqualJson } from '#shared/reuse-equal-json'
 import {
   createBotHostRead,
   useBotHostRead,

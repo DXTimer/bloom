@@ -2,7 +2,7 @@
 // tab does with a connector's page. The overview comes back where it was scrolled.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
-import { createListenerSet } from '../../../../../../shared/collections/listener-set'
+import { createListenerSet } from '#shared/collections/listener-set'
 
 const listeners = createListenerSet()
 
@@ -50,10 +50,10 @@ export function useBotHomeOverviewScroll(
     let frame = 0
     const top = scrolledTo.get(key) ?? 0
     if (returns && top > 0) {
-      element.scrollTop = top
+      element.scrollTo({ top, behavior: 'instant' })
       // Rows outside the view take their real heights a frame later.
       frame = requestAnimationFrame(() => {
-        element.scrollTop = top
+        element.scrollTo({ top, behavior: 'instant' })
       })
     }
     const keep = (): void => void scrolledTo.set(key, element.scrollTop)
