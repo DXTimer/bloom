@@ -12,9 +12,10 @@ import type { UnifiedThreadActions } from '../threads/unified/unified-threads-st
 import type { FeedSessions } from './blood-feed'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 
-/** From blood/sidebar/sidebar.blood: a header with the line under it, and a row. */
-const HEADER = 49
+/** From blood/sidebar/sidebar.blood: a header, a row, and the room under the last one. */
+const HEADER = 32
 const ROW = 28
+const END = 8
 
 /** Recent sessions for Blood, which draws it between Bots and Projects. */
 export function useBloodSessions(actions: UnifiedThreadActions): {
@@ -44,7 +45,7 @@ export function useBloodSessions(actions: UnifiedThreadActions): {
   )
   return {
     feed,
-    height: recent.length === 0 ? 0 : HEADER + (folded ? 0 : recent.length * ROW),
+    height: recent.length === 0 ? 0 : HEADER + (folded ? 0 : recent.length * ROW + END),
     stateOf: (at) => (recent[at] ? threadAgentStateLabel(recent[at], t) : ''),
     answer: ({ what, at }) => {
       if (what === BLOOD_TOLD.toggleSessions) {

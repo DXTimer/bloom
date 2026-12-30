@@ -258,6 +258,10 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         bots_open = b.bool_or("open", false)?
         if b.bool_or("shown", false)? { bots = .Some(read_bots(b)?) }
     }
+    let titles = s.titles
+    if c.opt_field("titles")? is .Some(w) {
+        titles = Titles { bots: w.f64_or("bots", 0.0)?.to_f32(), sessions: w.f64_or("sessions", 0.0)?.to_f32(), threads: w.f64_or("threads", 0.0)?.to_f32() }
+    }
     let sessions: Option<Sessions> = .None
     if c.opt_field("sessions")? is .Some(r) {
         let items: Vec<Session> = []
@@ -273,6 +277,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
         s.rows = l.rows
     }
     if move said is .Some(w) { s.words = w }
+    s.titles = titles
     if look is .Some(l) {
         s.look = l
         s.look.see_through = !s.own_window

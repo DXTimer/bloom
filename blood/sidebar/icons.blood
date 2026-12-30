@@ -32,7 +32,6 @@ pub enum Icon {
     BotRelease
     Terminal
     Settings
-    Clock
 }
 
 /// Where an icon sits in `Images.ids`.
@@ -66,14 +65,13 @@ pub fn Icon.slot(i: Icon) -> u64 {
         .BotRelease => 25
         .Terminal => 26
         .Settings => 27
-        .Clock => 28
     }
 }
 
 /// Drawn size in points.
 pub fn Icon.size(i: Icon) -> f32 {
     match i {
-        .Search | .Clock => 16.0
+        .Search => 16.0
         .Pen | .Filter | .Bell | .Dots | .Codex | .Claude | .Question | .Check | .Alert | .Undo | .BotSearch => 14.0
         .Down | .Right | .Plus | .DoneGroup | .Folder | .Moon | .BotAdd => 12.0
         .FoldAll | .MoreRight | .MoreDown => 10.0
@@ -86,9 +84,6 @@ pub fn Icon.size(i: Icon) -> f32 {
 const TERMINAL: str = "<path d=\"m7 11 2-2-2-2\"/><path d=\"M11 13h4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>"
 
 const SETTINGS: str = "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>"
-
-// lucide Clock, before the title Recent sessions
-const CLOCK: str = "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>"
 
 priv struct Drawing { body: str, stroke: str, rgba: u32, alpha: f32 }
 
@@ -154,8 +149,6 @@ priv fn Drawing.document(d: Drawing, l: Look) -> str {
 pub fn icon_svg(l: Look, slot: u64) -> str {
     let all = drawings(l)
     if slot < all.len() { return all[slot].document(l) }
-    // As soft as the title behind it.
-    if slot == Icon.Clock.slot() { return Drawing { body: CLOCK.clone(), stroke: "2", rgba: l.muted, alpha: 0.8 }.document(l) }
     if slot != Icon.Terminal.slot() && slot != Icon.Settings.slot() { return "" }
     let d = Drawing { body: if slot == Icon.Terminal.slot() { TERMINAL.clone() } else { SETTINGS.clone() }, stroke: "2", rgba: l.muted, alpha: 1.0 }
     d.document(l)
@@ -202,6 +195,5 @@ pub fn Images.load(mut sh: ui.Window, assets: str, scale: f32) -> Images needs {
     out.push(picture(mut sh, "$assets/H1.webp", 64)?)
     out.push(drawn(mut sh, TERMINAL, 28)?)
     out.push(drawn(mut sh, SETTINGS, 28)?)
-    out.push(drawn(mut sh, CLOCK, 32)?)
     Images { ids: move out }
 }

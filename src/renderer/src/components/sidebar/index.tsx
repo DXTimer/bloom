@@ -327,11 +327,12 @@ function Sidebar({
                   ) : (
                     <>
                       {studio ? <StudioSidebarGroup which="nav" /> : null}
-                      {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
                       <BloodSidebarSlot
                         enabled={rowsMounted && !hiddenByRailPage}
                         covered={sidebarBody === 'agents'}
                       >
+                        {/* With Blood, the computers are only in the top bar's menu. */}
+                        {studioGroups ? <StudioSidebarGroup which="computers" /> : null}
                         {!rowsMounted ||
                         ((activityInbox || studio) && sidebarBody === 'agents') ? null : (
                           <SidebarNav

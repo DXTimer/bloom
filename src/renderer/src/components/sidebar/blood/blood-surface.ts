@@ -206,9 +206,9 @@ export async function openBloodSurface(width: number, height: number): Promise<B
       }
     },
     feed(feed) {
-      const { threads, projects, rows, words, look, bots, sessions, ...rest } = feed
+      const { threads, projects, rows, words, titles, look, bots, sessions, ...rest } = feed
       const list = Object.entries({ threads, projects, rows })
-      const others = Object.entries({ words, look, bots, sessions })
+      const others = Object.entries({ words, titles, look, bots, sessions })
       const news = [
         // The rows point into the other two, so these three go together.
         ...(list.filter(([part, value]) => isNews(part, value)).length > 0 ? list : []),

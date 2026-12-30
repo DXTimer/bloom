@@ -179,6 +179,8 @@ export type BloodFeed = {
     | 'sessions',
     string
   >
+  /** How wide the titles of the sections are. */
+  titles: Record<'bots' | 'sessions' | 'threads', number>
   bots: FeedBots
   sessions: FeedSessions
   look: BloodColors
@@ -276,6 +278,7 @@ export function buildBloodRows(args: {
       finishedFilter: finishedFilterTitle(t),
       sessions: t('studio.sessions', 'Recent sessions')
     },
+    titles: { bots: 0, sessions: 0, threads: 0 },
     bots: NO_FEED_BOTS,
     sessions: { open: true, items: [] },
     look: args.look.colors,

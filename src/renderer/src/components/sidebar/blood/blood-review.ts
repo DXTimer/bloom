@@ -16,7 +16,7 @@ import { installWorktreeVisibleRefreshVisibilityListener } from '../worktree-lis
 import type { BloodLook } from './blood-look'
 import type { BloodControl } from './blood-paint'
 
-/** Clear of built-in icons (1..29) and bots' pictures (1000+). */
+/** Clear of built-in icons (1..28) and bots' pictures (1000+). */
 const FIRST_REVIEW_PICTURE = 500
 const ICON_PX = 42
 

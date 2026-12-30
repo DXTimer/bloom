@@ -20,7 +20,7 @@ import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
 import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
-import { useBloodRows } from './use-blood-rows'
+import { measureName, useBloodRows } from './use-blood-rows'
 import { useBloodSessions } from './use-blood-sessions'
 import { useBloodSurface } from './use-blood-surface'
 
@@ -84,12 +84,18 @@ function Blood({
 
   const t = useTranslate()
   const feed = useMemo(() => {
-    const { words } = shown.feed
+    const words = { ...shown.feed.words, threads: t('studio.projects', 'Projects') }
+    const wide = (title: string): number => Math.ceil(measureName(title, 12))
     return {
       ...shown.feed,
+      titles: {
+        bots: wide(words.bots),
+        sessions: wide(words.sessions),
+        threads: wide(words.threads)
+      },
       bots: botRows.feed,
       sessions: sessions.feed,
-      words: { ...words, threads: t('studio.projects', 'Projects') }
+      words
     }
   }, [shown, botRows, sessions.feed, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {

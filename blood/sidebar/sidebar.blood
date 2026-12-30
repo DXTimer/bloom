@@ -73,6 +73,7 @@ pub struct State {
     /// Inside the Orca app: rows and names come from the app, and every click goes back to it (web/surface.blood).
     pub fed: bool = false
     pub words: Words = Words {}
+    pub titles: Titles = Titles {}
     /// The app's bots; none while its Bots section is off.
     pub bots: Option<Bots> = .None
     pub sessions: Sessions = Sessions {}
@@ -177,6 +178,10 @@ pub struct BotLine {
 /// A menu drawn over the sidebar; empty means closed.
 pub struct SideMenu { pub x: f32 = 0.0, pub y: f32 = 0.0, pub items: Vec<MenuLine> = [] }
 pub struct MenuLine { pub label: str, pub line: bool, pub checked: bool, pub danger: bool, pub off: bool, pub more: bool = false }
+
+/// How wide the page draws the titles of the three sections, so their arrows stand equally far off; 0 is not known.
+@derive(Copy, Eq, Show)
+pub struct Titles { pub bots: f32 = 0.0, pub sessions: f32 = 0.0, pub threads: f32 = 0.0 }
 
 /// The sidebar's own words, so the app can hand over translated ones.
 @derive(Eq, Show)
@@ -363,6 +368,13 @@ priv fn section_label(mut v: ui.View<Msg>, s: State, text: str) {
     words(mut v, "label", text, .Hug, s.look.ink(s.look.muted, 0.8, 12.0, SEMIBOLD))
 }
 
+/// The title of Bots, Recent sessions and Projects alike, with its arrow.
+priv fn section_title(mut v: ui.View<Msg>, s: State, text: str, natural: f32, open: bool) {
+    words(mut v, "label", text, if natural > 0.0 { .Fixed(natural) } else { .Hug }, s.look.ink(s.look.muted, 0.8, 12.0, SEMIBOLD))
+    gap(mut v, "before", ARROW_GAP, 1.0)
+    glyph(mut v, s, "chevron", if open { .Down } else { .Right })
+}
+
 struct Bot { name: str, face: Icon }
 
 priv fn fixture_bots() -> Vec<Bot> {
@@ -465,7 +477,11 @@ priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
         }
         v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
     }
-    if shown < count { words(mut v, "rest", " +${count - shown}", .Hug, s.look.ink(s.look.muted, 0.85, 10.0, REGULAR)) }
+    if shown < count {
+        words(mut v, "rest", " +${count - shown}", .Hug, s.look.ink(s.look.muted, 0.85, 10.0, REGULAR))
+        // Else the header would be called "Bots +32".
+        v.decorative()
+    }
 }
 
 priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
@@ -715,14 +731,15 @@ priv fn find_button(mut v: ui.View<Msg>, s: State, open: bool) {
     name_control(mut v, s, s.words.find_bot)
 }
 
-/// What stands over the Bots header, and a header itself.
-const OVER_BOTS: f32 = 51.5
+/// What stands over the first header: Search and New, or on the page only a line, for its top bar has those.
+priv fn State.over_bots(s: State) -> f32 { if s.on_page() { 9.0 } else { 51.5 } }
 const HEADER_H: f32 = 32.0
 const FIRST_BOT_H: f32 = 24.0
 const BOTS_END: f32 = 4.5
 /// Under a section, over the next header: room, a line and room again.
 const TO_NEXT: f32 = 16.5
 const SESSION_H: f32 = 28.0
+const SESSIONS_END: f32 = 8.0
 const FOOT_H: f32 = 37.0
 /// Under a folded Projects header, as much as there is over it.
 const DOCK: f32 = 8.0
@@ -737,16 +754,16 @@ priv fn most(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
 /// Two lists in one room: one that is short leaves the rest to the other, two long ones get half each.
 pub fn share(room: f32, bots: f32, projects: f32) -> f32 { least(bots, most((room / 2.0).floor(), (room - projects).floor())) }
 
-/// Recent sessions with the line under it, `open` from 0 to 1 as it unfolds.
+/// Recent sessions, `open` from 0 to 1 as it unfolds.
 priv fn State.sessions_h(s: State, open: f32) -> f32 {
     let count = s.sessions.items.len()
-    if count == 0 { 0.0 } else { HEADER_H + SESSION_H * count.to_f32() * open + 0.5 + TO_NEXT }
+    if count == 0 { 0.0 } else { HEADER_H + (SESSION_H * count.to_f32() + SESSIONS_END) * open }
 }
 
 /// `shut` goes from 0 to 1 as Projects folds: its header slides to the bottom and the bots get all the room, needed or
 /// not, so nothing that happens to a bot moves the header. `between` is what stands between the two.
 pub fn State.split(s: State, all: Bots, tall: f32, shut: f32, between: f32) -> Split {
-    let left = most(tall - s.top - OVER_BOTS - 2.0 * HEADER_H - TO_NEXT - between - if s.own_window { FOOT_H } else { 0.0 }, 0.0)
+    let left = most(tall - s.top - s.over_bots() - 2.0 * HEADER_H - TO_NEXT - between - if s.own_window { FOOT_H } else { 0.0 }, 0.0)
     let first = if all.first { FIRST_BOT_H } else { 0.0 }
     let listed = s.bots_open && all.items.len() > 0
     let end = if !s.bots_open { 0.5 } else if listed { first + BOTS_END } else { first + 1.5 }
@@ -772,7 +789,7 @@ pub fn State.fit(mut s: State, tall: f32) {
     let between = s.sessions_h(if s.sessions.open { 1.0 } else { 0.0 })
     let view = match s.bots {
         .Some(all) => s.split(all, tall, 0.0, between).projects
-        .None => most(tall - OVER_BOTS - HEADER_H - between, 0.0)
+        .None => most(tall - s.over_bots() - HEADER_H - between, 0.0)
     }
     if view != s.view {
         s.view = view
@@ -785,10 +802,8 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots, shut: f32, between: f
     let count = all.items.len()
     v.row("bots", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleBots)
-        section_label(mut v, s, s.words.bots)
-        gap(mut v, "before", 5.0, 1.0)
+        section_title(mut v, s, s.words.bots, s.titles.bots, s.bots_open)
         if s.bots_open {
-            glyph(mut v, s, "chevron", .Down)
             v.space()
             if all.find != .Never {
                 filter_button(mut v, s, all.filter)
@@ -798,9 +813,9 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots, shut: f32, between: f
             }
             glyph_button(mut v, s, "add", s.words.new_bot_menu, .BotAdd, 24.0, .BotMenu)
         } else {
-            glyph(mut v, s, "chevron", .Right)
             // The label, the arrow and the header's own edges.
-            app_faces(mut v, s, all, v.vp().w - 60.0)
+            gap(mut v, "arrow-end", ARROW_GAP, 1.0)
+            app_faces(mut v, s, all, v.vp().w - 75.0)
             v.space()
         }
     }
@@ -851,34 +866,35 @@ priv fn app_bots(mut v: ui.View<Msg>, s: State, all: Bots, shut: f32, between: f
     gap(mut v, "bots-end", 1.0, if count == 0 { 1.5 + split.rest } else { BOTS_END })
 }
 
+/// On the page every icon starts 16 points from the edge and every text 40, as in the rows over the canvas
+/// (StudioRow.tsx), and a line is as wide as those rows. Elsewhere the sizes of the original hold.
+priv fn State.line_inset(s: State) -> f32 { if s.on_page() { 8.0 } else { 0.0 } }
+priv fn State.list_left(s: State) -> f32 { if s.on_page() { 8.0 } else { LIST_LEFT } }
+priv fn State.row_pad(s: State) -> f32 { if s.on_page() { 8.0 } else { ROW_PAD_X } }
+priv fn State.lead_gap(s: State) -> f32 { if s.on_page() { 8.0 } else { ROW_GAP } }
+
 /// The line between two sections, with as much room over it as under it.
 priv fn section_line(mut v: ui.View<Msg>, s: State, key: str) {
-    v.col(key, ui.Box { h: .Fixed(TO_NEXT + if s.on_page() { 0.0 } else { 0.5 }), pad: ui.Insets { left: 0.0, top: TO_NEXT - 9.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+    v.col(key, ui.Box { h: .Fixed(TO_NEXT + if s.on_page() { 0.0 } else { 0.5 }), pad: ui.Insets { left: s.line_inset(), top: TO_NEXT - 9.0, right: s.line_inset(), bottom: 0.0 } }) { mut v =>
         let line = v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) })
         v.rect("divider", ui.Box { h: .Fixed(1.0), style: line })
     }
 }
 
-/// Its header is one of Bots and Projects, with a clock; its rows are StudioRow.tsx.
+/// Its rows are StudioRow.tsx.
 priv fn sessions(mut v: ui.View<Msg>, s: State, open: f32) {
     let count = s.sessions.items.len()
     v.row("sessions", ui.Box { h: .Fixed(HEADER_H), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleSessions)
-        glyph(mut v, s, "clock", .Clock)
-        gap(mut v, "lead", 8.0, 1.0)
-        section_label(mut v, s, s.words.sessions)
-        gap(mut v, "before", 5.0, 1.0)
-        glyph(mut v, s, "chevron", if s.sessions.open { .Down } else { .Right })
+        section_title(mut v, s, s.words.sessions, s.titles.sessions, s.sessions.open)
         v.space()
     }
     if open > 0.0 {
         let clip = v.style(ui.Style { clip_children: true })
-        v.col("session-list", ui.Box { h: .Fixed(SESSION_H * count.to_f32() * open), style: clip }) { mut v =>
+        v.col("session-list", ui.Box { h: .Fixed((SESSION_H * count.to_f32() + SESSIONS_END) * open), style: clip }) { mut v =>
             for i in 0..count { session_row(mut v, s, i) }
         }
     }
-    gap(mut v, "sessions-end", 1.0, 0.5)
-    section_line(mut v, s, "under-sessions")
 }
 
 priv fn session_row(mut v: ui.View<Msg>, s: State, at: u64) {
@@ -899,7 +915,9 @@ priv fn session_row(mut v: ui.View<Msg>, s: State, at: u64) {
                 .Failed => s.look.tint(s.look.destructive, 1.0)
                 .Off => s.look.tint(s.look.muted, 0.6)
             }
-            v.rect("dot", ui.Box { style: v.style(ui.Style { corners: .Circle, bg: .Some(tone) }), ..fixed(8.0, 8.0) })
+            v.row("lead", ui.Box { align: .Center, justify: .Center, ..fixed(LEAD_W, LEAD_W) }) { mut v =>
+                v.rect("dot", ui.Box { style: v.style(ui.Style { corners: .Circle, bg: .Some(tone) }), ..fixed(8.0, 8.0) })
+            }
             words(mut v, "title", r.title, .Fill, s.look.ink(if r.active { s.look.picked } else { s.look.foreground }, 1.0, 13.0, REGULAR))
             words(mut v, "time", r.time, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) })
         }
@@ -910,15 +928,12 @@ priv fn session_row(mut v: ui.View<Msg>, s: State, at: u64) {
 priv fn threads_header(mut v: ui.View<Msg>, s: State) {
     v.row("threads", ui.Box { h: .Fixed(32.0), align: .Center, pad: ui.Insets { left: 16.0, top: 0.0, right: 8.0, bottom: 0.0 } }) { mut v =>
         v.on_click(.ToggleThreads)
-        section_label(mut v, s, s.words.threads)
-        gap(mut v, "before", 2.0, 1.0)
+        section_title(mut v, s, s.words.threads, s.titles.threads, s.threads_open)
         if !s.threads_open {
-            glyph(mut v, s, "chevron", .Right)
             v.space()
             glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
             return
         }
-        glyph(mut v, s, "chevron", .Down)
         let shown = v.style(when_hovered(true))
         gap(mut v, "between", 4.0, 1.0)
         v.row("fold-all", ui.Box { align: .Center, justify: .Center, style: shown, ..fixed(20.0, 20.0) }) { mut v =>
@@ -979,13 +994,13 @@ priv fn name_width(mut v: ui.View<Msg>, p: Project, most: f32) -> ui.Sizing {
 
 priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
     let bg = v.style(ui.Style { bg: .Some(s.look.tint(s.look.sidebar, 1.0)) })
-    v.row(key, ui.Box { h: .Fixed(HEADING_H), align: .Center, style: bg, pad: ui.Insets { left: 10.0, top: 0.0, right: 0.0, bottom: 2.0 } }) { mut v =>
+    v.row(key, ui.Box { h: .Fixed(HEADING_H), align: .Center, style: bg, pad: ui.Insets { left: s.row_pad(), top: 0.0, right: 0.0, bottom: 2.0 } }) { mut v =>
         match r {
             .Heading { project, folded, hides } => {
                 let p = s.projects[project]
                 v.on_click(.Fold(project))
                 chip(mut v, s, p)
-                gap(mut v, "lead", ROW_GAP, 1.0)
+                gap(mut v, "lead", s.lead_gap(), 1.0)
                 let width = name_width(mut v, p, v.vp().w - 70.0)
                 words(mut v, "name", p.name, width, s.look.ink(s.look.title, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
@@ -993,7 +1008,7 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                 v.space()
                 v.stack("end", ui.Box { align: .End, ..fixed(46.0, 20.0) }) { mut v =>
                     if hides is .Some(m) {
-                        v.row("hidden", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { left: 0.0, top: 0.0, right: 6.0, bottom: 0.0 } }) { mut v => mark(mut v, s, m, when_hovered(false)) }
+                        v.row("hidden", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { left: 0.0, top: 0.0, right: if s.on_page() { 8.0 } else { 6.0 }, bottom: 0.0 } }) { mut v => mark(mut v, s, m, when_hovered(false)) }
                     }
                     let shown = v.style(when_hovered(true))
                     v.row("actions", ui.Box { align: .Center, justify: .End, gap: 2.0, style: shown, ..fixed(46.0, 20.0) }) { mut v =>
@@ -1001,18 +1016,18 @@ priv fn heading(mut v: ui.View<Msg>, s: State, key: str, r: Row) {
                         if p.create { glyph_button(mut v, s, "new", p.create_name(), .Plus, 22.0, .ProjectNew(project)) }
                     }
                 }
-                gap(mut v, "edge", 4.0, 1.0)
+                if !s.on_page() { gap(mut v, "edge", 4.0, 1.0) }
             }
             .DoneHeading { folded, count } => {
                 v.on_click(.FoldDone)
                 v.row("chip", ui.Box { align: .Center, justify: .Center, ..fixed(16.0, 16.0) }) { mut v => glyph(mut v, s, "glyph", .DoneGroup) }
-                gap(mut v, "lead", ROW_GAP, 1.0)
+                gap(mut v, "lead", s.lead_gap(), 1.0)
                 words(mut v, "name", s.words.done, .Hug, s.look.ink(s.look.title, 1.0, 13.0, SEMIBOLD))
                 gap(mut v, "before", 2.0, 1.0)
                 glyph(mut v, s, "chevron", if folded { .Right } else { .Down })
                 v.space()
                 words(mut v, "count", "$count", .Hug, s.look.ink(s.look.muted, 0.85, 10.0, REGULAR))
-                gap(mut v, "edge", 10.0, 1.0)
+                gap(mut v, "edge", s.row_pad(), 1.0)
             }
             _ => {}
         }
@@ -1057,7 +1072,7 @@ priv fn compact_row(mut v: ui.View<Msg>, s: State, at: u64) {
     let t = s.threads[at]
     let selected = t.id == s.front
     let fill = row_fill(mut v, s, selected, ROW_RADIUS)
-    v.row("card", ui.Box { h: .Fixed(28.0), align: .Center, style: fill, pad: ui.Insets.xy(ROW_PAD_X, 0.0), gap: ROW_GAP }) { mut v =>
+    v.row("card", ui.Box { h: .Fixed(28.0), align: .Center, style: fill, pad: ui.Insets.xy(s.row_pad(), 0.0), gap: s.lead_gap() }) { mut v =>
         v.on_click(.Open(at))
         if t.done {
             chip(mut v, s, s.projects[t.project])
@@ -1108,7 +1123,7 @@ priv fn detailed_row(mut v: ui.View<Msg>, s: State, at: u64, height: f32) {
     let selected = t.id == s.front
     let fill = row_fill(mut v, s, selected, ROW_RADIUS)
     let quiet = s.look.ink(s.look.muted, 1.0, 12.0, REGULAR)
-    v.row("inset", ui.Box { h: .Fixed(height - 4.0), pad: ui.Insets { left: 10.0, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
+    v.row("inset", ui.Box { h: .Fixed(height - 4.0), pad: ui.Insets { left: if s.on_page() { 6.0 } else { 10.0 }, top: 0.0, right: 0.0, bottom: 0.0 } }) { mut v =>
         v.col("card", ui.Box { h: .Fill, style: fill, pad: ui.Insets.xy(ROW_PAD_X, if t.done { 10.0 } else { 8.0 }) }) { mut v =>
             v.on_click(.Open(at))
             if t.done {
@@ -1205,7 +1220,7 @@ priv fn thread_list(mut v: ui.View<Msg>, s: State) {
     let at = s.list.shown()
     let clip = v.style(ui.Style { clip_children: true })
     v.row("body", ui.Box { h: .Fill, style: clip }) { mut v =>
-        gap(mut v, "inset", LIST_LEFT, 1.0)
+        gap(mut v, "inset", s.list_left(), 1.0)
         v.list("rows", ui.Box { h: .Fill }, at) { mut v =>
             for i in at.first..at.end { list_row(mut v, s, i) }
             if at.sticky is .Some(pin) { heading(mut v, s, "pin", s.rows[pin.row]) }
@@ -1286,9 +1301,15 @@ priv fn side(mut v: ui.View<Msg>, s: State) {
     v.col("sidebar", ui.Box { h: .Fill, style: bg }) { mut v =>
         if s.top > 0.0 { gap(mut v, "buttons", 1.0, s.top) }
         if !s.list_only {
-            gap(mut v, "a", 1.0, 8.0)
-            search_row(mut v, s)
-            gap(mut v, "b", 1.0, 12.0)
+            if s.on_page() {
+                v.col("top-line", ui.Box { h: .Fixed(s.over_bots()), pad: ui.Insets { left: s.line_inset(), top: 0.0, right: s.line_inset(), bottom: 0.0 } }) { mut v =>
+                    v.rect("line", ui.Box { h: .Fixed(1.0), style: v.style(ui.Style { bg: .Some(s.look.tint(s.look.divider, 1.0)) }) })
+                }
+            } else {
+                gap(mut v, "a", 1.0, 8.0)
+                search_row(mut v, s)
+                gap(mut v, "b", 1.0, 12.0)
+            }
             if s.fed && s.bots is .None {
                 if listed { sessions(mut v, s, sessions_open) }
                 threads_header(mut v, s)
