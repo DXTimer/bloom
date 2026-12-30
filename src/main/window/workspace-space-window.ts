@@ -1,4 +1,5 @@
 import { translateMain } from '../i18n/main-i18n'
+import { ownAppName } from './own-app-name'
 import type { BrowserWindow } from 'electron'
 import { sendToMainWindow } from './app-window-routing'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
@@ -15,7 +16,7 @@ export function createOrFocusWorkspaceSpaceWindow(
     html: 'space.html',
     partition: 'orca-workspace-space-window',
     restore: 'none',
-    title: () => translateMain('native.dialog.spaceTitle', 'Orca Space Beta'),
+    title: () => ownAppName(translateMain('native.dialog.spaceTitle', 'Orca Space Beta')),
     size: { width: 1180, height: 820, minWidth: 700, minHeight: 520 },
     nativeSettings,
     getKeybindings,

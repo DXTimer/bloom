@@ -5,6 +5,7 @@ import './assets/renderer.css'
 
 import { StrictMode } from 'react'
 import App from './App'
+import { LOOK_APP_NAME } from './components/looks/look-app-name'
 import { RecoverableRenderErrorBoundary } from './components/error-boundaries/RecoverableRenderErrorBoundary'
 import { installRendererCrashDiagnostics } from './diagnostics/crash-reporting/crash-diagnostics'
 import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/crash-breadcrumb-recorder'
@@ -40,6 +41,7 @@ const disposeBodyOverlayAttributes = installBodyOverlayAttributes()
 import.meta.hot?.dispose(disposeBodyOverlayAttributes)
 recordRendererCrashBreadcrumb('renderer_bootstrap_started', { dev: import.meta.env.DEV })
 installRendererCrashDiagnostics()
+document.title = document.title.replace('Orca', LOOK_APP_NAME)
 installFocusedHostGestureWake()
 const disposeRelayedWslHostStatuses = installRelayedWslHostStatuses()
 import.meta.hot?.dispose(disposeRelayedWslHostStatuses)

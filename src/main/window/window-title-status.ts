@@ -5,9 +5,10 @@ import {
   type WorkspaceIdentity
 } from '../../shared/window-ownership/window-claims'
 import { installBotWindowTitleNeedsYouSync } from './bot-window-title-needs-you'
-import { mainI18n, translateMain } from '../i18n/main-i18n'
+import { mainI18n } from '../i18n/main-i18n'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { mainProcessState } from '../startup/main-process-state'
+import { ownWindowTitle } from './own-app-name'
 import { appWindowByKey, fullAppWindows, onAppWindowsChanged } from './app-window-registry'
 import { ownerOfTab } from './app-window-routing'
 import { parsePaneKey } from '../../shared/workspace-layout/stable-pane-id'
@@ -51,9 +52,7 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
   activeCoordinator?.clearPaneStatus(paneKey)
 
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
-  windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
-    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
+  ownWindowTitle(windowKey === MAIN_WINDOW_KEY || ownedTitle === windowKey ? undefined : ownedTitle)
 
 export type WindowTitleSource = {
   describeWindowTitle(windowKey: string): string
@@ -79,7 +78,7 @@ export function installWindowTitleCoordinator(source: WindowTitleSource): {
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, source.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, ownWindowTitle(undefined)]])
       for (const [windowKey, ownedTitle] of source.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }

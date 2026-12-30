@@ -12,7 +12,7 @@ import type {
   WindowDropPoint
 } from '../../../shared/window-ownership/window-ownership-contracts'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
-import { translateMain } from '../../i18n/main-i18n'
+import { ownWindowTitle } from '../own-app-name'
 import { openAppWindow } from '../app-window-factory'
 import { appWindowByKey, focusedFullWindow } from '../app-window-registry'
 import { resolveMainWindowZoomLevel } from '../secondary-window-zoom'
@@ -232,10 +232,7 @@ export function createSecondaryFullWindowOpener(deps: {
   }): BrowserWindow => {
     const minimum = minimumSizeForAppWindowKind(params.kind)
     const defaults = DEFAULT_SECONDARY_WINDOW_SIZE[params.kind]
-    const trimmedTitle = params.title?.trim()
-    const resolvedTitle = trimmedTitle
-      ? translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: trimmedTitle })
-      : 'Orca'
+    const resolvedTitle = ownWindowTitle(params.title?.trim())
     const win = openAppWindow({
       kind: params.kind,
       windowKey: params.windowKey,

@@ -16,6 +16,7 @@ import { labeledAppMenuRole } from './labeled-app-menu-role'
 import { sendAppMenuPasteRequest } from '../window/editing/app-menu-paste-request'
 import { createAppWindowMenu, type AppWindowMenuState } from './app-menu-window'
 import { UPDATES_OFF } from '../updater/updates-off'
+import { ownAppName } from '../window/own-app-name'
 
 const CHECK_FOR_UPDATES_ID = 'check-for-updates'
 
@@ -123,10 +124,9 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   }
 
   const macAppName = options.appMenuLabel ?? app.name
-  // A private copy goes by a name of its own, in every language.
   const ownNamedRole: typeof labeledAppMenuRole = (role, key, fallback) => {
     const item = labeledAppMenuRole(role, key, fallback)
-    return UPDATES_OFF ? { ...item, label: item.label?.replace('Orca', macAppName) } : item
+    return { ...item, label: item.label && ownAppName(item.label) }
   }
 
   const macAppMenu: Electron.MenuItemConstructorOptions = {

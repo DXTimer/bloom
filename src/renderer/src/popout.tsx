@@ -20,6 +20,7 @@ import { getOrCreateRendererRoot } from './app-shell/startup/react-renderer-root
 import { setReactCommitCascadeRendererSurface } from './diagnostics/react-commits/react-commit-cascade-telemetry'
 import { installOsFileDropCancellationGuard } from './lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from './lib/overlay-interaction/body-overlay-attributes'
+import { LOOK_APP_NAME } from './components/looks/look-app-name'
 import { useReduceVisualEffects } from './hooks/theme/use-reduce-visual-effects'
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
@@ -102,7 +103,10 @@ function PopoutSettingsSync(): null {
 function PopoutRoot(): React.JSX.Element {
   const t = useTranslate()
   useEffect(() => {
-    document.title = t('auto.main.window.dashboard.popout.window.title', 'Orca Agent Dashboard')
+    document.title = t(
+      'auto.main.window.dashboard.popout.window.title',
+      'Orca Agent Dashboard'
+    ).replace('Orca', LOOK_APP_NAME)
   }, [t])
   return (
     <RecoverableRenderErrorBoundary
