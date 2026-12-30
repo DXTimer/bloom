@@ -182,3 +182,22 @@ test "under many bots or few, a folded Projects header stands at the bottom" {
         }
     }
 }
+
+test "Recent sessions stands between the bots and Projects, and its header and rows answer" {
+    for open in ["true", "false"] {
+        let s = State.fed_by_app(700.0)
+        let text = "{\"threads\":[],\"projects\":[],\"rows\":[],\"look\":{},\"words\":{\"sessions\":\"Recent sessions\"},\"open\":false,\"sessions\":{\"open\":$open,\"items\":[{\"title\":\"One\"},{\"title\":\"Two\"}]},\"bots\":{\"shown\":true,\"open\":true,\"faces\":[],\"items\":[{\"name\":\"Ada\",\"height\":60,\"lines\":[]}]}}"
+        let taken = try { s.feed(std.json.Cursor.new(std.bytes.of_str(text)))? } catch { std.json.Bad { .. } => false }
+        assert taken
+        s.fit(700.0)
+        let r = rig(s, 280.0, 700.0)
+        let rows = if open == "true" { 64.0 } else { 0.0 }
+        let projects = match r.w.rect_of(ui.key("sidebar").child("threads")) { .Some(at) => at.y, .None => -1.0 }
+        let top = match r.w.rect_of(ui.key("sidebar").child("sessions")) { .Some(at) => at.y, .None => -1.0 }
+        assert projects == 700.0 - 32.0 - 8.0
+        assert top == projects - 32.0 - rows
+        r.click(mut s, 200.0, top + 16.0)
+        if open == "true" { r.click(mut s, 100.0, top + 32.0 + 40.0) }
+        assert [m.code() for m in s.told] == if open == "true" { [(33, 0), (32, 1)] } else { [(33, 0)] }
+    }
+}

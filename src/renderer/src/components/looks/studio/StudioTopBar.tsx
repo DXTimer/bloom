@@ -30,7 +30,8 @@ import { useFrontSession } from './use-front-session'
 function ComputerMenu(): React.JSX.Element | null {
   const t = useTranslate()
   const { computers, showAll } = useStudioComputers()
-  const shown = computers.find((computer) => computer.current)
+  // The menu is the only place to list or hide computers, so it stays when the open session's is gone.
+  const shown = computers.find((computer) => computer.current) ?? computers[0]
   if (!shown) {
     return null
   }

@@ -22,14 +22,14 @@ import type { BloodLook } from './blood-look'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodProjects, type BloodProjectTools } from './use-blood-projects'
 
-const NAME_FONT = '600 13px Geist, sans-serif'
 let measuring: CanvasRenderingContext2D | null = null
-function measureName(name: string): number {
+/** How wide the page draws a name or a title. */
+export function measureName(name: string, size = 13): number {
   measuring ??= document.createElement('canvas').getContext('2d')
   if (!measuring) {
     return 0
   }
-  measuring.font = NAME_FONT
+  measuring.font = `600 ${size}px Geist, sans-serif`
   measuring.letterSpacing = '0.01em'
   return measuring.measureText(name).width
 }
@@ -92,7 +92,7 @@ export function useBloodRows(
         locale,
         look,
         t,
-        measureName,
+        measureName: (name) => measureName(name),
         reviews: { hostedReviewCache, prCache }
       }),
     [rows, marks, view, open, now, locale, look, t, hostedReviewCache, prCache]

@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import { Bell, BookOpen, CalendarClock, Clock, ListChecks, Monitor } from 'lucide-react'
 import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import {
@@ -8,7 +7,6 @@ import {
 import { useHighlightedNavPage } from '@/components/sidebar/chrome/sidebar-nav-controls'
 import { threadListTitle } from '@/components/sidebar/threads/unified/thread-list-title'
 import { ThreadRowTime } from '@/components/sidebar/threads/unified/ThreadRowTime'
-import { useListedThreads } from '@/components/sidebar/threads/unified/use-listed-threads'
 import { useUnifiedThreads } from '@/components/sidebar/threads/unified/unified-threads-store'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -19,9 +17,7 @@ import { StudioDot } from './StudioDot'
 import { StudioGroup, StudioRow } from './StudioRow'
 import { threadTone } from './thread-tone'
 import { useStudioComputers } from './studio-computers'
-import { useFrontSession } from './use-front-session'
-
-const RECENT = 4
+import { useRecentSessions } from './use-recent-sessions'
 
 /** Orca's own pages; the picture's Knowledge has none. */
 function StudioNav(): React.JSX.Element {
@@ -105,23 +101,11 @@ function StudioComputers(): React.JSX.Element {
   )
 }
 
-/** The sessions used last, whatever their project. */
+/** Only where Blood does not draw the sidebar: use-blood-sessions.ts. */
 function StudioSessions(): React.JSX.Element | null {
   const t = useTranslate()
-  const { active } = useListedThreads()
+  const { recent, frontKey, folded } = useRecentSessions()
   const open = useUnifiedThreads((state) => state.actions?.open)
-  const front = useFrontSession()
-  const folded = useAppStoreKey('collapsedGroups', (groups) =>
-    groups.has(RECENT_SESSIONS_GROUP_KEY)
-  )
-  const recent = useMemo(
-    () =>
-      active
-        .filter((thread) => !thread.plainTerminal)
-        .toSorted((a, b) => b.latestTimestamp - a.latestTimestamp)
-        .slice(0, RECENT),
-    [active]
-  )
   return recent.length === 0 ? null : (
     <StudioGroup
       icon={<Clock />}
@@ -134,8 +118,8 @@ function StudioSessions(): React.JSX.Element | null {
       {recent.map((thread) => (
         <StudioRow
           key={thread.paneKey}
-          active={thread.paneKey === front?.paneKey}
-          aria-current={thread.paneKey === front?.paneKey ? 'true' : undefined}
+          active={thread.paneKey === frontKey}
+          aria-current={thread.paneKey === frontKey ? 'true' : undefined}
           onClick={() => open?.(thread)}
         >
           <StudioDot tone={threadTone(thread)} label={threadAgentStateLabel(thread, t)} />

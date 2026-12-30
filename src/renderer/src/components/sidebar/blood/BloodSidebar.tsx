@@ -21,7 +21,8 @@ import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
 import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
 import { BLOOD_EVENT, BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodArrowKeys } from './use-blood-arrow-keys'
-import { useBloodRows } from './use-blood-rows'
+import { measureName, useBloodRows } from './use-blood-rows'
+import { useBloodSessions } from './use-blood-sessions'
 import { useBloodSurface } from './use-blood-surface'
 
 /** The Unified sidebar drawn by Blood; see blood/FULL-APP.md. `covered`: another view shows in its place. */
@@ -75,15 +76,29 @@ function Blood({
     cards: subjects
   } = useBloodRows(actions, view, look)
 
+  const sessions = useBloodSessions(actions)
+  // For the least height in studio.css.
+  useLayoutEffect(
+    () => host?.style.setProperty('--blood-sessions', `${sessions.height}px`),
+    [host, sessions.height]
+  )
+
   const t = useTranslate()
   const feed = useMemo(() => {
-    const { words } = shown.feed
+    const words = { ...shown.feed.words, threads: t('studio.projects', 'Projects') }
+    const wide = (title: string): number => Math.ceil(measureName(title, 12))
     return {
       ...shown.feed,
+      titles: {
+        bots: wide(words.bots),
+        sessions: wide(words.sessions),
+        threads: wide(words.threads)
+      },
       bots: botRows.feed,
-      words: { ...words, threads: t('studio.projects', 'Projects') }
+      sessions: sessions.feed,
+      words
     }
-  }, [shown, botRows, t])
+  }, [shown, botRows, sessions.feed, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     if (subject) {
@@ -93,7 +108,11 @@ function Blood({
     return subject !== null
   }
   const onTold = (told: BloodTold): void => {
-    if (!openMenu(told, pointer.current.x, pointer.current.y) && !bots.current?.answer(told)) {
+    if (
+      !sessions.answer(told) &&
+      !openMenu(told, pointer.current.x, pointer.current.y) &&
+      !bots.current?.answer(told)
+    ) {
       answer(told)
     }
   }
@@ -148,7 +167,7 @@ function Blood({
     [handle]
   )
   const openRowMenu = (row: BloodControl['row'] | undefined, x: number, y: number): void => {
-    if (row) {
+    if (row && row.kind !== 'session') {
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
@@ -164,9 +183,11 @@ function Blood({
       }
       return name === feed.words.bots
         ? feed.bots.open
-        : name === feed.words.threads
-          ? feed.open
-          : undefined
+        : name === feed.words.sessions
+          ? feed.sessions.open
+          : name === feed.words.threads
+            ? feed.open
+            : undefined
     }
     if (row.kind === 'project') {
       const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === row.at)
@@ -190,6 +211,12 @@ function Blood({
     if (subject.kind === 'line') {
       const line = lineAt(subject.at)
       return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
+    }
+    if (subject.kind === 'session') {
+      const session = feed.sessions.items[subject.at]
+      return session
+        ? [session.title, sessions.stateOf(subject.at), session.time].filter(Boolean).join(', ')
+        : ''
     }
     if (subject.kind === 'project') {
       return shown.feed.projects[subject.at]?.name ?? ''
