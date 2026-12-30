@@ -14,6 +14,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { RECENT_SESSIONS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import { StudioDot } from './StudioDot'
 import { StudioGroup, StudioRow } from './StudioRow'
 import { threadTone } from './thread-tone'
@@ -110,6 +111,9 @@ function StudioSessions(): React.JSX.Element | null {
   const { active } = useListedThreads()
   const open = useUnifiedThreads((state) => state.actions?.open)
   const front = useFrontSession()
+  const folded = useAppStoreKey('collapsedGroups', (groups) =>
+    groups.has(RECENT_SESSIONS_GROUP_KEY)
+  )
   const recent = useMemo(
     () =>
       active
@@ -119,7 +123,14 @@ function StudioSessions(): React.JSX.Element | null {
     [active]
   )
   return recent.length === 0 ? null : (
-    <StudioGroup icon={<Clock />} title={t('studio.sessions', 'Recent sessions')}>
+    <StudioGroup
+      icon={<Clock />}
+      title={t('studio.sessions', 'Recent sessions')}
+      fold={{
+        folded,
+        toggle: () => appStoreActions.toggleCollapsedGroup(RECENT_SESSIONS_GROUP_KEY)
+      }}
+    >
       {recent.map((thread) => (
         <StudioRow
           key={thread.paneKey}

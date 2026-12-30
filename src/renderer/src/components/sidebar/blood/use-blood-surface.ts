@@ -287,7 +287,10 @@ export function useBloodSurface(args: {
           return
         }
         size = { width, height }
-        run(() => {
+        attempt(() => {
+          flushWheel()
+          // Recent sessions changes the size on every frame while it folds, too often for React.
+          slid = true
           step(BLOOD_EVENT.resize, Math.round(width * POINTS), Math.round(height * POINTS))
           // The list learns its height from this one.
           step(BLOOD_EVENT.scroll, 0, 0)
