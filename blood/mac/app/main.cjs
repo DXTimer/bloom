@@ -1,4 +1,4 @@
-// Orca Blood's entry: checks that every folder is its own, then loads the Orca built next to it.
+// Bloom's entry: checks that every folder is its own, then loads the Orca built next to it.
 const { app, dialog } = require('electron')
 const { mkdirSync, readFileSync } = require('node:fs')
 const { homedir } = require('node:os')
@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url')
 const root = process.env.ORCA_BLOOD_COPY
 if (!root || homedir() !== join(root, 'home')) {
   dialog.showErrorBox(
-    'Orca Blood cannot start',
+    'Bloom cannot start',
     'It has to be opened as the app, so that it uses its own folders.'
   )
   app.exit(70)
@@ -41,7 +41,7 @@ if (!root || homedir() !== join(root, 'home')) {
   app.setAppPath(code)
   process.chdir(home)
   import(pathToFileURL(join(code, 'out/main/index.js')).href).catch((error) => {
-    dialog.showErrorBox('Orca Blood cannot start', String(error?.stack ?? error))
+    dialog.showErrorBox('Bloom cannot start', String(error?.stack ?? error))
     app.exit(70)
   })
 }

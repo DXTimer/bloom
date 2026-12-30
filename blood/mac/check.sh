@@ -1,7 +1,7 @@
 #!/bin/bash
 # Compares the settings files that Orca is known to write in a home folder with how they were before the first build.
 #   blood/mac/check.sh [--test FOLDER]
-# A changed file does not have to come from Orca Blood: the installed Orca and the agents write these too.
+# A changed file does not have to come from Bloom: the installed Orca and the agents write these too.
 set -euo pipefail
 . "$(dirname "$0")/place.sh"
 place "$@"
@@ -24,9 +24,9 @@ if [ -n "$remember" ]; then
   [ -f "$saved" ] || state > "$saved"
   exit 0
 fi
-[ -f "$saved" ] || { echo "Nothing to compare with: Orca Blood was not built here." >&2; exit 1; }
+[ -f "$saved" ] || { echo "Nothing to compare with: Bloom was not built here." >&2; exit 1; }
 if changed=$(diff "$saved" <(state) | sed -n 's/^> [^/]*\(\/.*\)/   \1/p') && [ -z "$changed" ]; then
   echo "Your settings files are as they were before the first build (${#watched[@]} places checked)."
 else
-  printf 'Changed since the first build, by Orca Blood or by any other program:\n%s\n' "$changed"
+  printf 'Changed since the first build, by Bloom or by any other program:\n%s\n' "$changed"
 fi

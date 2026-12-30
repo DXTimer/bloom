@@ -17,7 +17,7 @@ own_folders() {
   fi
   if [ ! -d "$root/home/projects/practice" ]; then
     git init -q -b main "$root/home/projects/practice"
-    printf '# Practice\n\nA project to try Orca Blood with.\n' > "$root/home/projects/practice/README.md"
+    printf '# Practice\n\nA project to try Bloom with.\n' > "$root/home/projects/practice/README.md"
     git -C "$root/home/projects/practice" add README.md
     git -C "$root/home/projects/practice" -c user.name=Practice -c user.email=practice@example.invalid -c commit.gpgsign=false commit -qm Start
   fi
@@ -51,7 +51,7 @@ own_claude() {
   versions="$real/Library/Application Support/Claude/claude-code"
   if [ -d "$versions" ]; then
     {
-      printf '#!/bin/sh\n# Made by Orca Blood: the newest Claude on this Mac, with the home folder of the copy.\n'
+      printf '#!/bin/sh\n# Made by Bloom: the newest Claude on this Mac, with the home folder of the copy.\n'
       printf 'D=%s\nHOME=%s\nexport HOME\n' "$(quoted "$versions")" "$(quoted "$root/home")"
       cat << 'END'
 for version in $(ls -1 "$D" | grep -Ex '[0-9]+([.][0-9]+)*' | sort -Vr); do
@@ -79,7 +79,7 @@ own_cli() {
   mkdir -p "$bin"
   for name in orca-dev orca; do
     {
-      printf '#!/bin/sh\n# Made by Orca Blood.\n'
+      printf '#!/bin/sh\n# Made by Bloom.\n'
       printf 'export ORCA_USER_DATA_PATH=%s ORCA_CLI_COMMAND=%s ORCA_APP_EXECUTABLE=%s ORCA_DEV_CLI_INVOCATION=1\n' \
         "$(quoted "$1/data")" "$(quoted "$bin/orca-dev")" "$(quoted "$4/Contents/MacOS/orca-blood")"
       printf 'unset ORCA_APP_EXECUTABLE_NEEDS_APP_ROOT ORCA_OPEN_COMMAND\n'

@@ -122,20 +122,27 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     click: (_menuItem, window) => onOpenCrashReport(window)
   }
 
+  const macAppName = options.appMenuLabel ?? app.name
+  // A private copy goes by a name of its own, in every language.
+  const ownNamedRole: typeof labeledAppMenuRole = (role, key, fallback) => {
+    const item = labeledAppMenuRole(role, key, fallback)
+    return UPDATES_OFF ? { ...item, label: item.label?.replace('Orca', macAppName) } : item
+  }
+
   const macAppMenu: Electron.MenuItemConstructorOptions = {
-    label: options.appMenuLabel ?? app.name,
+    label: macAppName,
     submenu: [
-      labeledAppMenuRole('about', 'menu.about', 'About Orca'),
+      ownNamedRole('about', 'menu.about', 'About Orca'),
       ...(UPDATES_OFF ? [] : [checkForUpdatesItem]),
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
       { type: 'separator' },
-      labeledAppMenuRole('hide', 'menu.hide', 'Hide Orca'),
+      ownNamedRole('hide', 'menu.hide', 'Hide Orca'),
       labeledAppMenuRole('hideOthers', 'menu.hideOthers', 'Hide Others'),
       labeledAppMenuRole('unhide', 'menu.unhide', 'Show All'),
       { type: 'separator' },
-      ...createAppMenuQuitItems(options, options.appMenuLabel ?? app.name)
+      ...createAppMenuQuitItems(options, macAppName)
     ]
   }
 

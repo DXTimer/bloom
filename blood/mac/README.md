@@ -1,4 +1,4 @@
-# Orca Blood on a Mac
+# Bloom on a Mac
 
 A private copy of Orca with the Blood sidebar, next to the installed Orca. This version was built and run on a Mac, as a test copy.
 
@@ -13,18 +13,18 @@ git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac47057778
 git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
 git checkout -q orca-blood
 blood/mac/build.sh
-open ~/Applications/OrcaBlood/"Orca Blood.app"
+open ~/Applications/OrcaBlood/"Bloom.app"
 ```
 
-The Dock and the menu bar call it Ostra; the file stays `Orca Blood.app`, so the scripts, macOS's permissions and an older copy still find it. The name is in one place, `src/renderer/src/components/looks/look-app-name.ts`: change it there and build again.
+The folder, the app ID and the link scheme keep the names of the first copy, which was called Orca Blood. Threads, sign-ins and macOS's permissions hang on those. Its file `Orca Blood.app` becomes `Bloom.app` at the next build. The name in the window is in `src/renderer/src/components/looks/look-app-name.ts`; the one of the app is in `place.sh`.
 
 ## Try things next to it
 
-`blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Orca Blood Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
+`blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Bloom Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
 
 ## Update it
 
-Quit Orca Blood first; the script stops if it is still open. Then, with the new bundle:
+Quit Bloom first; the script stops if it is still open. Then, with the new bundle:
 
 ```sh
 cd ~/Applications/OrcaBlood/code
@@ -49,7 +49,7 @@ The script says what it does in seven steps. If one fails it stops, names the st
 - **The agents are signed out.** The copy has its own home folder, so `claude`, `codex` and the others ask to sign in once, inside the copy. Your own sign-ins are neither used nor changed.
 - **`claude` may start through a small script**, `~/Applications/OrcaBlood/bin/claude`. Some Macs have a `claude` that looks for the program under the home folder, and the copy has another home. The script finds the newest version in your own home each time and only reads there. It is made only when the normal `claude` does not start in the copy; the build says for each agent whether it starts.
 - **`orca computer launch-app` says the app exited.** That is because the app's starter turns into Electron; the app runs normally.
-- **macOS may ask** whether "Ostra" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
+- **macOS may ask** whether "Bloom" may send notifications, reach the local network, or open a folder such as Documents. Saying no only stops that one thing. It should not ask for a password or the keychain; if it does, say no and tell us.
 - **No warning about an unknown developer** is expected, since the app is made on the Mac itself. It would not open on another Mac.
 - **Light and dark**: the sidebar follows Orca's theme, and macOS at once when the theme is System. A new copy starts with System; a theme you chose before stays.
 
@@ -68,9 +68,9 @@ Scrolling with a wheel jumps per step, where Orca's own sidebar glides. A workin
 
 ## What it touches
 
-| Thing            | Installed Orca                             | Orca Blood                                                                   |
+| Thing            | Installed Orca                             | Bloom                                                                        |
 | ---------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| App              | `/Applications/Orca.app`                   | `~/Applications/OrcaBlood/Orca Blood.app`                                    |
+| App              | `/Applications/Orca.app`                   | `~/Applications/OrcaBlood/Bloom.app`                                         |
 | App ID           | `com.stablyai.orca`                        | `blood.orca.private`                                                         |
 | Data             | `~/Library/Application Support/orca`       | `~/Applications/OrcaBlood/data`                                              |
 | Home folder      | yours, with the agents' settings and hooks | `~/Applications/OrcaBlood/home`                                              |

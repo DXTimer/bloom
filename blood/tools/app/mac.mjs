@@ -11,7 +11,7 @@ const MAIN_PORT = 9472
 
 export function start(root, fresh) {
   // The person's own copy looks the same from outside, and --fresh throws threads away.
-  const plist = join(root, 'Orca Blood Test.app/Contents/Info.plist')
+  const plist = join(root, 'Bloom Test.app/Contents/Info.plist')
   const id = execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', plist], {
     encoding: 'utf8'
   }).trim()
@@ -32,7 +32,7 @@ export function start(root, fresh) {
   cpSync(join(import.meta.dirname, '../live/agent.sh'), join(root, 'work/agent.sh'))
   // Nothing from the caller's environment: a real Orca leaves its own variables there.
   return spawn(
-    join(root, 'Orca Blood Test.app/Contents/MacOS/orca-blood'),
+    join(root, 'Bloom Test.app/Contents/MacOS/orca-blood'),
     [`--remote-debugging-port=${PORT}`, `--inspect=${MAIN_PORT}`],
     {
       env: {

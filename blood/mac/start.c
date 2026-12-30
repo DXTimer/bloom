@@ -1,4 +1,4 @@
-// The app's first program: gives Orca Blood a home folder of its own, then becomes Electron.
+// The app's first program: gives Bloom a home folder of its own, then becomes Electron.
 // Nothing of the caller's settings comes along, so no agent, git or Orca variable can point back at the real home.
 #include <limits.h>
 #include <stdio.h>
@@ -13,7 +13,7 @@
 // build.sh sets these for a copy to try things in.
 #ifndef APP_ID
 #define APP_ID "blood.orca.private"
-#define APP_NAME "Orca Blood"
+#define APP_NAME "Bloom"
 #define PHONE_PORT "6769"
 #endif
 
@@ -31,7 +31,7 @@ static const char *const KEEP[] = {"USER", "LOGNAME", "SHELL", "LANG", "LC_ALL",
                                    NULL};
 
 static void fail(const char *what) {
-    fprintf(stderr, "Orca Blood cannot start: %s\n", what);
+    fprintf(stderr, APP_NAME " cannot start: %s\n", what);
     exit(70);
 }
 
@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     if (!realpath(self, real)) fail("its path is unknown");
     char *electron;
 #ifdef __APPLE__
-    // ROOT/Orca Blood.app/Contents/MacOS/orca-blood
+    // ROOT/Bloom.app/Contents/MacOS/orca-blood
     char *slash = strrchr(real, '/');
     *slash = 0;
     electron = under(real, "Electron");
@@ -102,7 +102,7 @@ int main(int argc, char **argv) {
     set("ORCA_DEV_USER_DATA_PATH", data);
     set("ORCA_DEV_MACOS_BUNDLE_ID", APP_ID);
     set("ORCA_DEV_DOCK_TITLE", APP_NAME);
-    set("ORCA_DEV_INSTANCE_LABEL", "Blood");
+    set("ORCA_DEV_INSTANCE_LABEL", APP_NAME);
     set("ORCA_BLOOD_PHONE_PORT", PHONE_PORT);
     // login(1) would put the real home folder back in every terminal.
     set("ORCA_DISABLE_MACOS_LOGIN_SHELL", "1");
