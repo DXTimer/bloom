@@ -8007,8 +8007,6 @@
                   "terminalSessionCount_one": "{{count}} Terminal-Sitzung",
                   "terminalSessionCount_other": "{{count}} Terminal-Sitzungen",
                   "spaceScanReady": "Speicherplatz-Scan bereit",
-                  "sessionsGroupedByWorkspace": "Terminal-Sitzungen sind nach Arbeitsbereich gruppiert.",
-                  "noTerminalSessions": "Noch keine Terminal-Sitzungen.",
                   "ariaLabel": "Ressourcenverwaltung, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Ressourcenverwaltung, {{sessions}}, {{spaceScan}}"
                 }
@@ -30039,7 +30037,6 @@
     "memory": "Arbeitsspeicher",
     "trackedMemoryOfCapacity": "{{tracked}} von {{capacity}} physischem Arbeitsspeicher erfasst",
     "countUnavailable": "Terminal-Anzahl nicht verfügbar",
-    "openToObserve": "Ressourcen öffnen, um Terminal-Sitzungen zu beobachten.",
     "refresh": "Aktualisieren",
     "killFailed": "Das Terminal konnte nicht beendet werden. Die zuletzt beobachteten Sitzungen bleiben erhalten.",
     "owner": {

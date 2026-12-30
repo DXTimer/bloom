@@ -7935,8 +7935,6 @@
                   "terminalSessionCount_one": "{{count}} terminal oturumu",
                   "terminalSessionCount_other": "{{count}} terminal oturumu",
                   "spaceScanReady": "Alan taraması hazır",
-                  "sessionsGroupedByWorkspace": "Terminal oturumları çalışma alanına göre gruplandırılır.",
-                  "noTerminalSessions": "Henüz terminal oturumu yok.",
                   "ariaLabel": "Kaynak Yöneticisi, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Kaynak Yöneticisi, {{sessions}}, {{spaceScan}}"
                 }
@@ -29472,7 +29470,6 @@
     "memory": "Bellek",
     "trackedMemoryOfCapacity": "{{capacity}} fiziksel RAM’in {{tracked}} kadarı izleniyor",
     "countUnavailable": "terminal sayısı alınamıyor",
-    "openToObserve": "Terminal oturumlarını izlemek için Kaynaklar bölümünü açın.",
     "refresh": "Yenile",
     "killFailed": "Terminal sonlandırılamadı. Son gözlemlenen oturumlar korunur.",
     "owner": {

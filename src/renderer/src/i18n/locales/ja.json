@@ -6891,8 +6891,6 @@
                   "terminalSessionCount_one": "{{count}} 件のターミナルセッション",
                   "terminalSessionCount_other": "{{count}} 件のターミナルセッション",
                   "spaceScanReady": "スペースのスキャンが完了しました",
-                  "sessionsGroupedByWorkspace": "ターミナルセッションはワークスペースごとにグループ化されます。",
-                  "noTerminalSessions": "ターミナルセッションはまだありません。",
                   "ariaLabel": "リソースマネージャー、{{sessions}}",
                   "ariaLabelWithSpaceScan": "リソースマネージャー、{{sessions}}、{{spaceScan}}"
                 }
@@ -29622,7 +29620,6 @@
     "memory": "メモリ",
     "trackedMemoryOfCapacity": "物理メモリ {{capacity}} のうち {{tracked}} を集計",
     "countUnavailable": "ターミナル数を取得できません",
-    "openToObserve": "リソースを開いてターミナルセッションを監視します。",
     "refresh": "更新",
     "killFailed": "ターミナルを終了できませんでした。最後に観測されたセッションを保持しています。",
     "owner": {

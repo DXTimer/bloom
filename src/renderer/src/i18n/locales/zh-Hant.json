@@ -8025,8 +8025,6 @@
                   "terminalSessionCount_one": "{{count}} 個終端機工作階段",
                   "terminalSessionCount_other": "{{count}} 個終端機工作階段",
                   "spaceScanReady": "空間掃描已就緒",
-                  "sessionsGroupedByWorkspace": "終端機工作階段依工作區分組。",
-                  "noTerminalSessions": "暫無終端機工作階段。",
                   "ariaLabel": "資源管理員，{{sessions}}",
                   "ariaLabelWithSpaceScan": "資源管理員，{{sessions}}，{{spaceScan}}"
                 }
@@ -29711,7 +29709,6 @@
     "memory": "記憶體",
     "trackedMemoryOfCapacity": "已統計 {{tracked}}，實體記憶體總容量為 {{capacity}}",
     "countUnavailable": "無法取得終端機數量",
-    "openToObserve": "開啟「資源」以查看終端機工作階段。",
     "refresh": "重新整理",
     "killFailed": "無法結束終端機。將保留上次觀察到的工作階段。",
     "owner": {

@@ -7009,8 +7009,6 @@
                   "terminalSessionCount_other": "{{count}} sesiones de terminal",
                   "terminalSessionCount_many": "{{count}} sesiones de terminal",
                   "spaceScanReady": "Escaneo de espacio listo",
-                  "sessionsGroupedByWorkspace": "Las sesiones de terminal se agrupan por espacio de trabajo.",
-                  "noTerminalSessions": "Aún no hay sesiones de terminal.",
                   "ariaLabel": "Administrador de recursos, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Administrador de recursos, {{sessions}}, {{spaceScan}}"
                 }
@@ -29429,7 +29427,6 @@
     "memory": "Memoria",
     "trackedMemoryOfCapacity": "Se contabilizan {{tracked}} de {{capacity}} de RAM física",
     "countUnavailable": "recuento de terminales no disponible",
-    "openToObserve": "Abre Recursos para observar las sesiones de terminal.",
     "refresh": "Actualizar",
     "killFailed": "No se pudo finalizar el terminal. Se conservan las sesiones observadas por última vez.",
     "owner": {

@@ -6893,8 +6893,6 @@
                   "terminalSessionCount_one": "터미널 세션 {{count}}개",
                   "terminalSessionCount_other": "터미널 세션 {{count}}개",
                   "spaceScanReady": "저장 공간 스캔 준비됨",
-                  "sessionsGroupedByWorkspace": "터미널 세션은 워크스페이스별로 그룹화됩니다.",
-                  "noTerminalSessions": "아직 터미널 세션이 없습니다.",
                   "ariaLabel": "리소스 관리자, {{sessions}}",
                   "ariaLabelWithSpaceScan": "리소스 관리자, {{sessions}}, {{spaceScan}}"
                 }
@@ -29638,7 +29636,6 @@
     "memory": "메모리",
     "trackedMemoryOfCapacity": "물리 RAM {{capacity}} 중 {{tracked}} 집계됨",
     "countUnavailable": "터미널 수를 사용할 수 없음",
-    "openToObserve": "리소스를 열어 터미널 세션을 확인하세요.",
     "refresh": "새로고침",
     "killFailed": "터미널을 종료할 수 없습니다. 마지막으로 관찰된 세션이 유지됩니다.",
     "owner": {

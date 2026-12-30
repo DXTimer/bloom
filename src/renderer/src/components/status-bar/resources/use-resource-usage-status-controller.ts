@@ -43,6 +43,7 @@ export function useResourceUsageStatusController() {
   const workspaceSpaceScanning = useAppStoreKey('workspaceSpaceScanning')
 
   const [open, setOpen] = useState(false)
+  const [pinned, setPinned] = useState(false)
   const activeWorktreeId = useAppStoreKeyWhen(open, 'activeWorktreeId', (id) => id, null)
   const [selectedTab, setSelectedTabState] = useState(lastSelectedResourceTab)
   useEffect(() => (open ? trackResourceManagerOpen() : undefined), [open])
@@ -179,7 +180,8 @@ export function useResourceUsageStatusController() {
   // Why: Space scans can finish after the user closes the full page/popover; the status-bar trigger becomes the handoff point.
   const nextSpaceScanSnapshot = resolveResourceUsageSpaceScanReady({
     snapshot: spaceScanSnapshot,
-    open,
+    // Why: a passing peek must not clear the notice.
+    open: open && pinned,
     activeView,
     scannedAt: workspaceSpaceScannedAt,
     scanning: workspaceSpaceScanning
@@ -239,6 +241,8 @@ export function useResourceUsageStatusController() {
   return {
     open,
     setOpen,
+    pinned,
+    setPinned,
     selectedTab,
     setSelectedTab,
     ptyViewActive,

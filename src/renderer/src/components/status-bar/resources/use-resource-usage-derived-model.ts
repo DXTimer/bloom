@@ -20,10 +20,7 @@ import {
   type ResourceSessionBindingInputs,
   countUnboundDaemonSessions
 } from './workspace-attribution/resource-session-bindings'
-import {
-  getResourceManagerAriaLabel,
-  getResourceManagerTooltipLines
-} from './popover/resource-manager-terminal-copy'
+import { getResourceManagerAriaLabel } from './popover/resource-manager-terminal-copy'
 import {
   getCommitPressureToneClass,
   getResourceMemoryMetricCopy
@@ -279,13 +276,6 @@ export function useResourceUsageDerivedModel({
   })
   const daemonUnreachable = !serverHostId && sessionsErrorState.daemonUnreachable
   const sessionsOnlyError = !serverHostId && sessionsErrorState.sessionsOnlyError
-  const resourceManagerTooltipLines = getResourceManagerTooltipLines(
-    {
-      sessionCount: triggerSessionCount,
-      spaceScanReady
-    },
-    t
-  )
   const resourceManagerAriaLabel = getResourceManagerAriaLabel(
     {
       sessionCount: triggerSessionCount,
@@ -308,7 +298,6 @@ export function useResourceUsageDerivedModel({
     commitBadgeLabel,
     daemonUnreachable,
     sessionsOnlyError,
-    resourceManagerTooltipLines,
     resourceManagerAriaLabel
   }
 }

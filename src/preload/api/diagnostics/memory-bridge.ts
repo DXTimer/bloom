@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
 import type { MemorySnapshot } from '../../../shared/diagnostics/process-stats-types'
+import type { ComputerVitals } from '../../../shared/diagnostics/computer-vitals'
 import type { PreloadApi } from '../../api-types'
 import type { PerfNoticeSignals } from '../../../shared/diagnostics/perf-notice-signals'
 
@@ -9,6 +10,8 @@ import type { ResourceViewAdmission } from '../../../shared/diagnostics/resource
 export const memoryApi = {
   getSnapshot: (admission?: ResourceViewAdmission): Promise<MemorySnapshot | null> =>
     ipcRenderer.invoke('memory:getSnapshot', admission),
+  readComputerVitals: (): Promise<ComputerVitals> =>
+    ipcRenderer.invoke('memory:readComputerVitals'),
   readPerfNoticeSignals: (): Promise<PerfNoticeSignals> =>
     ipcRenderer.invoke('memory:readPerfNoticeSignals'),
   countHiddenBrowserPages: (hiddenForMs: number): Promise<number> =>

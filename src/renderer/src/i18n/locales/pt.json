@@ -6796,8 +6796,6 @@
                   "terminalSessionCount_other": "{{count}} sessões de terminal",
                   "terminalSessionCount_many": "{{count}} sessões de terminal",
                   "spaceScanReady": "Verificação de espaço pronta",
-                  "sessionsGroupedByWorkspace": "As sessões de terminal são agrupadas por espaço de trabalho.",
-                  "noTerminalSessions": "Nenhuma sessão de terminal ainda.",
                   "ariaLabel": "Gerenciador de Recursos, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Gerenciador de Recursos, {{sessions}}, {{spaceScan}}"
                 }
@@ -30059,7 +30057,6 @@
     "browserProcesses": "Abas do navegador",
     "sharedAgentProcesses": "Processos de agentes compartilhados",
     "countUnavailable": "contagem de terminais indisponível",
-    "openToObserve": "Abra Recursos para observar as sessões de terminal.",
     "ptys": "PTYs",
     "memory": "Memória",
     "trackedMemoryOfCapacity": "{{tracked}} contabilizados de um total de {{capacity}} de RAM física",

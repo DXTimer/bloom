@@ -3,11 +3,11 @@ import { Loader2 } from 'lucide-react'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
-import { useTranslate } from '@/i18n/use-translate'
 import type { ResourcePtyEndAllConfirmation } from './pty/ResourcePtyPanel'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { useResourceUsageStatusController } from './use-resource-usage-status-controller'
-import { renderResourceUsageStatusTrigger } from './popover/resource-usage-status-trigger'
+import { useResourcePopoverPeek } from './use-resource-popover-peek'
+import { ResourceUsageStatusTrigger } from './popover/resource-usage-status-trigger'
 
 // The popover's tabs and confirmations load on the trigger's first hover or focus, so the closed segment stays light.
 const loadPanel = () => import('./popover/ResourceUsagePopoverPanel')
@@ -26,7 +26,6 @@ const preloadPanel = (): void => {
 
 export const ResourceUsageStatusSegment = React.memo(
   function ResourceUsageStatusSegment(): React.JSX.Element {
-    const t = useTranslate()
     const controller = useResourceUsageStatusController()
     const popoverRef = useRef<HTMLDivElement>(null)
     const [endAllConfirmation, setEndAllConfirmation] =
@@ -34,6 +33,8 @@ export const ResourceUsageStatusSegment = React.memo(
     const {
       open,
       setOpen,
+      pinned,
+      setPinned,
       killConfirm,
       spaceScanReady,
       recordFeatureInteraction,
@@ -41,7 +42,6 @@ export const ResourceUsageStatusSegment = React.memo(
       triggerSessionCount,
       commitToneClass,
       daemonUnreachable,
-      resourceManagerTooltipLines,
       resourceManagerAriaLabel,
       takeChatOpenedClose
     } = controller
@@ -52,31 +52,39 @@ export const ResourceUsageStatusSegment = React.memo(
       setDialogsMounted(true)
     }
 
+    const changeOpen = (nextOpen: boolean): void => {
+      if (nextOpen && !open) {
+        takeChatOpenedClose()
+        setDialogsResetKey((key) => key + 1)
+      }
+      setOpen(nextOpen)
+    }
+    const peek = useResourcePopoverPeek({
+      open,
+      setOpen: changeOpen,
+      pinned,
+      setPinned: (nextPinned) => {
+        if (nextPinned && !(open && pinned)) {
+          recordFeatureInteraction('resource-manager')
+        }
+        setPinned(nextPinned)
+      },
+      focusContent: () => popoverRef.current?.focus()
+    })
+
     return (
-      <Popover
-        open={open}
-        onOpenChange={(nextOpen) => {
-          if (nextOpen) {
-            takeChatOpenedClose()
-            recordFeatureInteraction('resource-manager')
-            setDialogsResetKey((key) => key + 1)
-          }
-          setOpen(nextOpen)
-        }}
-      >
-        {renderResourceUsageStatusTrigger(
-          {
-            daemonUnreachable,
-            resourceManagerAriaLabel,
-            spaceScanReady,
-            commitToneClass,
-            triggerSessionCount,
-            orphanCount,
-            resourceManagerTooltipLines,
-            onIntent: preloadPanel
-          },
-          t
-        )}
+      <Popover open={open} onOpenChange={changeOpen}>
+        <ResourceUsageStatusTrigger
+          daemonUnreachable={daemonUnreachable}
+          resourceManagerAriaLabel={resourceManagerAriaLabel}
+          spaceScanReady={spaceScanReady}
+          commitToneClass={commitToneClass}
+          triggerSessionCount={triggerSessionCount}
+          orphanCount={orphanCount}
+          otherMachineShown={controller.serverEnvironmentId !== null}
+          pointerProps={peek.triggerProps}
+          onIntent={preloadPanel}
+        />
 
         <PopoverContent
           ref={popoverRef}
@@ -85,9 +93,11 @@ export const ResourceUsageStatusSegment = React.memo(
           sideOffset={8}
           {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
           className="flex h-[min(40rem,var(--radix-popover-content-available-height))] w-[26rem] max-w-[calc(100vw-2rem)] flex-col"
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          {...peek.contentProps}
+          onOpenAutoFocus={peek.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
-            if (takeChatOpenedClose()) {
+            // A peek never took focus, so its end must not move it to the trigger.
+            if (takeChatOpenedClose() || !pinned) {
               event.preventDefault()
             }
           }}

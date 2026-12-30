@@ -69,6 +69,7 @@ export type RegisterBackendNativeIpcOptions = {
 
 const NATIVE_MEMORY_IPC_CHANNELS = [
   'memory:resourceWindowVisible',
+  'memory:readComputerVitals',
   'memory:countHiddenBrowserPages'
 ] as const
 const DIRECT_NATIVE_CHANNELS = [
@@ -243,13 +244,16 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
     (await import('../window/desktop-integration/system-fonts')).listSystemFontFamilies()
   )
   registerLazyIpcHandleGroup(NATIVE_MEMORY_IPC_CHANNELS, async (ipc) => {
-    const [{ isResourceWindowVisible }, { countHiddenBrowserPages }] = await Promise.all([
-      import('../window/visibility/resource-view-admission'),
-      import('../perf-notices/perf-notice-signals')
-    ])
+    const [{ isResourceWindowVisible }, { countHiddenBrowserPages }, { readComputerVitals }] =
+      await Promise.all([
+        import('../window/visibility/resource-view-admission'),
+        import('../perf-notices/perf-notice-signals'),
+        import('../memory/computer-vitals')
+      ])
     ipc.handle('memory:resourceWindowVisible', (event) =>
       isResourceWindowVisible(BrowserWindow.fromWebContents(event.sender))
     )
+    ipc.handle('memory:readComputerVitals', () => readComputerVitals(options.canonicalUserDataPath))
     ipc.handle('memory:countHiddenBrowserPages', (_event, hiddenForMs: unknown) =>
       countHiddenBrowserPages(typeof hiddenForMs === 'number' ? hiddenForMs : 0)
     )

@@ -8367,8 +8367,6 @@
                   "terminalSessionCount_few": "Сессий терминала: {{count}}",
                   "terminalSessionCount_many": "Сессий терминала: {{count}}",
                   "spaceScanReady": "Сканирование места завершено",
-                  "sessionsGroupedByWorkspace": "Сессии терминалов сгруппированы по рабочим пространствам.",
-                  "noTerminalSessions": "Сессий терминалов пока нет.",
                   "ariaLabel": "Диспетчер ресурсов, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Диспетчер ресурсов, {{sessions}}, {{spaceScan}}"
                 }
@@ -30827,7 +30825,6 @@
     "memory": "Память",
     "trackedMemoryOfCapacity": "Учтено {{tracked}} из {{capacity}} физической оперативной памяти",
     "countUnavailable": "число терминалов недоступно",
-    "openToObserve": "Откройте «Ресурсы» для наблюдения за сессиями терминалов.",
     "refresh": "Обновить",
     "killFailed": "Не удалось завершить терминал. Сессии из последнего наблюдения сохранены в списке.",
     "owner": {

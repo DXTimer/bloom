@@ -8111,8 +8111,6 @@
                   "terminalSessionCount_one": "{{count}} terminal session",
                   "terminalSessionCount_other": "{{count}} terminal sessions",
                   "spaceScanReady": "Space scan ready",
-                  "sessionsGroupedByWorkspace": "Terminal sessions are grouped by workspace.",
-                  "noTerminalSessions": "No terminal sessions yet.",
                   "ariaLabel": "Resource Manager, {{sessions}}",
                   "ariaLabelWithSpaceScan": "Resource Manager, {{sessions}}, {{spaceScan}}"
                 }
@@ -30243,7 +30241,6 @@
     "memory": "Memory",
     "trackedMemoryOfCapacity": "{{tracked}} tracked out of {{capacity}} physical RAM",
     "countUnavailable": "terminal count unavailable",
-    "openToObserve": "Open Resources to observe terminal sessions.",
     "refresh": "Refresh",
     "killFailed": "The terminal could not be ended. Last-observed sessions are retained.",
     "owner": {
@@ -30291,7 +30288,17 @@
     "cleanupLocalOnly": "Cleanup shows {{host}} only",
     "showMachine": "Show {{host}}",
     "killAllLocalSessionsMenu": "Kill all local sessions…",
-    "unknownValue": "Unknown"
+    "unknownValue": "Unknown",
+    "computer": {
+      "title": "This computer",
+      "cpu": "CPU",
+      "ram": "RAM",
+      "ramOfTotal": "{{used}} of {{total}}",
+      "disk": "Disk",
+      "diskFree": "{{free}} free"
+    },
+    "usedByAppOn": "Used by {{app}} and its agents on {{host}}",
+    "usedByApp": "Used by {{app}} and its agents"
   },
   "browserExtensions": {
     "permission": {
