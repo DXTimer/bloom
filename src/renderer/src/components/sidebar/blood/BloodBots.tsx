@@ -422,7 +422,8 @@ function BotRows({
     >
       <FolderActions ref={folderMenu} />
       <div ref={stand} data-bot-sidebar-list="" hidden />
-      <span ref={probe} className="invisible absolute" />
+      {/* The attribute gives it the color of the app's tree lines. */}
+      <span ref={probe} data-worktree-lineage-guides="" className="invisible absolute" />
       <BotRowsFacts
         book={book}
         shown={shown}

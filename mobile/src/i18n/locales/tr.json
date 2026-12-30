@@ -9555,6 +9555,8 @@
       "idle": "Boşta",
       "replyingIn": "{{place}} içinde yanıtlıyor",
       "replyingOn": "{{place}} üzerinde yanıtlıyor",
+      "workersBusy_one": "{{count}} çalışan meşgul",
+      "workersBusy_other": "{{count}} çalışan meşgul",
       "paused": "Duraklatıldı",
       "reading": "Mesajınızı okuyor",
       "replying": "Yanıtlıyor",

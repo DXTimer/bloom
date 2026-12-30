@@ -570,6 +570,10 @@
       "needYou_one": "{{count}} needs you",
       "needYou_other": "{{count}} need you"
     },
+    "row": {
+      "workersBusy_one": "{{count}} worker busy",
+      "workersBusy_other": "{{count}} workers busy"
+    },
     "search": {
       "pausedMatches_one": "{{count}} paused match",
       "pausedMatches_other": "{{count}} paused matches"

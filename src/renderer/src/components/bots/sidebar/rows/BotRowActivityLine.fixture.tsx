@@ -8,6 +8,7 @@ const LINES: { id: string; line: BotRowLine }[] = [
   { id: 'needs-one', line: { kind: 'needYouElsewhere', count: 1 } },
   { id: 'needs-many', line: { kind: 'needYouElsewhere', count: 21 } },
   { id: 'working', line: { kind: 'workingElsewhere', count: 3 } },
+  { id: 'workersBusy', line: { kind: 'workersBusy', count: 2, at: null } },
   { id: 'replying', line: { kind: 'replying', place: { label: '#general', source: 'slack' } } }
 ]
 

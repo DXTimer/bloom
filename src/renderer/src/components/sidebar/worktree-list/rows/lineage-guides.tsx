@@ -14,6 +14,39 @@ function railXs(rail: LineageRail | null): number[] {
   return xs
 }
 
+/** From a bot's chat, whose icon it starts under, past the worker lines to each one the chat started. */
+export function StarterGuide({
+  branch,
+  goesOn
+}: {
+  /** The chat started this line. */
+  branch: boolean
+  /** It started one below it as well. */
+  goesOn: boolean
+}): React.JSX.Element | null {
+  return branch || goesOn ? (
+    <span
+      aria-hidden="true"
+      data-worktree-lineage-guides=""
+      className="pointer-events-none absolute -top-1 bottom-0 -left-1 w-3"
+    >
+      {goesOn ? (
+        <span data-worktree-lineage-guide="rail" className="absolute inset-y-0 left-0 w-px" />
+      ) : null}
+      {branch ? (
+        <span
+          data-worktree-lineage-guide={goesOn ? 'rail' : 'branch'}
+          className={
+            goesOn
+              ? 'absolute top-4 right-0 left-px h-px'
+              : 'absolute inset-x-0 top-0 h-4.25 rounded-bl-[6px] border-b border-l'
+          }
+        />
+      ) : null}
+    </span>
+  ) : null
+}
+
 /** Tree connectors for one row; virtual rows paint only their own slice. */
 export function LineageGuides({
   guides,

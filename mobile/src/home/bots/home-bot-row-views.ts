@@ -9,7 +9,11 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../src/shared/execution-host/execution-host'
-import type { BotRowLine, BotRowLineChat } from '../../../../src/shared/bots/sidebar/bot-row-line'
+import {
+  botRowLineAt,
+  type BotRowLine,
+  type BotRowLineChat
+} from '../../../../src/shared/bots/sidebar/bot-row-line'
 import type { RuntimeWorktreeAgentRow } from '../../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { WorktreeStatus } from '../../../../src/shared/worktree/row-display/worktree-status-rollup'
 import { agentStatusGroup, listedAgentVerdict } from '../../agents/agent-list-rows'
@@ -219,7 +223,7 @@ export function botRow(
     asks.own?.others
   )
   const line = mobileBotRowLine(facts, rows, now, t)
-  const lineAt = line?.kind === 'activity' ? line.at : null
+  const lineAt = botRowLineAt(line)
   const needsYou = mobileBotRowNeedsYou(facts.line, rows, now)
   // One question says itself; a count of several, or one the line can't name, says what makes it up.
   const asking = line?.kind !== 'paused' && (needsYou > 1 || line?.kind === 'needYouElsewhere')

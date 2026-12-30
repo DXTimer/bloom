@@ -68,8 +68,8 @@ export type BotSidebarRowProps = {
   line: React.ReactNode
   /** At the end of the second line, such as new suggestions. */
   lineEnd?: React.ReactNode
-  /** What the workspaces folded under it do, which its corner shows too. */
-  foldedStatus?: 'permission' | 'working' | null
+  /** What its workers do, which its corner shows too. */
+  workersStatus?: 'permission' | 'working' | null
   /** Set for a row that folds. */
   fold?: BotRowFold | null
   /** What the hover card shows, rendered only while it is open. */
@@ -119,20 +119,20 @@ export function BotSidebarRowPicture({
   )
 }
 
-/** What the picture's corner shows: a wait first, then what is folded under the row, then its own state. */
+/** What the picture's corner shows: a wait first, then what its workers do, then its own state. */
 export function useBotRowBadge({
   status,
-  foldedStatus = null,
+  workersStatus = null,
   stopTip = null,
   workspaceId,
   hostId,
   windowMarkerKey = null
 }: Pick<
   BotSidebarRowProps,
-  'status' | 'foldedStatus' | 'stopTip' | 'workspaceId' | 'hostId' | 'windowMarkerKey'
+  'status' | 'workersStatus' | 'stopTip' | 'workspaceId' | 'hostId' | 'windowMarkerKey'
 >): BotAvatarBadgeState {
   const shown =
-    status !== null && botStatusNeedsAttention(status) ? status : (foldedStatus ?? status)
+    status !== null && botStatusNeedsAttention(status) ? status : (workersStatus ?? status)
   const sleeping = useBotAvatarBadgeSleeping(workspaceId, shown, hostId, windowMarkerKey)
   return { status: shown, sleeping, stopTip }
 }
@@ -161,7 +161,7 @@ export function BotSidebarRow({
   needsYou = null,
   line,
   lineEnd = null,
-  foldedStatus = null,
+  workersStatus = null,
   fold = null,
   hoverDetails,
   menuHeader = null,
@@ -185,7 +185,7 @@ export function BotSidebarRow({
   const statusId = useId()
   const badge = useBotRowBadge({
     status,
-    foldedStatus,
+    workersStatus,
     stopTip,
     workspaceId,
     hostId,
@@ -291,7 +291,8 @@ export function BotSidebarRow({
                         badge: needsYou,
                         // Its picture alone says so; the fold control must too.
                         describedBy: badge.status === 'working' && !stopTip ? statusId : undefined,
-                        fold
+                        fold,
+                        foldAtRest: true
                       })}
                 >
                   <WorktreeTitleInlineRename

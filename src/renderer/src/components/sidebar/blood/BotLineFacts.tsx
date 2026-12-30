@@ -32,7 +32,7 @@ import {
   WorktreeCardTitleStatusProvider,
   type TitleStatus
 } from '../workspace-card/surface/worktree-card-title-status'
-import { lineAgentMark } from '../workspace-card/surface/WorktreeCardLineAgent'
+import { lineAgentType } from '../workspace-card/surface/WorktreeCardLineAgent'
 import { worktreeLineEnd } from '../workspace-card/surface/WorktreeCardLineEnd'
 import { useLineProject } from '../workspace-card/surface/WorktreeCardLineProject'
 import { NEW_CARD_MIN_CONTENT_INSET } from '../worktree-list/rows/indentation'
@@ -261,6 +261,8 @@ function endOf(
         endMarks: [{ kind: 'dot', x: 3, size: 6, ink: 'var(--color-red-500)' }],
         endWidth: 9
       }
+    case 'done':
+      return { endMarks: [icon('check', 12, 0, MUTED)], endWidth: 12 }
     case 'working':
       return { endMarks: [], endWidth: 0 }
     case null:
@@ -291,7 +293,7 @@ function WorkerLineWithStatus({
   )
   const showsTime = !stateShown && hasTimeSlot && at !== null
   const now = useNow(30_000, showsTime)
-  const { agentType, active: agentActive } = lineAgentMark(card, status)
+  const agentType = lineAgentType(card, status)
   const host = useHostMark(card)
   const repos = useAppStoreKey('repos')
   const look = project && repoMarkAppearance(repos, project)
@@ -304,11 +306,7 @@ function WorkerLineWithStatus({
   }
   if (display.agentIcon) {
     if (agentType) {
-      marks.push({
-        ...icon(`agent:${agentType}`, 12, x + 1, 'var(--foreground)'),
-        grey: true,
-        alpha: agentActive ? 0.9 : 0.75
-      })
+      marks.push(icon(`agent:${agentType}`, 12, x + 1, 'var(--foreground)'))
     }
     x += 14 + MARK_GAP
   }
@@ -340,7 +338,7 @@ function WorkerLineWithStatus({
       working: stateShown && mark === 'working',
       active,
       bold: unread,
-      quiet: mark === null && !unread && !active,
+      quiet: (mark === null || mark === 'done') && !unread && !active,
       dimmed: card.isDeleting || (card.isRuntimeDisconnected && !card.windowMarkerOwnerKey),
       foldName: fold
         ? botRowFoldLabel(t, { open: !card.lineageCollapsed, name: card.visibleCardTitle })

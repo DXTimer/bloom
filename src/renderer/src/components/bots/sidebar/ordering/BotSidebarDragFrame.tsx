@@ -12,7 +12,8 @@ type ListDrag = Pick<
 // Keep pointer handlers and moving offsets local to the frame, outside the bot's chats and workers.
 export const BotSidebarDragContext = createContext<ListDrag | null>(null)
 
-/** One entry of the Bots section's reorder, a bot's or a group's; the drag measures this frame. */
+/** One entry of the Bots section's reorder, a bot's or a group's, in a box that holds all that is its own;
+ *  the drag measures this frame, the room under the box included. */
 export function BotSidebarDragFrame({
   id,
   rowRef,
@@ -37,7 +38,7 @@ export function BotSidebarDragFrame({
     <div
       ref={rowRef}
       className={cn(
-        'flex flex-col',
+        'flex flex-col pb-1.5',
         // The floating copy is the affordance, as for a dragged workspace row.
         draggingId === id && !drag?.listDrag?.grabbedStays && 'pointer-events-none opacity-0'
       )}
@@ -52,11 +53,15 @@ export function BotSidebarDragFrame({
       {/* Only the content slides, so the drag keeps measuring the frame where it stands. */}
       <div
         className={cn(
-          'flex flex-col',
+          'relative flex flex-col',
           draggingId !== null && 'transition-transform duration-150 ease-out will-change-transform'
         )}
         style={offset ? { transform: `translateY(${offset}px)` } : undefined}
       >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 left-1 rounded-lg border border-worktree-sidebar-section-divider"
+        />
         {children}
       </div>
     </div>

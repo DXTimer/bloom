@@ -9909,6 +9909,8 @@
     "row": {
       "replyingIn": "{{place}}에서 답변 중",
       "replyingOn": "{{place}}에 답변 중",
+      "workersBusy_other": "워커 {{count}}개 작업 중",
+      "workersBusy_one": "워커 {{count}}개 작업 중",
       "paused": "일시 중지됨",
       "reading": "메시지를 읽는 중",
       "replying": "답변 중",

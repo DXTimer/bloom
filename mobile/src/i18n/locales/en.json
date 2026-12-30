@@ -7793,6 +7793,8 @@
     "row": {
       "replyingIn": "Replying in {{place}}",
       "replyingOn": "Replying on {{place}}",
+      "workersBusy_one": "{{count}} worker busy",
+      "workersBusy_other": "{{count}} workers busy",
       "paused": "Paused",
       "reading": "Reading your message",
       "replying": "Replying",

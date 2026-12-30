@@ -31753,6 +31753,8 @@
       "replying": "Replying",
       "replyingIn": "Replying in {{place}}",
       "replyingOn": "Replying on {{place}}",
+      "workersBusy_one": "{{count}} worker busy",
+      "workersBusy_other": "{{count}} workers busy",
       "idle": "Idle",
       "waitingFor": "Waiting for {{label}}",
       "waitingForUntil": "Waiting for {{label}} · until {{time}}",

@@ -42,6 +42,12 @@ export type LineFacts = FeedFold & {
   is: LineIs
 }
 
+/** The tree lines past a line, from the list's left edge: `rails` go on below it, `branch` leads to it. */
+export type LineTree = {
+  rails: number[]
+  branch: { x: number; to: number; last: boolean } | null
+}
+
 /** Where a line stands: the room over it, how far in, and the room it keeps under it. */
 export type LinePlace = {
   key: string
@@ -50,6 +56,7 @@ export type LinePlace = {
   below?: number
   /** Beside the line before it, after a dot. */
   beside?: boolean
+  tree?: LineTree
 }
 export type ListFacts = { places: LinePlace[]; dimmed: boolean; under: number }
 

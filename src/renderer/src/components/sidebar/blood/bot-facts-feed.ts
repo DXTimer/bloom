@@ -20,6 +20,8 @@ const FIRST_LINE_PICTURE = 100_000
 const FOLDER_INDENT = 12
 const ROW = 48
 const PINS_HEADER = 28
+/** `pb-1.5` under a bot's box, BotSidebarDragFrame.tsx. */
+const UNDER_BOX = 6
 /** Between the pinned rows and the rest, BotSidebarVirtualRows.tsx. */
 const UNDER_PINS = 12
 /** On both sides of the dot between two links. */
@@ -72,16 +74,26 @@ export function feedOfFacts(
   const lineOf = (
     facts: LineFacts,
     place: LinePlace,
-    { top, left, dimmed }: { top: number; left: number; dimmed: boolean }
+    {
+      top,
+      left,
+      dimmed,
+      from,
+      indent
+    }: { top: number; left: number; dimmed: boolean; from: number; indent: number }
   ): FeedBotLine => {
     const { marks, endMarks, link, ...said } = facts
     const at = lineKeys.push(place.key) - 1
-    const id = FIRST_LINE_PICTURE + 2 * at
+    const id = FIRST_LINE_PICTURE + 3 * at
     const middle = middleOf(facts.height)
     spots.set(spotKey('line', at), { top: listed + top, height: facts.height })
+    const tree = place.tree && painter.tree(place.tree, top - from, facts.height, middle)
     return {
       ...said,
       at,
+      tree: picture(id + 2, tree?.image ?? null),
+      treeLeft: tree ? tree.left + indent : 0,
+      treeWidth: tree?.width ?? 0,
       top,
       left,
       text: left + facts.text,
@@ -95,6 +107,7 @@ export function feedOfFacts(
     const list = book.get('list', id)
     const lines: FeedBotLine[] = []
     let y = from
+    let end = from
     for (const place of list?.places ?? []) {
       const facts = book.get('line', place.key)
       if (!facts) {
@@ -104,7 +117,10 @@ export function feedOfFacts(
       const dot = before && 2 * DOT_GAP + painter.wide('·', facts.size)
       const top = before?.top ?? y + place.gap
       const left = before && dot ? before.text + before.titleWidth + dot : place.left + indent
-      lines.push(lineOf(facts, place, { top, left, dimmed: list?.dimmed ?? false }))
+      lines.push(
+        lineOf(facts, place, { top, left, dimmed: list?.dimmed ?? false, from: end, indent })
+      )
+      end = top + facts.height
       y = top + facts.height + (place.below ?? 0)
     }
     return { lines, height: y - from + (lines.length > 0 ? (list?.under ?? 0) : 0) }
@@ -134,12 +150,14 @@ export function feedOfFacts(
       spots.set(spotKey('bot', at), { top: listed + above, height: own })
     }
     const under = open ? linesOf(entry.id, indent, above + own) : { lines: [], height: 0 }
-    const height = above + own + under.height
+    const room = isPins || entry.kind === 'folder' ? 0 : UNDER_BOX
+    const height = above + own + under.height + room
     listed += height
     return {
       ...said,
       kind: entry.kind === 'group' ? 'bot' : entry.kind,
       above,
+      under: room,
       indent,
       name: isPins ? view.pinsName : nameOfBotRow(entry),
       picture: id,

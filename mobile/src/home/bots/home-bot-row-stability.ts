@@ -83,6 +83,8 @@ function sameBotRowLine(a: BotRowLine | null, b: BotRowLine | null): boolean {
         a.place?.source === b.place?.source &&
         a.place?.label === b.place?.label
       )
+    case 'workersBusy':
+      return b.kind === 'workersBusy' && a.count === b.count && a.at === b.at
     case 'needYouElsewhere':
     case 'workingElsewhere':
       return b.kind === a.kind && a.count === b.count

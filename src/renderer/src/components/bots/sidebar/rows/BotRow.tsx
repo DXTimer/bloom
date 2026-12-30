@@ -26,6 +26,7 @@ import {
   botFoldLiveStatus,
   type BotWorkspaceLiveCounts
 } from '../../../../../../shared/bots/sidebar/bot-sidebar-workspaces'
+import { botRowLineAt } from '#shared/bots/sidebar/bot-row-line'
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { BotActivityAge, BotRowLineView } from './BotRowActivityLine'
@@ -114,10 +115,7 @@ export function useBotRowFacts({
     dimmed: bot.paused || offline,
     status: offline ? null : details.status,
     /** When its newest line happened, where the row says so. */
-    ageAt:
-      !isMarker && !offline && !needsYou && line?.kind === 'activity' && line.at !== null
-        ? line.at
-        : null,
+    ageAt: isMarker || offline || needsYou ? null : botRowLineAt(line),
     // The badge alone says it: its tip names the limit and when it resumes.
     stopTip:
       !isMarker && !offline && limit
@@ -127,11 +125,9 @@ export function useBotRowFacts({
       !isMarker &&
       Boolean(line || description || fold || upNextNew > 0 || hostPillLabel || offline),
     line: line?.kind === 'needYouElsewhere' && line.count <= needsYou ? quietLine : line,
-    foldedStatus: offline
+    workersStatus: offline
       ? null
-      : botFoldLiveStatus(
-          isMarker ? windowMarkerCounts : fold?.folded ? fold.counts : NO_LIVE_WORKSPACES
-        )
+      : botFoldLiveStatus(isMarker ? windowMarkerCounts : (fold?.counts ?? NO_LIVE_WORKSPACES))
   }
 }
 
@@ -229,7 +225,7 @@ export function BotRow({
           ) : null
         }
         lineEnd={upNextNew > 0 && !offline ? <BotUpNextCount count={upNextNew} /> : null}
-        foldedStatus={facts.foldedStatus}
+        workersStatus={facts.workersStatus}
         fold={fold ? { open: !fold.folded, name: bot.name, onToggle: fold.onToggle } : null}
         hoverDetails={(keyboardFocus) => (
           <BotHoverDetails

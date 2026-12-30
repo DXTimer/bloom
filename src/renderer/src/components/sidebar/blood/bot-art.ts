@@ -47,9 +47,6 @@ export type LineMark =
       x: number
       size: number
       ink: string
-      alpha?: number
-      /** Without its own colors. */
-      grey?: boolean
       /** The small box around an SSH host that can be connected. */
       box?: 'quiet' | 'failed'
     }

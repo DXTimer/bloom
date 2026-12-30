@@ -32676,6 +32676,8 @@
       "replying": "Antwortet",
       "replyingIn": "Antwortet in {{place}}",
       "replyingOn": "Antwortet auf {{place}}",
+      "workersBusy_one": "{{count}} Worker aktiv",
+      "workersBusy_other": "{{count}} Worker aktiv",
       "waitingCount": "Ausstehende Ereignisse: {{count}}",
       "settings": "Bot-Einstellungen…",
       "waitingFor": "Wartet auf {{label}}",

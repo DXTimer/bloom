@@ -98,7 +98,7 @@ export const BotFacts = memo(function BotFacts({
   useBotPurposeSaid(bot, facts.isMarker, details.description)
   const badge = useBotRowBadge({
     status: facts.status,
-    foldedStatus: facts.foldedStatus,
+    workersStatus: facts.workersStatus,
     stopTip,
     workspaceId: details.workspaceId,
     hostId: bot.hostId,

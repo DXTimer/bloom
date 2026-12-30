@@ -114,6 +114,9 @@ priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
         loud: l.bool_or("loud", false)?
         needs: l.str_or("needs", "")?
         picture: l.f64_or("picture", 0.0)?.to_u32()
+        tree: l.f64_or("tree", 0.0)?.to_u32()
+        tree_x: l.f64_or("treeLeft", 0.0)?.to_f32()
+        tree_w: l.f64_or("treeWidth", 0.0)?.to_f32()
         end: l.f64_or("end", 0.0)?.to_u32()
         end_w: l.f64_or("endWidth", 0.0)?.to_f32()
         ring_x: l.f64_or("ringX", 0.0)?.to_f32()
@@ -139,6 +142,7 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
         items.push(BotRow {
             kind: match b.str_or("kind", "")? { "folder" => .Folder, "pins" => .Pins, _ => .Bot }
             above: b.f64_or("above", 0.0)?.to_f32()
+            under: b.f64_or("under", 0.0)?.to_f32()
             indent: b.f64_or("indent", 0.0)?.to_f32()
             menu: b.str_or("menuName", "")?
             name: b.str_or("name", "")?

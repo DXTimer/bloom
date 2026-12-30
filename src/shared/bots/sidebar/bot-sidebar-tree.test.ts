@@ -101,3 +101,68 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
     }
   })
 })
+
+// A wrong answer here draws a line that says a chat started work it did not, or a check on work that was cut off.
+describe('buildBotSidebarTree on who started a line and whether it is finished', () => {
+  const LOCAL = 'local\0'
+  const home: BotChatTreeChat = { ...chat('home', true, []), origin: 'home' }
+  const side = chat('side', true, [])
+  const lines: BotSidebarWorkspaceLike[] = [
+    made('by-home'),
+    made('by-side'),
+    { id: 'unknown' },
+    { id: 'handed', botOwner: { how: 'handed-over' } },
+    made('by-room')
+  ]
+  const treeOf = (input: Partial<Parameters<typeof buildBotSidebarTree>[0]>) =>
+    buildBotSidebarTree({
+      chats: [home, side],
+      workspaces: lines,
+      workspaceChats: {},
+      foldOf: () => 'open',
+      stepsOf: () => 5,
+      activeLineId: null,
+      ...input
+    })
+  const startedIn = (tree: ReturnType<typeof treeOf>) =>
+    tree.chats.map((view) =>
+      view.lines.filter((line) => tree.started.has(line)).map((line) => line.id)
+    )
+
+  it('knows only what a record names', () => {
+    const tree = treeOf({
+      workspaceChatsByHost: {
+        [`${LOCAL}by-home`]: 'home',
+        [`${LOCAL}by-side`]: 'side',
+        [`${LOCAL}handed`]: 'home',
+        [`${LOCAL}by-room`]: 'home'
+      },
+      roomWorkspaces: new Set(['by-room'])
+    })
+    expect(startedIn(tree)).toEqual([['by-home'], ['by-side']])
+  })
+
+  it('does not take an older host’s default for a record', () => {
+    const tree = treeOf({
+      chats: [{ ...home, running: [{ ...running('by-home'), dispatchId: 'd' }] }, side],
+      workspaceChats: { 'by-home': 'home', 'by-side': 'side', unknown: 'home' }
+    })
+    expect(startedIn(tree)).toEqual([['by-home'], ['by-side']])
+  })
+
+  it('counts a worker as finished only once it reported', () => {
+    const ended = (id: string, more: Partial<BotChatTreeWorker>): BotChatTreeWorker => ({
+      ...running(id),
+      state: 'done',
+      ...more
+    })
+    const finished = [
+      ended('reported', { settledAt: 2 }),
+      ended('cut-off', {}),
+      ended('failed', { state: 'failed', settledAt: 2 }),
+      ended('again', { settledAt: 2 })
+    ]
+    const tree = treeOf({ chats: [{ ...home, running: [running('again')], finished }] })
+    expect([...tree.finished]).toEqual([`${LOCAL}reported`])
+  })
+})

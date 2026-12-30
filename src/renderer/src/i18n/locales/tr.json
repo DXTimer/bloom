@@ -31923,6 +31923,8 @@
       "replying": "Yanıtlıyor",
       "replyingIn": "{{place}} içinde yanıtlıyor",
       "replyingOn": "{{place}} üzerinde yanıtlıyor",
+      "workersBusy_one": "{{count}} çalışan meşgul",
+      "workersBusy_other": "{{count}} çalışan meşgul",
       "waitingCount": "Beklenen olay sayısı: {{count}}",
       "waitingFor": "{{label}} bekleniyor",
       "waitingForUntil": "{{label}} bekleniyor · {{time}} saatine kadar",

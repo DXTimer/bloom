@@ -33030,6 +33030,8 @@
       "replying": "返信中",
       "replyingIn": "{{place}} で返信中",
       "replyingOn": "{{place}} で返信中",
+      "workersBusy_other": "{{count}} 件のワーカーが作業中",
+      "workersBusy_one": "{{count}} 件のワーカーが作業中",
       "waitingCount": "待機中のイベント：{{count}} 件",
       "settings": "ボットの設定…",
       "waitingFor": "{{label}} を待機中",

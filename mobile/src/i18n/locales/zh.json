@@ -10080,6 +10080,8 @@
     "row": {
       "replyingIn": "正在 {{place}} 中回复",
       "replyingOn": "正在 {{place}} 上回复",
+      "workersBusy_other": "{{count}} 个工作者忙碌中",
+      "workersBusy_one": "{{count}} 个工作者忙碌中",
       "paused": "已暂停",
       "reading": "正在阅读你的消息",
       "replying": "正在回复",

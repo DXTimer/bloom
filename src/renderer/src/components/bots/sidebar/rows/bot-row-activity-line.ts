@@ -30,7 +30,7 @@ function desktopRows(t: Translate): BotRowLineReader<DashboardAgentRow> {
     live: (row) => row.state === 'working' || row.state === 'blocked' || row.state === 'waiting',
     needsYou: (row) => row.state === 'blocked' || row.state === 'waiting',
     updatedAt: (row) => row.entry.updatedAt,
-    status: (row, now) => getCompactAgentStatus(row, now, undefined, undefined, t),
+    status: (row, now) => getCompactAgentStatus(row, now, undefined, undefined, t, true),
     at: (row) => getCompactAgentTimestamp(row)
   }
 }

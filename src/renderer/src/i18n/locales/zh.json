@@ -32505,6 +32505,8 @@
       "replying": "正在回复",
       "replyingIn": "正在 {{place}} 中回复",
       "replyingOn": "正在 {{place}} 上回复",
+      "workersBusy_other": "{{count}} 个工作者忙碌中",
+      "workersBusy_one": "{{count}} 个工作者忙碌中",
       "idle": "空闲",
       "waitingFor": "正在等待 {{label}}",
       "waitingForUntil": "正在等待 {{label}} · 直到 {{time}}",

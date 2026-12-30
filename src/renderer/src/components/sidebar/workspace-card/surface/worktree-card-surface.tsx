@@ -134,7 +134,7 @@ export function WorktreeCardSurface({
             ? 'py-1.5'
             : 'pt-1.25 pb-1.5',
         card.compactLine
-          ? BOT_ROW_END_CLASS_NAME.card
+          ? BOT_ROW_END_CLASS_NAME.worker
           : newCardStyleV2 && !frame.statusLane && 'pr-2',
         flushSurface && 'w-[calc(100%-0.25rem)]',
         // Navigation updates the live attribute before React; it must own the complete active style.
