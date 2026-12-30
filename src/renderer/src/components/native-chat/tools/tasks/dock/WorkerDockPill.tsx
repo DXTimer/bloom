@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, type KeyboardEvent, type RefObject } from '
 import { ChevronUp } from 'lucide-react'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { cn } from '@/lib/class-names'
+import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { WorkerDockGlyph, type WorkerDockChipMark as ChipMark } from './WorkerDockGlyph'
 import { workerChipAnchor } from './worker-chip-slot'
 import type { WorkerDockGlyph as Glyph } from './worker-dock-card-order'
@@ -16,6 +17,8 @@ export const WORKER_DOCK_FLOAT_CLASS = 'pointer-events-none relative h-0 shrink-
 // The chip's footprint over the transcript's end: the transcript pads its end by this, so its last
 // line still clears the chip.
 const CHIP_ROOM = '--native-chat-worker-chip-room'
+// The chip's width: the open questions' button sits right of it.
+const CHIP_WIDTH = '--native-chat-worker-chip-width'
 // The transcript's least height while the chip shows, kept even when the dock takes its floor.
 const CHIP_FLOOR = '--native-chat-worker-chip-floor'
 // Raised over the transcript, opaque even when the chat's message-box surface is translucent.
@@ -197,6 +200,7 @@ export function useWorkerDockJumpLift({
     }
     return () => {
       scope.style.removeProperty(CHIP_ROOM)
+      scope.style.removeProperty(CHIP_WIDTH)
       scope.style.removeProperty(JUMP_LIFT)
       pane.style.removeProperty(CHIP_FLOOR)
     }
@@ -236,7 +240,13 @@ export function useWorkerDockJumpLift({
     const observer = workerDockHeightObserver(place)
     observer.observe(whole)
     place()
-    return () => observer.disconnect()
+    const stopWidth = observeElementResize(box, () =>
+      writeWorkerDockVar(scope, CHIP_WIDTH, `${box.offsetWidth}px`)
+    )
+    return () => {
+      observer.disconnect()
+      stopWidth()
+    }
   }, [root, chip, stack, shown, open, placement])
 }
 

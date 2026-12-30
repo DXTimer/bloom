@@ -1,7 +1,10 @@
 import { Check } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { BotRef } from '@/lib/bot-hosts'
+import { useBots } from '@/lib/bot-catalog'
 import { cn } from '@/lib/class-names'
+import { useShallow } from '@/store/shallow'
+import type { Bot } from '#shared/bot-types'
 import { useBotForChat, useBotGroupForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { openBotItem } from '@/components/bots/items/opening/bot-item-open'
 import { botItemQuestionLine } from '#shared/bots/items/bot-item-ask'
@@ -13,9 +16,10 @@ import {
   NATIVE_CHAT_TIMELINE_ROW_INTERACTIVE_CLASS,
   NativeChatTimelineRightSlot
 } from '../messages/events/native-chat-timeline-row'
+import { NativeChatBotQuestionCard } from './NativeChatBotQuestionCard'
 import { isBotAskedItemWaiting, useBotItemLiveRead } from './bot-item-live-read'
 
-/** One asked item: plain row with orange dot + Needs you + always-visible ↗ while waiting; once
+/** An ask an older host recorded with no question of its own, or one in prose: plain row with orange dot + Needs you + always-visible ↗ while waiting; once
  *  resolved (answered, superseded, closed), muted check + Answered + hover-revealed ↗. Full row opens. */
 function NeedsYouRow({
   item,
@@ -97,6 +101,14 @@ function NeedsYouRow({
   )
 }
 
+function useRosterBot(ref: BotRef | null): Bot | null {
+  const { hostId, id } = ref ?? {}
+  const select = useShallow((bots: readonly Bot[]) =>
+    bots.filter((bot) => bot.id === id && bot.hostId === hostId)
+  )
+  return useBots(id !== undefined, 'roster', select)[0] ?? null
+}
+
 export function NativeChatBotNeedsYouCards({
   items,
   ownerBotId
@@ -110,17 +122,28 @@ export function NativeChatBotNeedsYouCards({
   const home = bot ?? group
   // The bot that owns the items: the note's owner, else this bot's own chat's (a group owns none).
   const itemBot = home && ownerBotId ? { hostId: home.hostId, id: ownerBotId } : bot
+  const ownerBot = useRosterBot(itemBot)
   return (
     <div className="flex flex-col gap-1.5">
-      {items.map((item) => (
-        <NeedsYouRow
-          key={item.questionId ?? item.uid}
-          item={item}
-          home={home}
-          itemBot={itemBot}
-          ownerBotId={ownerBotId}
-        />
-      ))}
+      {items.map((item) =>
+        item.questionId && ownerBot && home ? (
+          <NativeChatBotQuestionCard
+            key={item.questionId}
+            bot={ownerBot}
+            asked={item}
+            questionId={item.questionId}
+            onOpenItem={() => openBotItem(home, item.uid, ownerBotId)}
+          />
+        ) : (
+          <NeedsYouRow
+            key={item.questionId ?? item.uid}
+            item={item}
+            home={home}
+            itemBot={itemBot}
+            ownerBotId={ownerBotId}
+          />
+        )
+      )}
     </div>
   )
 }

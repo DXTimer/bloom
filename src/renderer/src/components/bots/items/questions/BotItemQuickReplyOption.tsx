@@ -2,6 +2,7 @@ import { Check, Star } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotItemQuickReply } from '../../../../../../shared/bots/items/bot-item-ask'
+import { useBotItemInlineAnswer } from './bot-item-inline-answer'
 import { QUICK_REPLY_ROW, QUICK_REPLY_SLOT, QuickReplyKey } from './BotItemQuickReplyKey'
 
 export function BotItemQuickReplyOption({
@@ -25,6 +26,7 @@ export function BotItemQuickReplyOption({
   onActivate: (edit: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const inline = useBotItemInlineAnswer()
   const suggested = t('bots.items.ask.suggested', 'Suggested')
   return (
     <button
@@ -67,12 +69,9 @@ export function BotItemQuickReplyOption({
         ) : null}
       </span>
       {reply.recommended ? (
-        <span title={suggested} className={QUICK_REPLY_SLOT}>
-          <Star
-            role="img"
-            aria-label={suggested}
-            className="size-3.5 fill-current text-theme-accent"
-          />
+        <span title={suggested} className={cn(QUICK_REPLY_SLOT, 'gap-1 text-xs text-theme-accent')}>
+          <Star role="img" aria-label={suggested} className="size-3.5 fill-current" />
+          {inline ? t('components.native-chat.botQuestion.recommended', 'Recommended') : null}
         </span>
       ) : null}
       {!multi && pressed ? (

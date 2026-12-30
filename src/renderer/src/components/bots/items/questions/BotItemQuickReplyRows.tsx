@@ -17,6 +17,7 @@ import { QUICK_REPLY_ROW, QuickReplyKey } from './BotItemQuickReplyKey'
 import { BotItemQuickReplyOption } from './BotItemQuickReplyOption'
 import { BotItemQuickReplyOtherField } from './BotItemQuickReplyOtherField'
 import { BotItemQuickReplySubmitButton } from './BotItemQuickReplySubmitButton'
+import { useBotItemInlineAnswer } from './bot-item-inline-answer'
 import { useQuickReplyPaneKeys } from './bot-item-quick-reply-nav'
 import { useBotItemOtherDictation } from './use-bot-item-other-dictation'
 
@@ -77,6 +78,7 @@ export function BotItemQuickReplyRows({
   rowsRef?: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
   const t = useTranslate()
+  const inline = useBotItemInlineAnswer()
   const [ownOther, setOwnOther] = useState('')
   const [ownChecked, setOwnChecked] = useState<ReadonlySet<string>>(EMPTY_CHECKS)
   const checked = heldChecks ?? ownChecked
@@ -98,7 +100,7 @@ export function BotItemQuickReplyRows({
     fieldRef: field,
     value: other,
     onChange: setOther,
-    active: replies.length > 0
+    active: replies.length > 0 || inline
   })
 
   const multiAnswer = (extra?: string): string => {
@@ -189,6 +191,7 @@ export function BotItemQuickReplyRows({
     isMac,
     replies,
     hasOther: !otherInBox,
+    inline,
     onPick: pick,
     onAnswerInBox
   })
@@ -218,7 +221,7 @@ export function BotItemQuickReplyRows({
           />
         )
       })}
-      {otherInBox ? null : replies.length === 0 ? (
+      {otherInBox ? null : replies.length === 0 && !inline ? (
         // No replies: the comment box is the answer field, as it takes files too.
         <button
           type="button"
@@ -246,6 +249,7 @@ export function BotItemQuickReplyRows({
             sendDisabled={sendDisabled}
             onSend={sendOther}
             onSendToBox={sendToBox}
+            alone={replies.length === 0}
           />
           {multi && multiAction !== 'none' ? (
             <BotItemQuickReplySubmitButton

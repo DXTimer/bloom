@@ -160,6 +160,19 @@ export function useNativeChatNavigation({
       if (target.kind === 'rail') {
         return nativeChatRailJumpStep(rail.items, target.id, requestRailJump)
       }
+      if (target.kind === 'question') {
+        const asking = slots.find(
+          (slot) =>
+            slot.kind === 'message' &&
+            slot.needsYou?.some(({ questionId }) => questionId === target.questionId)
+        )
+        if (asking?.kind !== 'message') {
+          holdHistory()
+          return 'page'
+        }
+        issue({ kind: 'rail', messageId: asking.message.id, requestId: nextRequestId() })
+        return 'landed'
+      }
       const step = nativeChatSubagentHistoryStep({
         agentId: target.agentId,
         conversation,
@@ -281,6 +294,18 @@ export function useNativeChatNavigation({
     },
     [beginNavigation, readerLeavesEnd, startHistoryJump]
   )
+  const revealQuestion = useCallback(
+    (questionId: string, onFailed: () => void) => {
+      beginNavigation()
+      readerLeavesEnd()
+      startHistoryJump({ kind: 'question', questionId }, (result) => {
+        if (result === 'missing' || result === 'failed' || result === 'budget-exhausted') {
+          onFailed()
+        }
+      })
+    },
+    [beginNavigation, readerLeavesEnd, startHistoryJump]
+  )
   const jumpToLatest = useCallback(() => {
     returnToLive?.()
     beginNavigation()
@@ -310,6 +335,7 @@ export function useNativeChatNavigation({
     selectRailItem,
     revealDiff,
     revealItem,
+    revealQuestion,
     jumpToLatest,
     returnToLive,
     pendingRailId: historyJump.pending?.kind === 'rail' ? historyJump.pending.id : null

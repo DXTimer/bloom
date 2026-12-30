@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { stubBots } from '../../../component-fixtures/fixture-bots'
 import { publishBots } from '@/lib/bot-catalog-snapshot'
 import type { Bot } from '#shared/bot-types'
 import type { BotItemNoteEntry } from '#shared/bots/items/bot-item-note'
@@ -159,6 +160,9 @@ function initialMessages(): NativeChatMessage[] {
 }
 
 function setup(): void {
+  stubBots([bot], undefined, {
+    results: { 'bots.items.owner.list': { items: [], counts: {}, seenEventId: 'e0' } }
+  })
   publishBots([bot], { threadReplies: false, webhooks: false })
 }
 

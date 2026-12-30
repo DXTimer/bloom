@@ -1,3 +1,4 @@
+import { BOT_ITEM_CHOICES_ATTRIBUTE } from '@/components/bots/items/comments/bot-item-comment-typing'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { pasteNativeChatPlainTextOnMacChord } from '@/components/native-chat/paste/native-chat-plain-text-paste-chord'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
@@ -13,6 +14,17 @@ type NativeChatRootKeyEvent = KeyboardRedirectEvent & {
   stopPropagation: () => void
 }
 
+/** A digit on a focused question card that names one of its rows: the card's own listener takes it. */
+function picksQuestionReply(event: NativeChatRootKeyEvent): boolean {
+  if (!/^[1-9]$/.test(event.key) || event.metaKey || event.ctrlKey || event.altKey) {
+    return false
+  }
+  const card =
+    event.target instanceof Element ? event.target.closest('[data-bot-question-card]') : null
+  const rows = card?.querySelector<HTMLElement>(`[${BOT_ITEM_CHOICES_ATTRIBUTE}]`)
+  return Number(event.key) <= Number(rows?.getAttribute(BOT_ITEM_CHOICES_ATTRIBUTE) ?? 0)
+}
+
 export function routeNativeChatRootKeyToInput(
   event: NativeChatRootKeyEvent,
   composer: NativeChatComposerHandle | null,
@@ -25,6 +37,9 @@ export function routeNativeChatRootKeyToInput(
     event.target.matches('[data-native-chat-scroll], [data-native-chat-code-content]') &&
     event.target.ownerDocument.activeElement === event.target
   ) {
+    return
+  }
+  if (picksQuestionReply(event)) {
     return
   }
   // Editing keys outside inputs focus the composer without inserting text.

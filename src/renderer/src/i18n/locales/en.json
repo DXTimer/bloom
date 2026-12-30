@@ -25869,6 +25869,15 @@
       "movedProjectChat": {
         "text": "This project moved to the {{distro}} host, so new chats start there.",
         "open": "New chat there"
+      },
+      "botQuestion": {
+        "recommended": "Recommended",
+        "openItem": "Open item",
+        "changeDraft": "Change my answer to “{{question}}” to:",
+        "changeHint": "Tell the agent on the item; it already has your answer",
+        "reply": "{{name}}: {{text}}",
+        "count_one": "{{count}} question",
+        "count_other": "{{count}} questions"
       }
     },
     "tab": {

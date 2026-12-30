@@ -79,6 +79,7 @@ export function useQuickReplyPaneKeys({
   isMac,
   replies,
   hasOther,
+  inline,
   onPick,
   onAnswerInBox
 }: {
@@ -89,6 +90,8 @@ export function useQuickReplyPaneKeys({
   replies: readonly BotItemQuickReply[]
   /** Whether the key after the last reply goes to an Other… row. */
   hasOther: boolean
+  /** A question with no replies has its field here too, not only in the comment box. */
+  inline: boolean
   onPick: (reply: BotItemQuickReply) => void
   onAnswerInBox: (words: string) => void
 }): void {
@@ -138,7 +141,7 @@ export function useQuickReplyPaneKeys({
     } else if (hasOther && index === replies.length) {
       // Prevented, or the digit lands in the field it just focused.
       event.preventDefault()
-      if (replies.length === 0) {
+      if (replies.length === 0 && !inline) {
         onAnswerInBox('')
       } else {
         focusAtEnd(field.current)
@@ -148,8 +151,9 @@ export function useQuickReplyPaneKeys({
 
   useEffect(() => {
     const node = rows.current
-    // Outside an item's pane (a demo), only keys from inside the rows count.
-    const scope = node?.closest<HTMLElement>('[data-bot-item-pane]') ?? node
+    // Outside an item's pane and its card in chat (a demo), only keys from inside the rows count.
+    const scope =
+      node?.closest<HTMLElement>('[data-bot-item-pane], [data-bot-question-card]') ?? node
     if (!scope) {
       return
     }

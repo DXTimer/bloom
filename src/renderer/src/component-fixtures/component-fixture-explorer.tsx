@@ -102,6 +102,15 @@ async function renderFixture(id: string, theme: ComponentFixtureTheme): Promise<
     const entry = await loadComponentFixture(id)
     if (entry.fixture.look) {
       document.documentElement.dataset.look = entry.fixture.look
+      useAppStore.setState({
+        settings: {
+          ...defaultSettings,
+          theme,
+          experimentalUnifiedSidebar: true,
+          experimentalBloodSidebar: true,
+          bloodSidebarLayout: entry.fixture.look
+        }
+      })
     } else {
       delete document.documentElement.dataset.look
     }
