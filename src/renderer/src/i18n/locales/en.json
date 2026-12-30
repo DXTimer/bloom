@@ -27532,6 +27532,8 @@
       "dashboardLabel": "Agent Dashboard",
       "openActivity": "View activity",
       "closeActivity": "Turn off activity view",
+      "back": "Back",
+      "backToSidebar": "Back to sidebar",
       "projects": "Projects",
       "workspaces": "Workspaces"
     }

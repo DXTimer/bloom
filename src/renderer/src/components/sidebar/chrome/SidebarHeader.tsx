@@ -2,6 +2,7 @@ import { showsThreadListOnly } from '#shared/settings/unified-sidebar-view'
 import React, { useId } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
+import { ActivityBackButton } from './ActivityBackButton'
 import { SidebarHeaderActions } from './sidebar-header-actions'
 import { cancelPendingProjectsReveal } from '../worktree-list/navigation/pending-reveal-inputs'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
@@ -26,7 +27,7 @@ const LazyAgentsSidebarIntroPopoverContent = lazyWithPreload(
 type SidebarHeaderProps = {
   activityOnly?: boolean
   hideActivityBell?: boolean
-  /** Rail on: Activity opens from the rail, so the header has no bell and is titled Activity while it shows. */
+  /** Rail on: Activity opens from the rail, so the header has no bell and Activity no way back. */
   activityInbox?: boolean
   activityBadgeTarget?: React.Ref<HTMLSpanElement>
   /** Receives the activity summary ("Needs You: 3") while the bell's tooltip is open. */
@@ -105,7 +106,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
     (settings) => !scopedWindow && showsThreadListOnly(settings)
   )
   const inboxShowing = !scopedWindow && activityInbox && agentsViewActive
-  const sidebarTitle = inboxShowing
+  const sidebarTitle = agentsViewActive
     ? t('appRail.activity', 'Activity')
     : threadListOnly
       ? t('threads.title', 'Threads')
@@ -141,6 +142,7 @@ const SidebarHeader = React.memo(function SidebarHeader({
                   aria-label={activityLabel}
                   aria-pressed={agentsViewActive}
                   aria-describedby={activityBadgeId}
+                  data-activity-bell=""
                   onClick={() => setSidebarBody?.(agentsViewActive ? 'workspaces' : 'agents')}
                 >
                   <Bell className="size-3.5" />
@@ -194,11 +196,16 @@ const SidebarHeader = React.memo(function SidebarHeader({
     <SidebarSectionHeader
       customizeSection={scopedWindow || agentsViewActive ? undefined : 'projects'}
       title={sidebarTitle}
-      sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
+      leading={
+        agentsViewActive && !inboxShowing ? (
+          <ActivityBackButton onBack={() => setSidebarBody('workspaces')} />
+        ) : null
+      }
+      sectionId={agentsViewActive ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
       reorderable={reorderable ?? collapsible}
       flushTop={flushTop}
       fold={fold}
-      tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
+      tourTarget={groupBy === 'repo' && !agentsViewActive ? 'projects-collapse-all' : undefined}
       // Removing the portal target also dismisses the collapse-all tour when folded.
       titleAccessory={
         projectsCollapsed ? null : (
@@ -221,7 +228,8 @@ const SidebarHeader = React.memo(function SidebarHeader({
           activityOptionsTarget={activityOptionsTarget}
           projectScoped={projectScoped}
           windowScoped={scopedWindow}
-          activityBell={activityBell}
+          // The bell belongs to Projects; here Back leaves the view.
+          activityBell={agentsViewActive ? null : activityBell}
           createInSearchRow={unified}
           folded={projectsCollapsed}
         />

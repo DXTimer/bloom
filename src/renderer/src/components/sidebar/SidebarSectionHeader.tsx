@@ -20,6 +20,8 @@ export type SidebarSectionFold = {
 
 type SidebarSectionHeaderProps = {
   title: string
+  /** A control before the title, such as the way back out of a view. */
+  leading?: React.ReactNode
   /** Names the section for tests and tours, e.g. `projects`. */
   sectionId: string
   customizeSection?: SidebarSection
@@ -40,6 +42,7 @@ type SidebarSectionHeaderProps = {
 /** A top-level sidebar section's header row: its title on the left, its controls on the right. */
 export function SidebarSectionHeader({
   title,
+  leading,
   sectionId,
   customizeSection,
   actions,
@@ -90,6 +93,7 @@ export function SidebarSectionHeader({
         data-sidebar-section={fold || reorderable ? sectionId : undefined}
         data-contextual-tour-target={tourTarget}
       >
+        {leading}
         {fold ? (
           <Tooltip>
             <TooltipTrigger asChild>
