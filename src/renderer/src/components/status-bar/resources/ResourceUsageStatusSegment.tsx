@@ -91,8 +91,9 @@ export const ResourceUsageStatusSegment = React.memo(
           side="top"
           align="end"
           sideOffset={8}
+          collisionPadding={8}
           {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-          className="flex h-[min(40rem,var(--radix-popover-content-available-height))] w-[26rem] max-w-[calc(100vw-2rem)] flex-col"
+          className="flex max-h-(--radix-popover-content-available-height) w-[26rem] max-w-[calc(100vw-2rem)] flex-col select-none"
           {...peek.contentProps}
           onOpenAutoFocus={peek.onOpenAutoFocus}
           onCloseAutoFocus={(event) => {
@@ -125,7 +126,7 @@ export const ResourceUsageStatusSegment = React.memo(
                     <div className="h-5 w-12 rounded bg-muted/40" />
                     <div className="h-5 w-14 rounded bg-muted/40" />
                   </div>
-                  <div className="flex flex-1 items-center justify-center text-muted-foreground">
+                  <div className="flex flex-1 items-center justify-center py-6 text-muted-foreground">
                     <Loader2 className="size-4 animate-spin" />
                   </div>
                 </div>

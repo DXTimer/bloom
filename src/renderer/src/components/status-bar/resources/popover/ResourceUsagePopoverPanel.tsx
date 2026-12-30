@@ -9,6 +9,7 @@ import {
   renderResourceUsagePopoverHeaderActions,
   renderResourceUsageSummary
 } from './resource-usage-popover-summary'
+import { usePopoverHeightHold } from './use-popover-height-hold'
 import { renderResourceUsagePopoverBody } from './resource-usage-popover-body'
 import { OrphanTerminalsBanner, ResourceUsageCleanupPanel } from './resource-usage-cleanup-panel'
 import { HostRecoveryBlock } from './resource-usage-host-notice-row'
@@ -31,7 +32,7 @@ export function ResourceUsagePopoverPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
-  const ptysLabel = t('resourceManager.ptys', 'PTYs')
+  const heightHold = usePopoverHeightHold(controller.selectedTab)
   const {
     setOpen,
     sortOption,
@@ -78,7 +79,7 @@ export function ResourceUsagePopoverPanel({
       className="min-h-0 flex-1"
     >
       {/* Why: one child, so the header row sits flush on the content; the tabs are the header, with no separate title bar. */}
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col" {...heightHold}>
         <div className="flex h-10 shrink-0 items-stretch justify-between gap-2 border-b border-border px-3">
           <TabsList
             variant="line"
@@ -89,22 +90,14 @@ export function ResourceUsagePopoverPanel({
               <Activity aria-hidden="true" className="size-3" />
               {t('resourceManager.resources', 'Resources')}
             </TabsTrigger>
-            <TabsTrigger value="ptys" className="group/pty-tab after:hidden">
-              {/* Reserve 3-digit width without eager reads; a 4th digit borrows existing gap-4 space. */}
-              <span aria-hidden="true" className="invisible inline-flex items-center gap-1.5">
-                <Terminal className="size-3" />
-                {ptysLabel}
-                <span className="font-normal tabular-nums">000</span>
-              </span>
-              <span className="absolute inset-y-0 start-0 inline-flex w-max items-center gap-1.5 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[-1px] after:h-0.5 after:bg-foreground after:opacity-0 after:transition-opacity group-data-[state=active]/pty-tab:after:opacity-100">
-                <Terminal aria-hidden="true" className="size-3" />
-                {ptysLabel}
-                {!serverEnvironmentId && controller.localPtyInventory.observedAt !== null && (
-                  <span className="font-normal text-muted-foreground tabular-nums">
-                    {controller.localPtyInventory.sessionInventory.count}
-                  </span>
-                )}
-              </span>
+            <TabsTrigger value="ptys">
+              <Terminal aria-hidden="true" className="size-3" />
+              {t('resourceManager.ptys', 'PTYs')}
+              {!serverEnvironmentId && controller.localPtyInventory.observedAt !== null && (
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {controller.localPtyInventory.sessionInventory.count}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="cleanup">
               <BrushCleaning aria-hidden="true" className="size-3" />
@@ -153,91 +146,94 @@ export function ResourceUsagePopoverPanel({
           value="resources"
           className="flex min-h-0 flex-col data-[state=inactive]:hidden"
         >
-          {controller.actionError && (
-            <p role="alert" className="px-3 py-2 text-xs text-destructive">
-              {controller.actionError}
-            </p>
-          )}
-          {daemonUnreachable && renderDaemonUnreachableBanner({ daemonActions }, t)}
-          {!isPairedWebClientWindow() && <ComputerVitalsSection />}
-          <div className="flex shrink-0 items-baseline justify-between gap-3 px-3 pt-2.5 text-2xs text-muted-foreground">
-            <h3 className="min-w-0 truncate">
-              {serverEnvironmentId
-                ? t('resourceManager.usedByAppOn', 'Used by {{app}} and its agents on {{host}}', {
-                    app: LOOK_APP_NAME,
-                    host: controller.machine.shownLabel ?? serverEnvironmentId
-                  })
-                : t('resourceManager.usedByApp', 'Used by {{app}} and its agents', {
-                    app: LOOK_APP_NAME
-                  })}
-            </h3>
-            {controller.triggerSessionCount !== null && (
-              <span className="shrink-0 tabular-nums">
-                {formatTerminalSessionCount(controller.triggerSessionCount, t)}
-              </span>
+          {/* A low window has no room for a list of its own, so there the whole tab scrolls. */}
+          <div className="flex min-h-0 flex-1 flex-col scrollbar-sleek [@media(max-height:560px)]:overflow-y-auto">
+            {controller.actionError && (
+              <p role="alert" className="shrink-0 px-3 py-2 text-xs text-destructive select-text">
+                {controller.actionError}
+              </p>
             )}
-          </div>
-          {(ownerSplit || serverProblem) && (
-            <div className="min-h-0 max-h-[40%] overflow-y-auto scrollbar-sleek">
-              {renderResourceUsageSummary(
-                {
-                  ownerSplit,
-                  hostTotalMemory: resourceSnapshot?.host.totalMemory,
-                  commitBadgeLabel,
-                  commitToneClass,
-                  agentsUnknown: controller.agentsUnknown,
-                  unknownReason: controller.serverUnknownReason
-                },
-                t
+            {daemonUnreachable && renderDaemonUnreachableBanner({ daemonActions }, t)}
+            {!isPairedWebClientWindow() && <ComputerVitalsSection />}
+            <div className="flex shrink-0 items-baseline justify-between gap-3 px-3 pt-2.5 text-2xs text-muted-foreground">
+              <h3 className="min-w-0 truncate">
+                {serverEnvironmentId
+                  ? t('resourceManager.usedByAppOn', 'Used by {{app}} and its agents on {{host}}', {
+                      app: LOOK_APP_NAME,
+                      host: controller.machine.shownLabel ?? serverEnvironmentId
+                    })
+                  : t('resourceManager.usedByApp', 'Used by {{app}} and its agents', {
+                      app: LOOK_APP_NAME
+                    })}
+              </h3>
+              {controller.triggerSessionCount !== null && (
+                <span className="shrink-0 tabular-nums">
+                  {formatTerminalSessionCount(controller.triggerSessionCount, t)}
+                </span>
               )}
             </div>
-          )}
-          <OrphanTerminalsBanner
-            orphanCount={orphanCount}
-            endingOrphans={endingOrphans}
-            onEndOrphans={handleKillOrphans}
-            onOpenCleanup={() => controller.setSelectedTab('cleanup')}
-            t={t}
-          />
-          {renderResourceUsagePopoverBody(
-            {
-              setPopoverBodyNode,
-              unifiedRepos,
-              teammateRows,
-              resourceSnapshot,
-              memoryUnavailable,
-              sortOption,
-              setSortOption,
-              memoryMetricCopy,
-              collapsedRepos,
-              toggleRepo,
-              collapsedWorktrees,
-              activeWorktreeId,
-              toggleWorktree,
-              navigateToWorktree,
-              navigateToTab,
-              openChat,
-              sharedAgentUsage,
-              deleteWorktree,
-              handleKillSession,
-              appCollapsed,
-              setAppCollapsed,
-              daemonUnreachable,
-              hostRecovery:
-                serverEnvironmentId && serverProblem ? (
-                  <HostRecoveryBlock
-                    problem={serverProblem}
-                    environmentId={serverEnvironmentId}
-                    hostLabel={controller.machine.shownLabel ?? serverEnvironmentId}
-                    onLeave={() => setOpen(false)}
-                    onReconnected={controller.refreshResources}
-                  />
-                ) : null
-            },
-            t
-          )}
+            {(ownerSplit || serverProblem) && (
+              <div className="shrink-0">
+                {renderResourceUsageSummary(
+                  {
+                    ownerSplit,
+                    hostTotalMemory: resourceSnapshot?.host.totalMemory,
+                    commitBadgeLabel,
+                    commitToneClass,
+                    agentsUnknown: controller.agentsUnknown,
+                    unknownReason: controller.serverUnknownReason
+                  },
+                  t
+                )}
+              </div>
+            )}
+            <OrphanTerminalsBanner
+              orphanCount={orphanCount}
+              endingOrphans={endingOrphans}
+              onEndOrphans={handleKillOrphans}
+              onOpenCleanup={() => controller.setSelectedTab('cleanup')}
+              t={t}
+            />
+            {renderResourceUsagePopoverBody(
+              {
+                setPopoverBodyNode,
+                unifiedRepos,
+                teammateRows,
+                resourceSnapshot,
+                memoryUnavailable,
+                sortOption,
+                setSortOption,
+                memoryMetricCopy,
+                collapsedRepos,
+                toggleRepo,
+                collapsedWorktrees,
+                activeWorktreeId,
+                toggleWorktree,
+                navigateToWorktree,
+                navigateToTab,
+                openChat,
+                sharedAgentUsage,
+                deleteWorktree,
+                handleKillSession,
+                appCollapsed,
+                setAppCollapsed,
+                daemonUnreachable,
+                hostRecovery:
+                  serverEnvironmentId && serverProblem ? (
+                    <HostRecoveryBlock
+                      problem={serverProblem}
+                      environmentId={serverEnvironmentId}
+                      hostLabel={controller.machine.shownLabel ?? serverEnvironmentId}
+                      onLeave={() => setOpen(false)}
+                      onReconnected={controller.refreshResources}
+                    />
+                  ) : null
+              },
+              t
+            )}
+          </div>
         </TabsContent>
-        <TabsContent value="ptys" className="min-h-0 data-[state=inactive]:hidden">
+        <TabsContent value="ptys" className="flex min-h-0 flex-col data-[state=inactive]:hidden">
           <LocalOnlyGate tab="ptys" controller={controller}>
             <ResourcePtyPanel
               active={controller.ptyViewActive}

@@ -88,7 +88,7 @@ export function renderResourceUsagePopoverBody(
     <div
       ref={setPopoverBodyNode}
       tabIndex={-1}
-      className="flex min-h-8 flex-1 flex-col outline-none"
+      className="flex min-h-8 flex-1 flex-col outline-none [@media(max-height:560px)]:shrink-0"
     >
       {(unifiedRepos.length > 0 || resourceSnapshot || hostRecovery) && (
         <div className="flex h-7 shrink-0 items-center gap-2 border-b border-border px-3 text-2xs text-muted-foreground">
@@ -118,7 +118,14 @@ export function renderResourceUsagePopoverBody(
       )}
 
       {hostRecovery}
-      <div className={cn('min-h-0 flex-1', RESOURCE_LIST_CLS)}>
+      <div
+        data-resource-list=""
+        className={cn(
+          'min-h-0 flex-1 [@media(max-height:560px)]:shrink-0 [@media(max-height:560px)]:overflow-visible',
+          RESOURCE_LIST_CLS,
+          '[@media(max-height:560px)]:pr-1'
+        )}
+      >
         {unifiedRepos.length > 0 && (
           <ResourceTree
             repos={unifiedRepos}

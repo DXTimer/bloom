@@ -40,7 +40,7 @@ function LocalOnlyNotice({
   const t = useTranslate()
   const Icon = tab === 'ptys' ? Terminal : BrushCleaning
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-2.5 p-6 text-center text-xs text-muted-foreground">
+    <div className="flex flex-1 flex-col items-center justify-center gap-2.5 p-6 text-center text-xs text-muted-foreground">
       <Icon className="size-4" aria-hidden />
       <p>
         {noWrapHost(
