@@ -10,7 +10,7 @@
 
 Without a terminal to ask in, promote and rollback need --yes COMMIT, which only the person may order.
 --pair FOLDER works on practice copies in that folder instead: bloom, orca-bloom-test and orca-dev-test."""
-import ctypes, datetime, fcntl, hashlib, json, os, pwd, re, shlex, shutil, signal, subprocess, sys, time
+import ctypes, datetime, fcntl, hashlib, json, os, pwd, re, shlex, shutil, signal, sqlite3, subprocess, sys, time
 
 # The Orca commit that this work is on; the tests that came with our own changes are the ones after it.
 ORCA = 'ca29e57d62ad4ac470577784a5315ece5840b32c'
@@ -19,6 +19,17 @@ person = pwd.getpwuid(os.getuid())
 # A terminal in Bloom has Bloom's home folder in HOME.
 REAL = person.pw_dir
 WAIT = 15 * 60
+
+# What a new Bloom Dev takes over from Bloom, and nothing else: how the window looks.
+LOOK = {
+    'settings': '''theme bloodSidebarLayout experimentalUnifiedSidebar experimentalBloodSidebar unifiedSidebarView nativeChatAppearance
+        agentDefaultSurface leftSidebarAppearanceMode leftSidebarTintColor leftSidebarTintOpacity appFontFamily terminalFontFamily terminalFontSize
+        terminalFontWeight terminalThemeDark terminalThemeLight terminalUseSeparateLightTheme showTitlebarAppName showTasksButton
+        showAutomationsButton showArtifactsButton showSkillsButton showPluginsButton showMobileButton claudeCodeThemeSyncOffer'''.split(),
+    'ui': '''sidebarOpen sidebarWidth sidebarProjectsFirst sidebarThreadsPosition sidebarThreadsSizedWithoutProjects groupBy sortBy agentsGroupBy
+        rightSidebarOpen rightSidebarTab rightSidebarExplorerView rightSidebarWidth uiZoomLevel appRailIntroSeen windowBounds windowMaximized
+        statusBarCompactChangeNoticeDismissed usagePercentageDisplayChangeNoticeDismissed'''.split(),
+}
 
 
 class Stop(Exception):
@@ -80,10 +91,11 @@ class Copy:
     def record(self):
         return read(self.at('build.json')) or {'commit': out('git', '-C', self.at('code'), 'rev-parse', 'HEAD').stdout.strip()}
 
-    def open(self):
+    def open(self, behind=False):
         # Right after an app ends, macOS can still take it for running, and then opening it does nothing.
         for _ in range(8):
-            out('/usr/bin/open', '-g', *(['--env', 'ORCA_BACKGROUND_LAUNCH=1'] if self.test else []), self.at(self.file()))
+            how = 'ORCA_BACKGROUND_LAUNCH=1' if self.test else 'BLOOM_OPEN_BEHIND=1' if behind else ''
+            out('/usr/bin/open', '-g', *(['--env', how] if how else []), self.at(self.file()))
             if until(self.app, 4):
                 return
 
@@ -220,6 +232,26 @@ class Pair:
         return answer.stdout.strip()
 
 
+def look_like(bloom, copy):
+    """Before its first start, a new Bloom Dev gets the look of Bloom, whose data is only read."""
+    if os.path.exists(copy.at('data/profiles')):
+        return
+    first, seen = read(copy.at('data/orca-data.json')), {'settings': {'bloodSidebarLayout': 'studio'}}
+    try:
+        # immutable: opening it makes no files next to it.
+        saved = sqlite3.connect(f'file:{bloom.at("data/profiles/local-default/profile-state.db")}?immutable=1', uri=True)
+        seen = {domain: json.loads(payload) for domain, payload in saved.execute("select domain, payload from profile_state_documents where domain in ('settings', 'ui')")}
+        saved.close()
+    except (sqlite3.Error, ValueError):
+        say(f'The look of {bloom.name} could not be read; {copy.name} starts in Studio.')
+    # Else Orca takes these for the settings of an older version and resets two of them.
+    first['ui']['_sortBySmartMigrated'] = True
+    first['chatUiLaunchTipAudience'] = {'version': 1, 'membership': 'excluded', 'basis': 'new-profile'}
+    for part, names in LOOK.items():
+        first[part].update({name: seen[part][name] for name in names if name in seen.get(part, {})})
+    write(copy.at('data/orca-data.json'), first)
+
+
 def dev(pair):
     source, copy = pair.source, pair.dev
     here = out('git', 'rev-parse', '--show-toplevel', '--git-common-dir').stdout.split('\n')
@@ -239,8 +271,9 @@ def dev(pair):
     same = state() == before
     record = {'commit': before[0], 'committed': same and not before[1], 'built': stamp(), 'print': print_of(copy.at('code')), 'checks': 'running'}
     write(copy.at('build.json'), record)
-    copy.open()
-    say(f'\n{copy.name} opens behind your windows. The checks run now.')
+    look_like(pair.bloom, copy)
+    copy.open(behind=True)
+    say(f'\n{copy.name} opens without a window in front of you; click it in the Dock to see it. The checks run now.')
     failed = checks(pair)
     record['opens'] = copy.well()
     if state() != before:

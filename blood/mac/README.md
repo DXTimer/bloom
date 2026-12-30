@@ -27,12 +27,12 @@ git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remo
 python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/bin, and lets nothing be pushed from ~/bloom
 ```
 
-| Command        | What it does                                                                                                |
-| -------------- | ----------------------------------------------------------------------------------------------------------- |
-| `dev`          | Builds `~/bloom` into Bloom Dev, opens it behind the other windows, and runs types, lint, format and tests. |
-| `promote`      | Puts exactly the build that is in Bloom Dev into Bloom. It shows what changes and asks first.               |
-| `rollback`     | Puts the version before back into Bloom. It asks first.                                                     |
-| `bloom status` | Says what is in both, and how the last promote or rollback ended.                                           |
+| Command        | What it does                                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dev`          | Builds `~/bloom` into Bloom Dev, opens it without coming to the front (click it in the Dock to see its window), and runs types, lint, format and tests. A new Bloom Dev starts with the look of Bloom: only named look settings are read there, no threads, accounts or paths. |
+| `promote`      | Puts exactly the build that is in Bloom Dev into Bloom. It shows what changes and asks first.                                                                                                                                                                                  |
+| `rollback`     | Puts the version before back into Bloom. It asks first.                                                                                                                                                                                                                        |
+| `bloom status` | Says what is in both, and how the last promote or rollback ended.                                                                                                                                                                                                              |
 
 `promote` refuses a build with changes that were not committed, a build whose checks failed, and refuses while an agent works in Bloom. It can be started in Bloom itself: the rest runs apart, waits until no agent works in Bloom, closes it, keeps the old version, and opens the new one. If that does not open well, the old version, its threads and its settings come back by themselves. If the Mac stops halfway, `rollback` puts back what was there. Terminals in Bloom end, as at every update; chats stay.
 

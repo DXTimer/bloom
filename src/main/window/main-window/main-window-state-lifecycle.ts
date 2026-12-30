@@ -8,7 +8,8 @@ import {
 import {
   isBackgroundLaunch,
   isWindowlessLaunch,
-  showWindowWithoutStealingFocus
+  showWindowWithoutStealingFocus,
+  waitsForTheUser
 } from '../activation/foreground-activation-policy'
 import { MIN_HEIGHT, MIN_WIDTH, syncWindowChrome } from './main-window-visual-lifecycle'
 
@@ -95,7 +96,10 @@ export function installMainWindowStateLifecycle(args: {
         mainWindow.maximize()
       }
     } else {
-      if (savedMaximized) {
+      if (savedMaximized && waitsForTheUser()) {
+        // Maximizing would show it now.
+        mainWindow.once('show', () => mainWindow.maximize())
+      } else if (savedMaximized) {
         mainWindow.maximize()
       }
       showWindowWithoutStealingFocus(mainWindow)

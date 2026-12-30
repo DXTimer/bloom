@@ -6,7 +6,8 @@ import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-pa
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import {
   isBackgroundLaunch,
-  showWindowWithoutStealingFocus
+  showWindowWithoutStealingFocus,
+  waitsForTheUser
 } from './activation/foreground-activation-policy'
 import { installContextMenuWindowActivation } from './activation/context-menu-window-activation'
 import { installPrivilegedWindowNavigationPolicy } from './security/privileged-window-navigation'
@@ -274,10 +275,17 @@ export function openAppWindow(options: OpenAppWindowOptions): BrowserWindow {
 
   if (options.showOnReady !== false) {
     window.once('ready-to-show', () => {
-      if (options.initialFullScreen && !isBackgroundLaunch()) {
-        window.setFullScreen(true)
-      } else if (options.initialMaximized && !isBackgroundLaunch()) {
-        window.maximize()
+      const enlarge = (): void => {
+        if (options.initialFullScreen && !isBackgroundLaunch()) {
+          window.setFullScreen(true)
+        } else if (options.initialMaximized && !isBackgroundLaunch()) {
+          window.maximize()
+        }
+      }
+      if (waitsForTheUser()) {
+        window.once('show', enlarge)
+      } else {
+        enlarge()
       }
       showWindowWithoutStealingFocus(window)
     })

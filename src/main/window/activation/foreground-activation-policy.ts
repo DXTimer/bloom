@@ -16,6 +16,16 @@ export function isOrcadSidecarLaunch(env: PolicyEnv = process.env): boolean {
 
 let userForegroundAccepted = false
 
+// Set by Bloom's "dev" command: the windows wait until the user goes to the app.
+let opensBehind = process.env.BLOOM_OPEN_BEHIND === '1'
+if (opensBehind) {
+  // They may come before the first window is ready.
+  electronApp.once('did-become-active', revealWindowsAwaitingAppActive)
+}
+
+/** True until the user first goes to an app that was opened behind their work. */
+export const waitsForTheUser = (): boolean => opensBehind
+
 /** The user asked this background process for its window; the environment stays set for child processes. */
 export function acceptUserForegroundRequest(): void {
   if (userForegroundAccepted || !isWindowlessLaunch()) {
@@ -126,6 +136,11 @@ export function showWindowWithoutStealingFocus(
     window.showInactive()
     return
   }
+  if (opensBehind) {
+    // show() activates the app, even one that was opened with "open -g".
+    showWhenAppActive(window, env)
+    return
+  }
   window.show()
 }
 
@@ -139,12 +154,21 @@ function stopAwaitingAppActive(): void {
 
 /** The user is back in Orca. Origin-bar popups (plain BaseWindows) call this on focus, since only BrowserWindows raise `browser-window-focus`. */
 export function revealWindowsAwaitingAppActive(): void {
+  const firstVisit = opensBehind
+  opensBehind = false
+  // A relaunch by the user must show its window.
+  delete process.env.BLOOM_OPEN_BEHIND
   if (windowsAwaitingAppActive.size === 0) {
     return
   }
   stopAwaitingAppActive()
   for (const window of windowsAwaitingAppActive) {
-    if (!window.isDestroyed()) {
+    if (window.isDestroyed()) {
+      continue
+    }
+    if (firstVisit) {
+      window.show()
+    } else {
       window.showInactive()
     }
   }
