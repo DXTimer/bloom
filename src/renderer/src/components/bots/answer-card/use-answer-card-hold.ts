@@ -139,7 +139,12 @@ export function useAnswerCardHold(onOpenChange: (open: boolean) => void) {
         settle(false)
       },
       onPointerEnter: (event: PointerEvent<HTMLElement>): void => watch(event.currentTarget),
-      onPointerLeave: unwatch,
+      onPointerLeave: (event: PointerEvent<HTMLElement>): void => {
+        unwatch()
+        if (!isStill(pressedAt.current, event)) {
+          pressedAt.current = null
+        }
+      },
       onPointerDownCapture: (event: PointerEvent<HTMLElement>): void => {
         noteAnswerCardKeys(event.currentTarget, false)
         pressedAt.current = { x: event.clientX, y: event.clientY }
