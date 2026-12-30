@@ -44,7 +44,7 @@ function topBelowHeaderDip(): number {
   return (headerBottom + BUTTON_ROWS_PX) * getUIZoomFactor() + GAP_DIP
 }
 
-/** The percentage after a zoom step, as in a browser: under the header, gone after a moment. */
+/** The percentage after a zoom step, as in a browser: centred under the header, gone after a moment. */
 export function ZoomOverlay(): React.JSX.Element {
   const t = useTranslate()
   const [detail, setDetail] = useState<ZoomLevelChangedEventDetail | null>(null)
@@ -122,7 +122,7 @@ export function ZoomOverlay(): React.JSX.Element {
           // Undoes the window's zoom, so sizes and offsets here are window DIP.
           style={{ zoom: 1 / getUIZoomFactor(), top: topDip }}
           className={cn(
-            'pointer-events-auto fixed right-3 z-[65] flex items-center gap-1 rounded-md border border-floating-border bg-popover py-1 pr-1 pl-3 text-popover-foreground shadow-floating transition-opacity duration-150 motion-reduce:transition-none',
+            'pointer-events-auto fixed inset-x-0 z-[65] mx-auto flex w-fit items-center gap-1 rounded-md border border-floating-border bg-popover py-1 pr-1 pl-3 text-popover-foreground shadow-floating transition-opacity duration-150 motion-reduce:transition-none',
             !visible && 'opacity-0'
           )}
         >
