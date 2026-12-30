@@ -114,7 +114,7 @@ export function BotItemQuestionLines({
     }
     return true
   }
-  const spacing = shape.body.trim() ? 'mt-4' : undefined
+  const spacing = shape.body.trim() ? 'mt-2.5' : undefined
   if (waiting && several && steps && actions) {
     return (
       <div data-bot-item-question="waiting" className={spacing}>
@@ -237,7 +237,8 @@ export function BotItemQuestionLines({
               >
                 <BotItemMarkdown text={decision.question} />
               </div>
-              {open && actions ? (
+              {/* Only options draw rows here: the comment box takes an answer in the owner's own words. */}
+              {open && actions && decision.replies.length > 0 ? (
                 <BotItemQuickReplyRows
                   key={askId}
                   question={decision.question}
@@ -270,6 +271,7 @@ export function BotItemQuestionLines({
                       return next.size > 0 ? next : undefined
                     })
                   }
+                  otherInBox={decision.multi !== true}
                   other={typed.drafts[index] ?? ''}
                   onOtherChange={(words) => typed.setDraft(index, words)}
                 />

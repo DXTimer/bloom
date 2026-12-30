@@ -100,6 +100,11 @@ async function renderFixture(id: string, theme: ComponentFixtureTheme): Promise<
   applyTheme(theme)
   try {
     const entry = await loadComponentFixture(id)
+    if (entry.fixture.look) {
+      document.documentElement.dataset.look = entry.fixture.look
+    } else {
+      delete document.documentElement.dataset.look
+    }
     if (entry.fixture.store) {
       useAppStore.setState(entry.fixture.store)
     }

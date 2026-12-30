@@ -38,7 +38,7 @@ export function BotItemQuickReplyOtherField({
       ref={rowRef}
       className={cn(
         QUICK_REPLY_ROW,
-        'cursor-text items-start py-[7.5px] focus-within:bg-foreground/5 focus-within:ring-2 focus-within:ring-ring/50 hover:bg-foreground/5'
+        'cursor-text items-start py-[4.5px] focus-within:bg-foreground/5 focus-within:ring-2 focus-within:ring-ring/50 hover:bg-foreground/5'
       )}
       onPointerDown={(event) => {
         if (

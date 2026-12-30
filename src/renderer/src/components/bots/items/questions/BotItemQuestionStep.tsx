@@ -327,7 +327,7 @@ export function BotItemQuestionStep({
         )
       })}
       {shown !== undefined && shownDecision ? (
-        <div className="mt-1.5">
+        <div className="mt-1">
           <div className={cn(BOT_ITEM_OPEN_QUESTION_TEXT, 'flex items-start gap-2')}>
             <BotItemMarkdown text={shownDecision.question} className="min-w-0 flex-1" />
             {steps.skip ? (

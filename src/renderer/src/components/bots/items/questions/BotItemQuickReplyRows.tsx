@@ -1,6 +1,7 @@
-// An open question's answers: one row per quick reply, the recommended one first, starred, on the
-// card's surface, then an Other… field. Keys 1–n pick a row and n+1 goes to the field while
-// the item's pane has focus outside any text field; Enter in an empty field picks the recommended reply.
+// An open question's answers: one row per quick reply, the recommended one first, starred and tinted,
+// then an Other… field unless the comment box stands for it. Keys 1–n pick a row and n+1 goes to the
+// field while the item's pane has focus outside any text field; Enter in an empty field picks the
+// recommended reply.
 // A pick-several question (`multi`) renders checkboxes and toggles rows on click or key 1–n until
 // Send/Next (or Enter in Other…) submits every checked option and any typed text as one reply.
 import { useRef, useState } from 'react'
@@ -21,12 +22,11 @@ import { useBotItemOtherDictation } from './use-bot-item-other-dictation'
 
 const EMPTY_CHECKS: ReadonlySet<string> = new Set()
 
-/** An open question's rows: a tinted block on the body's edges, under the question. */
-const BOT_ITEM_OPEN_QUESTION_BLOCK =
-  'rounded-[10px] border border-border bg-foreground/[0.035] p-2 dark:bg-foreground/[0.04]'
+/** An open question's rows, under the question: their keys line up with its words. */
+const BOT_ITEM_OPEN_QUESTION_BLOCK = '-mx-1.5'
 
 /** The open question's words, flush with the body above its rows. */
-export const BOT_ITEM_OPEN_QUESTION_TEXT = 'mb-2.5 font-semibold [&_p]:font-semibold'
+export const BOT_ITEM_OPEN_QUESTION_TEXT = 'mb-1 font-semibold [&_p]:font-semibold'
 
 /** Recommended first; the others keep the agent's order. */
 export function orderedReplies(replies: readonly BotItemQuickReply[]): BotItemQuickReply[] {
@@ -47,6 +47,7 @@ export function BotItemQuickReplyRows({
   current,
   other: draft,
   onOtherChange,
+  otherInBox = false,
   rowsRef
 }: {
   question: string
@@ -71,6 +72,8 @@ export function BotItemQuickReplyRows({
   /** The Other… field's words, when the caller keeps them across its own changes. */
   other?: string
   onOtherChange?: (words: string) => void
+  /** The comment box right below takes the owner's own words, so no Other… row draws. */
+  otherInBox?: boolean
   rowsRef?: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
   const t = useTranslate()
@@ -185,6 +188,7 @@ export function BotItemQuickReplyRows({
     field,
     isMac,
     replies,
+    hasOther: !otherInBox,
     onPick: pick,
     onAnswerInBox
   })
@@ -192,7 +196,7 @@ export function BotItemQuickReplyRows({
   return (
     <div
       ref={rows}
-      {...{ [BOT_ITEM_CHOICES_ATTRIBUTE]: otherKey }}
+      {...{ [BOT_ITEM_CHOICES_ATTRIBUTE]: otherInBox ? replies.length : otherKey }}
       role="group"
       aria-label={question}
       className={cn(BOT_ITEM_OPEN_QUESTION_BLOCK, 'flex flex-col')}
@@ -214,7 +218,7 @@ export function BotItemQuickReplyRows({
           />
         )
       })}
-      {replies.length === 0 ? (
+      {otherInBox ? null : replies.length === 0 ? (
         // No replies: the comment box is the answer field, as it takes files too.
         <button
           type="button"

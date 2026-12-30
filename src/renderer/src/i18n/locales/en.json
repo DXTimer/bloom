@@ -34786,7 +34786,8 @@
         "replyingToShow": "Replying to: {{question}}. Show question",
         "replyingToSelected": "“Replying to” selected. Press Backspace again to hide it.",
         "showQuestion": "Show question",
-        "replyTo": "Reply to {{name}}…"
+        "replyTo": "Reply to {{name}}…",
+        "orType": "Or type your answer"
       },
       "empty": {
         "allClear": "Nothing needs you",
@@ -34912,7 +34913,8 @@
         "lastItem": "Last item",
         "deleted": "This item was deleted.",
         "moreLinks": "{{count}} more links",
-        "loading": "Loading item…"
+        "loading": "Loading item…",
+        "back": "Back to Home"
       },
       "loading": "Loading items…",
       "readFailed": "Couldn't read items.",

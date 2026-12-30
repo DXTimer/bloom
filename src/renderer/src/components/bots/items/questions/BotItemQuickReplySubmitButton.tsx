@@ -13,7 +13,7 @@ export function BotItemQuickReplySubmitButton({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <div className="mt-2 flex justify-end">
+    <div className="mx-1.5 mt-2 flex justify-end">
       <Button
         type="button"
         size="sm"

@@ -78,6 +78,7 @@ export function useQuickReplyPaneKeys({
   field,
   isMac,
   replies,
+  hasOther,
   onPick,
   onAnswerInBox
 }: {
@@ -86,6 +87,8 @@ export function useQuickReplyPaneKeys({
   field: React.RefObject<HTMLTextAreaElement | null>
   isMac: boolean
   replies: readonly BotItemQuickReply[]
+  /** Whether the key after the last reply goes to an Other… row. */
+  hasOther: boolean
   onPick: (reply: BotItemQuickReply) => void
   onAnswerInBox: (words: string) => void
 }): void {
@@ -132,7 +135,7 @@ export function useQuickReplyPaneKeys({
       }
       event.preventDefault()
       onPick(replies[index]!)
-    } else if (index === replies.length) {
+    } else if (hasOther && index === replies.length) {
       // Prevented, or the digit lands in the field it just focused.
       event.preventDefault()
       if (replies.length === 0) {

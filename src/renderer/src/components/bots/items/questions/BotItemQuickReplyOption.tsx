@@ -34,10 +34,9 @@ export function BotItemQuickReplyOption({
       aria-pressed={pressed}
       className={cn(
         QUICK_REPLY_ROW,
-        'items-start py-[7.5px] outline-none focus:relative focus:z-10 focus:ring-2 focus:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
-        // The suggested row takes the card's own surface, lifted off the block's tint.
+        'items-start py-[4.5px] outline-none focus:relative focus:z-10 focus:ring-2 focus:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
         reply.recommended
-          ? 'bg-background hover:bg-background/70 dark:bg-muted dark:hover:bg-muted/70'
+          ? 'bg-accent hover:bg-accent/70 dark:hover:bg-accent/70'
           : multi && pressed
             ? 'bg-foreground/[0.06] hover:bg-foreground/[0.08] focus:bg-foreground/[0.08] dark:bg-foreground/[0.08] dark:hover:bg-foreground/[0.11] dark:focus:bg-foreground/[0.11]'
             : 'hover:bg-foreground/5 focus:bg-foreground/5'

@@ -256,7 +256,9 @@ export function BotItemBody(
     follow.scrollMessageToTop
   )
   const questionReveal = useBotItemQuestionReveal(scrollRef, follow.scrollMessageToTop)
-  const waitingOn = waitingLine ? { ...waitingLine, asker: item.owner.name ?? bot.name } : null
+  const waitingOn = waitingLine
+    ? { ...waitingLine, asker: item.owner.name ?? bot.name, alone: !steps }
+    : null
   const links = useBotItemLinkHost(fileLinkContext, pane, resolveWebLinkSource)
   return (
     <div

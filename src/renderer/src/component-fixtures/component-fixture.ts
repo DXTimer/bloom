@@ -11,6 +11,8 @@ export type ComponentFixture = {
   interact?: (frame: HTMLElement) => void | Promise<void>
   /** Frame width in CSS pixels; height always hugs the content. */
   width?: number
+  /** The window look it renders in; Orca's own by default. */
+  look?: 'studio'
 }
 
 export type ComponentFixtureTheme = 'dark' | 'light'
