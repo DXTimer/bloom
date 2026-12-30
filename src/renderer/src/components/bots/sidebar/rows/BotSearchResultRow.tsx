@@ -1,6 +1,6 @@
 import React, { memo, useMemo, useState } from 'react'
 import { CornerDownLeft } from 'lucide-react'
-import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenuContent } from '@/components/ui/context-menu'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotWorkspaceActivityStatus } from '../../home-chat/use-bot-home-status'
 import { BOT_SIDEBAR_ROW_CLASS_NAME } from './BotSidebarRow'
@@ -37,6 +37,7 @@ import {
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotGroupFaces } from '../../groups/BotGroupFaces'
 import { BotGroupContextMenuBody, BotRowContextMenuBody } from './BotRowContextMenu'
+import { BotRowMenuRoot, BotRowMenuTrigger } from './BotRowMenuRoot'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { BotTeamShareDialogHost } from '../../team-share/BotTeamShareDialogHost'
 
@@ -239,8 +240,8 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
     </button>
   )
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>{trigger}</ContextMenuTrigger>
+    <BotRowMenuRoot>
+      <BotRowMenuTrigger asChild>{trigger}</BotRowMenuTrigger>
       <ContextMenuContent className={markerWindowKey ? 'w-56' : 'w-52'}>
         {entry.kind === 'bot' ? (
           <BotRowContextMenuBody
@@ -264,7 +265,7 @@ export const BotSearchResultRow = memo(function BotSearchResultRow({
           />
         )}
       </ContextMenuContent>
-    </ContextMenu>
+    </BotRowMenuRoot>
   )
 })
 

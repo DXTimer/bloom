@@ -55,13 +55,14 @@ export function blockRemovalForUnsavedFiles(
   getState: () => AppState,
   targets: readonly WorktreePurgeTarget[],
   name: string,
-  inOtherWindows: readonly RemovalUnsavedFile[] = []
+  inOtherWindows: readonly RemovalUnsavedFile[] = [],
+  onBlocked: (message: string) => void = (message) => toast.error(message)
 ): boolean {
   const count = collectRemovalUnsavedFiles(getState, targets).length + inOtherWindows.length
   if (count === 0) {
     return false
   }
-  toast.error(
+  onBlocked(
     translate(
       'components.workspace.delete.unsavedEdits.blocked',
       'Save or close {{count}} unsaved files in {{name}} first',
@@ -75,19 +76,25 @@ export function blockRemovalForUnsavedFiles(
 export async function blockRemovalForUnsavedFilesInAnyWindow(
   getState: () => AppState,
   targets: readonly WorktreePurgeTarget[],
-  name: string
+  name: string,
+  onBlocked?: (message: string) => void
 ): Promise<boolean> {
   try {
     const inOtherWindows = await listOtherWindowUnsavedFiles(targets)
-    return blockRemovalForUnsavedFiles(getState, targets, name, inOtherWindows)
+    return blockRemovalForUnsavedFiles(getState, targets, name, inOtherWindows, onBlocked)
   } catch (error) {
     console.error('[editor] listing unsaved files elsewhere failed', error)
-    toast.error(translate('sidebar.workspaceDelete.startFailed', "Couldn't start the delete"), {
-      description: translate(
-        'sidebar.workspaceDelete.startFailedDetail',
-        'Nothing was deleted. Try again.'
-      )
-    })
+    const detail = translate(
+      'sidebar.workspaceDelete.startFailedDetail',
+      'Nothing was deleted. Try again.'
+    )
+    if (onBlocked) {
+      onBlocked(detail)
+    } else {
+      toast.error(translate('sidebar.workspaceDelete.startFailed', "Couldn't start the delete"), {
+        description: detail
+      })
+    }
     return true
   }
 }

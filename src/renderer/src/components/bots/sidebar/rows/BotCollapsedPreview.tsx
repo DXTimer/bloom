@@ -1,7 +1,6 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { useShallow } from '@/store/shallow'
 import { toast } from 'sonner'
-import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { HoverCardContent } from '@/components/ui/hover-card'
 import { ActivityThreadHoverCardRoot } from '@/components/activity/thread-preview/activity-thread-hover-card-root'
 import { openBotWorkspace } from '@/lib/bot-catalog'
@@ -43,6 +42,7 @@ import {
   PREVIEW_TRACK_HEIGHT,
   useBotPreviewScroll
 } from './use-bot-preview-scroll'
+import { BotRowMenuRoot, BotRowMenuTrigger } from './BotRowMenuRoot'
 
 const EMPTY_WORKER_STATUSES: readonly WorktreeStatus[] = []
 
@@ -296,7 +296,7 @@ export function BotCollapsedPreview({
               const isCurrent = index === currentIndex
               const cardOpen = key === openCardKey && openMenuKey === null
               return (
-                <ContextMenu
+                <BotRowMenuRoot
                   key={key}
                   onOpenChange={(open) => {
                     setOpenMenuKey(open ? key : (current) => (current === key ? null : current))
@@ -316,7 +316,7 @@ export function BotCollapsedPreview({
                     pointerOpenMode={openCardKey === null ? 'rest' : 'immediate'}
                     closeDelay={120}
                     trigger={
-                      <ContextMenuTrigger asChild>
+                      <BotRowMenuTrigger asChild>
                         <button
                           type="button"
                           aria-label={botPreviewLabel(fact, t)}
@@ -337,7 +337,7 @@ export function BotCollapsedPreview({
                           <BotAvatar bot={fact.bot} className="size-5 rounded-full text-2xs" />
                           {signal === 'working' ? <BotPreviewWorkingRing /> : null}
                         </button>
-                      </ContextMenuTrigger>
+                      </BotRowMenuTrigger>
                     }
                   >
                     {cardOpen ? (
@@ -362,7 +362,7 @@ export function BotCollapsedPreview({
                     home={fact.home}
                     onRename={() => onRenameBot(key)}
                   />
-                </ContextMenu>
+                </BotRowMenuRoot>
               )
             })}
           </span>
