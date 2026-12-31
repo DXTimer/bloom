@@ -17,15 +17,7 @@ import { useNativeChatTaskListPredecessors } from './tools/use-native-chat-task-
 import { NativeChatLoadedMessagesContext } from './tools/tasks/native-chat-launch-call-context'
 import { NativeChatDockedTaskList } from './tools/tasks/NativeChatDockedTaskList'
 import { useNativeChatTurnStatus } from './conversation/turns/use-native-chat-turn-status'
-import { NativeChatAwaitingInputRow } from './prompts/NativeChatAwaitingInputRow'
-import {
-  NativeChatLiveLineSpace,
-  NativeChatTurnActivityLine
-} from './messages/reasoning/NativeChatTurnActivityLine'
-import {
-  NativeChatSwitchingAccountsLine,
-  useNativeChatHeldSettledTurns
-} from './messages/reasoning/NativeChatSwitchingAccountsLine'
+import { useNativeChatHeldSettledTurns } from './messages/reasoning/NativeChatSwitchingAccountsLine'
 import {
   NativeChatTranscriptItems,
   NativeChatWaitingTranscriptItems
@@ -70,11 +62,10 @@ import {
 import { useNativeChatReaderScrollInput } from './viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 
-import { nativeChatLiveLineOnlyWorks } from '#shared/native-chat/transcript/row-content/native-chat-live-line'
 import { closeNativeChatTurnCard } from './turn-cards/native-chat-turn-cards'
-import { NativeChatTurnLiveTail } from './turn-cards/NativeChatTurnLiveTail'
+import { NativeChatTranscriptTail } from './turn-cards/NativeChatTranscriptTail'
 import { useNativeChatStepsView } from './turn-cards/use-native-chat-turn-cards'
-import { useNativeChatExpandedTurns } from './messages/disclosure/use-native-chat-expanded-turns'
+import { useNativeChatFoldedCards } from './turn-cards/use-native-chat-folded-cards'
 import { useNativeChatTurnDiffs } from './tools/diffs/use-native-chat-turn-diffs'
 import { useNativeChatTurnOpenedPullRequests } from './tools/pull-requests/use-native-chat-turn-opened-pull-requests'
 import { NativeChatPullRequestChangeContext } from './tools/pull-requests/NativeChatOpenedPullRequestCard'
@@ -197,14 +188,7 @@ export function NativeChatMessageList({
     reading: historyRetention.reading
   })
   const turnCards = useNativeChatStepsView() !== null
-  const [foldedCards, toggleFoldedCard] = useNativeChatExpandedTurns(transcriptKey, 'folded-cards')
-  const onToggleFoldedCard = useCallback(
-    (key: string) => {
-      toggleFoldedCard(key)
-      noteTurnToggle()
-    },
-    [toggleFoldedCard, noteTurnToggle]
-  )
+  const [foldedCards, onToggleFoldedCard] = useNativeChatFoldedCards(transcriptKey, noteTurnToggle)
   const displayWorking = working || holdingWork
   // The host's status can clear just before the turn's end arrives; the Stop its rows record holds.
   const stopping = stopRequested || (working && hostWork?.stopTaken === true)
@@ -374,7 +358,7 @@ export function NativeChatMessageList({
         return false
       }
       if (foldedCards.has(turnKey)) {
-        toggleFoldedCard(turnKey)
+        onToggleFoldedCard(turnKey)
       } else {
         expandTurn(turnKey)
       }
@@ -501,31 +485,15 @@ export function NativeChatMessageList({
                   isFollowingEnd={transcriptScroll.isFollowingEnd}
                   newRowsMarker={newRows.marker}
                 />
-                <NativeChatTurnLiveTail
+                <NativeChatTranscriptTail
                   slots={slots}
-                  busy={liveLine !== null || tail.tailRow === 'awaiting-input'}
-                  idle={liveLine !== null && nativeChatLiveLineOnlyWorks(liveLine)}
-                  keeps={liveLine === null || liveLine.retry != null || liveLine.stopping}
-                  actionablePromptIds={rowContext.actionablePromptIds}
-                >
-                  {barLine ? null : liveLine ? (
-                    <NativeChatTurnActivityLine
-                      line={liveLine}
-                      context={rowContext}
-                      above={turnCards ? undefined : slots.at(-1)}
-                    />
-                  ) : tail.tailRow === 'awaiting-input' ? (
-                    <NativeChatAwaitingInputRow subject={null} pending />
-                  ) : turnCards && subagentId !== null ? null : (
-                    <NativeChatSwitchingAccountsLine
-                      agent={subagentId === null ? session.agent : null}
-                    >
-                      {holdsLineSpace && !turnCards ? (
-                        <NativeChatLiveLineSpace above={slots.at(-1)} />
-                      ) : null}
-                    </NativeChatSwitchingAccountsLine>
-                  )}
-                </NativeChatTurnLiveTail>
+                  liveLine={liveLine}
+                  inBar={barLine !== null}
+                  awaitingInput={tail.tailRow === 'awaiting-input'}
+                  holdsLineSpace={holdsLineSpace}
+                  agent={subagentId === null ? session.agent : null}
+                  context={rowContext}
+                />
                 <NativeChatWaitingTranscriptItems slots={waitingSlots} context={rowContext} />
               </NativeChatTranscriptColumn>
             </div>

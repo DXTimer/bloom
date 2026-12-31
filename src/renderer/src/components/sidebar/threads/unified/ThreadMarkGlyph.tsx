@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 import type { ThreadMark } from './thread-mark'
 import { threadMarkWords } from './thread-mark-words'
 
-export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Element {
+export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Element | null {
   const t = useTranslate()
   if (mark === 'woke') {
     return (
@@ -17,7 +17,7 @@ export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Eleme
     )
   }
   if (mark === 'unread') {
-    return <></>
+    return null
   }
   if (mark === 'failed' || mark === 'limited') {
     return (
