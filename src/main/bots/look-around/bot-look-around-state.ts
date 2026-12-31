@@ -1,4 +1,5 @@
 // What a bot's looks found, and what the owner did with it. Pure: the store persists it.
+import type { SuggestionSubject } from './bot-suggestion-subjects'
 import type { BotTidyUpState } from '../soul-memory/bot-memory-tidy-up'
 import { randomUUID } from 'node:crypto'
 import { containsSecretLike } from '../../../shared/crash-reporting/crash-report-redaction'
@@ -28,6 +29,8 @@ export type StoredSuggestion = Suggestion & {
   runSessionId: string
   status: SuggestionStatus
   resolvedAt?: number
+  /** What it is about; absent only in one saved before suggestions named that. */
+  subjects?: readonly SuggestionSubject[]
 }
 
 export {
@@ -76,7 +79,18 @@ function matchesSuggestion(
 
 export const EMPTY_BOT_LOOK: BotLookState = { runs: [], suggestions: [], dismissals: [] }
 
-export type SuggestInput = { title: string; why: string; ask: string; link?: string }
+export type SuggestInput = {
+  title: string
+  why: string
+  ask: string
+  link?: string
+  /** What it is about, so it can go once that is done: an item's number, a worker's Dispatch, a
+   *  workspace's id, an automation's id. */
+  item?: number
+  worker?: string
+  workspace?: string
+  automation?: string
+}
 
 export type SuggestOutcome =
   | { ok: true; suggestion: StoredSuggestion }
@@ -180,7 +194,8 @@ export function suggest(
   state: BotLookState,
   sessionId: string,
   input: SuggestInput,
-  now: number
+  now: number,
+  subjects: readonly SuggestionSubject[] = []
 ): { state: BotLookState; outcome: SuggestOutcome } {
   const refuse = (refusal: string) => ({ state, outcome: { ok: false as const, refusal } })
   const run = state.runs.find((candidate) => candidate.sessionId === sessionId)
@@ -228,6 +243,7 @@ export function suggest(
     ask: input.ask,
     ...(input.link ? { link: input.link } : {}),
     ...(source ? { source } : {}),
+    subjects,
     runSessionId: sessionId
   }
   const current = expired(state, now).suggestions
