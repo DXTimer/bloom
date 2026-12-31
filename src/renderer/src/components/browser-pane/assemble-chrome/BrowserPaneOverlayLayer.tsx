@@ -151,7 +151,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
       data-browser-overlay-tab-id={browserTab.id}
       data-live-browser-float={windowAnchor ? '' : undefined}
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
-      {...paneFrame}
+      {...(windowAnchor ? {} : paneFrame)}
       inert={!isShown}
       aria-hidden={!isShown}
       onPointerDown={handleFocus}

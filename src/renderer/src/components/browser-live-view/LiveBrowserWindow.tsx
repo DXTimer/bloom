@@ -92,6 +92,11 @@ function useRoom(layer: React.RefObject<HTMLElement | null>): Room | null {
   return room
 }
 
+/** React also passes on what happens in the page menu, which is drawn outside the window. */
+function isInside(event: React.SyntheticEvent): boolean {
+  return event.target instanceof Node && event.currentTarget.contains(event.target)
+}
+
 type Move = { from: LiveBrowserGeometry; dx: number; dy: number; resize: boolean }
 
 /** Moves or resizes with the pointer. The page lets the pointer through meanwhile, or it would keep it. */
@@ -109,7 +114,7 @@ function useGeometryDrag(
   useEffect(() => () => drag.current?.release(), [])
   return (resize: boolean) => ({
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
-      if (event.button !== 0 || !geometry) {
+      if (event.button !== 0 || !geometry || !isInside(event)) {
         return
       }
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -238,7 +243,11 @@ export function LiveBrowserWindow({
           className="pointer-events-auto absolute flex flex-col rounded-xl border border-border bg-popover text-popover-foreground shadow-floating outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={geometry}
           onKeyDown={(event) => {
-            if (event.key === 'Escape' && !isImeOwnedKeyboardEvent(event.nativeEvent)) {
+            if (
+              event.key === 'Escape' &&
+              isInside(event) &&
+              !isImeOwnedKeyboardEvent(event.nativeEvent)
+            ) {
               event.preventDefault()
               event.stopPropagation()
               onSmall(true)
@@ -329,11 +338,12 @@ export function LiveBrowserWindow({
               </WindowButton>
             </div>
           </div>
-          <div
-            className="relative mx-2 min-h-0 flex-1 rounded-md border border-border bg-background"
-            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React's CSS types lag behind anchor-name.
-            style={{ anchorName } as React.CSSProperties}
-          >
+          <div className="relative mx-2 min-h-0 flex-1 rounded-md border border-border bg-background">
+            <div
+              className="absolute inset-0"
+              // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: React's CSS types lag behind anchor-name.
+              style={{ anchorName } as React.CSSProperties}
+            />
             {drawnHere ? null : (
               <p className="flex size-full items-center justify-center p-4 text-center text-xs text-muted-foreground">
                 {t('components.browserLiveView.elsewhere', 'This page shows in another chat now.')}
