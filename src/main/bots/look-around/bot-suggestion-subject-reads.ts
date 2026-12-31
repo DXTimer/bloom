@@ -1,7 +1,7 @@
 // How the things suggestions are about stand now, from this host's own records, and the sweep that
 // takes suggestions off the list once theirs moved on.
-import type { Bot } from '../../../shared/bot-types'
-import type { BotItemLinkView } from '../../../shared/bots/items/bot-items'
+import type { Bot } from '#shared/bot-types'
+import type { BotItemLinkView } from '#shared/bots/items/bot-items'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { botChatReads } from '../chats/bot-chat-reads'
 import { runCoalescedPrRefresh } from '../items/bot-item-pr-refresh-pool'
@@ -63,7 +63,8 @@ function readOfWorker(view: BotItemLinkView | undefined): SubjectRead | 'missing
     case 'completed':
     case 'stopped':
       return 'finished'
-    default:
+    case 'failed':
+    case 'missing':
       return view.state
   }
 }

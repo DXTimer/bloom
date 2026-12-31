@@ -1,6 +1,6 @@
 // What a suggestion is about, and when that makes it out of date. Pure: the states come from
 // `bot-suggestion-subject-reads.ts`.
-import { botItemPrRefOfUrl } from '../../../shared/bots/items/bot-items'
+import { botItemPrRefOfUrl } from '#shared/bots/items/bot-items'
 import type { BotLookState, StoredSuggestion, SuggestInput } from './bot-look-around-state'
 
 export const SUBJECT_KINDS = ['item', 'worker', 'workspace', 'automation', 'pr'] as const
