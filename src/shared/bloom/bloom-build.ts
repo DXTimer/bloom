@@ -16,3 +16,5 @@ export const orcaAccountOff =
 export const forOthers = typeof BLOOM_FOR_OTHERS !== 'undefined' && BLOOM_FOR_OTHERS
 /** What agents may do on a new install, until the person chooses. */
 export const NEW_INSTALL_PERMISSION: 'ask' | 'full-access' = forOthers ? 'ask' : 'full-access'
+/** For About. It stands here because the build writes Bloom for Orca in the texts of other files. */
+export const orcaVersionLabel = (version: string): string => `Orca ${version}`

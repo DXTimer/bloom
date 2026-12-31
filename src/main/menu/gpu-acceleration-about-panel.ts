@@ -1,3 +1,4 @@
+import { orcaVersionLabel } from '../../shared/bloom/bloom-build'
 import { translateMain } from '../i18n/main-i18n'
 export type GpuAccelerationAboutPanelOptions = {
   appName: string
@@ -51,7 +52,7 @@ export function createGpuAccelerationAboutPanelOptions({
     applicationName: appName,
     applicationVersion: bloomVersion || appVersion,
     // macOS puts this in brackets behind the version, and else the build number: the date a second time.
-    ...(bloomVersion ? { version: `Orca ${appVersion}` } : {}),
+    ...(bloomVersion ? { version: orcaVersionLabel(appVersion) } : {}),
     ...(platform === 'linux' ? { copyright: words } : { credits: words })
   }
 }
