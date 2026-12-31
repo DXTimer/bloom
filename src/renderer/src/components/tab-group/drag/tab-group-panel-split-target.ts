@@ -196,23 +196,24 @@ export function resolvePanelEdgePaneColumnSplit({
   if (!zone) {
     return null
   }
-  // Without room for two parts, the tab drops into this one.
+  const sourceGroup = (groupsByWorktree[worktreeId] ?? []).find(
+    (group) => group.id === activeDrag.groupId
+  )
+  const sourceTabCount = serverTabCount(worktreeId, sourceGroup?.tabOrder ?? [])
+  // Without room for two parts, the tab drops into this one. A part that loses its only tab makes room itself.
   if (
     hasSmallestPartSize(worktreeId) &&
+    (isSourcePane || sourceTabCount > 1) &&
     !partRoom(panelRect)[zone === 'left' || zone === 'right' ? 'right' : 'down']
   ) {
     return null
   }
-
-  const sourceGroup = (groupsByWorktree[worktreeId] ?? []).find(
-    (group) => group.id === activeDrag.groupId
-  )
   if (
     isPaneColumnSplitDropNoOp({
       sourceGroupId: activeDrag.groupId,
       targetGroupId,
       splitDirection: zone,
-      sourceTabCount: serverTabCount(worktreeId, sourceGroup?.tabOrder ?? []),
+      sourceTabCount,
       layout: layoutByWorktree[worktreeId]
     })
   ) {
