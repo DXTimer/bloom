@@ -1,6 +1,6 @@
 // A calm one-line row of a bot's right panel: its state as the leading icon, then its name. Details sit in
 // a hover card beside the panel, which keyboard focus opens too, and in the row's accessible description.
-import { createContext, Fragment, useContext, useId, useRef } from 'react'
+import { createContext, Fragment, useCallback, useContext, useId, useRef, useState } from 'react'
 import { CircleAlert, CircleX, MoreHorizontal, Pause } from 'lucide-react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { Button } from '@/components/ui/button'
@@ -26,10 +26,15 @@ import {
   BOT_ITEM_ROW_FOCUS_RING,
   BOT_ITEM_ROW_HOVER_ACTIONS
 } from '../items/list/bot-item-row-hover-actions'
+import { focusAnswerCard } from '../answer-card/answer-card'
+import { useAnswerCardHold } from '../answer-card/use-answer-card-hold'
+import { useWorkerDockCardCrossing } from '../../native-chat/tools/tasks/dock/worker-dock-card-crossing'
 import { useBotRowCardPlacement } from '../sidebar/rows/use-bot-row-card-placement'
 
 type BotRowHoverCardProps = {
   card: React.ReactNode | ((controls: { close: () => void }) => React.ReactNode)
+  /** As wide as the card of a worker in the Bots list. */
+  wide?: boolean
   children: React.ReactElement
 }
 
@@ -37,15 +42,55 @@ export function BotRowHoverCard(props: BotRowHoverCardProps): React.JSX.Element 
   return props.card ? <BotRowPreview {...props} /> : props.children
 }
 
-function BotRowPreview({ card, children }: BotRowHoverCardProps): React.JSX.Element {
-  const placement = useBotRowCardPlacement()
+function BotRowPreview({ card, wide = false, children }: BotRowHoverCardProps): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const { trigger, content } = useBotRowCardPlacement(open)
+  const hold = useAnswerCardHold(setOpen)
+  const crossing = useWorkerDockCardCrossing(hold.onOpenChange)
+  const close = useCallback(() => setOpen(false), [])
   return (
-    <HoverCard openDelay={400} closeDelay={80} {...placement.root}>
-      <HoverCardTrigger asChild {...placement.trigger}>
+    <HoverCard
+      open={open}
+      onOpenChange={(next) => {
+        if (!(next && crossing.waits(() => hold.onOpenChange(true)))) {
+          hold.onOpenChange(next)
+        }
+      }}
+      openDelay={400}
+      // Shorter than the next row's card takes to open, long enough to cross the gap.
+      closeDelay={250}
+    >
+      <HoverCardTrigger
+        asChild
+        ref={trigger}
+        aria-keyshortcuts="ArrowLeft"
+        onPointerEnter={crossing.on}
+        onPointerMove={crossing.on}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch' && crossing.start(event, open)) {
+            // It closes the card itself once the pointer goes elsewhere.
+            event.preventDefault()
+          }
+        }}
+        onKeyDown={(event) => {
+          const { altKey, ctrlKey, metaKey, shiftKey } = event
+          const isPlain = !(altKey || ctrlKey || metaKey || shiftKey)
+          if (open && isPlain && event.key === 'ArrowLeft' && focusAnswerCard()) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
+      >
         {children}
       </HoverCardTrigger>
-      <HoverCardContent {...placement.content} variant="row-details">
-        {typeof card === 'function' ? card({ close: placement.close }) : card}
+      <HoverCardContent
+        {...content}
+        variant={wide ? 'workspace-details' : 'row-details'}
+        // Portal clicks still bubble to the row through React.
+        onClick={(event) => event.stopPropagation()}
+        {...hold.content}
+      >
+        {typeof card === 'function' ? card({ close }) : card}
       </HoverCardContent>
     </HoverCard>
   )

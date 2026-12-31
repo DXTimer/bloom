@@ -1,0 +1,136 @@
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import {
+  isDisconnectedRuntimeHostState,
+  isRuntimeHostKnownUnreachable,
+  runtimeHostConnectionStateForEntry
+} from '@/runtime/hosts/connections/runtime-host-connection-state'
+import {
+  EXECUTION_HOST_LABEL_FIELDS,
+  selectExecutionHostDisplayLabel
+} from '@/runtime/hosts/display/execution-host-display-label'
+import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useTranslate } from '@/i18n/use-translate'
+import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
+import {
+  selectRuntimeAwareSshStatus,
+  selectRuntimeAwareSshTargetRemoved
+} from '@/store/slices/ssh/runtime-environment-ssh-selectors'
+import { useAppStoreFieldsWhen, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
+import {
+  isEphemeralVmRuntimeEnvironment,
+  isWslHostRuntimeEnvironment
+} from '#shared/remote-runtime/host-catalog/runtime-environments'
+import type { RuntimeEnvironmentStatus } from '#shared/remote-runtime/host-status/runtime-host-status'
+import { sshHostMark } from '../../sidebar/workspace-card/host/ssh-host-mark'
+
+/** Where a worker runs, as its row knows it. */
+export type WorkerPlace = {
+  hostId: ExecutionHostId
+  /** The paired server that reaches an SSH host, when this computer does not itself. */
+  sshEnvironmentId?: string | null
+  /** The bot's own server's name for it, where this computer has none. */
+  hostName?: string | null
+}
+
+export type WorkerServer = {
+  /** As the owner named it; null when nothing names it. */
+  name: string | null
+  contact: 'on' | 'connecting' | 'off'
+  /** Its workers do not need this computer: a paired server runs them itself, over SSH this app does. */
+  goesOn: boolean
+  /** When it was last heard, as far as is known. */
+  heardAt: number | undefined
+}
+
+const SSH_FIELDS = [
+  'runtimeStatusByEnvironmentId',
+  'sshConnectionStates',
+  'sshStateByEnvironment',
+  'sshTargetLabels',
+  'removedSshTargetLabels',
+  'sshTargetsHydrated'
+] as const
+
+/** Nothing answers there now. */
+export const isServerOff = (entry: RuntimeEnvironmentStatus | undefined): boolean =>
+  isRuntimeHostKnownUnreachable(entry?.snapshot) ||
+  isDisconnectedRuntimeHostState(runtimeHostConnectionStateForEntry(entry))
+
+const lastAnswerOf = (entry: RuntimeEnvironmentStatus | undefined): number | undefined =>
+  entry?.snapshot?.lastAnswerAt
+
+/** The other computer a worker runs on; null for this one, a WSL distro on it included. */
+export function useWorkerServer(place: WorkerPlace | null): WorkerServer | null {
+  const t = useTranslate()
+  const hostId = place?.hostId ?? LOCAL_EXECUTION_HOST_ID
+  const sshEnvironmentId = place?.sshEnvironmentId ?? null
+  const host = isPairedWebClientWindow() ? null : parseExecutionHostId(hostId)
+  const environmentId = host?.kind === 'runtime' ? host.environmentId : null
+  const targetId = host?.kind === 'ssh' ? host.targetId : null
+  const isElsewhere = environmentId !== null || targetId !== null
+  const sharedHost = useSharedBotHostOf(hostId)
+  const environment = useAppStoreKeyWhen(
+    environmentId !== null,
+    'runtimeEnvironments',
+    (environments) =>
+      environmentId ? runtimeEnvironmentById(environments, environmentId) : undefined,
+    undefined
+  )
+  const label = useAppStoreFieldsWhen(
+    isElsewhere,
+    EXECUTION_HOST_LABEL_FIELDS,
+    (state) => selectExecutionHostDisplayLabel(state, hostId, { sshEnvironmentId, t }),
+    ''
+  )
+  const off = useRuntimeHostStatusSelector(environmentId, isServerOff)
+  const lastAnswerAt = useRuntimeHostStatusSelector(environmentId, lastAnswerOf)
+  const sshMark = useAppStoreFieldsWhen(
+    targetId !== null,
+    SSH_FIELDS,
+    (state) =>
+      targetId === null
+        ? null
+        : sshHostMark(
+            selectRuntimeAwareSshStatus(
+              state,
+              state.runtimeStatusByEnvironmentId,
+              sshEnvironmentId,
+              targetId
+            ),
+            selectRuntimeAwareSshTargetRemoved(
+              state,
+              state.runtimeStatusByEnvironmentId,
+              sshEnvironmentId,
+              targetId
+            ),
+            false
+          ),
+    null
+  )
+  if (!isElsewhere || (environment && isWslHostRuntimeEnvironment(environment))) {
+    return null
+  }
+  if (targetId !== null) {
+    return {
+      name: label === targetId ? (place?.hostName ?? label) : label,
+      contact: sshMark === 'host' ? 'on' : sshMark === 'connecting' ? 'connecting' : 'off',
+      goesOn: false,
+      heardAt: undefined
+    }
+  }
+  const isKnown = Boolean(environment || sharedHost)
+  return {
+    name: label === environmentId ? (place?.hostName ?? null) : label,
+    // A server only the bot's own one reaches: this computer cannot say how it is.
+    contact: isKnown && off ? 'off' : 'on',
+    goesOn: isKnown && !(environment && isEphemeralVmRuntimeEnvironment(environment)),
+    // The record on disk is kept to the minute, for a server that has not answered since the start.
+    heardAt: lastAnswerAt ?? environment?.lastUsedAt ?? undefined
+  }
+}

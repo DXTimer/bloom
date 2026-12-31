@@ -166,9 +166,11 @@ export class RuntimeHostStatusOwner {
     if (previous === 'ready') {
       this.retireRequest()
       this.clearRetry()
-      if (this.snapshot.verification !== 'blocked') {
-        this.update({ verification: 'unavailable' })
-      }
+      const lastAnswerAt = remoteControl?.unresponsiveSince ?? Date.now()
+      this.update({
+        lastAnswerAt,
+        ...(this.snapshot.verification === 'blocked' ? {} : { verification: 'unavailable' })
+      })
     }
     if (transport === 'ready' && this.snapshot.verification !== 'blocked') {
       // A pre-reconnect answer cannot verify the new socket's runtime; check now without resetting the backoff.
@@ -267,7 +269,13 @@ export class RuntimeHostStatusOwner {
       this.failedSendAt = undefined
       this.failures = 0
       this.nextProbeAt = 0
-      this.update({ status: response.result, checkedAt: Date.now(), verification: 'verified' })
+      const now = Date.now()
+      this.update({
+        status: response.result,
+        checkedAt: now,
+        lastAnswerAt: now,
+        verification: 'verified'
+      })
       this.persistent = this.options.verified(response, this.active)
       if (isRuntimeServerTooOld({ status: response.result, checkedAt: 0 })) {
         // It holds no connection that would report its update, so ask again.

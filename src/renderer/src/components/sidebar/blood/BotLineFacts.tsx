@@ -1,4 +1,6 @@
 import { memo, useLayoutEffect, type ReactNode } from 'react'
+import { serverSignWords } from '@/components/bots/answer-card/ServerSign'
+import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
 import { useBotChatPress } from '@/components/bots/chat-tree/BotChatRowControls'
 import { useBotChatStateLabel } from '@/components/bots/chats/BotChatOriginIcon'
 import { needsYouCount } from '@/components/bots/needs-you/BotNeedsYouBadge'
@@ -17,11 +19,9 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
-import { useSshConnectInFlight } from '@/ssh/ssh-connect-in-flight'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
-import { parseExecutionHostId } from '#shared/execution-host/execution-host'
 import { getWorktreeLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import type { attachedLineCard } from '../AttachedWorktreeCards'
 import WorktreeCard from '../workspace-card/surface/WorktreeCard'
@@ -29,8 +29,11 @@ import {
   useWorktreeCardController,
   type WorktreeCardController
 } from '../workspace-card/controller/use-worktree-card-controller'
-import { sshHostMark } from '../workspace-card/host/ssh-host-mark'
-import { useRuntimeHostMark } from '../workspace-card/identity/worktree-card-runtime-host-mark'
+import { workerPlaceOfCard } from '../workspace-card/host/worker-place-of-card'
+import {
+  useIsWslHost,
+  useRuntimeHostMark
+} from '../workspace-card/identity/worktree-card-runtime-host-mark'
 import { titleTimeTone } from '../workspace-card/slots/WorktreeCardSlot'
 import {
   useWorktreeCardTitleStatus,
@@ -64,6 +67,8 @@ const PLAIN = {
   marks: [],
   endMarks: [],
   endWidth: 0,
+  signMarks: [],
+  signWidth: 0,
   ringX: 0,
   ringY: 0,
   ring: 0,
@@ -249,41 +254,26 @@ function WorkerLineSaid(props: Line): React.JSX.Element | null {
   return status ? <WorkerLineWithStatus {...props} status={status} /> : null
 }
 
-/** What marks a workspace on another computer, before its title. */
-function useHostMark(card: WorktreeCardController): Omit<IconMark, 'x'> | null {
-  const { repo, runtimeHostId, lineOwnerHostId, isRuntimeDisconnected } = card
-  const target = repo?.connectionId ?? ''
-  const inFlight = useSshConnectInFlight(target)
-  const onOwnersHost = runtimeHostId === lineOwnerHostId
-  const server = useRuntimeHostMark(runtimeHostId, isRuntimeDisconnected, onOwnersHost)
-  if (card.windowMarkerOwnerKey) {
-    return null
-  }
-  if (target) {
-    const mark = sshHostMark(card.sshStatus, card.sshTargetRemoved, inFlight)
-    const glyph = mark === 'host' || mark === 'removed'
-    return (
-      mark && {
+/** Before the title, only that a WSL distro on this computer is not there; another computer has its sign. */
+function useWslMark(card: WorktreeCardController): Omit<IconMark, 'x'> | null {
+  const { runtimeHostId, isRuntimeDisconnected } = card
+  const isWsl = useIsWslHost(runtimeHostId)
+  const mark = useRuntimeHostMark(
+    isWsl ? runtimeHostId : null,
+    isWsl && isRuntimeDisconnected,
+    true
+  )
+  return !isWsl || card.windowMarkerOwnerKey || mark === null || mark === 'connected'
+    ? null
+    : {
         kind: 'icon',
-        icon: mark === 'host' ? 'server' : mark === 'connecting' ? 'loader' : 'server-off',
-        size: glyph ? 12 : 10,
-        ink: mark === 'failed' ? 'var(--destructive)' : MUTED,
-        ...(glyph ? null : { box: mark === 'failed' ? 'failed' : 'quiet' })
+        icon: mark === 'connecting' ? 'loader' : 'server-off',
+        size: 12,
+        ink: mark === 'disconnected' ? 'var(--destructive)' : MUTED
       }
-    )
-  }
-  // Connected elsewhere than its bot, the card names the server after the title.
-  const named = lineOwnerHostId !== undefined && !onOwnersHost && !isRuntimeDisconnected
-  if (server === null || named || parseExecutionHostId(runtimeHostId)?.kind !== 'runtime') {
-    return null
-  }
-  return {
-    kind: 'icon',
-    icon: server === 'connected' ? 'server' : server === 'connecting' ? 'loader' : 'server-off',
-    size: 12,
-    ink: server === 'disconnected' ? 'var(--destructive)' : MUTED
-  }
 }
+const SIGN = 12
+const SERVER_ICONS = { on: 'server', connecting: 'loader', off: 'server-off' } as const
 type IconMark = Extract<LineMark, { kind: 'icon' }>
 
 const icon = (name: string, size: number, x: number, ink: string): IconMark => ({
@@ -331,16 +321,23 @@ function WorkerLineWithStatus({
   const intlLocale = useIntlLocale()
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
   const project = useLineProject(display.projectBadge || display.projectName, card.worktree)
-  const { fold, mark, showCount, finishedAt, stateShown, hasTimeSlot, at } = worktreeLineEnd(
-    card,
-    status,
-    display
-  )
+  const {
+    fold,
+    mark: ownMark,
+    showCount,
+    finishedAt,
+    stateShown,
+    hasTimeSlot,
+    at
+  } = worktreeLineEnd(card, status, display)
   const showsTime = !stateShown && hasTimeSlot && at !== null
   const finishedTime = useFinishedWorkerTime(finishedAt)
   const now = useNow(30_000, showsTime)
   const agentType = lineAgentType(card, status)
-  const host = useHostMark(card)
+  const wsl = useWslMark(card)
+  const server = useWorkerServer(workerPlaceOfCard(card))
+  // Out of reach, nobody knows whether it still works.
+  const mark = server?.contact === 'off' && ownMark === 'working' ? null : ownMark
   const repos = useAppStoreKey('repos')
   const look = project && repoMarkAppearance(repos, project)
   const marks: LineMark[] = []
@@ -356,10 +353,9 @@ function WorkerLineWithStatus({
     }
     x += 14 + MARK_GAP
   }
-  if (host) {
-    const side = host.box ? 16 : 12
-    marks.push({ ...host, x: x + (side - host.size) / 2 })
-    x += side + MARK_GAP
+  if (wsl) {
+    marks.push({ ...wsl, x })
+    x += wsl.size + MARK_GAP
   }
   const unread = (card.showUnreadEmphasis || status.unread) && mark !== 'done'
   const offline = stateShown && !mark && !status.vmState && status.offline
@@ -369,6 +365,7 @@ function WorkerLineWithStatus({
       ? formatUiShortTimeAgo(at, intlLocale, now)
       : finishedTime
   const active = card.isActiveSurface
+  const value = [showCount ? String(card.lineageChildCount) : '', time].filter(Boolean).join('  ')
   useSaidLine(
     book,
     id,
@@ -377,16 +374,27 @@ function WorkerLineWithStatus({
       height: ROW + (display.projectName && project ? PROJECT_LINE : 0),
       text: x,
       title: card.visibleCardTitle,
-      value: [showCount ? String(card.lineageChildCount) : '', time].filter(Boolean).join('  '),
-      state:
+      value,
+      state: [
         stateShown && mark
           ? mark === 'page-prompt'
             ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
             : getWorktreeStatusLabel(mark)
           : '',
+        server ? serverSignWords(server, t) : ''
+      ]
+        .filter(Boolean)
+        .join(', '),
       loud: showsTime && titleTimeTone(status.exceptions) === 'unread',
       marks,
       ...endOf(stateShown ? mark : null, stateShown && status.showStatus ? status.vmState : null),
+      ...(server
+        ? {
+            signMarks: [icon(SERVER_ICONS[server.contact], SIGN, 0, MUTED)],
+            // A time is drawn a little wider than Blood measures it.
+            signWidth: SIGN + (value ? 3 : 0)
+          }
+        : null),
       working: stateShown && mark === 'working',
       active,
       bold: unread,

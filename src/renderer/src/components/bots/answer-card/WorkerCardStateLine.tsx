@@ -11,7 +11,7 @@ const MINUTE_MS = 60_000
 const HOURS = { style: 'unit', unit: 'hour', unitDisplay: 'short' } as const
 const MINUTES = { style: 'unit', unit: 'minute', unitDisplay: 'short' } as const
 
-function useStateWords(state: WorkerCardState): string {
+export function useWorkerStateWords(state: WorkerCardState): string {
   const t = useTranslate()
   const locale = useIntlLocale()
   const now = useNow(MINUTE_MS / 2, state.kind === 'working')
@@ -48,26 +48,31 @@ function useStateWords(state: WorkerCardState): string {
   }
 }
 
+/** Nothing for a state that only has words. */
+export function WorkerStateGlyph({ state }: { state: WorkerCardState }): React.JSX.Element | null {
+  return state.kind === 'idle' || state.kind === 'other' ? null : (
+    <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
+      {state.kind === 'working' ? (
+        <AgentWorkingSpinner size={10} />
+      ) : state.kind === 'finished' ? (
+        <Check className="size-3" />
+      ) : state.kind === 'failed' ? (
+        <CircleAlert className="size-3 text-destructive" />
+      ) : (
+        <AgentQuestionIcon className="size-3" />
+      )}
+    </span>
+  )
+}
+
 export function WorkerCardStateLine({ state }: { state: WorkerCardState }): React.JSX.Element {
-  const words = useStateWords(state)
+  const words = useWorkerStateWords(state)
   return (
     <div
       data-worker-card-state={state.kind}
       className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"
     >
-      {state.kind === 'idle' || state.kind === 'other' ? null : (
-        <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
-          {state.kind === 'working' ? (
-            <AgentWorkingSpinner size={10} />
-          ) : state.kind === 'finished' ? (
-            <Check className="size-3" />
-          ) : state.kind === 'failed' ? (
-            <CircleAlert className="size-3 text-destructive" />
-          ) : (
-            <AgentQuestionIcon className="size-3" />
-          )}
-        </span>
-      )}
+      <WorkerStateGlyph state={state} />
       {words}
     </div>
   )

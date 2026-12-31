@@ -35234,6 +35234,10 @@
       "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs."
     },
     "items": {
+      "card": {
+        "answerInItem": "Answer the rest in the item",
+        "moreWorkers": "{{count}} more"
+      },
       "activity": {
         "canceled": "canceled this",
         "changed": "changed {{field}}",
@@ -35488,7 +35492,6 @@
       },
       "ask": {
         "notSentYet": "not sent yet",
-        "recommended": "Recommended",
         "suggested": "Suggested",
         "other": "Other…",
         "yourAnswer": "Your answer…",
@@ -36390,7 +36393,18 @@
       "permissionFile": "Asks permission to change a file",
       "permission": "Asks for your permission",
       "cpu": "CPU {{value}}",
-      "ram": "RAM {{value}}"
+      "ram": "RAM {{value}}",
+      "wasWorking": "Was working"
+    },
+    "server": {
+      "unnamed": "another computer",
+      "on": "On {{server}}",
+      "connecting": "On {{server}}, connecting",
+      "off": "On {{server}}, which cannot be reached",
+      "lastWordAt": "{{words}}. Last word at {{time}}",
+      "lastWordOn": "{{words}}. Last word {{day}}",
+      "goesOnMac": "{{words}}, goes on when this Mac is off",
+      "goesOn": "{{words}}, goes on when this computer is off"
     },
     "workIntro": {
       "eyebrow": "New in Bots",

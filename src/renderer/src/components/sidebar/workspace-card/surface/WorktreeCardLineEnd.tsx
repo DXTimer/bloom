@@ -13,6 +13,9 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import { CARD_TIME_SLOT_CLASS_NAME, WorktreeCardSlot } from '../slots/WorktreeCardSlot'
+import { ServerSign } from '@/components/bots/answer-card/ServerSign'
+import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
+import { workerPlaceOfCard } from '../host/worker-place-of-card'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import type { TitleStatus } from './worktree-card-title-status'
 import { LiveTitleTime, OFFLINE_SLOT_SIGNAL } from './worktree-card-title-time'
@@ -91,12 +94,19 @@ export function WorktreeCardLineEnd({
   const countId = useId()
   const { lineageChildCount, lineageCollapsed } = card
   const display = useAppStoreKey('botSidebarView', (view) => view.workerDisplay)
-  const { fold, mark, showCount, finishedAt, stateShown, hasTimeSlot, at } = worktreeLineEnd(
-    card,
-    status,
-    display
-  )
+  const {
+    fold,
+    mark: ownMark,
+    showCount,
+    finishedAt,
+    stateShown,
+    hasTimeSlot,
+    at
+  } = worktreeLineEnd(card, status, display)
   const finishedTime = useFinishedWorkerTime(finishedAt)
+  const server = useWorkerServer(workerPlaceOfCard(card))
+  // Out of reach, nobody knows whether it still works.
+  const mark = server?.contact === 'off' && ownMark === 'working' ? null : ownMark
   const label =
     mark === 'page-prompt'
       ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
@@ -110,7 +120,7 @@ export function WorktreeCardLineEnd({
   return (
     <span
       className={
-        stateShown || time
+        stateShown || time || server
           ? 'relative flex h-5 shrink-0 items-center gap-1.5 not-can-hover:pr-7'
           : 'contents'
       }
@@ -123,6 +133,7 @@ export function WorktreeCardLineEnd({
           </span>
         </span>
       ) : null}
+      {server ? <ServerSign server={server} /> : null}
       {finishedTime ? (
         <span className="text-3xs leading-none text-muted-foreground tabular-nums">
           {finishedTime}

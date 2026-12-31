@@ -31,6 +31,9 @@ export type LineFacts = FeedFold & {
   /** What stands at its end, from there on. */
   endMarks: LineMark[]
   endWidth: number
+  /** The computer it runs on, before its time or ring; none for this one. */
+  signMarks: LineMark[]
+  signWidth: number
   /** A small turning ring among its marks. */
   ringX: number
   ringY: number

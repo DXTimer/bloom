@@ -26,7 +26,7 @@ function permissionWords(t: Translate, tool: string): string {
   return t('bots.answerCard.permission', 'Asks for your permission')
 }
 
-function LastMessage({ text }: { text: string }): React.JSX.Element | null {
+export function LastMessage({ text }: { text: string }): React.JSX.Element | null {
   return text ? (
     <p
       data-answer-card-message=""

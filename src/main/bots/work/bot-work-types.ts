@@ -28,6 +28,8 @@ export type BotWorkWorker = {
   /** The paired server's name, for a remote worker. */
   hostName: string | null
   worktreeId: string | null
+  /** Its chat or pane on this host. */
+  paneKey?: string
   startedAt: number
   /** When it last finished; null while it runs or when unread. */
   settledAt: number | null

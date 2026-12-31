@@ -217,6 +217,7 @@ function BotItemRowView({
       </span>
       {face ? <BotItemRowFace bot={face} /> : null}
       <BotRowHoverCard
+        wide
         card={({ close }) => (
           <BotItemHoverCard
             bot={bot}
@@ -224,6 +225,8 @@ function BotItemRowView({
             question={question}
             waitingCard={waitingCard}
             wait={wait}
+            quiet={stale || snoozed}
+            now={now}
             onOpen={() => onAction(item, { kind: 'open' })}
             onClose={close}
           />

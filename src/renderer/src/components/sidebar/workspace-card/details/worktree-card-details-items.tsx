@@ -1,4 +1,5 @@
 import React from 'react'
+import { workerPlaceOfCard } from '../host/worker-place-of-card'
 import { useComposedRefs } from 'radix-ui/internal'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
@@ -372,6 +373,7 @@ export function identityHoverContent(
       // Suspends the whole card, which would else open with only its ports.
       <LazyWorkerCard
         {...worker}
+        place={workerPlaceOfCard(card)}
         title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
         onOpenWorkspace={card.activateCard}
         onClose={card.detailsHoverControl.closeHover}

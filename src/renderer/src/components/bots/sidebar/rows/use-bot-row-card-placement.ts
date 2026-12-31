@@ -1,37 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { inHoverCardGraceArea, type Point } from '@/lib/hover-card-grace-area'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 /** The right sidebar's panel; a row's card opens outside its left edge. */
 const SIDE_PANEL = '[data-right-sidebar-panel]'
 /** Between the card's right edge and the panel's left edge. */
 const PANEL_GAP = 8
 
-function overAnotherTrigger(target: EventTarget | null, row: HTMLElement): boolean {
-  const trigger = target instanceof Element && target.closest('[data-slot=hover-card-trigger]')
-  return Boolean(trigger && trigger !== row)
-}
-
-function trackPointerInGap(
-  onMove: (event: PointerEvent) => void,
-  onWindowExit: () => void
-): () => void {
-  document.addEventListener('pointermove', onMove, { capture: true, passive: true })
-  const root = document.documentElement
-  root.addEventListener('pointerleave', onWindowExit)
-  return () => {
-    root.removeEventListener('pointerleave', onWindowExit)
-    document.removeEventListener('pointermove', onMove, true)
-  }
-}
-
-export function useBotRowCardPlacement() {
-  const triggerNode = useRef<HTMLElement | null>(null)
-  const cardNode = useRef<HTMLElement | null>(null)
-  const [open, setOpen] = useState(false)
+/** Where the open card of a row in the right column stands. */
+export function useBotRowCardPlacement(open: boolean) {
+  const trigger = useRef<HTMLAnchorElement | null>(null)
   const [sideOffset, setSideOffset] = useState(PANEL_GAP)
   const [maxWidth, setMaxWidth] = useState<number>()
   useLayoutEffect(() => {
-    const row = triggerNode.current
+    const row = trigger.current
     const panel = row?.closest(SIDE_PANEL)
     if (!open || !row) {
       return
@@ -57,77 +37,9 @@ export function useBotRowCardPlacement() {
     }
   }, [open])
 
-  const crossing = useRef<{ hold: () => boolean; stop: () => void } | null>(null)
-  const settle = useCallback(() => {
-    crossing.current?.stop()
-    crossing.current = null
-  }, [])
-  const close = useCallback(() => {
-    settle()
-    setOpen(false)
-  }, [settle])
-  useEffect(() => settle, [settle])
-
-  const onPointerLeave = useCallback(
-    (event: React.PointerEvent<HTMLElement>) => {
-      if (!open || event.pointerType === 'touch') {
-        return
-      }
-      const row = event.currentTarget
-      settle()
-      if (overAnotherTrigger(event.relatedTarget, row)) {
-        return
-      }
-      // A fast move can report its destination as the leave coordinate.
-      const box = row.getBoundingClientRect()
-      const exit = { x: box.left, y: Math.max(box.top, Math.min(box.bottom, event.clientY)) }
-      let pointer: Point | null = { x: event.clientX, y: event.clientY }
-      let held = false
-      const hold = (): boolean => {
-        const card = cardNode.current?.getBoundingClientRect()
-        held = Boolean(pointer && card && inHoverCardGraceArea(pointer, exit, card))
-        return held
-      }
-      const onMove = (move: PointerEvent): void => {
-        pointer = overAnotherTrigger(move.target, row) ? null : { x: move.clientX, y: move.clientY }
-        if (held && !hold()) {
-          close()
-        }
-      }
-      crossing.current = { hold, stop: trackPointerInGap(onMove, close) }
-    },
-    [open, close, settle]
-  )
-
-  const onOpenChange = useCallback(
-    (next: boolean) => {
-      if (next) {
-        setOpen(true)
-      } else if (!crossing.current?.hold()) {
-        close()
-      }
-    },
-    [close]
-  )
-
   return {
-    close,
-    root: { open, onOpenChange },
-    trigger: {
-      ref: useCallback((node: HTMLElement | null) => {
-        triggerNode.current = node
-      }, []),
-      // Back on the row or on the card: the HoverCard's own hover handling takes over again.
-      onPointerEnter: settle,
-      onPointerLeave
-    },
+    trigger,
     content: {
-      ref: useCallback((node: HTMLElement | null) => {
-        cardNode.current = node
-      }, []),
-      onPointerEnter: settle,
-      onPointerDownOutside: settle,
-      onEscapeKeyDown: settle,
       style: { maxWidth },
       side: 'left' as const,
       align: 'start' as const,

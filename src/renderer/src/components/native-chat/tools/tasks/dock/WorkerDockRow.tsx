@@ -20,6 +20,9 @@ import { useWorkerDockLastMessage, useWorkerDockShownRow } from './use-worker-do
 import { WorkerDockWorkerCard } from './WorkerDockWorkerCard'
 import { workerDockGlyph } from './worker-dock-card-order'
 import { ChevronRight } from 'lucide-react'
+import { ServerSign } from '@/components/bots/answer-card/ServerSign'
+import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
+import { useWorkerDockPlace } from './use-worker-dock-place'
 import { WorkerDockRowTime } from './WorkerDockRowTime'
 import { useProgressNoteAge } from '@/lib/orchestration-progress-note-label'
 import {
@@ -129,13 +132,18 @@ function WorkerDockRowMeta({
   visible: boolean
   treeOpen: boolean
 }) {
+  const place = useWorkerDockPlace(row)
+  // An agent or a command inside the chat itself has no computer of its own.
+  const server = useWorkerServer(row.kind === 'worker' ? place : null)
   return (
     <span
       className={cn(
-        'flex items-center gap-1',
+        'flex items-center',
+        server ? 'gap-1.5' : 'gap-1',
         row.workflow && 'justify-end @min-[24rem]/dock-row:min-w-24'
       )}
     >
+      {server ? <ServerSign server={server} /> : null}
       <WorkerDockRowTime row={row} visible={visible} />
       {row.workflow ? (
         <ChevronRight
@@ -292,7 +300,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
               />
             }
             meta={
-              row && (row.changedAt !== null || workflow) ? (
+              row && (row.changedAt !== null || workflow || row.kind === 'worker') ? (
                 <WorkerDockRowMeta row={row} visible={visible} treeOpen={treeOpen} />
               ) : undefined
             }

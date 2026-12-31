@@ -12,6 +12,7 @@ import {
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { getStructuredAgentSessionTabsByPaneKey } from '@/runtime/native-chat/tab-inventory/structured-agent-session-tabs'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
@@ -23,11 +24,15 @@ import { leadWorkerAgent, workerCardState, type WorkerCardState } from './worker
 import { WorkerCardStateLine } from './WorkerCardStateLine'
 import { lastStatusMessage } from './worker-last-message'
 import { WorkerResources } from './WorkerResources'
+import { ServerLine } from './ServerSign'
+import { useWorkerServer, type WorkerPlace, type WorkerServer } from './worker-server'
 
 export type WorkerCardProps = {
   worktreeId: string
   executionHostId: ExecutionHostId
   runtimeOwnerEnvironmentId?: string
+  /** Where it runs. */
+  place: WorkerPlace
   title: string
   task: BotWorkspaceTask | undefined
   done: boolean
@@ -36,10 +41,33 @@ export type WorkerCardProps = {
   onClose: () => void
 }
 
+/** Out of reach, what it did last is all that is known. */
+export function useReachedState(
+  state: WorkerCardState,
+  server: WorkerServer | null
+): WorkerCardState {
+  const t = useTranslate()
+  if (server?.contact !== 'off') {
+    return state
+  }
+  switch (state.kind) {
+    case 'working':
+      return { kind: 'other', words: t('bots.answerCard.wasWorking', 'Was working') }
+    case 'idle':
+      return { kind: 'other', words: t('bots.chats.statusUnknown', 'Status unknown') }
+    case 'needs-you':
+    case 'finished':
+    case 'failed':
+    case 'other':
+      return state
+  }
+}
+
 /** What the card says of one worker, whoever lists it. */
 export function WorkerCardContent({
   title,
-  state,
+  state: known,
+  place,
   sessionId,
   target,
   entry,
@@ -48,6 +76,7 @@ export function WorkerCardContent({
 }: {
   title: string
   state: WorkerCardState
+  place: WorkerPlace
   /** Its chat, with the host that has it; null for an agent in a terminal. */
   sessionId: string | null
   target: RuntimeClientTarget | null
@@ -56,6 +85,15 @@ export function WorkerCardContent({
   after?: React.ReactNode
 }): React.JSX.Element {
   const id = useId()
+  const server = useWorkerServer(place)
+  const state = useReachedState(known, server)
+  const where = server ? (
+    <ServerLine
+      server={server}
+      isWorking={state.kind === 'working'}
+      workerHeardAt={entry?.updatedAt}
+    />
+  ) : null
   return (
     <div
       data-worker-card=""
@@ -80,15 +118,19 @@ export function WorkerCardContent({
             fallback={entry ? lastStatusMessage(entry) : ''}
             onOpenChat={onOpen}
           >
-            {(now) =>
-              now === 'answered' ? null : (
-                <WorkerCardStateLine state={now === 'asks' ? { kind: 'needs-you' } : state} />
-              )
-            }
+            {(now) => (
+              <>
+                {now === 'answered' ? null : (
+                  <WorkerCardStateLine state={now === 'asks' ? { kind: 'needs-you' } : state} />
+                )}
+                {where}
+              </>
+            )}
           </ChatCardBody>
         ) : (
           <>
             <WorkerCardStateLine state={state} />
+            {where}
             {entry ? (
               <TerminalCardBody entry={entry} asks={state.kind === 'needs-you'} onOpen={onOpen} />
             ) : null}
@@ -148,6 +190,7 @@ function useWorkerSubject({
 /** The card of a worker in the Bots list, which stands for its workspace there. */
 export function WorkerCard({
   title,
+  place,
   onOpenWorkspace,
   onClose,
   ...subject
@@ -175,6 +218,7 @@ export function WorkerCard({
     <WorkerCardContent
       title={title}
       state={state}
+      place={place}
       sessionId={lead ? chatPaneKeySessionId(lead.paneKey) : closedChat}
       target={target}
       entry={lead?.entry}

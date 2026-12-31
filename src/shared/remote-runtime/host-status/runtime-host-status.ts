@@ -17,6 +17,8 @@ export type RuntimeHostStatusSnapshot = {
   pairingRevision: number
   sequence: number
   checkedAt: number
+  /** When it was last heard; absent before its first answer this run. */
+  lastAnswerAt?: number
   status: RuntimeStatus | null
   verification: 'checking' | 'verified' | 'unavailable' | 'blocked'
   /** Set only while a refused status probe holds `verification` at blocked. */

@@ -1,6 +1,7 @@
 // A bot's work rows' workers as orchestration reads them now, in one batch.
 import type { WorkerLineage } from '../../runtime/orchestration/db/dispatch-context/worker-follow-up-lineage'
 import { orchestrationReader } from '../../runtime/orchestration/db/reader-worker/orchestration-reader-client'
+import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { sessionWorkerIsWorking } from '../../../shared/orchestration-session-workers'
 import { readServerOwnedWorkers } from './bot-work-server-owned-worker'
 import type { BotWorkRuntime } from './bot-work-runtime'
@@ -69,6 +70,7 @@ export async function readWorkers(
     // As in the chat tree, an open ask takes precedence over the background wait.
     const waitsOnBackground = resting && Boolean(read.backgroundWait) && !read.pendingQuestion
     const phaseKey = linkedPhaseKey(read)
+    const paneKey = read?.chatSessionId ? chatPaneKey(read.chatSessionId) : read?.paneKey
     workers.set(dispatchId, {
       dispatchId: latest.id,
       taskId: latest.task_id,
@@ -92,6 +94,7 @@ export async function readWorkers(
       host: federated?.environment_id ?? 'local',
       hostName: federated?.environment_name ?? null,
       worktreeId: read?.worktreeId ?? durable?.worktree_id ?? null,
+      ...(paneKey && !federated ? { paneKey } : {}),
       startedAt: read?.startedAt ?? Date.now(),
       settledAt: read?.settledAt ?? null
     })

@@ -159,6 +159,9 @@ pub struct BotLine {
     pub tree_w: f32
     pub end: u32
     pub end_w: f32
+    /// Where it runs, before its time or ring; 0 is this computer.
+    pub sign: u32
+    pub sign_w: f32
     /// The working ring in the picture's corner; no size, no ring.
     pub ring_x: f32
     pub ring_y: f32
@@ -636,6 +639,10 @@ priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
         let least: f32 = if folds { FOLD_AREA } else { 0.0 }
         v.stack("over", ui.Box { w: .Hug, h: .Fill, min_w: least }) { mut v =>
             v.row("rest", ui.Box { w: .Hug, h: .Fill, align: .Center, justify: .End, gap: 6.0, min_w: least, pad: ui.Insets { left: 0.0, top: 0.0, right: inset, bottom: 0.0 } }) { mut v =>
+                if l.sign > 0u32 {
+                    v.image_styled("sign", ui.Size { w: l.sign_w, h: l.height }, ui.ImageId { raw: l.sign }, v.style(under_fold(folds, ui.Style {})))
+                    v.decorative()
+                }
                 if l.value != "" { words(mut v, "value", l.value, .Hug, under_fold(folds, ui.Style { text_align: .Some(.Right), ..s.look.ink(if l.loud { s.look.title } else { s.look.muted }, fade, 10.0, if l.loud { MEDIUM } else { REGULAR }) })) }
                 if l.working { v.row("working", ui.Box { w: .Hug, style: v.style(under_fold(folds, ui.Style {})) }) { mut v => spinner(mut v, s, 12.0) } }
                 if l.end > 0u32 {

@@ -108,6 +108,23 @@ function markTooltip(state: RuntimeHostMarkState, hostLabel: string | null, t: T
   }
 }
 
+/** A WSL distro is this computer, not another one. */
+export function useIsWslHost(hostId: ExecutionHostId | null): boolean {
+  const host = hostId ? parseExecutionHostId(hostId) : null
+  const environmentId = host?.kind === 'runtime' ? host.environmentId : null
+  return useAppStoreFieldsWhen(
+    environmentId !== null,
+    ['runtimeEnvironments'],
+    ({ runtimeEnvironments }) => {
+      const environment = environmentId
+        ? runtimeEnvironmentById(runtimeEnvironments, environmentId)
+        : undefined
+      return environment !== undefined && isWslHostRuntimeEnvironment(environment)
+    },
+    false
+  )
+}
+
 /** The mark a card shows for its server, or null where a bot's row already shows that computer. */
 export function useRuntimeHostMark(
   hostId: ExecutionHostId | null,
@@ -129,17 +146,21 @@ export function WorktreeCardRuntimeHostMark({
   disconnected,
   hostLabel,
   hideWhenConnected = false,
+  onlyWsl = false,
   className
 }: {
   hostId: ExecutionHostId | null
   disconnected: boolean
   hostLabel: string | null
   hideWhenConnected?: boolean
+  /** Another computer has its sign at the end of the line. */
+  onlyWsl?: boolean
   className?: string
 }): React.JSX.Element | null {
   const t = useTranslate()
   const state = useRuntimeHostMark(hostId, disconnected, hideWhenConnected)
-  if (state === null) {
+  const isWsl = useIsWslHost(onlyWsl ? hostId : null)
+  if (state === null || (onlyWsl && !isWsl)) {
     return null
   }
   return (

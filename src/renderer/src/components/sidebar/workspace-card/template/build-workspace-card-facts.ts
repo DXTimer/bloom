@@ -138,14 +138,6 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
       compactLine: card.compactLine,
       ...(card.threadRows ? { listsThreads: true } : {}),
       ...(card.tab ? { tab: true } : {}),
-      lineHostLabel:
-        card.compactLine &&
-        runtimeHost &&
-        card.lineOwnerHostId !== undefined &&
-        card.runtimeHostId !== card.lineOwnerHostId &&
-        !card.isRuntimeDisconnected
-          ? card.runtimeHostLabel
-          : null,
       windowMarkerLabel: card.windowMarkerLabel ?? card.windowMarkerOwnerKey ?? null
     },
     options: {

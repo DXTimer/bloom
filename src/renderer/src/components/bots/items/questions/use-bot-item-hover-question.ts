@@ -8,11 +8,6 @@ import { useLatestHandler } from '@/lib/use-latest-handler'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotItem } from '../../../../../../shared/bots/items/bot-items'
 import { botItemQuestionEvent } from '#shared/bots/items/bot-item-question-view'
-import {
-  botItemQuickReplyText,
-  type BotItemQuestionShape,
-  type BotItemQuickReply
-} from '../../../../../../shared/bots/items/bot-item-ask'
 import { botItemHeldAnswersLimitNotice } from './bot-item-held-answers'
 import { useBotItemPendingComments } from '../comments/use-bot-item-pending-comments'
 import { useBotItemQuestionSteps } from './use-bot-item-question-steps'
@@ -39,7 +34,7 @@ export function useBotItemHoverQuestion({
     sentOnPick.current = true
     pending.send(text, paths, item.lastEventId, ...rest)
   }) satisfies Parameters<typeof useBotItemQuestionSteps>[3])
-  const { steps, sent, quick } = useBotItemQuestionSteps(
+  const { steps, quick } = useBotItemQuestionSteps(
     bot,
     item,
     events,
@@ -47,7 +42,7 @@ export function useBotItemHoverQuestion({
     pending.shown,
     true
   )
-  const [sendingPick, setSendingPick] = useState<{ step: number; label: string } | null>(null)
+  const [sendingPick, setSendingPick] = useState<{ step: number } | null>(null)
   const answeredHere = useRef<string | null>(null)
   const focusNextStep = useRef(false)
   const stepsRef = useRef<HTMLDivElement | null>(null)
@@ -57,7 +52,6 @@ export function useBotItemHoverQuestion({
   const askPending = pending.shown.find(
     (entry) => entry.intent?.askId === question.eventId || entry.origin === question.eventId
   )
-  const sending = Boolean(askPending && !askPending.failed && askPending.eventId === null)
   const delivered = Boolean(askPending && !askPending.failed && askPending.eventId !== null)
 
   useEffect(() => {
@@ -90,13 +84,10 @@ export function useBotItemHoverQuestion({
     }
     focusNextStep.current = false
     stepsRef.current
-      ?.querySelector<HTMLButtonElement>('[data-step-active="true"] button:not(:disabled)')
+      ?.querySelector<HTMLElement>('button:not(:disabled), textarea:not(:disabled)')
       ?.focus({ preventScroll: true })
   }, [openStep])
 
-  const sentAnswers = sent.get(question.eventId)
-  const activeLabel =
-    sending || delivered ? (sendingPick?.label ?? sentAnswers?.[openStep] ?? null) : null
   const disabled = hostOffline || Boolean(askPending)
 
   const handleOpen = (): void => {
@@ -104,20 +95,17 @@ export function useBotItemHoverQuestion({
     onOpen()
   }
 
-  const handlePick = (stepIndex: number, reply: BotItemQuickReply, keyboard: boolean): void => {
+  /** `words`: a picked reply's, several picks' or typed ones. False when they were not taken. */
+  const handleAnswer = (stepIndex: number, words: string, keyboard: boolean): boolean => {
     if (disabled) {
-      return
-    }
-    const decision = decisions[stepIndex]
-    if (!decision) {
-      return
+      return false
     }
     if (multiQuestion && steps) {
       sentOnPick.current = false
-      const over = steps.pick(stepIndex, reply.label)
+      const over = steps.pick(stepIndex, words)
       if (over) {
         toast.error(botItemHeldAnswersLimitNotice(t, over))
-        return
+        return false
       }
       const remainingOpen = steps.lines.some(
         (at) => at !== stepIndex && !steps.picks[at] && !steps.skipped.includes(at)
@@ -125,7 +113,7 @@ export function useBotItemHoverQuestion({
       if (!remainingOpen) {
         if (sentOnPick.current) {
           answeredHere.current = question.eventId
-          setSendingPick({ step: stepIndex, label: reply.label })
+          setSendingPick({ step: stepIndex })
         } else {
           // Final pick stayed held (e.g. a composer draft names a line): open the item without
           // discarding the draft so the user can review or send there.
@@ -134,18 +122,17 @@ export function useBotItemHoverQuestion({
       } else if (keyboard) {
         focusNextStep.current = true
       }
-      return
+      return true
     }
-    const shape: BotItemQuestionShape = { body: question.gist ?? '', decisions }
-    const text = botItemQuickReplyText(shape, decision, reply)
-    const over = quick(text)
+    const over = quick(words)
     if (over) {
       toast.error(botItemHeldAnswersLimitNotice(t, over))
-      return
+      return false
     }
     answeredHere.current = question.eventId
-    setSendingPick({ step: 0, label: reply.label })
+    setSendingPick({ step: 0 })
+    return true
   }
 
-  return { openStep, disabled, sending, activeLabel, stepsRef, handlePick, handleOpen }
+  return { openStep, disabled, stepsRef, handleAnswer, handleOpen }
 }

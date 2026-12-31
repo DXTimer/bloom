@@ -123,6 +123,8 @@ priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
         tree_w: l.f64_or("treeWidth", 0.0)?.to_f32()
         end: l.f64_or("end", 0.0)?.to_u32()
         end_w: l.f64_or("endWidth", 0.0)?.to_f32()
+        sign: l.f64_or("sign", 0.0)?.to_u32()
+        sign_w: l.f64_or("signWidth", 0.0)?.to_f32()
         ring_x: l.f64_or("ringX", 0.0)?.to_f32()
         ring_y: l.f64_or("ringY", 0.0)?.to_f32()
         ring: l.f64_or("ring", 0.0)?.to_f32()

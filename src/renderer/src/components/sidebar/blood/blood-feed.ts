@@ -84,6 +84,9 @@ export type FeedBotLine = FeedFold & {
   picture: number
   end: number
   endWidth: number
+  /** The sign of the computer it runs on, before its time or ring; 0 is this computer. */
+  sign: number
+  signWidth: number
   ringX: number
   ringY: number
   ring: number

@@ -79,7 +79,7 @@
                 },
                 {
                   "el": "RuntimeHostMark",
-                  "when": "!vars.hasWindowMarker && host.kind == 'runtime' && place.lineHostLabel == null && (!vars.v2 || !vars.hostBadge || vars.tightMetaRow)",
+                  "when": "!vars.hasWindowMarker && host.kind == 'runtime' && (!vars.v2 || !vars.hostBadge || vars.tightMetaRow)",
                   "props": { "narrowOnly": "=vars.v2 && vars.hostBadge && vars.tightMetaRow" }
                 },
                 {
@@ -97,11 +97,6 @@
                 {
                   "el": "RenameError",
                   "when": "!vars.hasWindowMarker && !place.compactLine && ws.hasRenameError && !ws.isRenaming"
-                },
-                {
-                  "el": "HostBadge",
-                  "when": "!vars.hasWindowMarker && place.lineHostLabel != null",
-                  "props": { "label": "=place.lineHostLabel" }
                 },
                 {
                   "el": "PrimaryBadge",

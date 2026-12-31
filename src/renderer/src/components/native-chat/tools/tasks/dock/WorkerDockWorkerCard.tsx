@@ -5,6 +5,7 @@ import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { chatPaneKeySessionId } from '#shared/agent-session/view/chat-pane-address'
 import { useWorkerDockStatus } from './use-worker-dock-status'
 import { workerDockStateLabel } from './worker-dock-labels'
+import { useWorkerDockPlace } from './use-worker-dock-place'
 import type { WorkerDockRowView } from './WorkerDockRow'
 
 function cardState(row: WorkerDockRowView, t: Translate): WorkerCardState {
@@ -47,6 +48,7 @@ export function WorkerDockWorkerCard({
   const entry = useWorkerDockStatus(row)
   const { paneKey } = row
   const target = useWorkerChatTarget(paneKey, entry?.worktreeId)
+  const place = useWorkerDockPlace(row)
   const state = cardState(row, t)
   const sessionId = paneKey ? chatPaneKeySessionId(paneKey) : null
   const isOver = state.kind === 'finished' || state.kind === 'failed'
@@ -54,6 +56,7 @@ export function WorkerDockWorkerCard({
     <WorkerCardContent
       title={row.title || row.name}
       state={state}
+      place={place}
       sessionId={sessionId}
       target={target}
       entry={entry}

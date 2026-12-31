@@ -191,8 +191,7 @@ function sampleFacts(
       showProjectNameBadge: !hideRepoBadge,
       affiliateList: false,
       deleteQuickAction: false,
-      compactLine: false,
-      lineHostLabel: null
+      compactLine: false
     },
     options,
     env: { projectGroups: false }

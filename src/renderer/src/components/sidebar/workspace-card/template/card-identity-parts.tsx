@@ -1,4 +1,5 @@
 import React from 'react'
+import { sshHostMark } from '../host/ssh-host-mark'
 import CacheTimer from '../activity/CacheTimer'
 import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
 import { TabFace } from '../../threads/unified/TabFace'
@@ -157,7 +158,11 @@ function CardLineEnd({ card }: { card: Card }): React.JSX.Element | null {
 
 function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React.ReactNode {
   const { repo } = card
-  if (!repo?.connectionId) {
+  if (
+    !repo?.connectionId ||
+    // Its sign at the end says where it runs; here stands only what can be done about it.
+    (card.compactLine && sshHostMark(card.sshStatus, card.sshTargetRemoved, false) === 'host')
+  ) {
     return null
   }
   return (
@@ -357,8 +362,8 @@ export const CARD_IDENTITY_PARTS = {
       hostId={card.runtimeHostId}
       disconnected={card.isRuntimeDisconnected}
       hostLabel={card.runtimeHostLabel}
-      // A bot's row already shows its own computer, so its lines there mark only trouble.
-      hideWhenConnected={card.runtimeHostId === card.lineOwnerHostId}
+      hideWhenConnected={card.compactLine}
+      onlyWsl={card.compactLine}
       className={
         props.narrowOnly === true ? 'hidden @max-[260px]/card-body:inline-flex' : undefined
       }

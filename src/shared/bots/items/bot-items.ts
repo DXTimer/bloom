@@ -162,6 +162,9 @@ export type BotItemLinkView =
       host: string | null
       /** The paired server's id on the bot's host; never derived from its display name. */
       hostEnvironmentId?: string
+      /** Its chat or pane on the bot's host, whose status and words a client can follow. Absent from
+       *  older hosts and for a paired server's worker. */
+      paneKey?: string
       /** Activity read from orchestration's own records, never copied onto the item. */
       startedAt: number | null
       settledAt: number | null

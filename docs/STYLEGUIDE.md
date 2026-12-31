@@ -86,6 +86,9 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
+| Server sign          | `Server` 12px, muted, before the time or ring of a worker on another computer; none on this one, crossed out while that one cannot be reached           |
+| Server in a card     | “On north-1”; “goes on when this Mac is off” only where a paired server runs it; out of reach, the time of its last word                                |
+| Item card            | says what a worker's card says: state, question, its workers, the busy ones first, 3 and “2 more”; without workers the last comment                     |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |

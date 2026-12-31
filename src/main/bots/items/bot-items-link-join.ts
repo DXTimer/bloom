@@ -230,6 +230,7 @@ export class BotItemLinkJoin {
           ...(worker && worker.host && worker.host !== 'local'
             ? { hostEnvironmentId: worker.host }
             : {}),
+          ...(worker?.paneKey ? { paneKey: worker.paneKey } : {}),
           startedAt: worker?.startedAt ?? null,
           settledAt: worker?.settledAt ?? null,
           report: read?.report ?? null,

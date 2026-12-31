@@ -97,9 +97,9 @@ export function feedOfFacts(
       indent
     }: { top: number; left: number; dimmed: boolean; from: number; indent: number }
   ): FeedBotLine => {
-    const { marks, endMarks, link, ...said } = facts
+    const { marks, endMarks, signMarks, link, ...said } = facts
     const at = lineKeys.push(place.key) - 1
-    const id = FIRST_LINE_PICTURE + 3 * at
+    const id = FIRST_LINE_PICTURE + 4 * at
     const middle = middleOf(facts.height)
     spots.set(spotKey('line', at), { top: listed + top, height: facts.height })
     const tree = place.tree && painter.tree(place.tree, top - from, facts.height, middle)
@@ -115,6 +115,7 @@ export function feedOfFacts(
       titleWidth: link ? painter.wide(facts.title, facts.size) + 0.5 : 0,
       picture: picture(id, painter.marks(marks, facts.text, facts.height, middle)),
       end: picture(id + 1, painter.marks(endMarks, facts.endWidth, facts.height, middle)),
+      sign: picture(id + 3, painter.marks(signMarks, facts.signWidth, facts.height, middle)),
       dimmed: facts.dimmed || dimmed
     }
   }

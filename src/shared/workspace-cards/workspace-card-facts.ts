@@ -107,8 +107,6 @@ export type WorkspaceCardFacts = {
     listsThreads?: boolean
     /** Unified sidebar: this card is one open tab of a thread nobody named. */
     tab?: boolean
-    /** A line on another paired server than its bot's: that server's name, in place of the host mark. */
-    lineHostLabel: string | null
     /** Non-null when this row is a marker pointing at another window owning the workspace. */
     windowMarkerLabel?: string | null
   }
