@@ -1,6 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
-import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -17,6 +16,7 @@ import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import { useBloodLook } from './blood-look'
+import { bloodLineAt, bloodNames, isBloodBell } from './blood-names'
 import type { BloodControl } from './blood-paint'
 import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
 import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
@@ -33,9 +33,6 @@ export default function BloodSidebar({ covered }: { covered: boolean }): React.J
   const view = useMemo(() => unifiedSidebarView(settings), [settings])
   return actions && view ? <Blood actions={actions} view={view} covered={covered} /> : null
 }
-
-/** Where the texts of the rows start, behind their signs. */
-const SIGN_END = 40
 
 const ROW_MENU = {
   thread: BLOOD_TOLD.rowMenu,
@@ -181,8 +178,8 @@ function Blood({
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
-  const lineAt = (at: number) => feed.bots.items.flatMap(({ lines }) => lines)[at]
-  const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
+  const lineAt = (at: number) => bloodLineAt(feed, at)
+  const isBell = (control: BloodControl): boolean => isBloodBell(feed, control)
   /** What these buttons fold, besides the arrows with a name of their own. */
   const foldOf = ({ name, row }: BloodControl): boolean | undefined => {
     if (!row) {
@@ -210,67 +207,7 @@ function Blood({
     const item = row.kind === 'bot' ? feed.bots.items[row.at] : undefined
     return item && item.kind !== 'bot' ? item.open : undefined
   }
-  const needsYou = (count: string): string => count && `${feed.words.needsYou}: ${count}`
-  /** A folded project's sign in words. */
-  const headingState = (at: number): string => {
-    const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === at)
-    return heading?.kind === 'heading' && heading.folded && heading.mark
-      ? {
-          working: t('dashboardPopout.bucket.working', 'Working'),
-          needsYou: feed.words.needsYou,
-          failed: feed.words.failed,
-          done: feed.words.done
-        }[heading.mark]
-      : ''
-  }
-  const nameOf = ({ name, row: subject }: BloodControl): string => {
-    if (!subject) {
-      return name
-    }
-    if (subject.kind === 'bot') {
-      const bot = feed.bots.items[subject.at]
-      return bot
-        ? [bot.name, bot.line, needsYou(bot.needs), bot.age].filter(Boolean).join(', ')
-        : ''
-    }
-    if (subject.kind === 'line') {
-      const line = lineAt(subject.at)
-      return line
-        ? [line.title, line.state, needsYou(line.needs), line.value].filter(Boolean).join(', ')
-        : ''
-    }
-    if (subject.kind === 'session') {
-      const session = feed.sessions.items[subject.at]
-      return session
-        ? [session.title, sessions.stateOf(subject.at), session.time].filter(Boolean).join(', ')
-        : ''
-    }
-    if (subject.kind === 'project') {
-      return [shown.feed.projects[subject.at]?.name, headingState(subject.at)]
-        .filter(Boolean)
-        .join(', ')
-    }
-    const row = shown.feed.threads[subject.at]
-    const thread = shown.threads[subject.at]
-    const state = row?.mark && thread ? threadAgentStateLabel(thread, t) : ''
-    return row ? [row.title, state, row.workspace, row.time].filter(Boolean).join(', ') : ''
-  }
-
-  /** A sign in words, where no hover card says it. */
-  const tipAt = ({ clientX, clientY, currentTarget }: React.PointerEvent): string => {
-    const box = currentTarget.getBoundingClientRect()
-    const [x, y] = [clientX - box.left, clientY - box.top]
-    const inside = ({ rect: [left, top, width, height] }: BloodControl): boolean =>
-      x >= left && x < left + width && y >= top && y < top + height
-    if (controls.some((control) => isBell(control) && inside(control))) {
-      return [feed.words.bell, bell.summary].filter(Boolean).join(' · ')
-    }
-    const row = controls.findLast((control) => control.row && inside(control))?.row
-    if (row?.kind === 'session') {
-      return x < SIGN_END && feed.sessions.items[row.at]?.mark ? sessions.stateOf(row.at) : ''
-    }
-    return row?.kind === 'project' ? headingState(row.at) : ''
-  }
+  const { nameOf, tipAt } = bloodNames({ feed, shown, sessions, bell, controls, t })
 
   return (
     <div
