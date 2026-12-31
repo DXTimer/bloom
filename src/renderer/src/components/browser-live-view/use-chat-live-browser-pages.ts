@@ -7,6 +7,10 @@ import {
   type LiveBrowserPage
 } from '@/lib/browser/live-view/live-browser-pages'
 import { selectVisibleAgentOrchestration } from '@/runtime/agent-orchestration/visible-agent-orchestration'
+import {
+  SEAM_SCOPED_TAB_RECORD_FIELDS,
+  SEAM_TAB_MAP_FIELDS
+} from '@/store/workspace-layout/seam-record-fields'
 import { useShallow } from '@/store/shallow'
 import { findPage } from '@/store/slices/browser/pages/browser-page-records'
 import { useAppStoreFieldsWhen } from '@/store/use-app-store-keys'
@@ -22,12 +26,11 @@ const MAX_WORKER_DEPTH = 6
 
 const workerKeys = [
   ...workspaceOwnerKeys,
+  ...SEAM_TAB_MAP_FIELDS,
+  SEAM_SCOPED_TAB_RECORD_FIELDS[0],
   'agentStatusByPaneKey',
-  'ptyIdsByTabId',
   'remoteAgentOrchestrationByHost',
-  'runtimeAgentOrchestrationByPaneKey',
-  'tabsByWorktree',
-  'unifiedTabsByWorktree'
+  'runtimeAgentOrchestrationByPaneKey'
 ] as const
 
 /** The pages this chat's agent and the workers started from it use, the one used last first. */
@@ -80,7 +83,7 @@ export function useChatLiveBrowserPages(
             ? [{ ...state, page, workerName: state.sessionId === sessionId ? null : name }]
             : []
         })
-        .reverse(),
+        .toReversed(),
     [live, owned, records, sessionId]
   )
 }
