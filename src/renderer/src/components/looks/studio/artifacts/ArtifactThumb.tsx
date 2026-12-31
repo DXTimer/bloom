@@ -1,20 +1,11 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppWindow, Image as ImageIcon } from 'lucide-react'
-import { classifyRemoteChatImageUrl } from '#shared/native-chat/media/remote-chat-image-url'
 import type { NativeChatArtifact } from '#shared/native-chat/artifacts/native-chat-artifact'
 import {
   NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX,
   buildNativeChatVisualDocument,
   newNativeChatVisualChannel
 } from '#shared/native-chat/visuals/native-chat-visual-shell'
-import { filesystemPathToFileUri } from '#shared/file-links/file-uri-path'
-import { useLocalImageSrcResult } from '@/components/editor/document-images/useLocalImageSrc'
-import { resolveNativeChatFileLink } from '@/components/native-chat/links/actions/native-chat-file-link'
-import {
-  NativeChatMarkdownImageOwnerContext,
-  nativeChatTranscriptFileLinkContext,
-  nativeChatTranscriptFilesContext
-} from '@/components/native-chat/media/images/native-chat-markdown-image-owner'
 import { useNativeChatImageThumbnail } from '@/components/native-chat/media/images/native-chat-image-thumbnail'
 import { observeTranscriptVisibility } from '@/components/native-chat/media/images/native-chat-image-visibility'
 import {
@@ -22,13 +13,12 @@ import {
   type NativeChatVisualDocument
 } from '@/components/native-chat/media/visuals/native-chat-visual-read-client'
 import { readNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
-import { chatImageAccess } from '@/lib/files/access/local-file-access'
 import { inStillLine, takeArtifactStill } from './artifact-stills'
 import { ARTIFACT_PAGE_WIDTH } from './artifact-page-width'
+import { useArtifactImage } from './use-artifact-image'
 import { useArtifactStill, useStillKey } from './use-artifact-still'
 import type { FrontChat } from './use-front-chat'
 
-const IMAGE_ACCESS = chatImageAccess()
 const THUMB = { targetWidth: 400, targetHeight: 260, crop: 'cover-top-left' } as const
 /** For what comes in after the page itself: fonts and pictures, and what its scripts draw. */
 const DRAWN_AFTER_MS = 350
@@ -57,7 +47,6 @@ function PageDrawing({
   onDone: () => void
 }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
-  const frame = useRef<HTMLIFrameElement>(null)
   const [zoom, setZoom] = useState<number | null>(null)
   const [srcDoc, setSrcDoc] = useState<string | null>(null)
   const channel = useMemo(() => newNativeChatVisualChannel(), [])
@@ -77,38 +66,34 @@ function PageDrawing({
     return () => clearTimeout(limit)
   }, [channel, onDone, page, runs])
   return (
-    <div ref={box} className="size-full overflow-hidden">
+    <div ref={box} className="size-full overflow-hidden bg-background">
       {srcDoc && zoom ? (
-        <iframe
-          ref={frame}
-          name={`${NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX}${channel}`}
-          aria-hidden
-          tabIndex={-1}
-          srcDoc={srcDoc}
-          // Never more than the chat allows, and no scripts where the page draws without them.
-          sandbox={runs ? 'allow-scripts' : ''}
-          referrerPolicy="no-referrer"
-          scrolling="no"
-          className="pointer-events-none block border-0"
-          style={{ zoom, width: '100%', height: '100%' }}
-          onLoad={() =>
-            setTimeout(
-              () => {
-                if (frame.current && box.current) {
-                  // The pointer passes through the frame, so it has to be hit for the moment of asking.
-                  frame.current.style.pointerEvents = 'auto'
-                  const taken = takeArtifactStill(frame.current, box.current, {
-                    key: stillKey,
-                    revision: page.revision
-                  })
-                  frame.current.style.pointerEvents = ''
-                  void taken.finally(() => done.current())
-                }
-              },
-              runs ? RUN_AFTER_MS : DRAWN_AFTER_MS
-            )
-          }
-        />
+        <div className="size-full p-3" style={{ zoom }}>
+          <iframe
+            name={`${NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX}${channel}`}
+            aria-hidden
+            tabIndex={-1}
+            srcDoc={srcDoc}
+            // Never more than the chat allows, and no scripts where the page draws without them.
+            sandbox={runs ? 'allow-scripts' : ''}
+            referrerPolicy="no-referrer"
+            scrolling="no"
+            className="pointer-events-none block size-full border-0"
+            onLoad={() =>
+              setTimeout(
+                () => {
+                  if (box.current) {
+                    void takeArtifactStill(box.current, {
+                      key: stillKey,
+                      revision: page.revision
+                    }).finally(() => done.current())
+                  }
+                },
+                runs ? RUN_AFTER_MS : DRAWN_AFTER_MS
+              )
+            }
+          />
+        </div>
       ) : null}
     </div>
   )
@@ -179,19 +164,7 @@ function ImageThumb({
   artifact,
   near
 }: Pick<ThumbProps, 'artifact'> & { near: boolean }): React.JSX.Element {
-  const src = artifact.kind === 'image' ? artifact.src : ''
-  const owner = useContext(NativeChatMarkdownImageOwnerContext)
-  const files = nativeChatTranscriptFilesContext(owner)
-  const file = classifyRemoteChatImageUrl(src)
-    ? null
-    : resolveNativeChatFileLink(src, nativeChatTranscriptFileLinkContext(owner))
-  const read = useLocalImageSrcResult(
-    near && file ? filesystemPathToFileUri(file.absolutePath) : undefined,
-    file?.absolutePath ?? '',
-    files?.connectionId,
-    files,
-    IMAGE_ACCESS
-  )
+  const read = useArtifactImage(artifact, near)
   const thumb = useNativeChatImageThumbnail(read.src, near, THUMB, read.cacheKey)
   return thumb.src && !thumb.blocked ? (
     <img src={thumb.src} alt="" className="size-full object-cover object-top" />

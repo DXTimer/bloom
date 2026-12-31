@@ -6,6 +6,7 @@ import { useNativeChatVisualDocument } from '@/components/native-chat/media/visu
 import { useTranslate } from '@/i18n/use-translate'
 import { ARTIFACT_PAGE_WIDTH } from './artifact-page-width'
 import { takeArtifactStill } from './artifact-stills'
+import { useArtifactImage } from './use-artifact-image'
 import { useStillKey } from './use-artifact-still'
 import type { FrontChat } from './use-front-chat'
 
@@ -61,10 +62,9 @@ function LivePage({
       return
     }
     const timer = setTimeout(() => {
-      const frame = box.current?.querySelector('iframe')
       const clip = box.current?.parentElement
-      if (frame && clip && clip.scrollTop === 0) {
-        void takeArtifactStill(frame, clip, { key: stillKey, revision })
+      if (clip?.scrollTop === 0) {
+        void takeArtifactStill(clip, { key: stillKey, revision })
       }
     }, STILL_AFTER_MS)
     return () => clearTimeout(timer)
@@ -75,7 +75,8 @@ function LivePage({
   return (
     <div ref={box}>
       {page && zoom ? (
-        <div style={{ zoom }}>
+        // The margin the chat gives a page, which has none of its own.
+        <div className="p-3" style={{ zoom }}>
           <NativeChatVisualFrame
             document={page}
             title={title}
@@ -90,17 +91,35 @@ function LivePage({
   )
 }
 
+function StillImage({
+  artifact,
+  title,
+  onOpens
+}: {
+  artifact: Extract<NativeChatArtifact, { kind: 'image' }>
+  title: string
+  onOpens: (opens: boolean) => void
+}): React.JSX.Element {
+  const { lost } = useArtifactImage(artifact, true)
+  useEffect(() => onOpens(!lost), [lost, onOpens])
+  return lost ? <Unavailable /> : <NativeChatMarkdownImage src={artifact.src} alt={title} />
+}
+
 /** The one artifact shown large: a page runs here as it does in the chat, an image opens on a click. */
 export function ArtifactStage({
   chat,
   artifact,
   title,
-  onPath
+  onPath,
+  onOpens
 }: {
   chat: FrontChat
   artifact: NativeChatArtifact
   title: string
+  /** Where the page's file is, once it is read. */
   onPath: (path: string | null) => void
+  /** Whether the image is there to open. */
+  onOpens: (opens: boolean) => void
 }): React.JSX.Element {
   return (
     <div
@@ -110,7 +129,7 @@ export function ArtifactStage({
       {artifact.kind === 'page' ? (
         <LivePage chat={chat} artifact={artifact} title={title} onPath={onPath} />
       ) : (
-        <NativeChatMarkdownImage src={artifact.src} alt={title} />
+        <StillImage artifact={artifact} title={title} onOpens={onOpens} />
       )}
     </div>
   )

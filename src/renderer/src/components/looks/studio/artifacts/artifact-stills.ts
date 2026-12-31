@@ -71,9 +71,8 @@ function isBlank(picture: ImageBitmap): boolean {
   return data.every((value, index) => Math.abs(value - data[index % 4]!) <= BLANK_SPREAD)
 }
 
-/** Takes the frame as it stands on screen; false when something covers it or nothing was drawn. */
+/** Takes what stands in `clip` on screen; false when something covers it or nothing was drawn. */
 export async function takeArtifactStill(
-  frame: HTMLIFrameElement,
   clip: Element,
   page: { key: string; revision: string }
 ): Promise<boolean> {
@@ -84,7 +83,9 @@ export async function takeArtifactStill(
     width > 1 &&
     height > 1 &&
     [x + inset, x + width - inset].every((left) =>
-      [y + inset, y + height - inset].every((top) => document.elementFromPoint(left, top) === frame)
+      [y + inset, y + height - inset].every((top) =>
+        clip.contains(document.elementFromPoint(left, top))
+      )
     )
   if (!capture || !visible) {
     return false

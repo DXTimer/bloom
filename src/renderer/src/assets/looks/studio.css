@@ -272,6 +272,10 @@
 
   /* Too low for the strip; the grid still has them all. */
   @media (max-height: 640px) {
+    [data-studio-artifacts][data-view='grid'] {
+      max-height: 44%;
+    }
+
     [data-studio-artifact-strip] {
       display: none;
     }

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { MessageSquare, SquareArrowOutUpRight } from 'lucide-react'
 import {
   nativeChatArtifactKey,
@@ -16,6 +16,8 @@ import type { FrontChat } from './use-front-chat'
 
 /** The strip scrolls through this many; the grid has the rest. */
 const STRIP = 12
+/** The strip's own padding, for the ring around a tile. */
+const EDGE = 4
 
 export type ArtifactViewProps = {
   chat: FrontChat
@@ -34,11 +36,23 @@ export function ArtifactOne({
   const stage = useRef<HTMLDivElement>(null)
   const time = useFinishedWorkerTime(shown.at)
   const [path, setPath] = useState<string | null>(null)
+  const [imageOpens, setImageOpens] = useState(false)
   const title = artifactTitle(shown, t)
   const shownKey = nativeChatArtifactKey(shown)
   const newest = artifacts.slice(0, STRIP)
   // One picked from the grid can be older than the strip goes.
   const strip = newest.includes(shown) ? newest : [...newest.slice(0, -1), shown]
+  const place = strip.indexOf(shown)
+  const row = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const tile = row.current?.children[place]
+    if (row.current && tile instanceof HTMLElement) {
+      const { scrollLeft, clientWidth } = row.current
+      const left = tile.offsetLeft - EDGE
+      const right = tile.offsetLeft + tile.offsetWidth + EDGE - clientWidth
+      row.current.scrollLeft = Math.min(Math.max(scrollLeft, right), left)
+    }
+  }, [place])
   const open = (): void => {
     if (shown.kind === 'page') {
       if (path) {
@@ -51,7 +65,14 @@ export function ArtifactOne({
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto p-3 scrollbar-sleek">
       <div ref={stage} className="flex min-h-0 shrink-0 flex-col">
-        <ArtifactStage key={shownKey} chat={chat} artifact={shown} title={title} onPath={setPath} />
+        <ArtifactStage
+          key={shownKey}
+          chat={chat}
+          artifact={shown}
+          title={title}
+          onPath={setPath}
+          onOpens={setImageOpens}
+        />
       </div>
       <div data-studio-artifact-caption="" className="mt-2 flex shrink-0 flex-col gap-2">
         <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
@@ -62,7 +83,7 @@ export function ArtifactOne({
           <Button
             variant="outline"
             size="xs"
-            disabled={shown.kind === 'page' && !path}
+            disabled={shown.kind === 'page' ? !path : !imageOpens}
             onClick={open}
           >
             <SquareArrowOutUpRight />
@@ -76,10 +97,11 @@ export function ArtifactOne({
       </div>
       {strip.length > 1 ? (
         <div
+          ref={row}
           data-studio-artifact-strip=""
           role="group"
           aria-label={t('studio.artifacts.earlier', 'Earlier ones')}
-          className="-mx-1 mt-2 -mb-1 flex shrink-0 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
+          className="relative -mx-1 mt-2 -mb-1 flex shrink-0 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
         >
           {strip.map((artifact) => {
             const key = nativeChatArtifactKey(artifact)
