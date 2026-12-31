@@ -1,4 +1,4 @@
-import classicIconUrl from '../../../../../../resources/icon.png?url'
+import classicIconUrl from '../../../../../../resources/bloom/icon-light.png?url'
 import watercolorIconUrl from '../../../assets/app-icons/orca-watercolor-preview.webp?url'
 import blueIconUrl from '../../../assets/app-icons/orca-blue-preview.webp?url'
 import {
@@ -14,7 +14,7 @@ export const APP_ICON_URLS = {
   blue: blueIconUrl
 } satisfies Record<BuiltInAppIconId, string>
 
-/** The built-in icon the app shows; a custom icon falls back to Classic, as main does when its file is gone. */
+/** The built-in icon the app shows; a custom icon falls back to Bloom's, as main does when its file is gone. */
 export function getBuiltInAppIconUrl(value: unknown): string {
   const id = normalizeAppIconId(value)
   return APP_ICON_URLS[id === CUSTOM_APP_ICON_ID ? DEFAULT_APP_ICON_ID : id]

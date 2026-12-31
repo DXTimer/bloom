@@ -5441,7 +5441,6 @@
       "Landing": {
         "f9eaa9e12d": "Add project",
         "6ca6ff404e": "ORCA",
-        "520304a067": "Orca logo",
         "c1cf168479": "Hide",
         "00cee697c1": "Run \"gh auth login\" in a terminal to connect your GitHub account.",
         "9f96d018b7": "GitHub CLI is not authenticated",
@@ -18927,7 +18926,6 @@
         "OnboardingFlow": {
           "1b5e182e9f": "Welcome to Orca",
           "adaa0aa627": "Go to onboarding step {{value0}}: {{value1}}",
-          "a249f81538": "Orca",
           "277ba45540": "Orca onboarding",
           "97c42cda00": "Install the GitHub CLI to:",
           "ae3b00ca82": "Set up GitHub tasks",

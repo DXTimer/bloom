@@ -33,10 +33,6 @@ if (!root || homedir() !== join(root, 'home')) {
   }
   app.setName(require('./package.json').productName)
   app.setName = () => {}
-  if (app.dock) {
-    // Orca would put its development icon over this copy's own.
-    app.dock.setIcon = () => {}
-  }
   app.setVersion(JSON.parse(readFileSync(join(code, 'package.json'), 'utf8')).version)
   app.setAppPath(code)
   process.chdir(home)
