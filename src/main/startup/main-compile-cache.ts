@@ -27,7 +27,8 @@ export function resolvePackagedMainCompileCacheDir(mainDir: string): string {
 }
 
 export function resolveMacMainCompileCacheRoot(homeDir: string = homedir()): string {
-  return join(homeDir, 'Library', 'Caches', ORCA_APP_ID, MAIN_COMPILE_CACHE_DIRNAME)
+  const appId = process.env.ORCA_DEV_MACOS_BUNDLE_ID || ORCA_APP_ID
+  return join(homeDir, 'Library', 'Caches', appId, MAIN_COMPILE_CACHE_DIRNAME)
 }
 
 function isSafeVersionSegment(version: string): boolean {

@@ -1,0 +1,110 @@
+// Packs Bloom as an app that is complete in itself, and puts it in a DMG. dmg.sh runs this.
+// Everything about how the app is put together comes from Orca's own set-up; here is only what makes it Bloom.
+const { execFileSync } = require('node:child_process')
+const { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs')
+const { join, resolve } = require('node:path')
+const orca = require('../../../config/electron-builder.config.cjs')
+
+const id = 'blood.bloom.app'
+const version = readFileSync(join(__dirname, 'version.txt'), 'utf8').trim()
+const code = resolve(__dirname, '../../..')
+const icon = join(__dirname, '../icon.icns')
+const signed = process.env.ORCA_MAC_RELEASE === '1'
+
+const named = (value) =>
+  typeof value === 'string' ? value.replaceAll('Orca', 'Bloom').replaceAll('Application requests', 'Bloom requests') : value
+const { CFBundleIconName: _icon, ...descriptions } = orca.mac.extendInfo
+
+/** Orca's launcher, for an app called Bloom that keeps its data apart. */
+function writeLauncher(resources) {
+  const file = join(resources, 'bin/orca')
+  const text = readFileSync(file, 'utf8')
+  const change = (from, to) => {
+    if (!text.includes(from)) throw new Error(`Orca's launcher changed; ${from} is not in it`)
+    return to
+  }
+  const program = change('ELECTRON="$CONTENTS/MacOS/Orca"', 'ELECTRON="$CONTENTS/MacOS/Bloom"')
+  const own = `${program}
+export ORCA_USER_DATA_PATH="\${ORCA_USER_DATA_PATH:-$HOME/Library/Application Support/${id}}"
+export ORCA_BLOOD_USER_DIR="$HOME/.bloom" ORCA_BLOOD_COPY="$ORCA_USER_DATA_PATH" ORCA_DISABLE_BUN_AOT_RUNTIME=1`
+  writeFileSync(
+    file,
+    text.replace('ELECTRON="$CONTENTS/MacOS/Orca"', () => own).replaceAll('Orca.app path', 'Bloom.app path')
+  )
+}
+
+function copyLicences(resources) {
+  const to = join(resources, 'licenses')
+  mkdirSync(to, { recursive: true })
+  cpSync(join(code, 'LICENSE'), join(to, 'ORCA-LICENSE.txt'))
+  cpSync(join(code, 'resources/licenses'), to, { recursive: true })
+  cpSync(join(code, 'out/bloom-notices'), to, { recursive: true })
+}
+
+const plist = (file, ...args) => execFileSync('/usr/bin/plutil', [...args, file])
+
+module.exports = {
+  ...orca,
+  appId: id,
+  productName: 'Bloom',
+  copyright: 'Bloom is a changed copy of Orca, (c) Lovecast Inc., under the MIT license',
+  // No link scheme: orca:// belongs to an installed Orca.
+  protocols: [],
+  // package.json keeps Orca's version, because servers and phones compare it; people see Bloom's.
+  buildVersion: version,
+  extraMetadata: {
+    ...orca.extraMetadata,
+    name: 'bloom',
+    productName: 'Bloom',
+    description: 'Bloom',
+    homepage: undefined,
+    main: './start.cjs',
+    bloom: { id, version }
+  },
+  directories: { ...orca.directories, output: process.env.BLOOM_DMG_OUT || 'dist-bloom' },
+  files: [
+    'package.json',
+    'out/**/*',
+    'resources/**/*',
+    ...orca.files,
+    '!out/bloom-notices{,/**/*}',
+    '!**/*.map',
+    { from: 'blood/mac/dmg', to: '.', filter: ['start.cjs'] }
+  ],
+  // Nothing is published, and the app gets no address to look for updates.
+  publish: null,
+  releaseInfo: undefined,
+  beforePack: orca.beforePack,
+  afterPack: async (context) => {
+    const app = join(context.appOutDir, 'Bloom.app')
+    const resources = join(app, 'Contents/Resources')
+    const info = join(app, 'Contents/Info.plist')
+    writeLauncher(resources)
+    copyLicences(resources)
+    plist(info, '-replace', 'CFBundleShortVersionString', '-string', version)
+    if (existsSync(join(resources, 'app-update.yml'))) throw new Error('the app has an address for updates')
+    await orca.afterPack(context)
+  },
+  mac: {
+    ...orca.mac,
+    icon,
+    target: [{ target: 'dmg', arch: ['arm64'] }],
+    extendInfo: Object.fromEntries(Object.entries(descriptions).map(([key, value]) => [key, named(value)])),
+    // Assets.car holds Orca's icon, which macOS would show in place of Bloom's.
+    extraResources: orca.mac.extraResources.filter((each) => each.to !== 'Assets.car'),
+    ...(signed ? {} : { identity: '-' })
+  },
+  dmg: {
+    ...orca.dmg,
+    title: `Bloom ${version}`,
+    artifactName: `Bloom-${version}-\${arch}.\${ext}`,
+    icon,
+    background: join(__dirname, 'background.png'),
+    iconSize: 104,
+    window: { width: 560, height: 380 },
+    contents: [
+      { x: 150, y: 170 },
+      { x: 410, y: 170, type: 'link', path: '/Applications' }
+    ]
+  }
+}

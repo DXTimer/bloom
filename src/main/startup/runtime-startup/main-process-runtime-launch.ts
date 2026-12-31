@@ -61,7 +61,9 @@ function installRuntimeRpc(
   }
   // STA-1511: separate dev port from packaged Orca so pairing/repro URLs do not fall back unpredictably.
   const devWsPort =
-    !app.isPackaged && !isE2E ? Number(process.env.ORCA_BLOOD_PHONE_PORT) || 6769 : undefined
+    isE2E || (app.isPackaged && !process.env.ORCA_BLOOD_COPY)
+      ? undefined
+      : Number(process.env.ORCA_BLOOD_PHONE_PORT) || 6769
   const pinnedBindHost = resolveServePinnedBindHost({
     orcadSidecar: isOrcadSidecarLaunch(),
     serveOptions
