@@ -136,7 +136,9 @@ function step(kind: Kind, target?: string): BrowserAgentStep {
   return {
     kind,
     target:
-      label.length > MAX_TARGET_LENGTH ? `${label.slice(0, MAX_TARGET_LENGTH - 1).trimEnd()}…` : label
+      label.length > MAX_TARGET_LENGTH
+        ? `${label.slice(0, MAX_TARGET_LENGTH - 1).trimEnd()}…`
+        : label
   }
 }
 

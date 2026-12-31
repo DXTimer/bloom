@@ -87,7 +87,10 @@ export class BrowserPageControl {
   setPersonHold(browserPageId: string, held: boolean): boolean {
     const tabId = this.listedPages.getOwningTabIdForPage(browserPageId)
     const guestId = this.guests.guestIdByPageId.get(tabId)
-    if (guestId === undefined || !(held ? this.personHold.take(tabId) : this.personHold.giveBack(tabId))) {
+    if (
+      guestId === undefined ||
+      !(held ? this.personHold.take(tabId) : this.personHold.giveBack(tabId))
+    ) {
       return false
     }
     if (held) {
@@ -107,10 +110,7 @@ export class BrowserPageControl {
 
   /** Admits an agent's command; the signal aborts it when the person takes the page. */
   admitAgentCommand(browserPageId: string, actsOnPage: boolean): AbortSignal {
-    return this.personHold.begin(
-      this.listedPages.getOwningTabIdForPage(browserPageId),
-      actsOnPage
-    )
+    return this.personHold.begin(this.listedPages.getOwningTabIdForPage(browserPageId), actsOnPage)
   }
 
   /** Refuses an agent's command on a page the person took over; a person's own passes. */
