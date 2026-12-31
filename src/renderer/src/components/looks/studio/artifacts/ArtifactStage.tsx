@@ -13,6 +13,14 @@ import type { FrontChat } from './use-front-chat'
 /** By then a page has drawn itself, its first animation included. */
 const STILL_AFTER_MS = 1500
 
+export type ArtifactRead = {
+  /** Where a page's file is, once it is read. */
+  path: string | null
+  /** The file is gone or cannot be read. */
+  lost: boolean
+}
+type OnRead = (read: ArtifactRead) => void
+
 function Unavailable(): React.JSX.Element {
   const t = useTranslate()
   return (
@@ -26,12 +34,12 @@ function LivePage({
   chat,
   artifact,
   title,
-  onPath
+  onRead
 }: {
   chat: FrontChat
   artifact: Extract<NativeChatArtifact, { kind: 'page' }>
   title: string
-  onPath: (path: string | null) => void
+  onRead: OnRead
 }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState<number | null>(null)
@@ -43,7 +51,8 @@ function LivePage({
   )
   const page = state.status === 'ready' ? state.document : null
   const path = page?.path ?? null
-  useEffect(() => onPath(path), [onPath, path])
+  const lost = retired || state.status === 'unavailable'
+  useEffect(() => onRead({ path, lost }), [lost, onRead, path])
   useLayoutEffect(() => {
     const element = box.current
     if (!element) {
@@ -69,7 +78,7 @@ function LivePage({
     }, STILL_AFTER_MS)
     return () => clearTimeout(timer)
   }, [drawn, revision, stillKey])
-  if (retired || state.status === 'unavailable') {
+  if (lost) {
     return <Unavailable />
   }
   return (
@@ -94,14 +103,14 @@ function LivePage({
 function StillImage({
   artifact,
   title,
-  onOpens
+  onRead
 }: {
   artifact: Extract<NativeChatArtifact, { kind: 'image' }>
   title: string
-  onOpens: (opens: boolean) => void
+  onRead: OnRead
 }): React.JSX.Element {
   const { lost } = useArtifactImage(artifact, true)
-  useEffect(() => onOpens(!lost), [lost, onOpens])
+  useEffect(() => onRead({ path: null, lost }), [lost, onRead])
   return lost ? <Unavailable /> : <NativeChatMarkdownImage src={artifact.src} alt={title} />
 }
 
@@ -110,16 +119,12 @@ export function ArtifactStage({
   chat,
   artifact,
   title,
-  onPath,
-  onOpens
+  onRead
 }: {
   chat: FrontChat
   artifact: NativeChatArtifact
   title: string
-  /** Where the page's file is, once it is read. */
-  onPath: (path: string | null) => void
-  /** Whether the image is there to open. */
-  onOpens: (opens: boolean) => void
+  onRead: OnRead
 }): React.JSX.Element {
   return (
     <div
@@ -127,9 +132,9 @@ export function ArtifactStage({
       className="min-h-0 overflow-y-auto overscroll-contain rounded-md bg-background outline -outline-offset-1 outline-border scrollbar-sleek"
     >
       {artifact.kind === 'page' ? (
-        <LivePage chat={chat} artifact={artifact} title={title} onPath={onPath} />
+        <LivePage chat={chat} artifact={artifact} title={title} onRead={onRead} />
       ) : (
-        <StillImage artifact={artifact} title={title} onOpens={onOpens} />
+        <StillImage artifact={artifact} title={title} onRead={onRead} />
       )}
     </div>
   )
