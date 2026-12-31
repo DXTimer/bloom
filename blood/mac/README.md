@@ -199,6 +199,10 @@ What a person or an agent writes is never changed.
 - `feedback`: Send Feedback, crash reports, app diagnostics and asking for a language, which all go to the people of Orca. Without it none of them is offered and nothing is sent. What a crash leaves stays on the Mac: in `crash-reports.json` and `Crashpad` in the data folder and in `~/Library/Logs/DiagnosticReports`.
 - `orca-account`: signing in to Orca, with what needs it: publishing, shared skills and bots, bots in Slack, Discord, Linear and GitHub through Orca Cloud, the relay and notifications for the phone. Without it none of these is shown. Claude, Codex, GitHub through `gh`, git, SSH, local bots, automations, MCP servers and Composio work as always.
 
+**Notifications on a phone** need no account, so they have to be named apart: Orca's push service gets the name of the bot or agent and the first 180 characters of its message, as plain text. In the DMG it does not start, and a phone is not told that it exists. Bloom and Bloom Dev keep it.
+
+**The addresses.** `dmg/services.mjs` lists the services of Orca that stay off. Before the DMG is built, `dmg/services-off.mjs` takes their addresses out of the source in the build folder and puts names in their place that end in `.invalid`; such names never exist on the internet. If Orca wrote an address in another way, it stops. After the build `dmg/check-services.mjs` reads every file of the app and stops when it finds a place of Orca that is not on the short list in `services.mjs`, where each one has its reason. A new address after a newer Orca therefore stops the DMG until someone has looked at it. The check finds what is written in the app; an address that is put together from pieces while it runs would escape it, so pair a test phone and look at the requests after a big step.
+
 ## If it stops
 
 The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The folder `code` has to stay where it is, because the app runs from it.
