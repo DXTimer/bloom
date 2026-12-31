@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { UseComposerStateResult } from '@/hooks/useComposerState'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentLaunchChoice } from '@/lib/agent-session/launch/routing/agent-menu-selection'
 import { promptWithImagePaths } from '@/lib/agent-session/launch/prompt/launch-prompt-images'
-import type { NativeChatComposerDraftImage } from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
+import { readNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
+import type {
+  NativeChatComposerDraft,
+  NativeChatComposerDraftImage
+} from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
 import type { StartPageDraft } from '@/store/slices/ui/start-page-state'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { Worktree } from '#shared/worktree/types'
@@ -13,34 +17,57 @@ import {
   type ComposerAgentPick,
   type ComposerModalData
 } from '../new-workspace/composer/composer-modal-data'
-import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
-import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  parseRoutableExecutionHostId
+} from '#shared/execution-host/execution-host'
+import type {
+  StartPageComposerProps,
+  StartPageSourceMenuState
+} from '@/lib/workspace/creation/start-page-composer-props'
+import { linkedPromptSource, sourceTokenIndex } from '@/lib/workspace/creation/linked-prompt-source'
 import { reopenStartPage } from './start-page-drafts'
-import { startPageResume } from './start-page-resume'
+import { startPageShowsHost } from './start-page-host-shown'
+import { startPageResume, withFilled } from './start-page-resume'
 import { startPageTaskTitle } from './start-page-title'
 import { StartPagePlacementChip } from './StartPagePlacementChip'
 import { useMemberBranches } from './use-member-branches'
 import type { NoProjectChoice } from './use-no-project-choice'
+import type { StartPageHostUpdate } from '@/lib/workspace/creation/start-page-host-update'
 import { useStartPageContacts } from './use-start-page-contacts'
 import { useStartPageDraftReport } from './use-start-page-draft-report'
 import { type StartPagePlacementArgs, useStartPagePlacement } from './use-start-page-placement'
 import { useStartPageChat } from './use-start-page-chat'
-import { useStartPageTask } from './use-start-page-task'
+import { useStartPageTask, useStartPageTaskFact } from './use-start-page-task'
 
 const NO_IMAGES: readonly NativeChatComposerDraftImage[] = []
 const NO_WORKSPACES: readonly Worktree[] = []
 
 export type StartPageTaskSource = {
+  submitted?: React.RefObject<NativeChatComposerDraft | null>
   draftScopeKey: string
-  fullPage: boolean
+  threadListOnly: boolean
   render: StartPageComposerProps['task']['render']
 }
 
 type StartPageArgs = {
   modalData: ComposerModalData
-  composer: Pick<UseComposerStateResult, 'cardProps' | 'prompt' | 'snapshotSource' | 'readFilled'>
+  composer: Pick<
+    UseComposerStateResult,
+    | 'cardProps'
+    | 'prompt'
+    | 'snapshotSource'
+    | 'readFilled'
+    | 'pendingProjectGroupId'
+    | 'awaitingProjectChoice'
+    | 'isRestoredTarget'
+    | 'isTargetMissing'
+  >
   taskBox: StartPageTaskSource | undefined
   noProject: NoProjectChoice
+  /** Opened as a chat without a project, by nobody's draft. */
+  opensChat: boolean
+  hostUpdate: StartPageHostUpdate | null
   agent: TuiAgent | null
   readAgentPick: () => ComposerAgentPick | undefined
   choice: AgentLaunchChoice | undefined
@@ -50,45 +77,79 @@ type StartPageArgs = {
   onDraftChange: ((draft: StartPageDraft) => void) | undefined
   onClose: StartPagePlacementArgs['onClose']
   isCancelled: () => boolean
+  isInFront: StartPagePlacementArgs['isInFront']
+}
+
+function keepSubmitted(
+  { submitted: kept }: NonNullable<StartPageArgs['taskBox']>,
+  submitted: NativeChatComposerDraft | null
+): void {
+  if (kept) {
+    kept.current = submitted
+  }
 }
 
 function useStartPageInputs({
   modalData,
-  composer: { cardProps, prompt },
+  composer: { cardProps, prompt, pendingProjectGroupId },
   taskBox,
   noProject,
+  opensChat,
   agent,
   choice,
   readPickerInputs,
   onClose,
-  isCancelled
+  isCancelled,
+  isInFront
 }: StartPageArgs) {
-  const {
-    box,
-    draft: task,
-    hasTask
-  } = useStartPageTask(taskBox?.draftScopeKey ?? null, modalData.initialPrompt)
+  const draftScopeKey = taskBox?.draftScopeKey ?? null
+  const { box, hasTask } = useStartPageTask(draftScopeKey, modalData.initialPrompt)
   const [command, setCommand] = useState(modalData.resumed?.command ?? '')
   const [promptImages, setPromptImages] = useState(NO_IMAGES)
-  const [sourceRequest, setSourceRequest] = useState(0)
+  const [sourceMenu, setSourceMenu] = useState<StartPageSourceMenuState | null>(null)
+  const [uploading, setUploading] = useState(false)
+  // Out of sight, the box cannot show it.
+  const onUploadFailed = useCallback(() => {
+    if (isInFront?.() === false) {
+      onClose('unsent')
+    }
+  }, [isInFront, onClose])
   const hasName = cardProps.name.trim() !== '' || cardProps.smartNameSelection !== null
   // Clearing the name keeps its row, which still has the cursor.
   const [nameOpen, setNameOpen] = useState(hasName)
-  if (hasName && !nameOpen) {
+  // A name typed in the options waits for them to close: its row would move them mid-word.
+  if (hasName && !nameOpen && !cardProps.advancedOpen) {
     setNameOpen(true)
   }
-  // What the open search for an issue, PR or branch goes back to if nothing is picked.
-  const [browsing, setBrowsing] = useState<{
-    typed: boolean
-    name: string
-    workspace: Worktree | null
-  } | null>(null)
-  const terminalCommand = agent === null ? command.trim() : ''
+  const project = cardProps.projectOptions.find(({ id }) => id === cardProps.selectedProjectId)
+  const projectGroupId =
+    project?.kind === 'project-group' ? project.projectGroupId : pendingProjectGroupId
+  const { smartNameSelection, linkedWorkItem } = cardProps
+  const contacts = useStartPageContacts({
+    enabled: taskBox !== undefined && !modalData.lockProject && smartNameSelection === null,
+    resumed: modalData.resumed?.contact,
+    opensChat,
+    hasTask,
+    onClose,
+    isCancelled,
+    isInFront
+  })
+  // A project group's create cannot pass a plain terminal command, and offers no existing workspaces.
+  const showsCommand = noProject.selected || contacts.picked !== null || !projectGroupId
+  const terminalCommand = agent === null && showsCommand ? command.trim() : ''
+  // A contact hides Run on. Leave its saved chat host and pairing out of quick tabs.
+  const useChatHost = contacts.picked === null && noProject.active
   const placement = useStartPagePlacement({
     enabled: taskBox !== undefined,
     projectless: noProject.selected,
+    projectlessHostId: useChatHost ? noProject.threadHostId : null,
+    projectlessPairing:
+      useChatHost && noProject.threadHostId === noProject.draftHostId
+        ? noProject.projectlessPairing
+        : undefined,
     cardProps,
     startsWorkspace: asksForNewWorkspace(modalData),
+    started: hasTask || terminalCommand !== '',
     resumedPlaces: modalData.resumed?.places,
     prompt: prompt.value,
     promptImages,
@@ -97,100 +158,54 @@ function useStartPageInputs({
     choice,
     readPickerInputs,
     onClose,
-    isCancelled
-  })
-  const { smartNameSelection } = cardProps
-  const contacts = useStartPageContacts({
-    enabled: taskBox !== undefined && !modalData.lockProject && smartNameSelection === null,
-    resumed: modalData.resumed?.contact,
-    onClose,
-    isCancelled
+    isCancelled,
+    isInFront
   })
   const startsThread = placement.startsThread || contacts.picked !== null
-  if (startsThread) {
-    if (browsing) {
-      setBrowsing(null)
-    }
-  } else if (smartNameSelection && browsing?.typed !== false) {
-    // Clearing what was picked is back in the search, with no # left to give back.
-    setBrowsing({
-      typed: false,
-      name: browsing?.name ?? '',
-      workspace: browsing?.workspace ?? null
-    })
-  }
-  const completesText = useRef(false)
-  const browseSources = (query: string, typed: boolean): void => {
-    completesText.current = typed && task.text.trim() !== ''
-    setBrowsing({ typed, name: cardProps.name, workspace: placement.workspace })
-    placement.choose(null)
-    setSourceRequest((count) => count + 1)
-    cardProps.onNameValueChange(query)
-  }
-  const cancelBrowsing = (literal = ''): void => {
-    if (!browsing) {
-      return
-    }
-    setBrowsing(null)
-    setSourceRequest(0)
-    setNameOpen(false)
-    cardProps.onNameValueChange(browsing.name)
-    placement.choose(browsing.workspace)
-    if (browsing.typed && literal) {
-      box.current?.insertTypedText(literal)
-    }
-    requestAnimationFrame(() => {
-      // A click that closed the search may have gone to another field.
-      if (document.activeElement === document.body) {
-        box.current?.focus()
-      }
-    })
-  }
-  // A # in the middle of a sentence leaves the number it stood for.
-  const linkedNumber = /^(?:[#!]\d+|[A-Z][A-Z\d]*-\d+)(?=\s|$)/.exec(
-    smartNameSelection?.label ?? ''
-  )?.[0]
-  useEffect(() => {
-    if (completesText.current && smartNameSelection) {
-      completesText.current = false
-      if (linkedNumber) {
-        box.current?.insertTypedText(`${linkedNumber} `)
-      }
-    }
-  }, [box, linkedNumber, smartNameSelection])
+  const linked = useMemo(
+    () => linkedPromptSource(smartNameSelection, linkedWorkItem),
+    [smartNameSelection, linkedWorkItem]
+  )
+  const namesLinked = useStartPageTaskFact(
+    linked && draftScopeKey,
+    ({ text }) => linked !== null && sourceTokenIndex(text, linked.token) !== -1
+  )
+  const inTask = !startsThread && agent !== null && namesLinked ? linked : null
   const sourceWorktreeId = noProject.selected ? undefined : placement.sourceWorktreeId
   const chat = useStartPageChat({
-    scope: taskBox?.draftScopeKey,
+    scope: contacts.picked ? undefined : taskBox?.draftScopeKey,
     agent,
     choice,
     readPickerInputs,
-    worktreeId: sourceWorktreeId
+    worktreeId: sourceWorktreeId,
+    repoPath: noProject.selected || projectGroupId ? undefined : cardProps.selectedRepo?.path
   })
   const projectless = noProject.selected
   const takesImages = contacts.picked ? contacts.takesImages : chat.takesImages
   return {
     box,
-    task,
     hasTask,
     command,
     setCommand,
     promptImages,
     setPromptImages,
-    sourceRequest,
-    setSourceRequest,
+    sourceMenu,
+    setSourceMenu,
+    uploading,
+    setUploading,
+    onUploadFailed,
+    inTask,
+    written: hasTask || hasName || terminalCommand !== '',
     nameOpen,
     setNameOpen,
-    browsing,
     terminalCommand,
     placement,
-    smartNameSelection,
     contacts,
     startsThread,
-    browseSources,
-    cancelBrowsing,
     sourceWorktreeId,
     chat,
     projectless,
+    projectGroupId,
     takesImages
   }
 }
@@ -198,128 +213,177 @@ function useStartPageInputs({
 function usePageDraft(
   {
     modalData,
-    composer: { cardProps, snapshotSource, readFilled },
+    composer: { cardProps, snapshotSource, readFilled, awaitingProjectChoice, ...targetState },
     taskBox,
+    noProject,
     agent,
     readAgentPick,
     changed,
     onDraftChange
   }: StartPageArgs,
   {
-    task,
     hasTask,
     command,
     placement,
     contacts,
     startsThread,
-    projectless
+    projectless,
+    projectGroupId
   }: ReturnType<typeof useStartPageInputs>,
   t: ReturnType<typeof useTranslate>
 ) {
-  const project = cardProps.projectOptions.find(({ id }) => id === cardProps.selectedProjectId)
-  const projectGroupId = project?.kind === 'project-group' ? project.projectGroupId : null
   const reopened = isReopenedCreate(modalData)
   const details =
     changed || reopened ? [cardProps.name, cardProps.note, cardProps.branchNameOverride ?? ''] : []
-  const title = [startPageTaskTitle(task, t), command, ...details]
-    .map((text) => text.trim())
-    .find(Boolean)
+  // A create that failed is worth keeping without a word typed.
+  const untitled =
+    reopened || hasTask
+      ? taskBox?.threadListOnly
+        ? t('threads.newChat', 'New chat')
+        : startsThread
+          ? t('threads.new', 'New thread')
+          : t('startPage.newWorkspace', 'New workspace')
+      : ''
   const members = useMemberBranches(
-    taskBox && cardProps.selectedRepoProjectId,
-    modalData.resumed?.members
+    taskBox?.draftScopeKey ?? null,
+    JSON.stringify([
+      cardProps.selectedProjectId ?? cardProps.selectedRepoProjectId,
+      cardProps.repoId,
+      cardProps.selectedRepoExecutionHostId,
+      // A draft's recipe counts before it is listed, or its arrival would drop the draft's picks.
+      snapshotSource.ephemeralVmRecipeId
+    ]),
+    cardProps.selectedRepoProjectId,
+    cardProps.repoId,
+    modalData.resumed?.members,
+    targetState,
+    !cardProps.selectedRepoIsGit
   )
-  const resume = taskBox
-    ? startPageResume({
-        modalData,
-        cardProps,
-        form: snapshotSource,
-        projectGroupId,
-        resumed: {
-          places: placement.places,
-          command,
-          projectless,
-          ...(contacts.picked ? { contact: contacts.picked } : {}),
-          agent: readAgentPick(),
-          members
-        }
-      })
-    : null
+  const readResume = (): ComposerModalData =>
+    startPageResume({
+      modalData,
+      cardProps,
+      form: snapshotSource,
+      projectGroupId,
+      awaitingProjectChoice,
+      resumed: {
+        places: placement.places,
+        command,
+        projectless,
+        ...(noProject.draftHostId ? { projectlessHostId: noProject.draftHostId } : {}),
+        projectlessPairing: noProject.projectlessPairing,
+        ...(contacts.picked ? { contact: contacts.picked } : {}),
+        agent: readAgentPick(),
+        members
+      }
+    })
   useStartPageDraftReport({
+    draftScopeKey: taskBox?.draftScopeKey ?? null,
     onDraftChange,
-    // A create that failed is worth keeping without a word typed.
-    title:
-      title ??
-      (reopened || hasTask
-        ? taskBox?.fullPage
-          ? t('threads.newChat', 'New chat')
-          : startsThread
-            ? t('threads.new', 'New thread')
-            : t('startPage.newWorkspace', 'New workspace')
-        : ''),
-    repoId: projectless || contacts.picked ? null : resume?.initialRepoId || null,
+    readTitle: (task) =>
+      [startPageTaskTitle(task, t), startsThread || !projectGroupId ? command : '', ...details]
+        .map((text) => text.trim())
+        .find(Boolean) ?? untitled,
+    readResume,
+    repoId:
+      projectless || contacts.picked || awaitingProjectChoice
+        ? null
+        : cardProps.repoId || modalData.initialRepoId || null,
     projectGroupId: projectless || contacts.picked ? null : projectGroupId,
     startsTerminal: agent === null && !contacts.picked,
     restored: modalData.resumed !== undefined,
-    resume,
     readFilled
   })
 
-  return projectGroupId
+  return { projectGroupId, readResume: () => withFilled(readResume(), readFilled()) }
 }
 
-function showsHost(cardProps: StartPageArgs['composer']['cardProps']): boolean {
-  return (
-    (cardProps.projectHostSetupOptions?.length ?? 0) > 1 ||
-    Boolean(cardProps.ephemeralVmRecipes?.length) ||
-    (cardProps.selectedRepoExecutionHostId ?? LOCAL_EXECUTION_HOST_ID) !== LOCAL_EXECUTION_HOST_ID
+function quickOpenProps(
+  { noProject, composer: { cardProps } }: StartPageArgs,
+  hasContact: boolean,
+  open: ReturnType<typeof useStartPagePlacement>['openQuickTab']
+): StartPageComposerProps['quickOpen'] {
+  if (!noProject.offered) {
+    return undefined
+  }
+  // Quick tabs need a fresh thread folder even when a project supplies the host.
+  const host = parseRoutableExecutionHostId(
+    hasContact
+      ? noProject.defaultChatHost
+      : noProject.active
+        ? noProject.threadHostId
+        : cardProps.selectedEphemeralVmRecipeId
+          ? null
+          : cardProps.selectedRepoExecutionHostId
   )
+  return host && host.kind !== 'ssh'
+    ? { disabled: false, onOpen: (tab) => open(tab, host.id) }
+    : undefined
 }
 
 /** What the create form needs to be the start page; inert while it is today's dialog. */
 export function useStartPage(args: StartPageArgs) {
   const t = useTranslate()
   const inputs = useStartPageInputs(args)
-  const projectGroupId = usePageDraft(args, inputs, t)
+  const { projectGroupId, readResume } = usePageDraft(args, inputs, t)
   const {
     composer: { cardProps, prompt },
     taskBox,
     agent,
-    noProject
+    noProject,
+    hostUpdate
   } = args
   const {
     box,
-    task,
     hasTask,
     command,
     setCommand,
     promptImages,
     setPromptImages,
-    sourceRequest,
-    setSourceRequest,
+    sourceMenu,
+    setSourceMenu,
+    uploading,
+    setUploading,
+    onUploadFailed,
+    inTask,
     nameOpen,
     setNameOpen,
-    browsing,
     terminalCommand,
     placement,
-    smartNameSelection,
     contacts,
     startsThread,
-    browseSources,
-    cancelBrowsing,
     sourceWorktreeId,
     chat,
     projectless,
     takesImages
   } = inputs
+  // A source only starts a new workspace, so another place lets go of it while it still shows.
+  const unlinkSource = (): void => {
+    if (cardProps.smartNameSelection !== null) {
+      cardProps.onClearSmartNameSelection()
+    }
+  }
+  const taskHostId =
+    contacts.picked?.hostId ??
+    (noProject.active ? noProject.hostId : cardProps.selectedRepoExecutionHostId)
+  const startsVm = !noProject.active && Boolean(cardProps.selectedEphemeralVmRecipeId)
+  // A group's folder can run in WSL, which only its members tell.
+  const startsGroup = !noProject.selected && Boolean(projectGroupId)
   const composerProps: StartPageComposerProps | undefined = taskBox
     ? {
+        quickOpen: quickOpenProps(args, contacts.picked !== null, placement.openQuickTab),
+        draftScopeKey: taskBox.draftScopeKey,
         startsThread,
-        fullPage: taskBox.fullPage,
+        threadListOnly: taskBox.threadListOnly,
         starting: placement.starting || contacts.starting,
+        uploading,
         modelPill: chat.modelPill,
+        hostUpdate,
+        readWorkspaceChoices: () => JSON.stringify(args.composer.snapshotSource),
         prompt: {
           value: prompt.value,
-          onChange: (text, images) => {
+          onChange: (text, images, submitted) => {
+            keepSubmitted(taskBox, submitted)
             setPromptImages(takesImages ? images : NO_IMAGES)
             prompt.onChange(takesImages ? text : promptWithImagePaths(text, images))
           }
@@ -329,62 +393,89 @@ export function useStartPage(args: StartPageArgs) {
           box,
           hasTask,
           worktreeId: contacts.picked ? contacts.homeKey : sourceWorktreeId,
-          holdsFiles: contacts.picked ? contacts.holdsFiles : noProject.startsHere
+          skillHostId: (startsVm || startsGroup) && !contacts.picked ? undefined : taskHostId,
+          skillRepoId: contacts.picked ? undefined : placement.sourceRepoId,
+          hostId: taskHostId,
+          holdsFiles: contacts.picked
+            ? contacts.holdsFiles
+            : noProject.active
+              ? noProject.hostId === LOCAL_EXECUTION_HOST_ID
+              : !startsVm && (taskHostId ?? LOCAL_EXECUTION_HOST_ID) === LOCAL_EXECUTION_HOST_ID,
+          onUploadingChange: setUploading,
+          onUploadFailed
         },
         // A project group's create has no way to pass a terminal its command.
         command: startsThread || !projectGroupId ? { value: command, onChange: setCommand } : null,
-        showsName: !startsThread && (nameOpen || sourceRequest > 0),
-        showsHost: showsHost(cardProps),
+        showsName: !startsThread && nameOpen && !inTask,
+        showsHost: startPageShowsHost(noProject.runOn, cardProps),
         source:
           !projectless && !contacts.picked && cardProps.selectedProjectId
             ? {
-                linked: smartNameSelection !== null,
-                browse: (typed) => browseSources('', typed),
-                cancel: browsing && !smartNameSelection ? cancelBrowsing : null
+                inTask,
+                menu: sourceMenu,
+                onMenuChange: setSourceMenu,
+                onPick: () => placement.choose(null),
+                onCleared: () => setNameOpen(false)
               }
             : null,
-        sourceRequest,
         noProject: noProject.offered
-          ? { selected: projectless, onSelect: () => noProject.choose(true) }
+          ? {
+              selected: projectless,
+              blockedReason: noProject.blockedReason,
+              onSelect: () => {
+                unlinkSource()
+                noProject.choose(true)
+              },
+              onNewChat: () => {
+                unlinkSource()
+                noProject.choose(true)
+                contacts.chooseForNewChat(inputs.written)
+              }
+            }
           : null,
-        contacts: {
-          offered: contacts.offered,
-          list: contacts.contacts,
-          pickedKey: contacts.pickedKey,
-          onPick: contacts.choose
-        },
+        contacts: contacts.menu,
         contact: contacts.picked && {
-          name: contacts.picked.name,
+          name: contacts.name ?? contacts.picked.name,
           agent: contacts.agent,
-          unavailable: contacts.startDisabled && !contacts.starting
+          unavailable: contacts.startDisabled && !contacts.starting && !contacts.waiting
         },
         placement:
-          !projectless && cardProps.selectedProjectId ? (
-            <StartPagePlacementChip
-              // A project group or a disposable machine has only a new one to offer.
-              value={placement.offered ? placement.workspace : null}
-              workspaces={placement.offered ? placement.workspaces : NO_WORKSPACES}
-              isGit={cardProps.selectedRepoIsGit}
-              lastUsed={placement.offered ? placement.lastUsed : null}
-              onChange={(workspace) => {
-                setSourceRequest(0)
-                setNameOpen(false)
-                placement.choose(workspace)
-              }}
-              onName={(name) => {
-                placement.choose(null)
-                setSourceRequest(0)
-                cardProps.onNameValueChange(name)
-              }}
-              onBrowseSources={(query) => browseSources(query, false)}
-              onOpenOptions={() => {
-                placement.choose(null)
-                if (!cardProps.advancedOpen) {
-                  cardProps.onToggleAdvanced()
-                }
-              }}
-            />
-          ) : null
+          !projectless && cardProps.selectedProjectId
+            ? (options) => (
+                <StartPagePlacementChip
+                  key={JSON.stringify([
+                    cardProps.selectedProjectId,
+                    cardProps.selectedRepoExecutionHostId,
+                    cardProps.repoId
+                  ])}
+                  options={options}
+                  // A project group or a disposable machine has only a new one to offer.
+                  value={placement.offered ? placement.workspace : null}
+                  workspaces={placement.offered ? placement.workspaces : NO_WORKSPACES}
+                  readLastUsed={placement.readLastUsed}
+                  isGit={cardProps.selectedRepoIsGit}
+                  projectGroup={!!projectGroupId}
+                  onChange={(workspace) => {
+                    if (workspace) {
+                      unlinkSource()
+                    }
+                    setNameOpen(false)
+                    placement.choose(workspace)
+                  }}
+                  onName={(name) => {
+                    placement.choose(null)
+                    cardProps.onNameValueChange(name)
+                  }}
+                  onBrowseSources={(query) => setSourceMenu({ kind: 'search', query })}
+                  onOpenOptions={() => {
+                    placement.choose(null)
+                    if (!cardProps.advancedOpen) {
+                      cardProps.onToggleAdvanced()
+                    }
+                  }}
+                />
+              )
+            : null
       }
     : undefined
 
@@ -396,23 +487,38 @@ export function useStartPage(args: StartPageArgs) {
       return current?.submit !== undefined
     },
     startsThread,
+    /** What was sent is still being handed over, which needs the form. */
+    handingOver: uploading || placement.starting || contacts.starting,
     /** A bot or group brings its own agent, so the agent picker has nothing to wait for. */
     talksToContact: contacts.picked !== null,
     start: contacts.picked ? () => contacts.start(prompt.value, promptImages) : placement.start,
-    startDisabled: contacts.picked ? contacts.startDisabled : placement.startDisabled,
+    startDisabled: contacts.picked
+      ? contacts.startDisabled
+      : placement.startDisabled || noProject.blockedReason !== null,
     terminalCommand,
+    /** For an event: the form as it is now. */
+    readResume,
     /** Keeps the draft until the workspace is there; a plain terminal is never told the task. */
-    createOptions: taskBox && {
-      ...(agent !== null || !hasTask
-        ? { startPageDraft: { scope: taskBox.draftScopeKey, text: task.text } }
-        : {}),
-      ...(promptImages.length ? { promptImages } : {}),
-      onReopen: () => reopenStartPage(taskBox.draftScopeKey)
+    readCreateOptions: () => {
+      if (!taskBox) {
+        return undefined
+      }
+      const scope = taskBox.draftScopeKey
+      const submitted = agent !== null ? taskBox.submitted?.current : null
+      const { text, images, document, skillOrigin, pastedTextFiles } =
+        submitted ?? readNativeChatComposerDraft(scope)
+      return {
+        ...(agent !== null || !hasTask
+          ? { startPageDraft: { scope, text, images, document, skillOrigin, pastedTextFiles } }
+          : {}),
+        ...(promptImages.length ? { promptImages } : {}),
+        onReopen: () => reopenStartPage(scope)
+      }
     },
     composerProps,
     onProjectChange: (id: string): void => {
       noProject.choose(false)
-      cardProps.onProjectChange(id)
+      cardProps.onProjectChange(id, noProject.preferredProjectHostId)
     }
   }
 }

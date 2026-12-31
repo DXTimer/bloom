@@ -61,7 +61,7 @@ function openWindow(kind: 'main' | 'project'): void {
 function openForm(id: number): { card: () => Card; close: () => void } {
   const page = store().startPages.find((candidate) => candidate.id === id)
   let card: Card | undefined
-  const capture = (_startsThread: boolean, form: ReactNode): null => {
+  const capture = (form: ReactNode): null => {
     const parts = isValidElement<{ children: ReactNode[] }>(form) ? form.props.children : []
     card = parts.find(
       (part): part is React.ReactElement<Card> =>
@@ -75,7 +75,11 @@ function openForm(id: number): { card: () => Card; close: () => void } {
       onClose: (outcome) => settleStartPage(id, outcome),
       isSubmissionCancelled: () => false,
       renderPage: capture,
-      taskBox: { draftScopeKey: `start-page:${page?.key}`, fullPage: false, render: () => null },
+      taskBox: {
+        draftScopeKey: `start-page:${page?.key}`,
+        threadListOnly: false,
+        render: () => null
+      },
       onDraftChange: (draft) => store().reportStartPageDraft(id, draft)
     })
   )
@@ -166,6 +170,7 @@ it('brings every choice of a draft back after a restart', async () => {
     parentWorktreeId: PARENT,
     note: 'a note',
     sparseSelectedPresetId: 'api',
+    sparseSelectedPresetName: 'api only',
     quickAgent: 'codex',
     startPage: { startsThread: false }
   })
@@ -217,7 +222,7 @@ it('brings a draft back from New once its create fails and drops it once the wor
   expect(pressNew({ initialRepoId: REPO, startsWorkspace: true })).toBe('Fix the login')
   expect(pressNew({ initialRepoId: 'another' })).toBe('')
   expect(pressNew({ prefilledName: 'from an issue' })).toBe('')
-  const startPageDraft = { scope, text: 'Fix the login' }
+  const startPageDraft = { scope, text: 'Fix the login', images: [] }
   act(() => {
     store().beginPendingWorktreeCreation({
       creationId: 'creation',
@@ -245,9 +250,74 @@ it('brings a draft back from New once its create fails and drops it once the wor
   act(() => store().updatePendingWorktreeCreation('creation', { status: 'error' }))
   expect(pressNew()).toBe('Fix the login')
   act(() => store().leaveStartPage())
-  act(() => store().finishStartPageDraft(startPageDraft))
+  const failed = Promise.withResolvers<boolean>()
+  act(() => store().finishStartPageDraft(startPageDraft, failed.promise))
+  expect(pressNew()).toBe('')
+  await act(async () => failed.resolve(false))
+  expect(pressNew()).toBe('Fix the login')
+  act(() => store().leaveStartPage())
+  const sent = Promise.withResolvers<boolean>()
+  act(() => store().finishStartPageDraft(startPageDraft, sent.promise))
+  expect(pressNew()).toBe('')
+  await act(async () => sent.resolve(true))
   expect(pressNew()).toBe('')
   expect(entries()).toEqual([])
   expect(readNativeChatComposerDraft(scope).text).toBe('')
   quit()
 })
+
+it('keeps edits made while a thread is opening', () => {
+  const id = writeDraft('First task')
+  const scope = `start-page:${store().startPages[0]!.key}`
+  openForm(id)
+  const submitted = readNativeChatComposerDraft(scope)
+  act(() => updateNativeChatComposerDraft(scope, { text: 'Next task' }, 'immediate'))
+  act(() => settleStartPage(id, 'created', submitted))
+  expect(readNativeChatComposerDraft(scope).text).toBe('Next task')
+  expect(store().startPages[0]).toMatchObject({ shown: false, draft: { text: 'Next task' } })
+})
+
+it('keeps a replacement attachment when workspace creation finishes with the same draft text', () => {
+  const id = writeDraft('Review')
+  const scope = `start-page:${store().startPages[0]!.key}`
+  openForm(id)
+  const images = [{ id: 'one', path: '/before.png' }]
+  act(() => updateNativeChatComposerDraft(scope, { images }, 'immediate'))
+  act(() => settleStartPage(id, 'creating'))
+  act(() =>
+    updateNativeChatComposerDraft(
+      scope,
+      { images: [{ id: 'two', path: '/after.png' }] },
+      'immediate'
+    )
+  )
+  act(() => store().finishStartPageDraft({ scope, text: 'Review', images }))
+  expect(readNativeChatComposerDraft(scope).images).toEqual([{ id: 'two', path: '/after.png' }])
+})
+
+it.each(['thread', 'workspace'])(
+  'keeps a different skill with the same token after %s creation',
+  (kind) => {
+    const id = writeDraft('/review')
+    const scope = `start-page:${store().startPages[0]!.key}`
+    openForm(id)
+    const pick = (path: string) => {
+      const skill = { type: 'nativeChatSkill', attrs: { token: '/review', path } }
+      const document = { type: 'doc', content: [{ type: 'paragraph', content: [skill] }] }
+      act(() => updateNativeChatComposerDraft(scope, { document }, 'immediate'))
+      return document
+    }
+    pick('/one/SKILL.md')
+    const submitted = readNativeChatComposerDraft(scope)
+    const replacement = pick('/two/SKILL.md')
+    act(() => {
+      if (kind === 'thread') {
+        settleStartPage(id, 'created', submitted)
+      } else {
+        settleStartPage(id, 'creating', submitted)
+        store().finishStartPageDraft({ scope, ...submitted })
+      }
+    })
+    expect(readNativeChatComposerDraft(scope).document).toEqual(replacement)
+  }
+)

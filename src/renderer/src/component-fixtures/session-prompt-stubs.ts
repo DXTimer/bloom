@@ -103,6 +103,7 @@ export function stubSessionPrompts(
       activate: none,
       retainHistory: none,
       trimHistory: () => {},
+      keepPageFrom: () => {},
       dispose: () => {},
       loadOlder: async () => ({ status: 'empty' }),
       admit: async () => {},

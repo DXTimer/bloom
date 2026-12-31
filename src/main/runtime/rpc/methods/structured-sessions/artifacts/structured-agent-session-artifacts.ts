@@ -88,7 +88,7 @@ export const STRUCTURED_AGENT_SESSION_ARTIFACT_METHODS = [
       const { deps } = await requireInstalledStructuredHost(ctx, sessionId)
       const store = conversationRecordReader(deps.store)
       const workspaceId = deps.store.getConversation(sessionId)?.location.workspaceId
-      const { bots, lookAround } = ctx.runtime
+      const { records: bots, lookAround } = ctx.runtime.parts.bots
       const bot = bots.enabled() ? botOfHomeWorkspace(bots.list(), workspaceId) : null
       const sessions = bot
         ? [...new Set([sessionId, ...botChats(store, bot, lookAround)])]

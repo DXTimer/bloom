@@ -40,7 +40,7 @@ beforeEach(async () => {
       handler: async (_params, { connectionId }, emit) => {
         emits.push(emit)
         await new Promise<void>((resolve) => {
-          runtime.registerSubscriptionCleanup(
+          runtime.parts.events.subscriptions.register(
             name,
             () => {
               stopped += 1
@@ -128,7 +128,7 @@ describe('streams over the private local socket', () => {
   })
 
   it('refuses a wrong token, a tidy-up run and a method that may not stream here', async () => {
-    vi.spyOn(runtime.lookAround, 'botOfTidyUp').mockImplementation((id) =>
+    vi.spyOn(runtime.parts.bots.lookAround, 'botOfTidyUp').mockImplementation((id) =>
       id === TIDY_UP ? 'bot-1' : null
     )
     const stranger = open({ method: 'agentSession.subscribeStatus', authToken: 'wrong' })

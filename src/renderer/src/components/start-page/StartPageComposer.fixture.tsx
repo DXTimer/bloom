@@ -1,252 +1,21 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { defineFixture } from '../../component-fixtures/component-fixture'
-import type { Worktree } from '#shared/worktree/types'
-import { PendingWorkspaceEmojiShortcodes } from '@/lib/workspace/display/pending-workspace-emoji-shortcodes'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { formatWorkspaceCreateError } from '@/lib/workspace/creation/workspace-create-error-format'
-import NewWorkspaceComposerCard from '../new-workspace/composer/NewWorkspaceComposerCard'
 import type { NewWorkspaceComposerCardProps } from '../new-workspace/composer/new-workspace-composer-card-props'
-import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
-import { START_PAGE_DRAFT_SCOPE_PREFIX } from '#shared/native-chat/input/drafts/draft-namespace'
-import { imageReferenceToken } from '#shared/native-chat/attachments/native-chat-image-reference'
-import { updateNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
-import { StartPageComposer } from './StartPageComposer'
-import { StartPageTaskBox } from './StartPageTaskBox'
-import { useStartPageTask } from './use-start-page-task'
-import { CONTACTS, ITEMS, REPO, SHOT } from './start-page-fixture-data'
-import type { StartPageContact } from '@/lib/workspace/creation/start-page-contact-pick'
-import { StartPagePlacementChip } from './StartPagePlacementChip'
+import { CONTACTS, REPO, SHOT } from './start-page-fixture-data'
+import type { StartPageHostUpdate } from '@/lib/workspace/creation/start-page-host-update'
 
-function workspace(name: string, isMainWorktree: boolean): Worktree {
-  return {
-    id: `${REPO.id}::/src/${name}`,
-    instanceId: name,
-    repoId: REPO.id,
-    hostId: 'local',
-    path: `/src/${name}`,
-    branch: `refs/heads/${name}`,
-    head: 'abc123',
-    isBare: false,
-    isMainWorktree,
-    linkedIssue: null,
-    linkedPR: null,
-    linkedLinearIssue: null,
-    isArchived: false,
-    comment: '',
-    isUnread: false,
-    isPinned: false,
-    displayName: name,
-    sortOrder: 0,
-    lastActivityAt: 0
-  }
-}
-
-const MAIN = workspace('main', true)
-const WORKSPACES = [
+import {
+  FRAME,
   MAIN,
-  workspace('checkout-flow', false),
-  workspace('docs-refresh', false),
-  workspace('search-index', false)
-]
-const noop = (): void => {}
-const DETECTION = {
-  detectedIds: ['claude' as const, 'codex' as const],
-  isLoading: false,
-  detectionFailed: false,
-  isRefreshing: false,
-  needsServerUpdate: false,
-  refresh: async () => []
-}
+  MANY_WORKSPACES,
+  noop,
+  StartPage,
+  TASK,
+  WORKSPACES
+} from './start-page-fixture-form'
 
-function StartPage({
-  on = null,
-  agent = 'claude',
-  initialTask = '',
-  initialReuse = true,
-  withImage = false,
-  initialContact = null,
-  page,
-  ...card
-}: {
-  on?: Worktree | null
-  agent?: NewWorkspaceComposerCardProps['quickAgent']
-  initialTask?: string
-  initialReuse?: boolean
-  withImage?: boolean
-  initialContact?: StartPageContact | null
-  page?: Partial<StartPageComposerProps>
-} & Partial<NewWorkspaceComposerCardProps>): React.JSX.Element {
-  const [name, setName] = useState('')
-  const [contact, setContact] = useState(initialContact)
-  const draftScopeKey = `${START_PAGE_DRAFT_SCOPE_PREFIX}${useId()}`
-  // Written before the box mounts, as a draft that comes back.
-  useState(() => {
-    if (withImage) {
-      updateNativeChatComposerDraft(
-        draftScopeKey,
-        {
-          text: `${TASK} ${imageReferenceToken('shot')} `,
-          images: [{ id: 'shot', path: '/tmp/cart.png' }]
-        },
-        'immediate'
-      )
-    }
-  })
-  const task = useStartPageTask(draftScopeKey, initialTask)
-  const [command, setCommand] = useState('')
-  const [reuse, setReuse] = useState(initialReuse)
-  const [branch, setBranch] = useState<string | undefined>()
-  const [emoji] = useState(() => new PendingWorkspaceEmojiShortcodes())
-  return (
-    <div className="bg-background p-4">
-      <NewWorkspaceComposerCard
-        startPage={{
-          Composer: StartPageComposer,
-          startsThread: on !== null,
-          fullPage: false,
-          starting: false,
-          prompt: { value: task.text, onChange: noop },
-          task: {
-            render: (props) => <StartPageTaskBox {...props} draftScopeKey={draftScopeKey} />,
-            box: task.box,
-            hasTask: task.hasTask,
-            worktreeId: undefined,
-            holdsFiles: true
-          },
-          command: { value: command, onChange: setCommand },
-          modelPill: agent ? { model: 'Opus 5.5', options: 'High' } : undefined,
-          sourceRequest: 0,
-          showsName: Boolean(card.smartNameSelection),
-          showsHost: false,
-          source: { linked: Boolean(card.smartNameSelection), browse: noop, cancel: null },
-          noProject: { selected: false, onSelect: noop },
-          contacts: {
-            offered: true,
-            list: CONTACTS,
-            pickedKey: contact?.key ?? null,
-            onPick: setContact
-          },
-          contact: contact && { name: contact.name, agent: 'claude', unavailable: false },
-          placement: (
-            <StartPagePlacementChip
-              value={on}
-              workspaces={WORKSPACES}
-              isGit
-              lastUsed={WORKSPACES[1]}
-              onChange={noop}
-              onName={noop}
-              onBrowseSources={noop}
-              onOpenOptions={noop}
-            />
-          ),
-          ...page
-        }}
-        quickAgent={agent}
-        onQuickAgentChange={noop}
-        defaultTuiAgent={null}
-        onSetDefaultAgent={noop}
-        agentSurfaceRows={{
-          model: {
-            state: 'settled',
-            rows: [
-              { kind: 'cli', agent: 'claude', chat: true },
-              { kind: 'cli', agent: 'codex', chat: true }
-            ],
-            detection: DETECTION
-          },
-          selection: { ready: true, cli: false, choice: undefined },
-          surface: undefined,
-          contextKey: undefined,
-          onPick: noop
-        }}
-        eligibleRepos={[REPO]}
-        selectedRepo={REPO}
-        repoId={REPO.id}
-        projectOptions={[
-          {
-            kind: 'project',
-            id: REPO.id,
-            projectId: REPO.id,
-            displayName: REPO.displayName,
-            badgeColor: REPO.badgeColor,
-            repo: REPO,
-            detail: 'Project'
-          }
-        ]}
-        selectedProjectId={REPO.id}
-        selectedRepoIsGit
-        onRepoChange={noop}
-        onProjectChange={noop}
-        primaryActionLabel="Create worktree"
-        name={name}
-        onNameValueChange={setName}
-        pendingEmojiShortcodes={emoji}
-        branchNameOverride={branch}
-        onBranchNameOverrideChange={setBranch}
-        onBaseBranchChange={noop}
-        selectedRepoExecutionHostId="local"
-        selectedRepoProjectId={REPO.id}
-        onSmartGitHubItemSelect={noop}
-        onSmartGitLabItemSelect={noop}
-        onSmartBranchSelect={noop}
-        onSmartLinearIssueSelect={noop}
-        smartNameSelection={null}
-        onClearSmartNameSelection={noop}
-        canReuseSelectedBranch={false}
-        reuseSelectedBranch={reuse}
-        onReuseSelectedBranchChange={setReuse}
-        forkPushWarning={null}
-        detectedAgentIds={new Set(['claude', 'codex'])}
-        onOpenAgentSettings={noop}
-        advancedOpen={false}
-        setupChoiceRevealRequest={0}
-        onSetupChoiceRevealed={noop}
-        onToggleAdvanced={noop}
-        createDisabled={false}
-        projectError={null}
-        creating={false}
-        onCreate={noop}
-        note=""
-        onNoteChange={noop}
-        setupConfig={null}
-        requiresExplicitSetupChoice={false}
-        setupDecision={null}
-        onSetupDecisionChange={noop}
-        setupAgentStartupPolicy="start-immediately"
-        onSetupAgentStartupPolicyChange={noop}
-        shouldWaitForSetupCheck={false}
-        resolvedSetupDecision={null}
-        createError={null}
-        selectedRepoConnectionId={null}
-        selectedRepoSshStatus={null}
-        selectedRepoRequiresConnection={false}
-        selectedRepoConnectInProgress={false}
-        onConnectSelectedRepo={async () => {}}
-        canUseSparseCheckout
-        sparsePresets={[]}
-        sparseSelectedPresetId={null}
-        onSparseSelectPreset={noop}
-        {...card}
-      />
-    </div>
-  )
-}
-
-const FRAME = {
-  width: 768,
-  store: {
-    repos: [REPO],
-    worktreesByRepo: { [REPO.id]: WORKSPACES },
-    sparsePresetsByRepo: { [REPO.id]: [] },
-    sparsePresetsLoadStatusByRepo: { [REPO.id]: 'loaded' as const },
-    fetchWorkItems: async () => ITEMS
-  },
-  setup: () => {
-    window.api.repos.searchBaseRefDetails = async () => [
-      { refName: 'refs/heads/feature/login', localBranchName: 'feature/login' }
-    ]
-  }
-}
-const TASK = 'Fix the cart badge'
 const BUILD_BOX: NewWorkspaceComposerCardProps['projectHostSetupOptions'] = [
   {
     id: 'fixture-box',
@@ -270,7 +39,66 @@ const PICKED_BRANCH: Partial<NewWorkspaceComposerCardProps> = {
   reuseEligibleBranch: 'feature/login',
   canReuseSelectedBranch: true
 }
+const IN_TERMINAL = {
+  page: { modelPill: undefined },
+  agentPickerDraft: {
+    agent: 'claude' as const,
+    surface: 'terminal' as const,
+    choices: { model: 'claude-opus-5-6', options: { effort: 'high' } }
+  }
+}
 
+const RECENT_PROJECTS = [
+  REPO,
+  ...['studio', 'docs', 'customer-platform-frontend-worker', 'api'].map((displayName, index) => ({
+    ...REPO,
+    id: displayName,
+    displayName,
+    path: `/src/${displayName}`,
+    badgeColor: ['#0284c7', '#059669', '#dc7633', '#db2777'][index]
+  }))
+].map((repo) => ({
+  kind: 'project' as const,
+  id: repo.id,
+  projectId: repo.id,
+  displayName: repo.displayName,
+  badgeColor: repo.badgeColor,
+  repo,
+  detail: repo.path
+}))
+
+function RecentProjects({ initial = REPO.id }: { initial?: string | null }) {
+  const [value, choose] = useState<string | null>(initial)
+  return (
+    <StartPage
+      projectOptions={RECENT_PROJECTS}
+      selectedProjectId={value}
+      onProjectChange={choose}
+      page={{
+        projectChips: {
+          ranked: RECENT_PROJECTS,
+          recentIds: RECENT_PROJECTS.map((item) => item.id)
+        },
+        ...(value === null ? { startsThread: true, placement: null, source: null } : {}),
+        noProject: {
+          selected: value === null,
+          onSelect: () => choose(null),
+          onNewChat: () => choose(null)
+        }
+      }}
+    />
+  )
+}
+export const recentProjects = defineFixture({ ...FRAME, render: () => <RecentProjects /> })
+export const recentChat = defineFixture({
+  ...FRAME,
+  render: () => <RecentProjects initial={null} />
+})
+export const narrowProjects = defineFixture({
+  ...FRAME,
+  width: 352,
+  render: () => <RecentProjects initial="customer-platform-frontend-worker" />
+})
 export const newWorkspace = defineFixture({ ...FRAME, render: () => <StartPage /> })
 export const newWorkspaceTyped = defineFixture({
   ...FRAME,
@@ -284,7 +112,7 @@ export const noProject = defineFixture({
         startsThread: true,
         placement: null,
         source: null,
-        noProject: { selected: true, onSelect: noop }
+        noProject: { selected: true, onSelect: noop, onNewChat: noop }
       }}
     />
   )
@@ -304,19 +132,30 @@ export const lastWorkspaceOpen = defineFixture({
   ),
   interact: () => openWhere()
 })
-export const otherWorkspaces = defineFixture({
+export const asksDefaultPlace = defineFixture({
   ...FRAME,
+  store: {
+    ...FRAME.store,
+    settings: { ...getDefaultSettings(''), experimentalUnifiedSidebar: true }
+  },
   render: () => (
-    <div className="min-h-[420px]">
-      <StartPage on={WORKSPACES[1]} />
+    <div className="min-h-[460px]">
+      <StartPage />
     </div>
   ),
   interact: () =>
     openWhere(() =>
-      [...document.querySelectorAll<HTMLElement>('[cmdk-item]')]
-        .find((row) => row.textContent === 'Other workspaces')
-        ?.click()
+      document.querySelector<HTMLElement>('[cmdk-item][data-value="last-workspace"]')?.click()
     )
+})
+export const manyWorkspacesOpen = defineFixture({
+  ...FRAME,
+  render: () => (
+    <div className="min-h-[540px]">
+      <StartPage workspaces={MANY_WORKSPACES} />
+    </div>
+  ),
+  interact: () => openWhere()
 })
 export const narrowHost = defineFixture({
   ...FRAME,
@@ -353,11 +192,11 @@ export const whereSearch = defineFixture({
 })
 export const newWorktree = defineFixture({
   ...FRAME,
-  render: () => <StartPage initialTask={TASK} page={{ fullPage: true }} />
+  render: () => <StartPage initialTask={TASK} page={{ threadListOnly: true }} />
 })
 export const newWorktreeTerminal = defineFixture({
   ...FRAME,
-  render: () => <StartPage agent={null} page={{ fullPage: true }} />
+  render: () => <StartPage agent={null} page={{ threadListOnly: true }} />
 })
 export const withImage = defineFixture({
   ...FRAME,
@@ -375,15 +214,23 @@ export const withImage = defineFixture({
 export const projectsOpen = defineFixture({
   ...FRAME,
   render: () => (
-    <div className="min-h-[420px]">
-      <StartPage />
+    <div className="min-h-[500px]">
+      <RecentProjects />
     </div>
   ),
   interact: async () => {
-    document.querySelector<HTMLElement>('input[data-project-combobox-root]')?.click()
+    document.querySelector<HTMLElement>('[data-project-combobox-root]')?.click()
     await new Promise((resolve) => setTimeout(resolve, 300))
   }
 })
+async function openAgentPicker(): Promise<void> {
+  document
+    .querySelector('[data-agent-launch-picker-trigger]')
+    ?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
+    )
+  await new Promise((resolve) => setTimeout(resolve, 500))
+}
 export const pickerOpen = defineFixture({
   ...FRAME,
   render: () => (
@@ -391,14 +238,19 @@ export const pickerOpen = defineFixture({
       <StartPage initialTask={TASK} />
     </div>
   ),
-  interact: async () => {
-    document
-      .querySelector('[data-agent-launch-picker-trigger]')
-      ?.dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })
-      )
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
+  interact: openAgentPicker
+})
+export const pickerOpenNoBots = defineFixture({
+  ...FRAME,
+  render: () => (
+    <div className="min-h-[640px]">
+      <StartPage
+        initialTask={TASK}
+        page={{ contacts: { offered: true, list: [], pickedKey: null, onPick: noop } }}
+      />
+    </div>
+  ),
+  interact: openAgentPicker
 })
 export const onMain = defineFixture({
   ...FRAME,
@@ -408,11 +260,59 @@ export const terminal = defineFixture({
   ...FRAME,
   render: () => <StartPage on={MAIN} agent={null} />
 })
+export const agentInTerminal = defineFixture({
+  ...FRAME,
+  render: () => <StartPage {...IN_TERMINAL} />
+})
+export const agentInTerminalTooltip = defineFixture({
+  ...FRAME,
+  width: 332,
+  render: () => <StartPage {...IN_TERMINAL} />,
+  interact: async () => {
+    const badge = document.querySelector(
+      '[data-agent-launch-picker-trigger] [data-composer-compact-icon] [data-slot="tooltip-trigger"]'
+    )
+    if (!badge?.getClientRects().length) {
+      throw new Error('Compact terminal badge is missing or hidden')
+    }
+    badge.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }))
+    await new Promise((resolve) => setTimeout(resolve, 900))
+  }
+})
+export const agentInTerminalNarrow = defineFixture({
+  ...FRAME,
+  width: 332,
+  render: () => <StartPage {...IN_TERMINAL} />
+})
 export const optionsOpen = defineFixture({
   ...FRAME,
-  render: () => <StartPage advancedOpen onParentWorktreeIdChange={noop} />,
-  // Nest under and Checkout load on their own.
-  interact: () => new Promise((resolve) => setTimeout(resolve, 400))
+  render: () => (
+    <div className="min-h-[460px]">
+      <StartPage onParentWorktreeIdChange={noop} />
+    </div>
+  ),
+  interact: async () => {
+    await openWhere(() =>
+      document.querySelector<HTMLElement>('[aria-label="New workspace options"]')?.click()
+    )
+    // Nest under and Checkout load on their own.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+})
+export const optionsWithNote = defineFixture({
+  ...FRAME,
+  width: 332,
+  render: () => (
+    <div className="min-h-[460px]">
+      <StartPage
+        advancedOpen
+        note="Ship with 2.4.1"
+        baseBranch="origin/release/2.4"
+        onParentWorktreeIdChange={noop}
+      />
+    </div>
+  ),
+  interact: () => new Promise((resolve) => setTimeout(resolve, 600))
 })
 export const branchChoice = defineFixture({
   ...FRAME,
@@ -424,27 +324,9 @@ export const newBranch = defineFixture({
   ...FRAME,
   render: () => <StartPage {...PICKED_BRANCH} initialReuse={false} initialTask={TASK} />
 })
-export const sourcesOpen = defineFixture({
-  ...FRAME,
-  render: () => (
-    <div className="min-h-[420px]">
-      <StartPage page={{ sourceRequest: 1, showsName: true }} />
-    </div>
-  ),
-  interact: () => new Promise((resolve) => setTimeout(resolve, 800))
-})
-export const sourcesOpenNarrow = defineFixture({ ...sourcesOpen, width: 332 })
 export const folder = defineFixture({
   ...FRAME,
   render: () => <StartPage selectedRepoIsGit={false} />
-})
-export const folderSourcesOpen = defineFixture({
-  ...FRAME,
-  render: () => (
-    <div className="min-h-[300px]">
-      <StartPage selectedRepoIsGit={false} page={{ sourceRequest: 1, showsName: true }} />
-    </div>
-  )
 })
 export const problems = defineFixture({
   ...FRAME,
@@ -497,4 +379,127 @@ export const withGroup = defineFixture({
       page={{ startsThread: true, source: null }}
     />
   )
+})
+
+const oldHost = (
+  need: StartPageHostUpdate['need'],
+  entry: Partial<NonNullable<StartPageHostUpdate['entry']>>
+): Partial<React.ComponentProps<typeof StartPage>> => ({
+  initialTask: TASK,
+  ...ON_BUILD_BOX,
+  page: {
+    showsHost: true,
+    hostUpdate: {
+      hostName: 'build-box',
+      need,
+      checking: false,
+      running: ['downloading', 'restarting'].includes(entry.phase ?? ''),
+      onUpdate: noop,
+      entry: {
+        environmentId: 'fixture-box',
+        name: 'build-box',
+        phase: 'available',
+        currentVersion: '1.4.102',
+        targetVersion: '1.4.327',
+        progress: null,
+        runtimeId: null,
+        liveTabCount: 0,
+        liveLeafCount: 0,
+        support: { installMode: 'interactive', automatic: true, reason: 'available' },
+        error: null,
+        ...entry
+      }
+    }
+  }
+})
+export const oldHostUpdate = defineFixture({
+  ...FRAME,
+  render: () => <StartPage {...oldHost('start', { liveLeafCount: 2 })} createDisabled />
+})
+export const oldHostNarrow = defineFixture({
+  ...FRAME,
+  width: 332,
+  render: () => <StartPage {...oldHost('start', { liveLeafCount: 2 })} createDisabled />
+})
+export const oldHostSplit = defineFixture({
+  ...FRAME,
+  width: 660,
+  render: () => <StartPage {...oldHost('start', { liveLeafCount: 2 })} createDisabled />
+})
+function SendingAfterUpdate(): React.JSX.Element {
+  const [running, setRunning] = useState(false)
+  const { page, ...card } = oldHost('start', running ? { phase: 'downloading', progress: 42 } : {})
+  const hostUpdate = page?.hostUpdate && {
+    ...page.hostUpdate,
+    running,
+    onUpdate: () => setRunning(true)
+  }
+  return <StartPage {...card} page={{ ...page, hostUpdate }} createDisabled />
+}
+export const oldHostSending = defineFixture({
+  ...FRAME,
+  render: () => <SendingAfterUpdate />,
+  interact: async () => {
+    document.querySelector<HTMLElement>('[data-size="round-label"]')?.click()
+    await new Promise((resolve) => setTimeout(resolve, 400))
+  }
+})
+export const oldHostUpdating = defineFixture({
+  ...FRAME,
+  render: () => (
+    <StartPage {...oldHost('start', { phase: 'downloading', progress: 42 })} createDisabled />
+  )
+})
+const openPanel = (label: string) => async (): Promise<void> => {
+  ;[...document.querySelectorAll('button')].find((button) => button.textContent === label)?.click()
+  await new Promise((resolve) => setTimeout(resolve, 300))
+}
+export const oldHostFailed = defineFixture({
+  ...FRAME,
+  render: () => (
+    <div className="min-h-[460px]">
+      <StartPage
+        {...oldHost('start', {
+          phase: 'failed',
+          error: 'The server did not reconnect on the updated version.'
+        })}
+        createDisabled
+      />
+    </div>
+  ),
+  interact: openPanel('Update by hand')
+})
+export const oldHostManual = defineFixture({
+  ...FRAME,
+  render: () => (
+    <div className="min-h-[460px]">
+      <StartPage
+        {...oldHost('start', {
+          phase: 'manual',
+          targetVersion: null,
+          isLinuxOrcad: true,
+          support: {
+            installMode: 'unsupported-headless-serve',
+            automatic: false,
+            reason: 'manual-service-update-required'
+          }
+        })}
+        createDisabled
+      />
+    </div>
+  ),
+  interact: openPanel('Show steps')
+})
+export const oldHostChat = defineFixture({
+  ...FRAME,
+  render: () => <StartPage {...oldHost('chat', {})} />
+})
+export const oldHostChatConfirm = defineFixture({
+  ...FRAME,
+  render: () => (
+    <div className="min-h-[420px]">
+      <StartPage {...oldHost('chat', { liveLeafCount: 3 })} />
+    </div>
+  ),
+  interact: openPanel('Update…')
 })

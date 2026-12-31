@@ -9,7 +9,7 @@ It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 G
 ```sh
 mkdir -p ~/Applications/OrcaBlood/code && cd ~/Applications/OrcaBlood/code
 git init -q
-git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c
+git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c 4f816346f01766765b7f5898dac160e3fed0160a
 git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
 git checkout -q orca-blood
 blood/mac/build.sh
@@ -50,7 +50,7 @@ The flower of the owner's brand kit, on a white tile in light mode and a navy on
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
 | `icon.car`                         | macOS 26 and newer; goes into the app as `Assets.car`, with `CFBundleIconName` set to `bloom` |
 | `icon.icns`                        | older systems and disk images: the light icon, with a larger tile at 16 and 32 pixels         |
-| `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
+| `icon-light.png`, `icon-dark.png`  | what an open app hands to the Dock itself, light or dark; go into the app's `Resources`       |
 
 What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
 
@@ -60,6 +60,8 @@ What the app shows inside is in `resources/bloom`, and these come straight from 
 `docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
+
+The Dock remembers the icons of the apps in it, and can show an old one after an update until it starts again, at the latest when you log in. So with the style Default, Bloom hands its icon to the Dock at every start. While Bloom is closed, or with another style, the Dock draws what it remembers.
 
 ## Update it
 
@@ -149,6 +151,17 @@ The part for a README of a repository.
 > Your projects stay where they are; `~/orca` holds the ones made in Bloom.
 >
 > Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
+
+## Take in a newer Orca
+
+Bloom holds Orca 1.4.328 (`4f816346f`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
+
+```sh
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git NEW_COMMIT
+git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160a HEAD NEW_COMMIT   # says what clashes, changes nothing
+```
+
+Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
 
 ## The name in the texts
 

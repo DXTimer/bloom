@@ -6,6 +6,11 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  sidebarSectionsIntroBlocked,
+  SIDEBAR_SECTIONS_INTRO_BLOCKERS,
+  sidebarSectionsIntroDue
+} from './sidebar-sections-intro-due'
 import { openSidebarSectionsSettings, useSidebarSectionControls } from '../sidebar-section-controls'
 import { isSidebarSectionOffered } from '../sidebar-section-visibility'
 
@@ -57,21 +62,8 @@ export function SidebarSectionsIntroHost(): React.JSX.Element | null {
   const preview = sidebarPreviewActive(settings?.sidebarSectionsIntro)
   const [saving, setSaving] = useState(false)
   const blocked = useAppStoreFields(
-    [
-      'activeView',
-      'activeContextualTourId',
-      'activeModal',
-      'appRailIntroStage',
-      'worktreeCardsIntroChoice',
-      'worktreeCardsMinimalDisplayIntroOpen'
-    ],
-    (s) =>
-      s.activeView !== 'terminal' ||
-      s.activeContextualTourId !== null ||
-      s.activeModal !== 'none' ||
-      s.appRailIntroStage !== null ||
-      s.worktreeCardsIntroChoice !== null ||
-      s.worktreeCardsMinimalDisplayIntroOpen
+    SIDEBAR_SECTIONS_INTRO_BLOCKERS,
+    (s) => s.activeView !== 'terminal' || sidebarSectionsIntroBlocked(s)
   )
   function save(patch: IntroPatch, done?: () => void): void {
     if (!saving) {
@@ -84,29 +76,28 @@ export function SidebarSectionsIntroHost(): React.JSX.Element | null {
   })
   const unifiedView =
     settings?.experimentalUnifiedSidebar === true ? (settings.unifiedSidebarView ?? {}) : null
-  const offered =
-    settings?.sidebarSectionsIntro === 'ready' &&
-    settings.showProjectsSection === undefined &&
-    settings.showBotsSection === undefined &&
-    settings.showThreadsSection === undefined &&
-    unifiedView?.showProjectsSection === undefined
-  if (blocked || (!preview && !offered)) {
+  if (blocked || !sidebarSectionsIntroDue(settings)) {
     return null
   }
 
+  const threadsOffered = isSidebarSectionOffered(settings, 'threads')
   const { projects, bots, threads } = controls
   const rows = [
     { id: 'projects', ...projects },
     // A description means Bots are turned off, so there is nothing to choose.
     ...(bots.description ? [] : [{ id: 'bots', ...bots }]),
-    ...(isSidebarSectionOffered(settings, 'threads') ? [{ id: 'threads', ...threads }] : [])
+    ...(threadsOffered ? [{ id: 'threads', ...threads }] : [])
   ]
+  if (!preview && rows.length < 2) {
+    return null
+  }
 
   return (
     <Suspense fallback={null}>
       <SidebarSectionsIntroCard
         stage={preview ? 'preview' : 'intro'}
         rows={rows}
+        threadsOffered={threadsOffered}
         saving={saving}
         onDismiss={() => save({ sidebarSectionsIntro: 'dismissed' }, showLaterToast)}
         onPreview={() => {

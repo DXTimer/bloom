@@ -24,10 +24,17 @@ const NAMES_ORCA_ITSELF = new RegExp(
     `@Orca\\b`,
     `\\b(?<=the )Orca(?= app (?:only|stays))`,
     `\\bOrca(?= (?:hosted|has seen in|can['’]t be added to more|leaves any))`,
+    `\\bOrca(?= (?:wasn['’]t approved in Slack|is an app for AI assistants|can then set up assistants|is allowed at))`,
+    `\\b(?<=(?:no longer trusts|company allows|limited|[Aa]llow|has to allow) )Orca(?= (?:once|to certain people)|\\.)`,
+    // On another computer, without its name.
+    `\\bOrca(?= (?:over the old version|restarts there|app on that computer))`,
+    `\\b(?<=owner of this bot has to update )Orca\\b`,
+    `\\b(?<=(?: its|projects need the|run only in the|there and open the) )Orca(?= app\\b)`,
     // The project and its makers.
     `\\b(?<=based on )Orca\\b`,
     // Its version, in About.
     `(?<=\\()Orca(?= \\{\\{value\\}\\}\\))`,
+    `\\bOrca(?= official$)`,
     `\\bOrca(?= is open source| on GitHub)`,
     `\\b(?<=(?:improve|star|support|contribute to) )Orca\\b`
   ].join('|'),

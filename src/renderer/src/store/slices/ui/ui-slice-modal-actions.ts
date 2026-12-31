@@ -1,15 +1,22 @@
 import { createCmdJOpenSession } from '@/lib/workspace/search/palette/cmd-j-open-session'
 import type { UISlice } from './ui-slice-contract'
+import { isWorkspaceCreationTip } from './ui-slice-contextual-tour-progression'
 import { deleteNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-removal'
+import { sameNativeChatComposerDraftContent } from '@/store/native-chat/drafts/native-chat-composer-draft-comparison'
 import { readNativeChatComposerDraft } from '@/store/native-chat/drafts/native-chat-composer-draft-store'
 import { settleEvictedModalData } from './modal-slot-dismissal'
-import { rememberStartPageOpener } from './start-page-opener'
+import { deleteStartPageEntry } from './start-page-entries'
+import { clearStartPageOpener, rememberStartPageOpener } from './start-page-opener'
 import {
+  currentStartPage,
+  reportStartPageDraft,
   findStartPage,
   leaveStartPage,
+  markStartPageHandingOver,
   NO_START_PAGES,
   openStartPage,
   parkStartPage,
+  restStartPage,
   restoreStartPages,
   selectStartPageShown,
   showStartPage,
@@ -18,24 +25,71 @@ import {
   type StartPages,
   updateStartPage
 } from './start-page-state'
-import type { AppStoreGet, AppStoreSet } from '../../types'
+import {
+  appendHistoryEntry,
+  historyIndexAfterLeavingStartPage
+} from './workspace-navigation-history'
+import type { AppState, AppStoreGet, AppStoreSet } from '../../types'
 
 /** A page takes its task with it, even one that only holds line breaks and so was never a draft. */
 function deleteDroppedTasks(before: StartPages, after: StartPages): void {
+  const remaining = new Set(after.map((page) => page.id))
   for (const page of before) {
-    if (!after.some(({ id }) => id === page.id)) {
+    if (!remaining.has(page.id)) {
       deleteNativeChatComposerDraft(startPageDraftScope(page))
     }
   }
 }
 
+function startPageVisit(state: AppState, pages: StartPages) {
+  const page = shownStartPage(pages)
+  if (!page || state.isNavigatingHistory) {
+    return { startPages: pages }
+  }
+  const { worktreeNavHistory, worktreeNavHistoryIndex } = appendHistoryEntry(state, {
+    kind: 'start-page',
+    id: page.id
+  })
+  // Drop unmounted blank pages when their history branch has gone away.
+  const startPages = pages.filter(
+    (candidate) =>
+      candidate.shown ||
+      candidate.handingOver ||
+      currentStartPage(candidate).draft.text !== '' ||
+      worktreeNavHistory.some(
+        (entry) =>
+          typeof entry === 'object' && entry.kind === 'start-page' && entry.id === candidate.id
+      )
+  )
+  return { startPages, worktreeNavHistory, worktreeNavHistoryIndex }
+}
+
 export function createUiModalActions(set: AppStoreSet, get: AppStoreGet): Partial<UISlice> {
-  // Off, there is never a page, so nothing may be written either.
+  const terminalDeliveries = new Map<string, symbol>()
+  const visit = (state: AppState, pages: StartPages, closeModal = false): void => {
+    rememberStartPageOpener(selectStartPageShown(state))
+    const patch = startPageVisit(state, pages)
+    set({
+      ...patch,
+      activeView: 'terminal',
+      ...(closeModal ? { activeModal: 'none' as const, modalData: {} } : {})
+    })
+    deleteDroppedTasks(state.startPages, patch.startPages)
+  }
+
   const change = (update: (pages: StartPages) => StartPages): void => {
-    const before = get().startPages
+    const state = get()
+    const before = state.startPages
     const startPages = update(before)
     if (startPages !== before) {
-      set({ startPages })
+      const hidShown =
+        shownStartPage(before) !== undefined && shownStartPage(startPages) === undefined
+      set({
+        startPages,
+        ...(hidShown
+          ? { worktreeNavHistoryIndex: historyIndexAfterLeavingStartPage(state, state.activeView) }
+          : {})
+      })
       deleteDroppedTasks(before, startPages)
     }
   }
@@ -43,65 +97,138 @@ export function createUiModalActions(set: AppStoreSet, get: AppStoreGet): Partia
     activeModal: 'none',
     modalData: {},
     startPages: NO_START_PAGES,
-    leaveStartPage: (options) => {
-      const { startPages, activeView, setActiveView } = get()
-      const returnTo = shownStartPage(startPages)?.returnTo
-      change(leaveStartPage)
-      if (options?.returns && returnTo && activeView !== returnTo) {
-        setActiveView(returnTo)
+    openStartPage: (data = {}) => {
+      const state = get()
+      if (state.settings?.experimentalUnifiedSidebar !== true) {
+        return
       }
+      visit(state, openStartPage(state.startPages, data, state))
+    },
+    leaveStartPage: (options) => {
+      const state = get()
+      const page = shownStartPage(state.startPages)
+      if (!page) {
+        return
+      }
+      const activeView = options?.returns ? page.returnTo : state.activeView
+      set({
+        startPages: leaveStartPage(state.startPages),
+        activeView,
+        worktreeNavHistoryIndex: historyIndexAfterLeavingStartPage(state, activeView)
+      })
     },
     parkStartPage: (id, data) => change((pages) => parkStartPage(pages, id, data)),
-    finishStartPageDraft: ({ scope, text }) => {
+    restStartPage: (id) => change((pages) => restStartPage(pages, id)),
+    markStartPageHandingOver: (id, handingOver) =>
+      change((pages) => markStartPageHandingOver(pages, id, handingOver)),
+    finishStartPageDraft: (submitted, delivery) => {
+      const { scope } = submitted
       const page = findStartPage(get().startPages, scope)
-      if (page && !page.shown && readNativeChatComposerDraft(scope).text === text) {
-        change((pages) => updateStartPage(pages, page.id, () => null))
+      if (delivery) {
+        const token = Symbol()
+        terminalDeliveries.set(scope, token)
+        if (page) {
+          change((pages) =>
+            updateStartPage(pages, page.id, (current) => ({ ...current, terminalDelivery: token }))
+          )
+        }
+        void delivery
+          .catch(() => false)
+          .then((arrived) => {
+            if (terminalDeliveries.get(scope) !== token) {
+              return
+            }
+            terminalDeliveries.delete(scope)
+            const current = findStartPage(get().startPages, scope)
+            if (arrived) {
+              get().finishStartPageDraft(submitted)
+            }
+            if (current) {
+              change((pages) =>
+                updateStartPage(pages, current.id, (saved) =>
+                  saved.terminalDelivery === token
+                    ? { ...saved, terminalDelivery: undefined }
+                    : saved
+                )
+              )
+            }
+          })
+        return
       }
+      if (
+        page?.shown ||
+        !sameNativeChatComposerDraftContent(readNativeChatComposerDraft(scope), submitted)
+      ) {
+        return
+      }
+      if (page) {
+        change((pages) => updateStartPage(pages, page.id, () => null))
+        return
+      }
+      // The setting went off meanwhile, which left the page saved for it to come back.
+      deleteNativeChatComposerDraft(scope)
+      deleteStartPageEntry(scope)
     },
     showStartPage: (id) => {
       const state = get()
-      const { activeView, setActiveView } = state
-      rememberStartPageOpener(selectStartPageShown(state))
-      change((pages) => showStartPage(pages, id, state))
-      if (activeView !== 'terminal') {
-        setActiveView('terminal')
-      }
+      visit(state, showStartPage(state.startPages, id, state))
     },
-    restoreStartPages: (saved) => change((pages) => restoreStartPages(pages, saved)),
-    reportStartPageDraft: (id, draft) =>
-      change((pages) => updateStartPage(pages, id, (page) => ({ ...page, draft }))),
+    restoreStartPages: (saved) =>
+      change((pages) => restoreStartPages(pages, saved, terminalDeliveries)),
+    reportStartPageDraft: (id, draft) => reportStartPageDraft(get().startPages, id, draft),
     closeStartPage: (id) => {
       if (id !== 'all') {
         change((pages) => updateStartPage(pages, id, () => null))
-      } else if (get().startPages.length > 0) {
-        // The setting went off: what is typed waits, saved, for it to come back.
-        set({ startPages: NO_START_PAGES })
+        return
       }
+      clearStartPageOpener()
+      const state = get()
+      if (state.startPages.length === 0) {
+        return
+      }
+      const shown = shownStartPage(state.startPages)
+      const activeView =
+        shown && state.activeView === 'terminal' && shown.returnTo !== 'terminal'
+          ? shown.returnTo
+          : state.activeView
+      // The setting went off: what is typed waits, saved, for it to come back.
+      set({
+        startPages: NO_START_PAGES,
+        ...(activeView !== state.activeView ? { activeView } : {}),
+        ...(shown
+          ? { worktreeNavHistoryIndex: historyIndexAfterLeavingStartPage(state, activeView) }
+          : {})
+      })
     },
     openModal: (modal, data = {}) => {
+      const state = get()
+      const opensComposer = modal === 'new-workspace-composer' && !data.directSetup
+      const opensStartPage = opensComposer && state.settings?.experimentalUnifiedSidebar === true
+      // New and its shortcut must finish the same tip before the composer suppresses it.
+      if (
+        opensComposer &&
+        (data.telemetrySource === 'sidebar' || data.telemetrySource === 'shortcut') &&
+        isWorkspaceCreationTip(state)
+      ) {
+        state.completeContextualTour()
+        if (
+          !opensStartPage &&
+          data.lockProject !== true &&
+          state.repos.length > 0 &&
+          !state.contextualToursSeenIds.includes('workspace-creation')
+        ) {
+          data = { ...data, contextualTourSource: 'workspace_creation_modal' }
+        }
+      }
       if (modal === 'add-repo' || modal === 'create-worktree') {
         get().recordFeatureInteraction?.('workspace-creation')
       }
       const evicted = get().modalData
-      if (
-        modal === 'new-workspace-composer' &&
-        get().settings?.experimentalUnifiedSidebar === true &&
-        !data.directSetup
-      ) {
-        const state = get()
-        const { startPages, activeView, setActiveView } = state
-        const opened = openStartPage(startPages, data, state)
-        rememberStartPageOpener(selectStartPageShown(state))
-        set({
-          activeModal: 'none',
-          modalData: {},
-          startPages: opened
-        })
-        deleteDroppedTasks(startPages, opened)
+      if (opensStartPage) {
+        // A modal focus hint must not distinguish otherwise identical start-page drafts.
+        const { restoreBrowserFocus: _focus, ...pageData } = data
+        visit(state, openStartPage(state.startPages, pageData, state), true)
         settleEvictedModalData(evicted)
-        if (activeView !== 'terminal') {
-          setActiveView('terminal')
-        }
         return
       }
       set({

@@ -17,7 +17,8 @@ import type { BaseBranchStartPoint } from './workspace-target/composer-target-st
 export type ComposerChoices = {
   note?: string
   setupDecision?: 'run' | 'skip'
-  sparse?: { presetId: string; directories: string }
+  /** Drafts saved by older versions have no preset name. */
+  sparse?: { presetId: string; name?: string; directories: string }
   compareBaseRef?: string
   branchNameOverride?: string
   branchNameOverridePreservesNameEdits?: boolean
@@ -59,27 +60,31 @@ export function composerSnapshotSource(
     | 'runtimeTargetSelection'
     | 'sourceContextState'
     | 'workspaceIdentityState'
-    | 'asyncComposerState'
-    | 'derivedComposerState'
+    | 'sparseCheckout'
+    | 'groupSetup'
+    | 'setupScript'
   >
 ): ComposerSnapshotSource {
-  const { isProjectGroupTarget, repoId, unlistedEphemeralVmRecipeId, selectedEphemeralVmRecipeId } =
+  const { isProjectGroupTarget, unlistedEphemeralVmRecipeId, selectedEphemeralVmRecipeId } =
     groups.runtimeTargetSelection
   const { note, taskSourceContext } = groups.sourceContextState
-  const { keptSetupChoice, sparseDirectories, sparseSelectedPresetId } = groups.asyncComposerState
+  const { selectedPresetId, selectedPresetName, request } = groups.sparseCheckout
   const identity = groups.workspaceIdentityState
   const decision = isProjectGroupTarget
-    ? groups.derivedComposerState.groupSetup.decision
-    : keptSetupChoice?.repoId === repoId
-      ? keptSetupChoice.decision
-      : null
+    ? groups.groupSetup.decision
+    : (groups.setupScript.keptDecision ?? pickedSkip(groups.setupScript))
   return {
     choices: {
       note: note || undefined,
       setupDecision: decision ?? undefined,
-      sparse: sparseSelectedPresetId
-        ? { presetId: sparseSelectedPresetId, directories: sparseDirectories }
-        : undefined,
+      sparse:
+        selectedPresetId && request
+          ? {
+              presetId: selectedPresetId,
+              name: selectedPresetName ?? undefined,
+              directories: request.directories.join('\n')
+            }
+          : undefined,
       compareBaseRef: identity.compareBaseRef,
       branchNameOverride: identity.branchNameOverride,
       branchNameOverridePreservesNameEdits:
@@ -100,6 +105,11 @@ export function composerSnapshotSource(
     ephemeralVmRecipeId: selectedEphemeralVmRecipeId ?? unlistedEphemeralVmRecipeId,
     taskSourceContext
   }
+}
+
+/** A picked Skip. Never Run: it was meant for the script and policy the user saw then. */
+function pickedSkip({ decision, isPicked }: ComposerGroups['setupScript']): 'skip' | null {
+  return decision === 'skip' && isPicked ? 'skip' : null
 }
 
 export function readComposerFilled(

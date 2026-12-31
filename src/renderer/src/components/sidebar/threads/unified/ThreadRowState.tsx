@@ -24,20 +24,15 @@ export function ThreadRowState({
       )}
     >
       <span className="flex shrink-0 items-center">{glyph}</span>
-      {words ? <span className="truncate">{words}</span> : null}
+      {/* Beside a title in a narrow sidebar, the title needs the room more. */}
+      {words ? <span className="truncate @max-[11rem]/thread-title:hidden">{words}</span> : null}
     </span>
   )
 }
 
-export function ThreadMarkState({
-  mark,
-  worded
-}: {
-  mark: ThreadMark
-  worded: boolean
-}): React.JSX.Element {
+export function ThreadMarkState({ mark }: { mark: ThreadMark }): React.JSX.Element {
   const t = useTranslate()
-  const [words, className] = (worded && threadMarkWords(mark, t)) || []
+  const [words, className] = threadMarkWords(mark, t) ?? []
   return (
     <ThreadRowState glyph={<ThreadMarkGlyph mark={mark} />} words={words} className={className} />
   )

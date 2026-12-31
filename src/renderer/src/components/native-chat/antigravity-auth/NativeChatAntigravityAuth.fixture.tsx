@@ -112,11 +112,11 @@ export const chipMenu = defineFixture({
   )
 })
 
-export const failureNotice = defineFixture({
+const FAILURE_NOTICE = {
   width: 640,
   render: () => (
     <NativeChatAntigravityAuthContext value={auth(FOUND)}>
-      <div className="space-y-3 p-4">
+      <div className="native-chat-appearance space-y-3 bg-chat-pane p-4">
         <NativeChatNoticeRow
           agentName="Antigravity"
           block={{
@@ -139,6 +139,15 @@ export const failureNotice = defineFixture({
       </div>
     </NativeChatAntigravityAuthContext>
   )
+}
+
+export const failureNotice = defineFixture(FAILURE_NOTICE)
+
+export const failureNoticeDetails = defineFixture({
+  ...FAILURE_NOTICE,
+  interact: (frame) => {
+    frame.querySelector<HTMLElement>('[aria-expanded]')?.click()
+  }
 })
 
 const SAMPLE_VERIFICATION_URL =
@@ -148,7 +157,7 @@ export const verificationFailureNotice = defineFixture({
   width: 640,
   render: () => (
     <NativeChatAntigravityAuthContext value={auth(FOUND)}>
-      <div className="space-y-3 p-4">
+      <div className="native-chat-appearance space-y-3 bg-chat-pane p-4">
         <NativeChatNoticeRow
           agentName="Antigravity"
           block={{

@@ -15,7 +15,7 @@ import { RepoIconGlyph } from '../../repo/repo-icon'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { HighlightedText } from '../../worktree-jump/rows/worktree-jump-palette-row-content'
+import { HighlightedText } from '@/components/ui/highlighted-text'
 import {
   getSettingsSearchTitleMatchRanges,
   type SettingsSearchResult
@@ -188,7 +188,7 @@ export function SettingsSearchResultsList({
                   'flex w-full items-start gap-2 rounded-md px-3 py-1.5 text-left outline-none transition-colors',
                   isSelected
                     ? 'bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground inset-ring inset-ring-worktree-sidebar-foreground/20 dark:inset-ring-worktree-sidebar-foreground/15'
-                    : 'text-worktree-sidebar-foreground/85 hover:bg-worktree-sidebar-accent/60 hover:text-worktree-sidebar-foreground'
+                    : 'text-worktree-sidebar-foreground/85 hover:bg-worktree-sidebar-foreground/5 hover:text-worktree-sidebar-foreground'
                 )}
               >
                 {repoSection ? (

@@ -9,10 +9,10 @@ import {
   publishBrowserPageSiteDisplay,
   showBrowserPageZoom
 } from '../host-guest/viewport/browser-page-zoom'
-import type { RemoteBrowserStreamLifecycle } from './remote-browser-stream-lifecycle'
+import type { RemoteBrowserStreamLifecycle } from './stream/remote-browser-stream-lifecycle'
 import type { BrowserPageSiteDisplaySource } from '../assemble-chrome/toolbar/browser-page-site-display-source'
 import { useRemoteBrowserPageSiteDisplaySource } from './use-remote-browser-page-site-display'
-import type { RemoteBrowserOperationToken } from './remote-browser-stream-tokens'
+import type { RemoteBrowserOperationToken } from './stream/remote-browser-stream-tokens'
 import type {
   RemoteBrowserPaneNotice,
   RemoteBrowserRuntimeTarget

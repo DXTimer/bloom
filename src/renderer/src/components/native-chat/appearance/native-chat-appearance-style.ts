@@ -54,7 +54,7 @@ export function nativeChatTranscriptOuterClass(inSheet = false): string {
   // The end keeps room for the worker chip floating over it (0 without one).
   return inSheet
     ? 'overflow-x-clip px-4 pt-4 pb-6'
-    : 'native-chat-transcript-inset overflow-x-clip pt-10 pb-[calc(var(--spacing)*8+var(--native-chat-worker-chip-room,0px))]'
+    : 'native-chat-transcript-inset overflow-x-clip pt-10'
 }
 export const NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS =
   'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-4 px-[5px]'
@@ -222,9 +222,9 @@ function applyTerminalChatColors(
     '--chat-inline-code-fill-mix': light ? '6%' : '10%',
     // The sentence is in the terminal font too, so code needs no size correction.
     '--chat-inline-code-size': '1em',
-    '--chat-composer-mix': light ? '0%' : '11%',
+    '--chat-composer-mix': light ? '0%' : '8%',
     '--chat-composer-base': light ? 'var(--chat-canvas)' : 'transparent',
-    '--chat-composer-border-mix': light ? '17%' : '14%',
+    '--chat-composer-border-mix': light ? '14%' : '15%',
     '--question-card-border-mix': light ? '14%' : '16%',
     '--question-option-border-mix': light ? '16%' : '12%'
   })

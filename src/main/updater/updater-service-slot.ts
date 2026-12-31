@@ -1,6 +1,6 @@
 import { createListenerSet } from '#shared/collections/listener-set'
-import type { UpdateStatus } from '../../shared/updater/update-status-types'
-import { memoizeSuccessfulLoad } from '../../shared/concurrency/memoize-successful-load'
+import type { UpdateStatus } from '#shared/updater/update-status-types'
+import { memoizeSuccessfulLoad } from '#shared/concurrency/memoize-successful-load'
 import { UPDATES_OFF } from './updates-off'
 
 export type RegisteredUpdaterService = {

@@ -6,7 +6,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { appStoreActions } from '@/store/actions'
 import { RECENT_SESSIONS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
-import { threadListTitle } from '../threads/unified/thread-list-title'
+import { threadRowTitle } from '../threads/unified/thread-list-title'
 import type { UnifiedThreadActions } from '../threads/unified/unified-threads-store'
 import { threadMark } from '../threads/unified/thread-mark'
 import { feedMark, type FeedSessions } from './blood-feed'
@@ -35,7 +35,7 @@ export function useBloodSessions(actions: UnifiedThreadActions): {
     () => ({
       open: !folded,
       items: recent.map((thread) => ({
-        title: threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat'),
+        title: threadRowTitle(thread, thread.worktree.displayName?.trim(), t),
         time: formatUiShortTimeAgo(thread.latestTimestamp, locale, now),
         mark: feedMark(threadMark(thread)),
         active: thread.paneKey === frontKey
