@@ -14,10 +14,12 @@ Bloom is a personal, independent copy of <a href="https://github.com/stablyai/or
 <a href="#install">Install</a> · <a href="#what-you-get">What you get</a> · <a href="#build-it-yourself">Build it yourself</a> · <a href="#credits-and-license">Credits and license</a>
 </p>
 
+<p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/window-dark.png">
   <img src="docs/bloom/window-light.png" alt="The Bloom window: bots, recent sessions and projects on the left, a chat with a Plan and an Execution card in the middle, files and a terminal on the right, and the use of CPU, RAM and disk at the bottom" width="100%">
 </picture>
+</p>
 
 You talk to agents such as Claude Code and Codex in Bloom. Each one works in your own projects, and you see what it does, what it changed and what it needs from you.
 
@@ -172,7 +174,7 @@ One design, Studio, light and dark. Bots, Recent sessions and Projects stand und
 </picture>
 </p>
 
-- **One sign for each state**, the same everywhere: a turning ring for working, a check mark for finished, a red exclamation mark for failed, an amber question sign for what needs you.
+- **One sign for each state** in every list: a turning ring for working, a check mark for finished, a red exclamation mark for failed, an amber question sign for what needs you.
 - **CPU, RAM and disk** of your Mac stand at the bottom. Rest the pointer on them to see what uses them.
 - **Quiet.** No updates by themselves, no usage data, and no question for a GitHub star.
 
