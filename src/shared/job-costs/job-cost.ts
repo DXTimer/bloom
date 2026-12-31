@@ -33,6 +33,7 @@ export type JobCost = JobCostSum & {
   workedMs: number
   agents: JobCostAgent[]
   /** The job's last turn in the chat it began in; the line stands there. */
+  endedAt: number
   lastTurnItemId: string
   lastUserItemId: string | null
 }

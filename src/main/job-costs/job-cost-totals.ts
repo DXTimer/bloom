@@ -175,6 +175,7 @@ export function jobCost(
     agentCount: agentCountOf(agents),
     workedMs: workedMs([...rows.turns, ...rows.dispatches]),
     agents,
+    endedAt: last.endedAt ?? last.startedAt,
     lastTurnItemId: last.turnItemId,
     lastUserItemId: last.userItemId,
     ...sumJobCosts(agents)

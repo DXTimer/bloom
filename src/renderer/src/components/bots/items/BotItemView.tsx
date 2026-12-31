@@ -42,6 +42,7 @@ import {
   useBotItemQuestionReveal,
   useScrollToInitialBotItemQuestion
 } from './comments/bot-item-comment-reveal'
+import { BotItemCostRow } from './BotItemCostRow'
 import { BotItemHeader } from './BotItemHeader'
 import { setBotItemsStatus } from './list/use-bot-items'
 import { useBotItemSnoozing } from './status/BotItemSnooze'
@@ -330,6 +331,7 @@ export function BotItemBody(
                                   title={chatTitle}
                                 />
                               </dd>
+                              <BotItemCostRow bot={bot} item={item} />
                               {item.doneMeans ? (
                                 <>
                                   <dt className="leading-[18px] text-muted-foreground">

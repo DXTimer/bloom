@@ -26710,7 +26710,12 @@
         "mcpAppsSearchMcp": "MCP Apps",
         "mcpAppsTitle": "Tool apps",
         "showMcpApp": "Show",
-        "showMcpAppLabel": "Show {{server}} apps"
+        "showMcpAppLabel": "Show {{server}} apps",
+        "jobCostsTitle": "What a job used",
+        "jobCostsCopy": "Show one line under a finished job with its agents, time and cost. Jobs under 2 minutes without other agents show none.",
+        "jobCostsSearchCost": "cost",
+        "jobCostsSearchLimit": "5-hour limit",
+        "jobCostsSearchWorkers": "workers"
       },
       "voice": {
         "dictationLanguage": {
@@ -35352,7 +35357,8 @@
         "description": "description",
         "doneMeans": "Done means",
         "title": "title",
-        "assignee": "Assignee"
+        "assignee": "Assignee",
+        "cost": "Cost"
       },
       "filter": {
         "clearAll": "Clear filters",
@@ -38112,5 +38118,48 @@
     "cli": {
       "ownTerminals": "In Bloom’s own terminals the same command is called orca."
     }
+  },
+  "jobCosts": {
+    "item": {
+      "soFar": "{{cost}} so far",
+      "shared": "Some jobs also served other items: of those only this item’s own workers count.",
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs"
+    },
+    "share": {
+      "underOne": "less than 1%",
+      "about": "about {{percent}}%"
+    },
+    "limit": {
+      "plain": "{{share}} of the 5-hour limit",
+      "provider": "{{provider}} {{share}}",
+      "providerOnComputer": "{{provider}} on {{computer}} {{share}}",
+      "several": "5-hour limits: {{shares}}",
+      "onComputer": "{{share}} of the 5-hour limit on {{computer}}"
+    },
+    "unknown": "cost not known",
+    "partUnknown": "part not known",
+    "time": {
+      "underMinute": "less than a minute",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes"
+    },
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "thisChat": "This chat",
+    "worker": "Worker",
+    "tries": "{{count}} tries",
+    "withOwnWorkers": "with its own workers: {{agents}}",
+    "onComputer": "on {{computer}}",
+    "note": {
+      "about": "“About”, because other chats used the same limit.",
+      "listPrices": "List prices; your bill can differ.",
+      "agentSilent": "Bloom could not read what this agent used.",
+      "someSilent": "Bloom could not read what every agent used."
+    },
+    "stopped": "Stopped",
+    "done": "Done"
   }
 }
