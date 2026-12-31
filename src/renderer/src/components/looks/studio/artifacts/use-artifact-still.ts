@@ -21,7 +21,7 @@ export function useStillKey(chat: FrontChat, artifact: NativeChatArtifact): stri
   ])
 }
 
-export type ShownStill = { url: string | null; width: number }
+export type ShownStill = { url: string; width: number }
 
 /** Undefined while it is looked up; null when none was taken yet. */
 export function useArtifactStill(key: string, wanted: boolean): ShownStill | null | undefined {
@@ -38,8 +38,8 @@ export function useArtifactStill(key: string, wanted: boolean): ShownStill | nul
         .then((still) => {
           if (live) {
             const before = url
-            url = still?.blob ? URL.createObjectURL(still.blob) : null
-            setShown({ key, still: still ? { url, width: still.width } : null })
+            url = still ? URL.createObjectURL(still.blob) : null
+            setShown({ key, still: still && url ? { url, width: still.width } : null })
             if (before) {
               URL.revokeObjectURL(before)
             }

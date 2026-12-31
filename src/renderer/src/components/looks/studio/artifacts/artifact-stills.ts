@@ -8,8 +8,7 @@ import {
 export type ArtifactStill = {
   key: string
   revision: string
-  /** Null for a page that drew nothing to see without its scripts. */
-  blob: Blob | null
+  blob: Blob
   /** CSS pixels it was taken at, so a larger place can take a sharper one. */
   width: number
   at: number
@@ -20,10 +19,15 @@ const MAX_STILLS = 600
 const MAX_WIDTH_PX = 640
 /** Inside the rounding of the box around it. */
 const CORNER = 6
-const BLANK_SAMPLE = 24
+/** Fine enough for a drawing of thin lines. */
+const BLANK_SAMPLE = 96
 const BLANK_SPREAD = 6
 
-const connect = indexedDbConnection(indexedDB, 'bloom-artifact-stills', 1, (db) => {
+const connect = indexedDbConnection(indexedDB, 'bloom-artifact-stills', 2, (db) => {
+  // Version 1 kept pictures of pages that were not drawn yet.
+  if (db.objectStoreNames.contains(STORE)) {
+    db.deleteObjectStore(STORE)
+  }
   db.createObjectStore(STORE, { keyPath: 'key' }).createIndex('at', 'at')
 })
 const listeners = new Map<string, Set<() => void>>()
@@ -59,23 +63,37 @@ async function saveArtifactStill(still: ArtifactStill): Promise<void> {
   listeners.get(still.key)?.forEach((listener) => listener())
 }
 
-/** One flat colour: nothing a person would recognize. */
-function isBlank(picture: ImageBitmap): boolean {
+/** One flat colour within the border of the place around it: nothing a person would recognize. */
+function isBlank(picture: ImageBitmap, border: number): boolean {
   const canvas = new OffscreenCanvas(BLANK_SAMPLE, BLANK_SAMPLE)
   const context = canvas.getContext('2d', { willReadFrequently: true })
   if (!context) {
     return false
   }
-  context.drawImage(picture, 0, 0, BLANK_SAMPLE, BLANK_SAMPLE)
+  context.drawImage(
+    picture,
+    border,
+    border,
+    picture.width - 2 * border,
+    picture.height - 2 * border,
+    0,
+    0,
+    BLANK_SAMPLE,
+    BLANK_SAMPLE
+  )
   const { data } = context.getImageData(0, 0, BLANK_SAMPLE, BLANK_SAMPLE)
   return data.every((value, index) => Math.abs(value - data[index % 4]!) <= BLANK_SPREAD)
 }
 
-/** Takes what stands in `clip` on screen; false when something covers it or nothing was drawn. */
+/** Resolves once the window has drawn; in one that draws nothing it waits. */
+export const drawnFrame = (): Promise<void> =>
+  new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn())))
+
+/** Takes what stands in `clip` on screen; `blank` keeps nothing, for the page may not be drawn yet. */
 export async function takeArtifactStill(
   clip: Element,
   page: { key: string; revision: string }
-): Promise<boolean> {
+): Promise<'taken' | 'blank' | 'covered'> {
   const capture = window.api.nativeChat.captureFrame
   const { x, y, width, height } = clip.getBoundingClientRect()
   const inset = Math.min(CORNER, width / 2, height / 2)
@@ -88,25 +106,27 @@ export async function takeArtifactStill(
       )
     )
   if (!capture || !visible) {
-    return false
+    return 'covered'
   }
   try {
     const shot = await capture({ x, y, width, height })
     const picture = await createImageBitmap(new Blob([new Uint8Array(shot.png)]))
+    if (isBlank(picture, (inset * picture.width) / width)) {
+      picture.close()
+      return 'blank'
+    }
     const scale = Math.min(1, MAX_WIDTH_PX / picture.width)
     const canvas = new OffscreenCanvas(
       Math.max(1, Math.round(picture.width * scale)),
       Math.max(1, Math.round(picture.height * scale))
     )
     canvas.getContext('2d')?.drawImage(picture, 0, 0, canvas.width, canvas.height)
-    const blob = isBlank(picture)
-      ? null
-      : await canvas.convertToBlob({ type: 'image/webp', quality: 0.85 })
+    const blob = await canvas.convertToBlob({ type: 'image/webp', quality: 0.85 })
     picture.close()
     await saveArtifactStill({ ...page, blob, width: Math.round(width), at: Date.now() })
-    return true
+    return 'taken'
   } catch {
-    return false
+    return 'blank'
   }
 }
 
