@@ -30,9 +30,9 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 
 ## Install
 
-**You need** a Mac with an Apple chip (M1 or newer) and macOS 13.4 or newer. For the agents: Claude Code, Codex or another one, with your own account.
+**You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-**[Download the newest Bloom][download]**: take the file that ends in `-arm64.dmg`.
+**[Download the newest Bloom][download]**: take the file that ends in `-arm64.dmg`. Is there no file on that page? Then the first DMG is not out yet, and you can [build Bloom yourself](#build-it-yourself).
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
 2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
@@ -42,9 +42,19 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 > [!NOTE]
 > macOS warns you because Bloom has no paid Apple certificate yet. Do this only with a DMG from the download page above. You can compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can forbid Open Anyway.
 
+> [!IMPORTANT]
+> **Open only projects you trust.** A project can bring commands along in its file `.claude/settings.json`. Those can run at once when an agent starts there, without a question, also when agents ask you first. So look at that file before you open a project of someone you do not know. This is so in every Bloom: from the DMG, and built yourself.
+
+**What agents may do.** An agent works on your Mac as you: it can run commands and change files.
+
+- **Bloom from the DMG:** on a new install, agents ask you first. A new bot starts its agent once, for its first message to you. After that it does nothing by itself, until you turn that on in its settings.
+- **Bloom you built yourself:** agents have full access from the start, and do not ask first. You can change that in the first steps, or later in **Settings > Agents**. A bot may also look around and tidy its memory by itself, until you turn that off in its settings.
+
+A few agents, such as Pi and Auggie, cannot ask at all. In either Bloom, give more freedom only in projects you trust.
+
 **Use your own logins.** Bloom comes empty, without accounts, chats or projects of anyone else. It uses the command line tools on your Mac, such as `claude`, `codex`, `git` and `gh`. Signed in to one of those in Terminal? Then you are in Bloom too. If not, Bloom asks you to sign in. You pay for your accounts as you do now.
 
-**Start.** Four short questions, which still say Orca, ask how you want to work, which agent, which look, and whether Bloom may notify you. You can change all of it later in Settings.
+**Start.** Four short questions ask how you want to work, which agent, which look, and whether Bloom may notify you. You can change all of it later in Settings.
 
 ### Update
 
@@ -200,10 +210,11 @@ A project that you add to both is the same folder: branches and worktrees you ma
 
 You need a Mac with an Apple chip and macOS 14 or newer, Xcode or its command line tools (`xcode-select --install`), 15 GB of free space and an internet connection. No sudo.
 
-Replace `ADDRESS` with the address behind the green **Code** button of this page. The folder has an older name, and has to be this one:
+The folder has an older name, and has to be this one:
 
 ```sh
-git clone --depth 1 ADDRESS ~/Applications/OrcaBlood/code
+git clone --depth 1 --branch dev/midego-main \
+  https://github.com/DXTimer/bloom.git ~/Applications/OrcaBlood/code
 ~/Applications/OrcaBlood/code/blood/mac/build.sh
 open ~/Applications/OrcaBlood/Bloom.app
 ```
@@ -223,7 +234,7 @@ The script works in seven steps. If one fails, it stops and says why, and you ca
 | The cards in a chat            | [`src/renderer/src/components/native-chat/turn-cards`](src/renderer/src/components/native-chat/turn-cards)                                    |
 | The scripts for the Mac        | [`blood/mac`](blood/mac)                                                                                                                      |
 
-You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026.
+You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026, and now contains Orca 1.4.328.
 
 ## Good to know
 
@@ -241,6 +252,6 @@ The sidebar is written in [Blood](https://github.com/anomalyco/blood), by Anomal
 
 Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That notice stays with this copy. The compiled sidebar contains Blood code, also under the MIT License; its notices are in [`resources/licenses/blood`](resources/licenses/blood). The notices of other bundled parts are in [`resources/licenses`](resources/licenses).
 
-<!-- DOWNLOAD ADDRESS: the only place to change. Put the owner and name of the repository in it; the link then always opens the newest release. -->
+<!-- DOWNLOAD ADDRESS: this link always opens the newest release. The clone command under Build it yourself has the address too. -->
 
-[download]: https://github.com/OWNER/REPOSITORY/releases/latest
+[download]: https://github.com/DXTimer/bloom/releases/latest
