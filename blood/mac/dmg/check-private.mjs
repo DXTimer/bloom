@@ -1,9 +1,8 @@
 // Stops the DMG when something of the person who made it is in the app.
 //   node check-private.mjs APP BUILD_FOLDER NAME...      looks for home folders, those names, keys and source maps
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 
@@ -33,13 +32,13 @@ const problems = new Map()
 const folders = new Map()
 let count = 0
 const note = (what, where) => problems.set(what, [...(problems.get(what) ?? []), where])
-function look(root, prefix) {
+function look(root) {
   for (const entry of readdirSync(root, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) {
       continue
     }
     const file = join(entry.parentPath, entry.name)
-    const shown = prefix + relative(root, file)
+    const shown = relative(root, file)
     if (FILES.test(shown)) {
       note('a file that does not belong there', shown)
     }
@@ -66,13 +65,11 @@ function look(root, prefix) {
     }
   }
 }
-look(app, '')
-const unpacked = mkdtempSync(join(tmpdir(), 'asar-'))
-try {
-  asar.extractAll(join(app, 'Contents/Resources/app.asar'), unpacked)
-  look(unpacked, 'app.asar/')
-} finally {
-  rmSync(unpacked, { recursive: true, force: true })
+look(app)
+// An asar is its files one after another, so their text was read above; their names stand in its list.
+const archive = join(app, 'Contents/Resources/app.asar')
+for (const name of asar.listPackage(archive).filter((each) => FILES.test(each))) {
+  note('a file that does not belong there', `app.asar${name}`)
 }
 const links = execFileSync('/usr/bin/find', [app, '-type', 'l', '-lname', '/*'], {
   encoding: 'utf8'
