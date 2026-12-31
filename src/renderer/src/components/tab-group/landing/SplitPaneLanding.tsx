@@ -41,6 +41,9 @@ import {
 import { LandingAgentResults, LandingDefaultAgentItem } from './split-pane-landing-agents'
 import { LandingFileResults } from './split-pane-landing-files'
 import { LandingItemShortcut, landingQueryMatches } from './split-pane-landing-item'
+import { matchNativeChatPaneShortcut } from '../../native-chat/pane/routing/native-chat-pane-shortcut'
+import { splitPart } from '../split-part'
+import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { PaneCard } from '../panel/PaneCard'
 import { PaneActions } from '../panel/pane-actions-slot'
 import { keepFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
@@ -226,6 +229,19 @@ export function SplitPaneLanding({
       surfaceClassName="bg-background"
       cardProps={{
         onKeyDown: (event) => {
+          const split = event.repeat
+            ? null
+            : matchNativeChatPaneShortcut(
+                event.nativeEvent,
+                getShortcutPlatform(),
+                useAppStore.getState().keybindings
+              )
+          if (split === 'right' || split === 'down') {
+            event.preventDefault()
+            event.stopPropagation()
+            splitPart(worktreeId, groupId, split)
+            return
+          }
           // cmdk changes selection after the Command key handler, before this event bubbles here.
           if (
             movesLandingHighlight(event) &&

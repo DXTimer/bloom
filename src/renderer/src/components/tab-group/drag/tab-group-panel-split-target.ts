@@ -4,6 +4,7 @@ import type {
   TabGroupLayoutNode
 } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import { isPaneColumnSplitDropNoOp } from '../../../../../shared/workspace-layout/tab-groups/pane-column-split-drop-no-op'
+import { hasSmallestPartSize, partRoom } from '../part-room'
 import { resolvePaneColumnEdgeZone, type PaneColumnSplitTarget } from './tab-drop-zone'
 import {
   canDropTabIntoPaneBody,
@@ -193,6 +194,13 @@ export function resolvePanelEdgePaneColumnSplit({
     ? resolvePaneColumnEdgeZone(panelRect, bodyRect, pointer, isSourcePane)
     : null
   if (!zone) {
+    return null
+  }
+  // Without room for two parts, the tab drops into this one.
+  if (
+    hasSmallestPartSize(worktreeId) &&
+    !partRoom(panelRect)[zone === 'left' || zone === 'right' ? 'right' : 'down']
+  ) {
     return null
   }
 

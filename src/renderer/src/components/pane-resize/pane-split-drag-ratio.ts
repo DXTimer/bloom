@@ -64,3 +64,18 @@ export function getDraggedSplitRatio({
 export function getSecondPaneMinRatioCap(secondPaneMinWidth: number, availablePx: number): number {
   return Math.max(MIN_SPLIT_RATIO, 1 - secondPaneMinWidth / availablePx)
 }
+
+/** Keeps both sides at their smallest size in px; a side that is smaller already can only grow. */
+export function clampRatioToSideSizes(
+  ratio: number,
+  startRatio: number,
+  sizes: { first: number; second: number } | undefined,
+  availablePx: number
+): number {
+  if (!sizes || availablePx < sizes.first + sizes.second) {
+    return ratio
+  }
+  const min = Math.min(startRatio, sizes.first / availablePx)
+  const max = Math.max(startRatio, 1 - sizes.second / availablePx)
+  return Math.min(max, Math.max(min, ratio))
+}
