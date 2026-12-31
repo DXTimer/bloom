@@ -40,8 +40,13 @@ say "1/7 Checking this Mac"
 xcodebuild -version > /dev/null 2>&1 || stop "Xcode is missing; its command line tools alone are not enough."
 [ -z "$(git -C "$code" status --porcelain)" ] || stop "there are changes that are not committed; the DMG is made from a commit."
 commit=$(git -C "$code" rev-parse HEAD)
-version=$(cat "$here/dmg/version.txt")
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "blood/mac/dmg/version.txt has to hold a version like 1.0.0."
+# The version is the date. A second one for the same day takes the next free day, so it always sorts after the last.
+published=$(cat "$here/dmg/published.txt")
+[[ $published =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "blood/mac/dmg/published.txt has to hold the last version that went out, like 2026.12.31."
+version=$(date +%Y.%-m.%-d)
+if [ "$(printf '%s\n' "$version" "$published" | sort -V | tail -n 1)" = "$published" ]; then
+  version=$(date -j -v+1d -f %Y.%m.%d "$published" +%Y.%-m.%-d)
+fi
 case "$work/" in *" "* | "$real"/*) stop "the build folder may not have a space in it, nor be in your home folder: $work" ;; esac
 [ ! -e "$work" ] || [ -f "$work/.made-by-bloom-dmg" ] || stop "$work was not made by this script; move it away."
 if [ -n "$signed" ]; then
@@ -66,7 +71,7 @@ keep=(HOME="$work/home" USER=bloom LOGNAME=bloom LANG=en_US.UTF-8 TMPDIR="$work/
   ORCA_BACKGROUND_LAUNCH=1 NODE_OPTIONS=--max-old-space-size=6144 CSC_IDENTITY_AUTO_DISCOVERY=false
   BLOOM_WITHOUT=feedback,orca-account BLOOM_FOR_OTHERS=1
   ORCA_MACOS_APP_NAME=Bloom ORCA_MACOS_BUNDLE_ID=blood.bloom.app ORCA_COMPUTER_MACOS_BUNDLE_ID=blood.bloom.app.computer-use
-  ORCA_SOURCE_COMMIT=$orca_commit ORCA_BUILD_COMMIT=${commit:0:12} BLOOM_DMG_OUT="$work/dist"
+  ORCA_SOURCE_COMMIT=$orca_commit ORCA_BUILD_COMMIT=${commit:0:12} BLOOM_DMG_OUT="$work/dist" BLOOM_VERSION="$version"
   PATH="$work/tools/node/bin:$work/tools/pnpm/node_modules/.bin:$work/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 if [ -n "$signed" ]; then
   keep+=(APPLE_ID="$APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_SPECIFIC_PASSWORD" APPLE_TEAM_ID="$APPLE_TEAM_ID"

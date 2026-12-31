@@ -87,9 +87,8 @@ export function updateGpuAccelerationAboutPanel(): void {
   app.setAboutPanelOptions(
     createGpuAccelerationAboutPanelOptions({
       appName: app.name,
-      appVersion: process.env.ORCA_BLOOD_VERSION
-        ? `${process.env.ORCA_BLOOD_VERSION} (Orca ${app.getVersion()})`
-        : app.getVersion(),
+      appVersion: app.getVersion(),
+      bloomVersion: process.env.ORCA_BLOOD_VERSION,
       platform: process.platform,
       gpuFallbackActive: state.gpuFallbackActiveThisLaunch,
       gpuFeatureStatus: state.gpuFeatureStatus

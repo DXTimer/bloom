@@ -90,7 +90,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 | Command     | `orca` in its own terminals; Settings can add it as `bloom` for others                          |
 | Updates     | off: it never looks for, fetches or installs an Orca                                            |
 
-**Version.** `dmg/version.txt` holds Bloom's own version, three numbers: the first for a big change, the second for something new, the third for repairs. Raise it before each DMG you share. Orca's version stays inside the app, because servers and phones compare it; About shows both.
+**Version.** The date on which `dmg.sh` runs, as year.month.day without zeros in front: 2026.12.31. After publishing a DMG, put its version in `dmg/published.txt`: a second one on that day then takes the next free day, 2027.1.1, so it sorts after the first everywhere. Bloom and Bloom Dev show the date on which their app was made (`make-app.sh`). Orca's version stays inside the app, because servers and phones compare it; About shows both.
 
 **Icon.** The app, its helpers and the DMG take `icon.icns`, `icon.car` and `icon-dark.png` from this folder, the same as Bloom. `dmg/background.png` comes from `dmg/draw-background.swift`.
 
@@ -123,12 +123,12 @@ The part for a README of a repository.
 >
 > **Install**
 >
-> 1. Open `Bloom-1.0.0-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
+> 1. Open `Bloom-2026.12.31-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
 > 2. Open Bloom. The first time macOS says: _"Bloom" Not Opened. Apple could not verify "Bloom" is free of malware that may harm your Mac or compromise your privacy._ Click **Done**, not Move to Trash. It says this because Bloom has no paid Apple certificate yet.
 > 3. Open System Settings, Privacy & Security, and scroll down to Security. Next to _"Bloom" was blocked to protect your Mac_, click **Open Anyway**. The button is there for about an hour after step 2.
 > 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
 >
-> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-1.0.0-arm64.dmg`. A company Mac can forbid Open Anyway.
+> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-2026.12.31-arm64.dmg`. A company Mac can forbid Open Anyway.
 >
 > **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >
@@ -140,7 +140,7 @@ The part for a README of a repository.
 >
 > **What it changes for your agents.** To see when an agent works, waits or is done, Bloom adds small scripts to the settings of the agents you have, at its first start. For Claude Code these are hooks and, if you have none, a status line in `~/.claude/settings.json` (your old file stays beside it as `.bak`), a key in `~/.claude/keybindings.json` and `~/.claude/orca-agent-view.json`; for Codex `~/.codex/hooks.json` and lines in `~/.codex/config.toml`. Bloom also marks the folders in which you start an agent as trusted, in `~/.claude.json` and `~/.codex/config.toml`. Other agents get the like in their own folder. The scripts themselves stand in `~/.orca/agent-hooks`, which an installed Orca uses too: Bloom adds what is missing there and leaves scripts alone that it did not write. Turn it off in Settings, Agents, Agent status hooks.
 >
-> **What it leaves out.** There is no Orca account in this Bloom, so nothing that needs one: no public links for pages, bots or skills, no bots in Slack, Discord, Linear or GitHub through Orca Cloud, and no reaching your Mac from the phone outside your own Wi-Fi or Tailscale, nor notifications on it. Bloom sends no feedback, crash reports or usage data. It does fetch the list of plugins, rules for reading agents and their newest versions from the internet. The agents themselves talk to their own makers, as in Terminal.
+> **What it leaves out.** There is no Orca account in this Bloom, so nothing that needs one: no public links for pages, bots or skills, no bots in Slack, Discord, Linear or GitHub through Orca Cloud, and no reaching your Mac from the phone outside your own Wi-Fi or Tailscale. Bloom sends no notifications to a phone. Version 1.0.0 still did that through Orca, with the start of the agent's answer. Bloom sends no feedback, crash reports or usage data. It does fetch the list of plugins, rules for reading agents and their newest versions from the internet. The agents themselves talk to their own makers, as in Terminal.
 >
 > **In Terminal.** Bloom's own terminals have the command `orca`. Settings can add it to your other terminals under the name `bloom`.
 >

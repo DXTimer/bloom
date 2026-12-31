@@ -1,7 +1,9 @@
+import { orcaVersionLabel } from '../../shared/bloom/bloom-build'
 import { translateMain } from '../i18n/main-i18n'
 export type GpuAccelerationAboutPanelOptions = {
   appName: string
   appVersion: string
+  bloomVersion?: string
   platform: NodeJS.Platform
   gpuFallbackActive: boolean
   gpuFeatureStatus: Pick<Electron.GPUFeatureStatus, 'gpu_compositing'> | null
@@ -37,6 +39,7 @@ export function describeGpuAcceleration(
 export function createGpuAccelerationAboutPanelOptions({
   appName,
   appVersion,
+  bloomVersion,
   platform,
   gpuFallbackActive,
   gpuFeatureStatus
@@ -47,7 +50,9 @@ export function createGpuAccelerationAboutPanelOptions({
   const words = `Bloom is based on Orca.\n${status}`
   return {
     applicationName: appName,
-    applicationVersion: appVersion,
+    applicationVersion: bloomVersion || appVersion,
+    // macOS puts this in brackets behind the version, and else the build number: the date a second time.
+    ...(bloomVersion ? { version: orcaVersionLabel(appVersion) } : {}),
     ...(platform === 'linux' ? { copyright: words } : { credits: words })
   }
 }

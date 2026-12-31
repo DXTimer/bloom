@@ -33,6 +33,7 @@ if (!root || homedir() !== join(root, 'home')) {
   }
   app.setName(require('./package.json').productName)
   app.setName = () => {}
+  process.env.ORCA_BLOOD_VERSION = require('./package.json').version
   app.setVersion(JSON.parse(readFileSync(join(code, 'package.json'), 'utf8')).version)
   app.setAppPath(code)
   process.chdir(home)

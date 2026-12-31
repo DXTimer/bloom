@@ -1,18 +1,22 @@
 // Takes the addresses of Orca's services out of the source, before anything is built from it.
 //   node blood/mac/dmg/services-off.mjs      (dmg.sh runs this in its own checkout, never in yours)
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
 import { OFF } from './services.mjs'
 
 const code = resolve(import.meta.dirname, '../../..')
-const files = ['src', 'mobile/src', 'mobile/app'].flatMap((folder) =>
-  readdirSync(join(code, folder), { withFileTypes: true, recursive: true })
-    .filter((each) => each.isFile() && /\.(ts|tsx|js|mjs|cjs|json)$/.test(each.name))
-    .filter(
-      (each) => !/\.test\.|fixture/.test(each.name) && !each.parentPath.includes('node_modules')
-    )
-    .map((each) => join(each.parentPath, each.name))
-)
+// From git, because reading the folders follows the links between installed packages without end.
+const files = execFileSync('git', ['ls-files', '-z', 'src', 'mobile/src', 'mobile/app'], {
+  cwd: code,
+  encoding: 'utf8',
+  maxBuffer: 64 * 1024 * 1024
+})
+  .split('\0')
+  .filter((file) => /\.(ts|tsx|js|mjs|cjs|json)$/.test(file) && !/\.test\./.test(file))
+  .filter((file) => !basename(file).includes('fixture'))
+  .map((file) => join(code, file))
+  .filter((file) => lstatSync(file).isFile())
 const found = new Map(OFF.map(([from]) => [from, 0]))
 for (const file of files) {
   const before = readFileSync(file, 'utf8')
