@@ -49,31 +49,31 @@ One sign per state, the same everywhere. Each has a text for screen readers and 
 
 Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/studio.css`, its panels in `looks/panels.css`, and its parts in `components/looks/studio/`. Blood draws the lists of bots and projects from `blood/sidebar/theme.blood`, `sidebar.blood` and `icons.blood`; a size that both draw has to change in both.
 
-| What                 | Value                                                                                                                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                                   |
-| Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                                     |
-| Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                             |
-| Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers        |
-| Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                         |
-| Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                        |
-| Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                          |
-| Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                                      |
-| Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                          |
-| Header buttons       | 24px with a 14px icon                                                                                                                                          |
-| Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks         |
-| Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                              |
-| Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                                |
-| Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                          |
-| Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                                     |
-| Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                                    |
-| Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings            |
-| Selected row         | `--worktree-sidebar-accent` `#ffe9e5` with `#a92f23`, dark `#43241f` with `#ff9d90`; that ink is also `--studio-accent-ink` and `--text-link`                  |
-| Needs the owner      | amber, `--agent-question`: `#c96a00`, dark `#ffa034`; its text `--agent-question-text` `#944a00`, dark `#ffc27d`                                               |
-| Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                                |
-| Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                       |
-| Name in the top bar  | the flower of the brand kit, 22px by 17px, `resources/bloom/flower-color-light.svg` and `flower-color-dark.svg`; its backgrounds, fonts and icons are not used |
-| Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                       |
+| What                 | Value                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
+| Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
+| Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
+| Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
+| Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
+| Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
+| Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
+| Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
+| Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
+| Header buttons       | 24px with a 14px icon                                                                                                                                   |
+| Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks  |
+| Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
+| Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
+| Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
+| Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
+| Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |
+| Selected row         | `--worktree-sidebar-accent` `#ffe9e5` with `#a92f23`, dark `#43241f` with `#ff9d90`; that ink is also `--studio-accent-ink` and `--text-link`           |
+| Needs the owner      | amber, `--agent-question`: `#c96a00`, dark `#ffa034`; its text `--agent-question-text` `#944a00`, dark `#ffc27d`                                        |
+| Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                         |
+| Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                |
+| Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
+| Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
 ## Deep dives
 
