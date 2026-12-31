@@ -137,8 +137,8 @@ module.exports = {
     iconSize: 104,
     window: { width: 560, height: 380 },
     contents: [
-      { x: 150, y: 170 },
-      { x: 410, y: 170, type: 'link', path: '/Applications' }
+      { x: 150, y: 198 },
+      { x: 410, y: 198, type: 'link', path: '/Applications' }
     ]
   }
 }
