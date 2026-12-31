@@ -70,6 +70,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); its last line is that worker's CPU and RAM, which stand in no list            |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |

@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { focusAnswerCard } from '@/components/bots/answer-card/answer-card'
+import { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card-hold'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
@@ -109,17 +111,19 @@ function WorkerDockRowDetailsCard({ details }: { details: WorkerDockRowDetails }
 
 type CardSide = 'left' | 'right' | 'top'
 
-// The card's width, its gap from the row and the window's edge.
-const SIDE_ROOM = 256 + 12 + 8
+const CARD_WIDTH = 256
+const WORKER_CARD_WIDTH = 360
+// Its gap from the row and the window's edge.
+const BESIDE = 12 + 8
 
 const CHAT_LOOK = ['--chat-font-family', '--chat-font-size', '--chat-ui-font-size'] as const
 
 type CardPlace = { side: CardSide; look: React.CSSProperties }
 
-/** Beside the list where it fits, else over the rows above; in the row's own chat font and size,
- *  which the card, drawn outside the chat, does not inherit. */
-function cardPlace(row: HTMLElement): CardPlace {
+/** Beside the list where it fits, else over the rows above; in the row's own chat font and size, which the card, drawn outside the chat, does not inherit. */
+function cardPlace(row: HTMLElement, width: number): CardPlace {
   const { left, right } = row.getBoundingClientRect()
+  const room = width + BESIDE
   const chat = getComputedStyle(row)
   const look = Object.fromEntries(
     CHAT_LOOK.flatMap((name) => {
@@ -128,46 +132,81 @@ function cardPlace(row: HTMLElement): CardPlace {
     })
   )
   return {
-    side: window.innerWidth - right >= SIDE_ROOM ? 'right' : left >= SIDE_ROOM ? 'left' : 'top',
+    side: window.innerWidth - right >= room ? 'right' : left >= room ? 'left' : 'top',
     look
   }
 }
 
-/** The rest of a one-line row, beside the list on hover or keyboard focus. Read-only: opening the
- *  row shows it all, and the row's own label and description already say it. */
+/** The rest of a one-line row, beside the list on hover or keyboard focus. `details` are read-only: opening
+ *  the row shows them all, and the row's own label and description already say them. A worker's card can
+ *  be gone into, by pointer or with Right Arrow, for a question is answered in it. */
 export function WorkerDockRowHoverCard({
   details,
+  worker,
   children
 }: {
   /** Null when the row already shows everything. */
   details: WorkerDockRowDetails | null
+  worker?: ((close: () => void) => React.ReactNode) | null
   children: React.ReactNode
 }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const [{ side, look }, setPlace] = useState<CardPlace>({ side: 'right', look: {} })
   const trigger = useRef<HTMLAnchorElement>(null)
+  const isWorker = Boolean(worker)
+  const change = useCallback(
+    (next: boolean): void => {
+      if (next && trigger.current) {
+        setPlace(cardPlace(trigger.current, isWorker ? WORKER_CARD_WIDTH : CARD_WIDTH))
+      }
+      setOpen(next)
+    },
+    [isWorker]
+  )
+  const hold = useAnswerCardHold(change)
+  const place = {
+    side,
+    align: side === 'top' ? ('end' as const) : ('start' as const),
+    sideOffset: side === 'top' ? 4 : 12,
+    collisionPadding: 8
+  }
   return (
     <HoverCard
-      open={open && details !== null}
-      onOpenChange={(next) => {
-        if (next && trigger.current) {
-          setPlace(cardPlace(trigger.current))
-        }
-        setOpen(next)
-      }}
+      open={open && (isWorker || details !== null)}
+      onOpenChange={worker ? hold.onOpenChange : change}
       openDelay={400}
-      closeDelay={0}
+      // A worker's: shorter than the next row's card takes to open, long enough to cross the gap.
+      closeDelay={worker ? 250 : 0}
     >
-      <HoverCardTrigger asChild ref={trigger}>
+      <HoverCardTrigger
+        asChild
+        ref={trigger}
+        aria-keyshortcuts={worker ? 'ArrowRight' : undefined}
+        onKeyDown={(event) => {
+          const { altKey, ctrlKey, metaKey, shiftKey } = event
+          const isPlain = !(altKey || ctrlKey || metaKey || shiftKey)
+          if (worker && open && isPlain && event.key === 'ArrowRight' && focusAnswerCard()) {
+            event.preventDefault()
+            event.stopPropagation()
+          }
+        }}
+      >
         {children}
       </HoverCardTrigger>
-      {details ? (
+      {worker ? (
+        <HoverCardContent
+          {...place}
+          variant="workspace-details"
+          // Portal clicks still bubble to the row through React.
+          onClick={(event) => event.stopPropagation()}
+          {...hold.content}
+        >
+          {worker(() => setOpen(false))}
+        </HoverCardContent>
+      ) : details ? (
         <HoverCardContent
           aria-hidden="true"
-          side={side}
-          align={side === 'top' ? 'end' : 'start'}
-          sideOffset={side === 'top' ? 4 : 12}
-          collisionPadding={8}
+          {...place}
           variant="chat-row-details"
           // The list closes when the pointer leaves it, so the card is never somewhere to go.
           className="pointer-events-none"

@@ -35873,7 +35873,9 @@
       "finishedOn": "Finished {{day}}",
       "permissionCommand": "Asks permission to run a command",
       "permissionFile": "Asks permission to change a file",
-      "permission": "Asks for your permission"
+      "permission": "Asks for your permission",
+      "cpu": "CPU {{value}}",
+      "ram": "RAM {{value}}"
     }
   },
   "plugins": {
