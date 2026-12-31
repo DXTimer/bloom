@@ -5,21 +5,25 @@ const PEEK_OPEN_DELAY_MS = 300
 // Long enough to cross the gap between the trigger and the popover.
 const PEEK_CLOSE_DELAY_MS = 200
 
-/** Resting on the trigger peeks; a click, or using the popover, pins it open until it is dismissed. */
-export function useResourcePopoverPeek({
+/** A status bar popover's open state. Resting on the trigger peeks; a click, or using the popover, pins it open until it is dismissed. */
+export function useStatusBarPeek({
   open,
   setOpen,
   pinned,
   setPinned,
-  focusContent
+  focusContent,
+  clickTakesFocus = false
 }: {
   open: boolean
   setOpen: (open: boolean) => void
   pinned: boolean
   setPinned: (pinned: boolean) => void
   focusContent: () => void
+  /** For a menu, whose arrow keys work after a click too. */
+  clickTakesFocus?: boolean
 }) {
   const openedByKeyboard = useRef(false)
+  const peeked = useRef(false)
   const timer = useRef<number | undefined>(undefined)
   const cancel = (): void => window.clearTimeout(timer.current)
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -27,6 +31,7 @@ export function useResourcePopoverPeek({
   const peek = useLatestHandler(() => {
     if (!open) {
       openedByKeyboard.current = false
+      peeked.current = true
       setPinned(false)
       setOpen(true)
     }
@@ -63,9 +68,10 @@ export function useResourcePopoverPeek({
           return
         }
         openedByKeyboard.current = event.detail === 0
+        peeked.current = false
         pin()
         setOpen(true)
-        if (open && openedByKeyboard.current) {
+        if (open && (clickTakesFocus || openedByKeyboard.current)) {
           focusContent()
         }
       }
@@ -76,9 +82,9 @@ export function useResourcePopoverPeek({
       onPointerDownCapture: pin,
       onKeyDownCapture: pin
     },
-    /** A keyboard open moves focus in; a peek or a click leaves it where the person was working. */
+    /** A keyboard open moves focus in; a peek leaves it where the person was working. */
     onOpenAutoFocus: (event: Event): void => {
-      if (!openedByKeyboard.current) {
+      if (peeked.current || !(clickTakesFocus || openedByKeyboard.current)) {
         event.preventDefault()
       }
     }

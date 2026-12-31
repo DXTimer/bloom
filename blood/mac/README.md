@@ -52,7 +52,12 @@ The flower of the owner's brand kit, on a white tile in light mode and a navy on
 | `icon.icns`                        | older systems and disk images: the light icon, with a larger flower at 16 and 32 pixels       |
 | `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
 
-What the app shows inside is in `resources/bloom`.
+What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
+
+- `flower-light.svg`, `flower-dark.svg`: the flower beside the name in the top bar.
+- `tile-name-light.svg`, `tile-name-dark.svg`: the tile with the word Bloom in it, for the start page and other places of 96 pixels or more. Never for the Dock, Finder, the menu bar or the top bar.
+
+`docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
 

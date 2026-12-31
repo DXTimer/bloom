@@ -6861,13 +6861,11 @@
             "notChecked": "아직 사용량 데이터 없음",
             "earlierReading": "{{time}}에 확인한 이전 값",
             "modelWeeklyLimit": "{{model}} 주간 한도: {{usage}}",
-            "resetsIn": "{{duration}} 후 초기화",
             "refreshProvider": "{{provider}} 사용량 새로고침",
             "refreshing": "새로고침 중…",
             "apiSpendTokens": "{{tokens}} 토큰",
             "apiKeyEstimate": "API 키 · 추정치",
-            "apiSpendToday": "오늘 {{value}}",
-            "resetAt": "{{time}}에 초기화"
+            "apiSpendToday": "오늘 {{value}}"
           },
           "RemoteServerUpdateStatusSegment": {
             "updating": "{{value0}}/{{value1}} 업데이트 중",

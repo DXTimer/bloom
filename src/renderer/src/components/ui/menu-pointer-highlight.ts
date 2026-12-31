@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
-import { OPEN_NESTED_POPUP_TRIGGER_SELECTOR } from './menu-item-focus-guard'
+import { MENU_PEEK_ATTRIBUTE, OPEN_NESTED_POPUP_TRIGGER_SELECTOR } from './menu-item-focus-guard'
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
 const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]'
@@ -28,6 +28,7 @@ function isEditableFocused(): boolean {
 function syncMenuHighlightAtPoint(content: HTMLElement, x: number, y: number): void {
   if (
     content.getAttribute('data-state') === 'closed' ||
+    content.hasAttribute(MENU_PEEK_ATTRIBUTE) ||
     isEditableFocused() ||
     content.querySelector(OPEN_NESTED_POPUP_TRIGGER_SELECTOR)
   ) {
