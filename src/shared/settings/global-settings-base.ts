@@ -179,8 +179,6 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     showProjectsSection?: boolean
     showBotsSection?: boolean
     showThreadsSection?: boolean
-    /** Studio's Usage panel in the right column. On unless turned off. */
-    showUsagePanel?: boolean
     /** New profiles wait for the first upgrade before showing the sidebar shortcut. */
     sidebarSectionsIntro?: SidebarSectionsIntro
     providerAccountOrder?: ProviderAccountOrder

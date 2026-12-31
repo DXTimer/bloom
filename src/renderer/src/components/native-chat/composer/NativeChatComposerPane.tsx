@@ -5,7 +5,6 @@ import { forwardRef, useCallback, useContext, useLayoutEffect, useRef } from 're
 import { NativeChatMarkdownImageOwnerContext } from '../media/images/native-chat-markdown-image-owner'
 import { useNativeChatComposerCaret } from './editor/use-native-chat-composer-caret'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
-import { usePublishNativeChatContextUsage } from '../usage/native-chat-context-usage-view'
 import { useNativeChatContextUsageSummary } from '../usage/use-native-chat-context-usage-summary'
 import { useNativeChatDraft } from '../drafts/use-native-chat-draft'
 import { useNativeChatDraftEvents } from './editor/use-native-chat-draft-events'
@@ -372,7 +371,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     const workspace = useWorkspaceProps(terminalTabId, structuredTransport, isWorking)
     const dict = Dictation.useNativeChatDictation(textareaRef, disabled)
     const contextUsage = useNativeChatContextUsageSummary(structuredTransport)
-    usePublishNativeChatContextUsage(structuredTransport?.sessionId, contextUsage)
     const hasNotices = up.notices.length > 0
     useLayoutEffect(() => {
       const sibling = root.current?.parentElement

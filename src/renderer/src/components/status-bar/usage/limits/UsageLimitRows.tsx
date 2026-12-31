@@ -2,7 +2,7 @@ import { UsageMeterRow } from './UsageMeterRow'
 import { usePercentText } from './use-percent-text'
 import type { UsageLimit } from './usage-limits'
 
-/** An agent's limits, the same in Studio's Usage panel and in the status bar's Usage menu. */
+/** An agent's limits, each with its bar. */
 export function UsageLimitRows({ limits }: { limits: readonly UsageLimit[] }): React.JSX.Element {
   const percentText = usePercentText()
   return (

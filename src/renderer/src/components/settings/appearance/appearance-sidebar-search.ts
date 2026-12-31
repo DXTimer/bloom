@@ -19,19 +19,6 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
   ])
 }))
 
-export const getUsagePanelEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
-  title: translate('settings.usagePanel.title', 'Usage panel'),
-  description: translate(
-    'settings.usagePanel.description',
-    "The limits of your agents' plans, the open chat and this computer, in the right column."
-  ),
-  keywords: searchKeywords([
-    ['studio.usage.title', 'Usage'],
-    ['auto.components.settings.appearance.search.648eeada79', 'hide'],
-    ['auto.components.settings.appearance.search.ac79fe4a04', 'show']
-  ])
-}))
-
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(
     'auto.components.settings.appearance.search.leftSidebarAppearance.0a5d3677f0',
@@ -171,6 +158,5 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ])
   },
   getSidebarSectionsEntry(),
-  getUsagePanelEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])

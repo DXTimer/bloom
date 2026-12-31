@@ -26,7 +26,7 @@ export function UsageMeterRow({
   const passed =
     passedPercent === null
       ? null
-      : t('studio.usage.passed', '{{percent}}% of the time has passed', {
+      : t('statusBar.usage.passed', '{{percent}}% of the time has passed', {
           percent: Math.round(passedPercent)
         })
   const bar =
@@ -68,7 +68,7 @@ export function UsageMeterRow({
           </span>
         )}
         {high ? (
-          <span className="sr-only">{t('studio.usage.nearlyUsedUp', 'nearly used up')}</span>
+          <span className="sr-only">{t('statusBar.usage.nearlyUsedUp', 'nearly used up')}</span>
         ) : null}
         {passed ? <span className="sr-only">{passed}</span> : null}
       </div>

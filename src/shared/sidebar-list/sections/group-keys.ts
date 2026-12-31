@@ -27,9 +27,6 @@ export const TERMINAL_PANEL_GROUP_KEY = 'terminal-panel'
 /** Studio's Artifacts panel, above it. */
 export const ARTIFACTS_PANEL_GROUP_KEY = 'artifacts-panel'
 
-/** Studio's Usage panel, between them. It starts folded, so its key says that it is open. */
-export const USAGE_PANEL_OPEN_GROUP_KEY = 'usage-panel-open'
-
 /** Repo, project, and project-group headers; never status, PR, pinned, lineage, or host sections. */
 export function isProjectSectionGroupKey(key: string): boolean {
   return /^(?:repo|project):/.test(key) || isProjectGroupHeaderKey(key)
@@ -51,7 +48,6 @@ export function isWholeListGroupKey(key: string): boolean {
     RECENT_SESSIONS_GROUP_KEY,
     TERMINAL_PANEL_GROUP_KEY,
     ARTIFACTS_PANEL_GROUP_KEY,
-    USAGE_PANEL_OPEN_GROUP_KEY,
     ALL_GROUP_KEY
   ].includes(key)
 }
