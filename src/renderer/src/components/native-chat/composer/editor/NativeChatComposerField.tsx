@@ -88,7 +88,6 @@ export function NativeChatComposerField({
   goalMode,
   agent,
   launchPrompt,
-  workspaceFooter,
   sideChat
 }: NativeChatComposerFieldProps): React.JSX.Element {
   const t = useTranslate()
@@ -232,7 +231,13 @@ export function NativeChatComposerField({
       data-composer-field={launch ? undefined : ''}
       className={cn(!launch && '@container/composer-field shrink-0', docked && 'bg-chat-pane')}
     >
-      <div className={docked ? 'native-chat-composer-gutter pt-2 pb-4' : undefined}>
+      <div
+        className={
+          docked
+            ? 'native-chat-composer-gutter pt-2 pb-[var(--look-gap,calc(var(--spacing)*4))]'
+            : undefined
+        }
+      >
         <div
           className={cn('relative w-full', docked && 'mx-auto max-w-(--chat-content-max-width)')}
         >
@@ -422,7 +427,6 @@ export function NativeChatComposerField({
               />
             </div>
           </div>
-          {workspaceFooter}
         </div>
       </div>
     </div>

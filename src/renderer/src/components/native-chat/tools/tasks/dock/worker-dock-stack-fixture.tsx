@@ -1,3 +1,6 @@
+import { NativeChatComposerDetailsPortal } from '../../../composer/controls/composer-details-slot'
+import { COMPOSER_DETAILS_FIXTURE_TAB } from '../../../composer/controls/composer-details-fixture-store'
+import { NativeChatComposerWorkspace } from '../../../composer/controls/NativeChatComposerWorkspace'
 import { useRef, useState, type RefObject } from 'react'
 import { NativeChatThreadGoalBanner } from '../../../session/goals/NativeChatThreadGoalBanner'
 import { NativeChatFindBar } from '../../../viewport/find/NativeChatFindBar'
@@ -140,6 +143,9 @@ const ime = { isComposing: () => false, ownsKeyDown: () => false, reset: noop, s
 export function RealComposer() {
   return (
     <div data-native-chat-composer-scope="fixture:dock-alignment">
+      <NativeChatComposerDetailsPortal>
+        <NativeChatComposerWorkspace terminalTabId={COMPOSER_DETAILS_FIXTURE_TAB} />
+      </NativeChatComposerDetailsPortal>
       <NativeChatComposerField
         draftScopeKey="fixture:dock-alignment"
         textareaRef={{ current: null }}
