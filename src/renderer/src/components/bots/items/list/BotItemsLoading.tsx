@@ -39,8 +39,8 @@ export function BotItemsLoading({
       {TITLE_WIDTHS.map((width) => (
         // BotItemRow's geometry: px-2 py-1 around a 20 px line, the status slot w-4, then gap-2.
         <div key={width} aria-hidden className="flex items-center gap-2 px-2 py-1">
-          <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-            <span className={cn(BAR, 'size-2 rounded-full')} />
+          <span className="flex h-5 w-4 shrink-0 items-center justify-start">
+            <span className={cn(BAR, 'size-2.5 rounded-full')} />
           </span>
           <span className="flex min-w-0 flex-1 items-center">
             {/* BotItemNumberColumn's width at three digits, so titles start where #123's do. */}

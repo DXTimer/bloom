@@ -209,7 +209,7 @@ export function BotChatsTab({
             <OfflineHeader bot={bot} />
           </div>
         ) : null}
-        <div className="shrink-0 px-2.5 pb-2">
+        <div className="shrink-0 px-4 pb-2">
           <div ref={searchField} className="relative min-w-0">
             <span className="pointer-events-none absolute top-1/2 left-2.5 flex size-3.5 -translate-y-1/2 text-muted-foreground">
               <Search
@@ -287,7 +287,7 @@ export function BotChatsTab({
         </div>
         <div
           ref={scroller}
-          className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pt-0.5 pb-3"
+          className="bot-sidebar-scrollbar min-h-0 flex-1 overflow-y-auto pl-2 pt-0.5 pb-3"
         >
           <fieldset disabled={offline} aria-busy={search?.pending} className="contents">
             {!searching && chats.length === 0 && tree.state !== 'ready' ? (

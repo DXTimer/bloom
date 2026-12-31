@@ -214,7 +214,7 @@ function UpNextRow({ bot, item }: { bot: Bot; item: Suggestion }): React.JSX.Ele
           }
         >
           {/* The slot stays without a source so every title in the panel starts at one edge. */}
-          <span className="flex h-5 w-4 shrink-0 items-center justify-center text-muted-foreground">
+          <span className="flex h-5 w-4 shrink-0 items-center justify-start text-muted-foreground">
             {Icon ? <Icon className="size-3.5" /> : null}
           </span>
           <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">

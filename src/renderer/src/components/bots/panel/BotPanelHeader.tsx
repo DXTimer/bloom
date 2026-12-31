@@ -226,7 +226,8 @@ export function BotPanelHeader({
         )}
       </div>
       {search || filter || !readOnly ? (
-        <div className="flex shrink-0 items-center gap-1">
+        // The last button's icon, not its box, stands on the panel's edge.
+        <div className="-mr-1.5 flex shrink-0 items-center gap-1">
           {search}
           {filter}
           {readOnly ? null : (

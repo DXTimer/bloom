@@ -143,7 +143,7 @@ export function NeedRow({
         BOT_ITEM_ROW_FOCUS_RING
       )}
     >
-      <span className="flex h-5 w-4 shrink-0 items-center justify-center">
+      <span className="flex h-5 w-4 shrink-0 items-center justify-start">
         <NeedGlyph kind={kind} />
       </span>
       {face ? <BotItemRowFace bot={face} /> : null}

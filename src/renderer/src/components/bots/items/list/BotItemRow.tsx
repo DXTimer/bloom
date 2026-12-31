@@ -200,7 +200,7 @@ function BotItemRowView({
         selected && 'bg-accent'
       )}
     >
-      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
+      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-start">
         <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
           <BotItemStatusIcon status={item.status} stale={stale || snoozed} />
         </span>
@@ -257,6 +257,8 @@ function BotItemRowView({
                 <span
                   className={cn(
                     'flex shrink-0 items-center gap-2',
+                    // Without the age, its gap goes to the title too.
+                    !person && !snoozed && '@max-[284px]:hidden',
                     !closed &&
                       'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
                   )}
