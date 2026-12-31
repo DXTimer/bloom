@@ -22,6 +22,7 @@ import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/ri
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
 import { StudioRightColumn } from '../components/looks/studio/StudioRightColumn'
+import { useSplitCards } from '../components/looks/studio/use-split-cards'
 import { StartPageSidebarTour } from '../components/contextual-tours/StartPageSidebarTour'
 import Sidebar from '../components/sidebar/index'
 import { UnifiedThreads } from '../components/sidebar/threads/unified/sections'
@@ -247,6 +248,7 @@ export function AppWorkspaceShell(props: {
     [setOpenWithFocus]
   )
 
+  const splitCards = useSplitCards(layout.studio && layout.terminalWorkbenchVisible)
   const leftListOpen = layout.showSidebar && layout.sidebarOpen
   // Without a docked left rail or open sidebar, inset the card's left edge so its rounded corners stay framed.
   const insetCardLeft =
@@ -338,6 +340,7 @@ export function AppWorkspaceShell(props: {
                 data-shell-card-below-header={cardBelowHeader ? '' : undefined}
                 data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
                 data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
+                data-split-cards={splitCards ? '' : undefined}
                 data-shell-card-page={layout.terminalWorkbenchVisible ? undefined : ''}
                 style={cardLeftTint}
               >

@@ -77,4 +77,103 @@
   [data-workspace-shell-content]::after {
     content: none;
   }
+
+  /* A split: each part is a panel of its own, so the panel around them goes. */
+  [data-workspace-shell-content][data-split-cards][data-split-cards] {
+    border-width: 0;
+    border-radius: 0;
+    background: transparent;
+
+    .tab-group-canvas {
+      background: transparent;
+    }
+
+    [data-teammate-viewing-row] {
+      margin-bottom: var(--look-gap);
+      border: 1px solid var(--look-line);
+      border-radius: var(--look-radius);
+    }
+  }
+
+  [data-workspace-shell-content] .tab-group-canvas [data-split-group] {
+    border: 1px solid var(--look-line);
+    border-radius: var(--look-radius);
+    background-color: var(--look-panel);
+  }
+
+  /* The panes lie over their part from outside it, so they round the same corners. */
+  [data-workspace-shell-content]
+    [data-flush-edges]:not([data-single-group-frame], [data-split-group]) {
+    --pane-rim-bottom-left: calc(var(--look-radius) - 1px);
+    --pane-rim-bottom-right: calc(var(--look-radius) - 1px);
+
+    border-radius: 0 0 calc(var(--look-radius) - 1px) calc(var(--look-radius) - 1px);
+
+    [data-pane-card] {
+      border-radius: 0 0 var(--look-radius) var(--look-radius);
+    }
+  }
+
+  /* The space between two parts resizes them: no line, only a short grip under the pointer. */
+  [data-workspace-shell-content] .tab-group-canvas .tab-group-split-resize-handle {
+    --divider-grab-reach: 2px;
+
+    &.is-vertical {
+      width: var(--look-gap);
+
+      > .tab-group-split-grab {
+        inset: 0 calc(-1 * var(--divider-grab-reach));
+      }
+    }
+
+    &.is-horizontal {
+      height: var(--look-gap);
+
+      > .tab-group-split-grab {
+        inset: calc(-1 * var(--divider-grab-reach)) 0;
+      }
+    }
+
+    > .panel-drag-handle-band {
+      background: transparent;
+    }
+
+    > .panel-drag-handle-band::before {
+      border-radius: 2px;
+      opacity: 0;
+    }
+
+    &:is(:hover, .is-dragging, :focus-visible) > .panel-drag-handle-band::before {
+      background-color: var(--muted-foreground);
+      opacity: 0.55;
+    }
+
+    &:focus-visible > .panel-drag-handle-band::before {
+      opacity: 1;
+    }
+
+    &.is-vertical > .panel-drag-handle-band::before {
+      top: calc(50% - 16px);
+      bottom: auto;
+      width: 3px;
+      height: min(32px, 100%);
+    }
+
+    &.is-horizontal > .panel-drag-handle-band::before {
+      left: calc(50% - 16px);
+      right: auto;
+      width: min(32px, 100%);
+      height: 3px;
+    }
+
+    &.is-vertical:focus-visible > .panel-drag-handle-band::before {
+      top: var(--look-radius);
+      height: calc(100% - 2 * var(--look-radius));
+    }
+
+    &.is-horizontal:focus-visible > .panel-drag-handle-band::before {
+      left: var(--look-radius);
+      width: calc(100% - 2 * var(--look-radius));
+    }
+  }
 }
