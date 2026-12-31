@@ -5,10 +5,12 @@
 
 #   make_app APP CODE
 make_app() {
-  local app=$1 code=$2 pair plist=$1/Contents/Info.plist
+  local app=$1 code=$2 pair plist=$1/Contents/Info.plist version
+  # The version people see is the date on which the app is made; main.cjs keeps Orca's own for everything that compares it.
+  version=$(date +%Y.%-m.%-d)
   rm -rf "$app"
   ditto "$code/node_modules/electron/dist/Electron.app" "$app"
-  for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood CFBundleIconName=bloom; do
+  for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood CFBundleIconName=bloom "CFBundleShortVersionString=$version" "CFBundleVersion=$version"; do
     plutil -replace "${pair%%=*}" -string "${pair#*=}" "$plist"
   done
   plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
@@ -19,6 +21,7 @@ make_app() {
   for pair in light dark; do cp "$here/${icon%.icns}-$pair.png" "$app/Contents/Resources/icon-$pair.png"; done
   ditto "$here/app" "$app/Contents/Resources/app"
   plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
+  plutil -replace version -string "$version" "$app/Contents/Resources/app/package.json"
   quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
   quiet "$root/tools/$tar/bin/node" --input-type=module -e "
     import { buildDevSwiftCliHelpers } from '$code/config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
