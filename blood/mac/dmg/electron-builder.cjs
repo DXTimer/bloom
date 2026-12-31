@@ -13,7 +13,7 @@ const { join, resolve } = require('node:path')
 const orca = require('../../../config/electron-builder.config.cjs')
 
 const id = 'blood.bloom.app'
-const version = readFileSync(join(__dirname, 'version.txt'), 'utf8').trim()
+const version = process.env.BLOOM_VERSION
 const code = resolve(__dirname, '../../..')
 const icon = join(__dirname, '../icon.icns')
 // The light and dark icon of macOS 26 and newer, and the Dock's in dark mode; make-app.sh places the same three.

@@ -90,7 +90,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 | Command     | `orca` in its own terminals; Settings can add it as `bloom` for others                          |
 | Updates     | off: it never looks for, fetches or installs an Orca                                            |
 
-**Version.** `dmg/version.txt` holds Bloom's own version, three numbers: the first for a big change, the second for something new, the third for repairs. Raise it before each DMG you share. Orca's version stays inside the app, because servers and phones compare it; About shows both.
+**Version.** The date on which `dmg.sh` runs, as year.month.day without zeros in front: 2026.12.31. After publishing a DMG, put its version in `dmg/published.txt`: a second one on that day then takes the next free day, 2027.1.1, so it sorts after the first everywhere. Orca's version stays inside the app, because servers and phones compare it; About shows both.
 
 **Icon.** The app, its helpers and the DMG take `icon.icns`, `icon.car` and `icon-dark.png` from this folder, the same as Bloom. `dmg/background.png` comes from `dmg/draw-background.swift`.
 
