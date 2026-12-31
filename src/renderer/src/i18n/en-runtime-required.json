@@ -4269,9 +4269,6 @@
       "updatesNeedAttention_other": "{{count}} updates need attention",
       "wslUpdatesDeferred_one": "{{count}} update deferred",
       "wslUpdatesDeferred_other": "{{count}} updates deferred"
-    },
-    "usage": {
-      "noReadingYet": "No reading yet"
     }
   },
   "studio": {
