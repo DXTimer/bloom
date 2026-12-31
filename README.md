@@ -32,7 +32,7 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 
 **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-**[Download the newest Bloom][download]**: take the file that ends in `-arm64.dmg`. Is there no file on that page? Then the first DMG is not out yet, and you can [build Bloom yourself](#build-it-yourself).
+**[Download Bloom 1.0.0][download]**: on that page, take `Bloom-1.0.0-arm64.dmg`.
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
 2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
@@ -252,6 +252,6 @@ The sidebar is written in [Blood](https://github.com/anomalyco/blood), by Anomal
 
 Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That notice stays with this copy. The compiled sidebar contains Blood code, also under the MIT License; its notices are in [`resources/licenses/blood`](resources/licenses/blood). The notices of other bundled parts are in [`resources/licenses`](resources/licenses).
 
-<!-- DOWNLOAD ADDRESS: this link always opens the newest release. The clone command under Build it yourself has the address too. -->
+<!-- DOWNLOAD ADDRESS: change the version here and under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
 
-[download]: https://github.com/DXTimer/bloom/releases/latest
+[download]: https://github.com/DXTimer/bloom/releases/tag/bloom-v1.0.0
