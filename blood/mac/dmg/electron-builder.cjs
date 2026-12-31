@@ -8,7 +8,8 @@ const orca = require('../../../config/electron-builder.config.cjs')
 const id = 'blood.bloom.app'
 const version = readFileSync(join(__dirname, 'version.txt'), 'utf8').trim()
 const code = resolve(__dirname, '../../..')
-const icon = join(__dirname, '../icon.icns')
+// Bloom's own icon, unless this folder has another one.
+const icon = [join(__dirname, 'icon.icns'), join(__dirname, '../icon.icns')].find(existsSync)
 const signed = process.env.ORCA_MAC_RELEASE === '1'
 
 const named = (value) =>

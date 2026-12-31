@@ -104,7 +104,9 @@ else
 fi
 cd "$work/code"
 # The helpers inside the app carry its icon too, and macOS shows their reasons when it asks for a permission.
-cp blood/mac/icon.icns resources/build/icon.icns
+icon=blood/mac/icon.icns
+[ ! -f blood/mac/dmg/icon.icns ] || icon=blood/mac/dmg/icon.icns
+cp "$icon" resources/build/icon.icns
 sed -i '' -e 's/Orca allows/Bloom allows/' -e 's/"Application requests/"Bloom requests/' \
   config/electron-builder.config.cjs config/scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs
 run pnpm install --frozen-lockfile
@@ -129,8 +131,8 @@ say "5/7 Packing it as Bloom.app and Bloom-$version-arm64.dmg"
 step="packing the app"
 rm -rf "$work/dist"
 # Before this the crates are not there yet; the notices name them.
-run cargo fetch --locked --manifest-path native/orca-sidecar/Cargo.toml
-run cargo fetch --locked --manifest-path native/orca-terminal-host/Cargo.toml
+run env -C native cargo fetch --locked --manifest-path orca-sidecar/Cargo.toml
+run env -C native cargo fetch --locked --manifest-path orca-terminal-host/Cargo.toml
 run node blood/mac/dmg/notices.mjs "$work/cargo" "$work/tools/node"
 run pnpm exec electron-builder --config blood/mac/dmg/electron-builder.cjs --mac dmg --arm64 --publish never
 app=$work/dist/mac-arm64/Bloom.app dmg=$work/dist/Bloom-$version-arm64.dmg
