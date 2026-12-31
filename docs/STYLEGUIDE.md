@@ -96,6 +96,8 @@ In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share
 
 A picture opens large in the picture viewer, wherever it stands: the pointer is a magnifier, and nothing is drawn over the picture. A page a bot shows opens in the same viewer with the enlarge sign (`Maximize2`) in its header. Buttons, links and foldable parts of a page never enlarge it.
 
+A picture's name stands under it, centred above the buttons, in `text-xs` and the muted colour (`MediaViewerName`): shortened in the middle, whole on hover, and never at the top.
+
 ## Deep dives
 
 Read only when the task touches the topic:

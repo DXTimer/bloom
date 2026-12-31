@@ -402,6 +402,7 @@ function ViewerBody({
           onClosed={focusNote}
         />
         <NativeChatMediaViewerDock
+          name={title}
           downloadName={imageDownloadName(title, source)}
           src={hasUsableOriginal ? originalSrc : null}
           panZoom={panZoom}

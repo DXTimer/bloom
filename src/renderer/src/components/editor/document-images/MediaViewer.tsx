@@ -9,6 +9,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/toolti
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
+import { MediaViewerName } from './MediaViewerName'
 import { useImagePreviewCloseShortcut } from '../viewer-viewport/use-image-preview-close-shortcut'
 
 export function MediaViewerButton({
@@ -163,15 +164,7 @@ export function MediaViewerBar({
           }
         }}
       >
-        {showTitle ? (
-          <span
-            aria-hidden
-            title={title}
-            className="max-w-[min(100%,40rem)] truncate rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground shadow-xs"
-          >
-            {title}
-          </span>
-        ) : null}
+        {showTitle ? <MediaViewerName name={title} onDark /> : null}
         <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-background p-0.5 shadow-xs">
           {children}
           <MediaViewerButton
