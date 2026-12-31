@@ -9,7 +9,7 @@ It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 G
 ```sh
 mkdir -p ~/Applications/OrcaBlood/code && cd ~/Applications/OrcaBlood/code
 git init -q
-git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c
+git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c 4f816346f01766765b7f5898dac160e3fed0160a
 git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
 git checkout -q orca-blood
 blood/mac/build.sh
@@ -63,6 +63,17 @@ With `promote`, see above. `build.sh` only makes Bloom the first time; after tha
 Coming from an earlier copy, with two windows or in the Attached or Floating look: it opens in Studio, in one window. Your theme and other settings stay. Rows are one line high, unless you had chosen two lines yourself.
 
 Threads, settings, projects and sign-ins stay, because they are in `data` and `home`.
+
+## Take in a newer Orca
+
+Bloom holds Orca 1.4.328 (`4f816346f`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
+
+```sh
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git NEW_COMMIT
+git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160a HEAD NEW_COMMIT   # says what clashes, changes nothing
+```
+
+Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
 
 ## If it stops
 

@@ -15,7 +15,7 @@ The pictures on this page show made-up projects. A small stand-in program plays 
 
 ## What is different from Orca
 
-The rest is Orca: how it runs agents, terminals, worktrees and source control. Some of Orca's own files have small changes to make room for the parts below. This copy starts from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c).
+The rest is Orca: how it runs agents, terminals, worktrees and source control. Some of Orca's own files have small changes to make room for the parts below. It holds Orca 1.4.328 (commit [`4f816346`](https://github.com/stablyai/orca/commit/4f816346f01766765b7f5898dac160e3fed0160a)); it began from commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c).
 
 ### The Studio design
 
