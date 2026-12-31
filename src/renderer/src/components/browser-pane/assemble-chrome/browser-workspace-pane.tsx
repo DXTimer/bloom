@@ -43,11 +43,14 @@ export default function BrowserPane({
   browserTab,
   isActive,
   isWorktreeActive = true,
+  inWindow = false,
   chromeShortcutScope
 }: {
   browserTab: BrowserWorkspaceState
   isActive: boolean
   isWorktreeActive?: boolean
+  /** Drawn in the window over a chat, which has controls of its own. */
+  inWindow?: boolean
   chromeShortcutScope?: BrowserChromeShortcutScope
 }): React.JSX.Element {
   const resolvedChromeShortcutScope = chromeShortcutScope ?? (isActive ? 'focused' : 'inactive')
@@ -112,7 +115,7 @@ export default function BrowserPane({
 
   const localBrowserPageVisible =
     isActive && activeBrowserPage !== null && !runtimeEnvironmentActive
-  useContextualTour('browser', localBrowserPageVisible, 'browser_visible')
+  useContextualTour('browser', localBrowserPageVisible && !inWindow, 'browser_visible')
 
   const reclaimActiveBrowserForDesktop = useCallback(async (): Promise<void> => {
     if (!activeBrowserPageId) {

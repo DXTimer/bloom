@@ -1,4 +1,7 @@
 import { memo, useCallback, useEffect, useMemo } from 'react'
+import { LiveBrowserSplitBar } from '@/components/browser-live-view/LiveBrowserSplitBar'
+import { useLiveBrowserPage } from '@/lib/browser/live-view/live-browser-pages'
+import { useFloatedBrowserTab } from '@/lib/browser/live-view/live-browser-windows'
 import {
   listBrowserPageViewportIdsInSlot,
   registerBrowserOverlaySlotViewport
@@ -85,32 +88,52 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
     [browserTab.id]
   )
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
-  const isPaintable = useBrowserOverlayPaintable(browserTab, isActive)
+  // A window over a chat draws the page while its own tab is behind another.
+  const float = useFloatedBrowserTab(browserTab.id)
+  const windowAnchor = float && !isActive ? float.anchorName : null
+  const isShown = isActive || windowAnchor !== null
+  const live = useLiveBrowserPage(browserTab.activePageId ?? null)
+  // In the window the person watches until they take over; then the agent's commands wait.
+  const watchOnly = windowAnchor !== null && live?.live === true && !live.held
+  const isPaintable = useBrowserOverlayPaintable(browserTab, isShown)
   // Anchor changes move tabs without reparenting guests; unassigned orphans stay hidden.
   const style: React.CSSProperties = useMemo(
     () =>
-      anchorName
+      windowAnchor
         ? {
-            position: 'absolute',
-            positionAnchor: anchorName,
-            top: `anchor(${anchorName} top)`,
-            left: `anchor(${anchorName} left)`,
-            width: `anchor-size(${anchorName} width)`,
-            height: `anchor-size(${anchorName} height)`,
-            display: isPaintable ? 'flex' : 'none',
-            pointerEvents: isActive ? 'auto' : 'none',
-            opacity: isActive ? 1 : 0
+            // Fixed: the window is outside this workspace's own box, and can be over another workspace.
+            position: 'fixed',
+            positionAnchor: windowAnchor,
+            top: `anchor(${windowAnchor} top)`,
+            left: `anchor(${windowAnchor} left)`,
+            width: `anchor-size(${windowAnchor} width)`,
+            height: `anchor-size(${windowAnchor} height)`,
+            display: 'flex',
+            visibility: 'visible',
+            zIndex: 20
           }
-        : {
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: 0,
-            height: 0,
-            display: 'none',
-            pointerEvents: 'none'
-          },
-    [anchorName, isActive, isPaintable]
+        : anchorName
+          ? {
+              position: 'absolute',
+              positionAnchor: anchorName,
+              top: `anchor(${anchorName} top)`,
+              left: `anchor(${anchorName} left)`,
+              width: `anchor-size(${anchorName} width)`,
+              height: `anchor-size(${anchorName} height)`,
+              display: isPaintable ? 'flex' : 'none',
+              pointerEvents: isActive ? 'auto' : 'none',
+              opacity: isActive ? 1 : 0
+            }
+          : {
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: 0,
+              height: 0,
+              display: 'none',
+              pointerEvents: 'none'
+            },
+    [anchorName, isActive, isPaintable, windowAnchor]
   )
   // Portaled content still bubbles React focus here, so an inert hidden slot must not claim its group.
   const handleFocus = useCallback(() => {
@@ -125,24 +148,29 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
       // Clip without scrolling: a squeezed toolbar must neither cover the divider nor slide when a hidden control takes focus.
       className="relative flex min-h-0 flex-1 flex-col overflow-clip"
       data-browser-overlay-tab-id={browserTab.id}
+      data-live-browser-float={windowAnchor ? '' : undefined}
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
       {...paneFrame}
-      inert={!isActive}
-      aria-hidden={!isActive}
+      inert={!isShown}
+      aria-hidden={!isShown}
       onPointerDown={handleFocus}
       onFocusCapture={handleFocus}
     >
       <PaneCard clip="clip" surfaceClassName="bg-background">
-        <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
-        <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
-        <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
-          <BrowserPane
-            browserTab={browserTab}
-            isWorktreeActive={isWorktreeActive}
-            isActive={isActive}
-            chromeShortcutScope={chromeShortcutScope}
-          />
-        </DeferredBrowserWorkspace>
+        <div className="relative flex min-h-0 flex-1 flex-col" inert={watchOnly}>
+          <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
+          <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
+          <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
+            <BrowserPane
+              browserTab={browserTab}
+              isWorktreeActive={isWorktreeActive}
+              isActive={isShown}
+              inWindow={windowAnchor !== null}
+              chromeShortcutScope={windowAnchor ? 'inactive' : chromeShortcutScope}
+            />
+          </DeferredBrowserWorkspace>
+        </div>
+        {isActive ? <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} /> : null}
       </PaneCard>
     </div>
   )

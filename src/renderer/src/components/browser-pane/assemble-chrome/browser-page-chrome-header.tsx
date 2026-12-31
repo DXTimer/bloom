@@ -78,45 +78,47 @@ export function BrowserPageChromeHeader({
 
   return (
     <div ref={chromeHeaderRef} className="pointer-events-auto shrink-0">
-      <BrowserPageToolbar
-        browserPageId={browserTab.id}
-        workspaceId={workspaceId}
-        worktreeId={worktreeId}
-        sessionProfileId={sessionProfileId}
-        viewportPresetId={browserTab.viewportPresetId ?? null}
-        isActive={isActive}
-        canGoBack={browserTab.canGoBack}
-        canGoForward={browserTab.canGoForward}
-        convertedFrom={browserTab.convertedFrom ?? null}
-        convertedTo={browserTab.convertedTo ?? null}
-        loading={browserTab.loading}
-        loadFailed={browserTab.loadError !== null}
-        webviewRef={webviewRef}
-        reloadMenuOpen={reload.reloadMenuOpen}
-        setReloadMenuOpen={reload.setReloadMenuOpen}
-        reloadButtonLabel={reload.reloadButtonLabel}
-        reloadButtonLabelKind={reload.reloadButtonLabelKind}
-        reloadShortcut={reload.reloadShortcut}
-        hardReloadShortcut={reload.hardReloadShortcut}
-        runReloadTrigger={reload.runReloadTrigger}
-        addressBarValue={nav.addressBarValue}
-        setAddressBarValue={nav.setAddressBarValue}
-        submitAddressBar={nav.submitAddressBar}
-        navigateToUrl={nav.navigateToUrl}
-        addressBarInputRef={addressBarInputRef}
-        dismissAddressBarSuggestionsRef={dismissAddressBarSuggestionsRef}
-        elementTools={elementTools}
-        grabIdle={grab.state === 'idle'}
-        isBlankTab={isBlankTab}
-        markupIsActive={markupIsActive}
-        markupStart={markupStart}
-        markupCancel={markupCancel}
-        notes={notes}
-        onOpenFind={onOpenFind}
-        shareableArtifactFile={shareableArtifactFile}
-        currentBrowserUrl={currentBrowserUrl}
-        onOpenExternal={resolveOpenExternal(liveBrowserUrl)}
-      />
+      <div className="in-data-[live-browser-float]:hidden">
+        <BrowserPageToolbar
+          browserPageId={browserTab.id}
+          workspaceId={workspaceId}
+          worktreeId={worktreeId}
+          sessionProfileId={sessionProfileId}
+          viewportPresetId={browserTab.viewportPresetId ?? null}
+          isActive={isActive}
+          canGoBack={browserTab.canGoBack}
+          canGoForward={browserTab.canGoForward}
+          convertedFrom={browserTab.convertedFrom ?? null}
+          convertedTo={browserTab.convertedTo ?? null}
+          loading={browserTab.loading}
+          loadFailed={browserTab.loadError !== null}
+          webviewRef={webviewRef}
+          reloadMenuOpen={reload.reloadMenuOpen}
+          setReloadMenuOpen={reload.setReloadMenuOpen}
+          reloadButtonLabel={reload.reloadButtonLabel}
+          reloadButtonLabelKind={reload.reloadButtonLabelKind}
+          reloadShortcut={reload.reloadShortcut}
+          hardReloadShortcut={reload.hardReloadShortcut}
+          runReloadTrigger={reload.runReloadTrigger}
+          addressBarValue={nav.addressBarValue}
+          setAddressBarValue={nav.setAddressBarValue}
+          submitAddressBar={nav.submitAddressBar}
+          navigateToUrl={nav.navigateToUrl}
+          addressBarInputRef={addressBarInputRef}
+          dismissAddressBarSuggestionsRef={dismissAddressBarSuggestionsRef}
+          elementTools={elementTools}
+          grabIdle={grab.state === 'idle'}
+          isBlankTab={isBlankTab}
+          markupIsActive={markupIsActive}
+          markupStart={markupStart}
+          markupCancel={markupCancel}
+          notes={notes}
+          onOpenFind={onOpenFind}
+          shareableArtifactFile={shareableArtifactFile}
+          currentBrowserUrl={currentBrowserUrl}
+          onOpenExternal={resolveOpenExternal(liveBrowserUrl)}
+        />
+      </div>
       <RecoverableRenderErrorBoundary
         boundaryId="browser.downloads"
         surface="overlay"

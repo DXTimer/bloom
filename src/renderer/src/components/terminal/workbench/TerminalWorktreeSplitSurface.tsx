@@ -1,4 +1,5 @@
 import React from 'react'
+import { useWorktreeFloatsBrowserTab } from '@/lib/browser/live-view/live-browser-windows'
 import type { TabGroupLayoutNode } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { ActivityTerminalPortalTarget } from '../../activity/terminal-portal/activity-terminal-portal'
 import {
@@ -49,7 +50,9 @@ export const WorktreeSplitSurface = React.memo(function WorktreeSplitSurface({
   activationDeferredMountTabIds: ReadonlySet<string> | null
 }): React.JSX.Element {
   const browserPageIds = useWorktreeBrowserPageIds(worktreeId)
-  const needsBrowserGuestPaint = useBrowserGuestPaintRetention(browserPageIds)
+  // A window over a chat of another workspace draws a page of this one.
+  const drawsWindowPage = useWorktreeFloatsBrowserTab(worktreeId) && !isVisible
+  const needsBrowserGuestPaint = useBrowserGuestPaintRetention(browserPageIds) || drawsWindowPage
   // Allowlist: only views drawn outside the layout (terminals restore from parking snapshots, chats stay mounted).
   // Keyed on membership, not the tab array: title updates replace the array but never a tab's content type.
   const releaseGateOpen =
@@ -74,12 +77,15 @@ export const WorktreeSplitSurface = React.memo(function WorktreeSplitSurface({
       className={
         isVisible
           ? 'absolute inset-0 flex'
-          : shouldKeepPaintable
-            ? 'absolute inset-0 flex opacity-0 pointer-events-none'
-            : 'absolute inset-0 hidden'
+          : drawsWindowPage
+            ? 'live-browser-page-host pointer-events-none invisible absolute inset-0 flex'
+            : shouldKeepPaintable
+              ? 'absolute inset-0 flex opacity-0 pointer-events-none'
+              : 'absolute inset-0 hidden'
       }
-      inert={!isVisible}
-      aria-hidden={!isVisible}
+      // Invisible keeps all but that page from the pointer, the keyboard and screen readers.
+      inert={!isVisible && !drawsWindowPage}
+      aria-hidden={!isVisible && !drawsWindowPage}
       data-workspace-surface-id={worktreeId}
     >
       {surfaceReleased ? null : (
