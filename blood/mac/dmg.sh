@@ -54,7 +54,7 @@ mkdir -p "$work" "$into"
 chmod 700 "$work"
 touch "$work/.made-by-bloom-dmg"
 mkdir "$work/.busy" 2> /dev/null || stop "another build is running. If not, remove $work/.busy"
-trap 'explain; rmdir "$work/.busy" 2> /dev/null' EXIT
+trap 'code=$?; explain; rmdir "$work/.busy" 2> /dev/null; exit $code' EXIT
 free=$(df -g "$work" | awk 'NR == 2 { print $4 }')
 [ "$free" -ge 25 ] || stop "it needs 25 GB of free space for the build; there are $free GB."
 : > "$log"
@@ -151,7 +151,7 @@ say "7/7 Putting it in $into"
 step="copying the DMG"
 cp -f "$dmg" "$into/"
 (cd "$into" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
-[ -n "${BLOOM_BUILD_KEEP:-}" ] || { cd / && mv "$log" "$into/build.log" && chmod -R u+w "$work" && rm -rf "$work"; }
+[ -n "${BLOOM_BUILD_KEEP:-}" ] || { cd / && chmod -R u+w "$work" && rm -rf "$work"; }
 step=
 printf '\nReady: %s\n' "$into/$(basename "$dmg")"
 cat "$into/$(basename "$dmg").sha256"
