@@ -127,7 +127,7 @@ The part for a README of a repository.
 >
 > **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >
-> **Start.** Four short steps, which still say Orca, ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
+> **Start.** Four short steps ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
 >
 > **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS asks steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. Both end when Bloom has an Apple certificate.
 >

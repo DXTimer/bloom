@@ -64,7 +64,7 @@ echo "   Bloom $version from $(git -C "$code" rev-parse --short HEAD)"
 keep=(HOME="$work/home" USER=bloom LOGNAME=bloom LANG=en_US.UTF-8 TMPDIR="$work/tmp" CI=true HUSKY=0
   CARGO_HOME="$work/cargo" RUSTUP_HOME="$work/rustup" DO_NOT_TRACK=1 ORCA_TELEMETRY_DISABLED=1
   ORCA_BACKGROUND_LAUNCH=1 NODE_OPTIONS=--max-old-space-size=6144 CSC_IDENTITY_AUTO_DISCOVERY=false
-  ORCA_MACOS_BUNDLE_ID=blood.bloom.app ORCA_COMPUTER_MACOS_BUNDLE_ID=blood.bloom.app.computer-use
+  ORCA_MACOS_APP_NAME=Bloom ORCA_MACOS_BUNDLE_ID=blood.bloom.app ORCA_COMPUTER_MACOS_BUNDLE_ID=blood.bloom.app.computer-use
   ORCA_SOURCE_COMMIT=$orca_commit ORCA_BUILD_COMMIT=${commit:0:12} BLOOM_DMG_OUT="$work/dist"
   PATH="$work/tools/node/bin:$work/tools/pnpm/node_modules/.bin:$work/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 if [ -n "$signed" ]; then

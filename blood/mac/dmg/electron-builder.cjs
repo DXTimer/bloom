@@ -1,7 +1,14 @@
 // Packs Bloom as an app that is complete in itself, and puts it in a DMG. dmg.sh runs this.
 // Everything about how the app is put together comes from Orca's own set-up; here is only what makes it Bloom.
 const { execFileSync } = require('node:child_process')
-const { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs')
+const {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync
+} = require('node:fs')
 const { join, resolve } = require('node:path')
 const orca = require('../../../config/electron-builder.config.cjs')
 
@@ -96,9 +103,17 @@ module.exports = {
       throw new Error('the app has an address for updates')
     }
     await orca.afterPack(context)
+    // macOS lists these two by the name of their file. They are signed already, and moving keeps that.
+    for (const helper of ['Computer Use', 'Menu Bar']) {
+      renameSync(join(resources, `Orca ${helper}.app`), join(resources, `Bloom ${helper}.app`))
+    }
   },
   mac: {
     ...orca.mac,
+    signIgnore: [
+      ...orca.mac.signIgnore,
+      '/Contents/Resources/Bloom (Computer Use|Menu Bar)\\.app(?:/|$)'
+    ],
     icon,
     target: [{ target: 'dmg', arch: ['arm64'] }],
     extendInfo: Object.fromEntries(
