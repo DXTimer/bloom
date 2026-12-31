@@ -12,7 +12,11 @@ import { journalSqlStorageFailure } from './sql-writer/journal-sql-full-disk'
 import type { JournalSqlReaderRequest, JournalSqlReaderReply } from './journal-sql-reader-protocol'
 import { prepareJournalDomainImport, type JournalDomainImport } from './journal-domain-import'
 import { readJournalSqlDatabase } from './chat-reads/journal-sql-database-read'
-import { readJournalSqlFindTexts, readJournalSqlPoint } from './journal-sql-point-read'
+import {
+  readJournalSqlArtifacts,
+  readJournalSqlFindTexts,
+  readJournalSqlPoint
+} from './journal-sql-point-read'
 import { readJournalDomainHistoryFrame } from './history/journal-domain-history-page'
 import { journalDomainImportState } from './history-import/journal-domain-import-rows'
 import * as LegacySource from './database/journal-legacy-source'
@@ -204,7 +208,13 @@ async function handle(id: number, operation: JournalSqlReaderRequest['operation'
                   operation.request.sessionId,
                   operation.request.operation
                 )
-              : readJournalSqlPoint(db, operation.request)
+              : operation.request.operation.kind === 'artifacts'
+                ? await readJournalSqlArtifacts(
+                    db,
+                    operation.request.sessionId,
+                    operation.request.operation
+                  )
+                : readJournalSqlPoint(db, operation.request)
           )
         )
         break

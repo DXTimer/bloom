@@ -42,7 +42,7 @@ export function NativeChatVisualUnavailable(): React.JSX.Element {
 }
 
 /** Opens the visual like any HTML file of the chat's workspace: rendered, its source a click away. */
-function openNativeChatVisualFile(owner: NativeChatVisualOwner, path: string): void {
+export function openNativeChatVisualFile(owner: NativeChatVisualOwner, path: string): void {
   const isCurrentRequest = beginLinkOpenRequest()
   const linkIntent = captureLinkOpenIntent(useAppStore.getState(), owner.worktreeId, owner.tabId)
   const plan = openFileInBrowserTab({
