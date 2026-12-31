@@ -1,29 +1,29 @@
-import React, { useRef, useState } from 'react'
-import { useComposedRefs } from 'radix-ui/internal'
+import React, { useState } from 'react'
 import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
-import { Check, ChevronLeft, ChevronRight, Copy, Maximize, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Copy } from 'lucide-react'
 import { toast } from 'sonner'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import type { DialogContent } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store/index'
 import {
   clipboardImageCopyErrorDescription,
   imageCopyFailedMessage
 } from '@/lib/clipboard/images/clipboard-image-copy'
-import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
 import { imageClipboardPngDataUrl } from './image-png-export'
 import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoom-view'
 import { PanZoomImageSurface } from './PanZoomImageSurface'
 import { usePanZoomViewport } from '../viewer-viewport/use-pan-zoom-viewport'
 import { useViewerZoomCommands } from '../viewer-viewport/use-viewer-zoom-commands'
-import { useImagePreviewCloseShortcut } from '../viewer-viewport/use-image-preview-close-shortcut'
+import {
+  MediaViewerBar,
+  MediaViewerButton,
+  MediaViewerDialog,
+  MediaViewerZoomButtons
+} from './MediaViewer'
 
 type PanZoomImageDialogProps = Omit<
   React.ComponentProps<typeof DialogContent>,
-  'children' | 'className' | 'showCloseButton' | 'onOpenAutoFocus' | 'size' | 'surface'
+  'children' | 'className' | 'showCloseButton' | 'onOpenAutoFocus' | 'size' | 'surface' | 'title'
 > & {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -77,25 +77,6 @@ export async function copyImageAsPng(
   }
 }
 
-function ToolbarButton({
-  label,
-  children,
-  ...props
-}: React.ComponentProps<typeof Button> & { label: string }): React.JSX.Element {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
 export function PanZoomImageDialog({
   open,
   onOpenChange,
@@ -116,90 +97,50 @@ export function PanZoomImageDialog({
   canCopy = true,
   onImageError,
   onImageLoad,
-  onCloseAutoFocus,
   onKeyDown,
   busy,
-  ref: forwardedRef,
   ...contentProps
 }: PanZoomImageDialogProps): React.JSX.Element {
-  const openerRef = useRef<Element | null>(null)
-  const close = () => onOpenChange(false)
-  const ref = useComposedRefs(useImagePreviewCloseShortcut(close, open, busy), forwardedRef)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        {...contentProps}
-        ref={ref}
-        busy={busy}
-        onKeyDown={(event) => {
-          onKeyDown?.(event)
-          const step =
-            event.key === 'ArrowLeft' ? onPrevious : event.key === 'ArrowRight' ? onNext : undefined
-          if (
-            step &&
-            !event.defaultPrevented &&
-            !event.altKey &&
-            !event.metaKey &&
-            !event.ctrlKey
-          ) {
-            event.preventDefault()
-            step()
-          }
-        }}
-        showCloseButton={false}
-        surface="media"
-        onOpenAutoFocus={(event) => {
-          // Dialogs without triggers need an explicit opener for focus restoration.
-          openerRef.current = document.activeElement
-          // Toolbar focus opens a tooltip that would consume the first Escape.
-          if (event.currentTarget instanceof HTMLElement) {
-            event.preventDefault()
-            event.currentTarget.focus()
-          }
-        }}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event)
-          if (event.defaultPrevented) {
-            return
-          }
+    <MediaViewerDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={title}
+      busy={busy}
+      {...contentProps}
+      onKeyDown={(event) => {
+        onKeyDown?.(event)
+        const step =
+          event.key === 'ArrowLeft' ? onPrevious : event.key === 'ArrowRight' ? onNext : undefined
+        if (step && !event.defaultPrevented && !event.altKey && !event.metaKey && !event.ctrlKey) {
           event.preventDefault()
-          const opener = openerRef.current
-          // Do not reclaim focus from a replacement modal.
-          if (
-            opener instanceof HTMLElement &&
-            opener.isConnected &&
-            useAppStore.getState().activeModal === 'none'
-          ) {
-            opener.focus({ preventScroll: true })
-          }
-        }}
-      >
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        {/* Mount with dialog content, and again per image, so each starts fitted. */}
-        <PanZoomImageCanvas
-          key={imageKey ?? src ?? title}
-          src={src}
-          size={size}
-          title={title}
-          showTitle={showTitle}
-          background={background}
-          fallback={fallback}
-          loadingFallback={loadingFallback}
-          leadingToolbarActions={leadingToolbarActions}
-          toolbarActions={toolbarActions}
-          onPrevious={onPrevious}
-          onNext={onNext}
-          stepStatus={stepStatus}
-          canCopy={canCopy}
-          onImageError={onImageError}
-          onImageLoad={onImageLoad}
-          onClose={close}
-          closeOnBackdrop={!busy}
-        />
-        {liveContent}
-      </DialogContent>
-    </Dialog>
+          step()
+        }
+      }}
+    >
+      {/* Mount with dialog content, and again per image, so each starts fitted. */}
+      <PanZoomImageCanvas
+        key={imageKey ?? src ?? title}
+        src={src}
+        size={size}
+        title={title}
+        showTitle={showTitle}
+        background={background}
+        fallback={fallback}
+        loadingFallback={loadingFallback}
+        leadingToolbarActions={leadingToolbarActions}
+        toolbarActions={toolbarActions}
+        onPrevious={onPrevious}
+        onNext={onNext}
+        stepStatus={stepStatus}
+        canCopy={canCopy}
+        onImageError={onImageError}
+        onImageLoad={onImageLoad}
+        onClose={() => onOpenChange(false)}
+        closeOnBackdrop={!busy}
+      />
+      {liveContent}
+    </MediaViewerDialog>
   )
 }
 
@@ -293,96 +234,51 @@ function PanZoomImageCanvas({
           </div>
         ) : null}
       </div>
-      {/* These dialogs can open outside the app tooltip provider. */}
-      <TooltipProvider>
-        {/* In the image's column, not over it: a zoomed image is cut off above this. */}
-        <div
-          className="flex shrink-0 flex-col items-center gap-2 px-3 pt-2 pb-4"
-          onClick={(event) => {
-            if (closeOnBackdrop && event.target === event.currentTarget) {
-              onClose()
-            }
-          }}
+      <MediaViewerBar
+        title={title}
+        showTitle={showTitle}
+        onClose={onClose}
+        closeOnBackdrop={closeOnBackdrop}
+      >
+        {onPrevious !== undefined || onNext !== undefined ? (
+          <>
+            <MediaViewerButton
+              label={t('auto.components.editor.PanZoomImageDialog.previous', 'Previous image')}
+              data-image-step="previous"
+              disabled={!onPrevious}
+              onClick={() => onPrevious?.()}
+            >
+              <ChevronLeft />
+            </MediaViewerButton>
+            <MediaViewerButton
+              label={t('auto.components.editor.PanZoomImageDialog.next', 'Next image')}
+              data-image-step="next"
+              disabled={!onNext}
+              onClick={() => onNext?.()}
+            >
+              <ChevronRight />
+            </MediaViewerButton>
+            {stepStatus}
+            <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
+          </>
+        ) : null}
+        <MediaViewerZoomButtons {...panZoom} />
+        {leadingToolbarActions}
+        <MediaViewerButton
+          label={message ?? t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
+          disabled={!canCopy || !imageSrc || !content}
+          onClick={() =>
+            canCopy &&
+            imageSrc &&
+            content &&
+            void copyImageAsPng(imageSrc, content, background, beginCopy())
+          }
         >
-          {showTitle ? (
-            <span
-              aria-hidden
-              title={title}
-              className="max-w-[min(100%,40rem)] truncate rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground shadow-xs"
-            >
-              {title}
-            </span>
-          ) : null}
-          <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-background p-0.5 shadow-xs">
-            {onPrevious !== undefined || onNext !== undefined ? (
-              <>
-                <ToolbarButton
-                  label={t('auto.components.editor.PanZoomImageDialog.previous', 'Previous image')}
-                  data-image-step="previous"
-                  disabled={!onPrevious}
-                  onClick={() => onPrevious?.()}
-                >
-                  <ChevronLeft />
-                </ToolbarButton>
-                <ToolbarButton
-                  label={t('auto.components.editor.PanZoomImageDialog.next', 'Next image')}
-                  data-image-step="next"
-                  disabled={!onNext}
-                  onClick={() => onNext?.()}
-                >
-                  <ChevronRight />
-                </ToolbarButton>
-                {stepStatus}
-                <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-              </>
-            ) : null}
-            <ToolbarButton
-              label={t('auto.components.editor.PanZoomImageDialog.zoomOut', 'Zoom out')}
-              disabled={!panZoom.canZoomOut}
-              onClick={() => panZoom.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP)}
-            >
-              <ZoomOut />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('auto.components.editor.PanZoomImageDialog.zoomIn', 'Zoom in')}
-              disabled={!panZoom.canZoomIn}
-              onClick={() => panZoom.zoomBy(IMAGE_VIEWER_ZOOM_STEP)}
-            >
-              <ZoomIn />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('auto.components.editor.PanZoomImageDialog.fit', 'Fit to screen')}
-              disabled={panZoom.isFitted}
-              onClick={panZoom.fit}
-            >
-              <Maximize />
-            </ToolbarButton>
-            {leadingToolbarActions}
-            <ToolbarButton
-              label={
-                message ?? t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')
-              }
-              disabled={!canCopy || !imageSrc || !content}
-              onClick={() =>
-                canCopy &&
-                imageSrc &&
-                content &&
-                void copyImageAsPng(imageSrc, content, background, beginCopy())
-              }
-            >
-              {message ? <Check className="text-status-success" /> : <Copy />}
-            </ToolbarButton>
-            {canCopy && imageSrc && content ? statusRegion : null}
-            {toolbarActions}
-            <ToolbarButton
-              label={t('auto.components.editor.PanZoomImageDialog.close', 'Close')}
-              onClick={onClose}
-            >
-              <X />
-            </ToolbarButton>
-          </div>
-        </div>
-      </TooltipProvider>
+          {message ? <Check className="text-status-success" /> : <Copy />}
+        </MediaViewerButton>
+        {canCopy && imageSrc && content ? statusRegion : null}
+        {toolbarActions}
+      </MediaViewerBar>
     </div>
   )
 }

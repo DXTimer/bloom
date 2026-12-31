@@ -79,7 +79,9 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
-In the Artifacts panel the title, its time, Open and Show in chat share one 24px row: the title gives way first, and the two actions are header buttons with their name in a tooltip.
+In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.
+
+A picture opens large in the picture viewer, wherever it stands: the pointer is a magnifier, and nothing is drawn over the picture. A page a bot shows opens in the same viewer with the enlarge sign (`Maximize2`) in its header. Buttons, links and foldable parts of a page never enlarge it.
 
 ## Deep dives
 

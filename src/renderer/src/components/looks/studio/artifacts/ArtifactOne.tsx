@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { MessageSquare, SquareArrowOutUpRight } from 'lucide-react'
+import { Maximize2, MessageSquare, SquareArrowOutUpRight } from 'lucide-react'
 import {
   nativeChatArtifactKey,
   type NativeChatArtifact
@@ -53,19 +53,31 @@ export function ArtifactOne({
       row.current.scrollLeft = Math.min(Math.max(scrollLeft, right), left)
     }
   }, [place])
-  const open = (): void => {
-    if (shown.kind === 'page') {
-      if (read.path) {
-        openArtifactPage(chat, shown.sessionId, read.path)
-      }
+  const [large, setLarge] = useState<string | null>(null)
+  const page = shown.kind === 'page'
+  const enlarge = (): void => {
+    if (page) {
+      setLarge(shownKey)
     } else {
       stage.current?.querySelector('button')?.click()
     }
   }
+  const off = read.lost || (page && !read.path)
+  const reason = read.lost
+    ? t('studio.artifacts.unavailable', 'This one can no longer be shown.')
+    : undefined
   return (
     <div className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto py-3 pr-2 pl-4 bot-sidebar-scrollbar">
       <div ref={stage} className="flex min-h-0 shrink-0 flex-col">
-        <ArtifactStage key={shownKey} chat={chat} artifact={shown} title={title} onRead={setRead} />
+        <ArtifactStage
+          key={shownKey}
+          chat={chat}
+          artifact={shown}
+          title={title}
+          onRead={setRead}
+          large={large === shownKey}
+          onLarge={(next) => setLarge(next ? shownKey : null)}
+        />
       </div>
       <div className="mt-2 flex h-6 shrink-0 items-center gap-2">
         <div className="min-w-0 flex-1 text-[13px]">
@@ -75,16 +87,21 @@ export function ArtifactOne({
         {/* The icon, not the button around it, stands on the panel's edge. */}
         <div className="-mr-1.25 flex shrink-0 gap-0.5">
           <ArtifactAction
-            icon={<SquareArrowOutUpRight className="size-3.5" />}
-            name={t('studio.artifacts.open', 'Open')}
-            reason={
-              read.lost
-                ? t('studio.artifacts.unavailable', 'This one can no longer be shown.')
-                : undefined
-            }
-            off={read.lost || (shown.kind === 'page' && !read.path)}
-            onPress={open}
+            icon={<Maximize2 className="size-3.5" />}
+            name={t('components.native-chat.visualEnlarge', 'Enlarge')}
+            reason={reason}
+            off={off}
+            onPress={enlarge}
           />
+          {page ? (
+            <ArtifactAction
+              icon={<SquareArrowOutUpRight className="size-3.5" />}
+              name={t('studio.artifacts.open', 'Open')}
+              reason={reason}
+              off={off}
+              onPress={() => read.path && openArtifactPage(chat, shown.sessionId, read.path)}
+            />
+          ) : null}
           <ArtifactAction
             icon={<MessageSquare className="size-3.5" />}
             name={t('studio.artifacts.showInChat', 'Show in chat')}

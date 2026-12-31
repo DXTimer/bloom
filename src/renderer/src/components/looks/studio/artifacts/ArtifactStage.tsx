@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { NativeChatArtifact } from '#shared/native-chat/artifacts/native-chat-artifact'
 import { NativeChatMarkdownImage } from '@/components/native-chat/media/images/NativeChatMarkdownImage'
 import { NativeChatVisualFrame } from '@/components/native-chat/media/visuals/NativeChatVisualFrame'
+import { NativeChatVisualPageDialog } from '@/components/native-chat/media/visuals/NativeChatVisualPageDialog'
 import { useNativeChatVisualDocument } from '@/components/native-chat/media/visuals/use-native-chat-visual-document'
 import { useTranslate } from '@/i18n/use-translate'
 import { ARTIFACT_PAGE_WIDTH } from './artifact-page-width'
@@ -19,6 +20,8 @@ export type ArtifactRead = {
   /** The file is gone or cannot be read. */
   lost: boolean
 }
+/** Whether the page stands in the viewer over the whole window. */
+type Large = { large: boolean; onLarge: (large: boolean) => void }
 type OnRead = (read: ArtifactRead) => void
 
 function Unavailable(): React.JSX.Element {
@@ -34,13 +37,15 @@ function LivePage({
   chat,
   artifact,
   title,
-  onRead
+  onRead,
+  large,
+  onLarge
 }: {
   chat: FrontChat
   artifact: Extract<NativeChatArtifact, { kind: 'page' }>
   title: string
   onRead: OnRead
-}): React.JSX.Element {
+} & Large): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const [zoom, setZoom] = useState<number | null>(null)
   const [retired, setRetired] = useState(false)
@@ -91,6 +96,15 @@ function LivePage({
             title={title}
             themeScope={box}
             onRetired={() => setRetired(true)}
+            enlargeOn="click"
+            onEnlarge={() => onLarge(true)}
+          />
+          <NativeChatVisualPageDialog
+            open={large}
+            document={page}
+            title={title}
+            width={ARTIFACT_PAGE_WIDTH}
+            onClose={() => onLarge(false)}
           />
         </div>
       ) : (
@@ -114,25 +128,26 @@ function StillImage({
   return lost ? <Unavailable /> : <NativeChatMarkdownImage src={artifact.src} alt={title} />
 }
 
-/** The one artifact shown large: a page runs here as it does in the chat, an image opens on a click. */
+/** The one artifact shown: a page runs here as it does in the chat, and a click enlarges either. */
 export function ArtifactStage({
   chat,
   artifact,
   title,
-  onRead
+  onRead,
+  ...large
 }: {
   chat: FrontChat
   artifact: NativeChatArtifact
   title: string
   onRead: OnRead
-}): React.JSX.Element {
+} & Large): React.JSX.Element {
   return (
     <div
       data-studio-artifact-stage={artifact.kind}
       className="min-h-0 overflow-y-auto overscroll-contain rounded-md bg-background outline -outline-offset-1 outline-border scrollbar-sleek"
     >
       {artifact.kind === 'page' ? (
-        <LivePage chat={chat} artifact={artifact} title={title} onRead={onRead} />
+        <LivePage chat={chat} artifact={artifact} title={title} onRead={onRead} {...large} />
       ) : (
         <StillImage artifact={artifact} title={title} onRead={onRead} />
       )}

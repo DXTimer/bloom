@@ -13,6 +13,8 @@ export type ArtifactList = {
 
 /** An agent's state and its journal are saved apart, so a change is read twice. */
 const READ_AFTER_MS = [300, 2500]
+/** Between two messages of one turn an agent's state does not change. */
+const READ_WHILE_WORKING_MS = 1000
 const KEPT = 32
 const kept = new Map<string, ArtifactList>()
 
@@ -41,34 +43,52 @@ async function readArtifacts(chat: FrontChat): Promise<ArtifactList | null> {
 export function useArtifacts(chat: FrontChat | null): ArtifactList | null {
   const key = chat ? keyOf(chat) : null
   const [shown, setShown] = useState<{ key: string; list: ArtifactList } | null>(null)
-  const moved = useAppStoreKey('agentStatusByPaneKey', (statuses) => {
+  const agents = useAppStoreKey('agentStatusByPaneKey', (statuses) => {
     let newest = 0
-    for (const status of Object.values(statuses)) {
-      if (status && status.worktreeId === chat?.workspaceId) {
+    let working = false
+    for (const status of statuses.values()) {
+      if (status.worktreeId === chat?.workspaceId) {
         newest = Math.max(newest, status.updatedAt)
+        working = working || status.state === 'working'
       }
     }
-    return newest
+    return `${working ? 'working' : 'resting'} ${newest}`
   })
+  const working = agents.startsWith('working')
   useEffect(() => {
     if (!chat || !key) {
       return
     }
     let live = true
-    const read = (): void => {
+    let next: ReturnType<typeof setTimeout> | undefined
+    const read = (): Promise<void> =>
       // An older host has no such list, and a lost one keeps what it last showed.
-      void readArtifacts(chat).then(
-        (list) => live && list && setShown({ key, list }),
+      readArtifacts(chat).then(
+        (list) => {
+          if (live && list) {
+            setShown({ key, list })
+          }
+        },
         () => {}
       )
+    const follow = (): void => {
+      void read().then(() => {
+        if (live) {
+          next = setTimeout(follow, READ_WHILE_WORKING_MS)
+        }
+      })
     }
-    const timers = (kept.has(key) ? READ_AFTER_MS : [0, ...READ_AFTER_MS]).map((ms) =>
-      setTimeout(read, ms)
-    )
+    const timers = working
+      ? []
+      : (kept.has(key) ? READ_AFTER_MS : [0, ...READ_AFTER_MS]).map((ms) => setTimeout(read, ms))
+    if (working) {
+      follow()
+    }
     return () => {
       live = false
+      clearTimeout(next)
       timers.forEach(clearTimeout)
     }
-  }, [chat, key, moved])
+  }, [agents, chat, key, working])
   return key === null ? null : shown?.key === key ? shown.list : (kept.get(key) ?? null)
 }
