@@ -1,202 +1,325 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { toast } from 'sonner'
+import { newestClosed } from '../snooze/closed-snoozes'
+import { useSnoozedThreads } from '../snooze/use-snoozed-threads'
+import { usePhoneSnoozes } from '../snooze/use-phone-snoozes'
+import { shareSnoozes } from '../snooze/shared-snoozes'
+import { useAcknowledgeWake } from '../snooze/use-acknowledge-wake'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { directCopyIdentity } from '#shared/remote-runtime/relay/relayed-wsl-listed-copies'
 import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
-import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store'
-import { appStoreActions } from '@/store/actions'
-import { useShallow } from '@/store/shallow'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useRelayedWslCopies } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-copies-in-use'
+import { selectWorkspaceListShown } from '@/components/app-rail/app-rail-layout'
+import { selectSidebarShowingAgents } from '@/lib/activity-center-enabled'
+import { selectSidebarProjectsShown } from '../../worktree-list/navigation/sidebar-keyboard-cycle-state'
+import { CLOSE_WORKSPACE_BOARD_EVENT } from '../../workspace-board/surface/useWorkspaceBoardPanel'
+import { shallow, useShallow } from '@/store/shallow'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import type { SavedThread, SidebarThread } from '../thread-record'
 import { useThreadsEngine } from '../use-threads-engine'
 import { unifiedSidebarView } from '#shared/settings/unified-sidebar-view'
-import { canReopenThread, closeArchivedPane } from './close-archived-pane'
-import { plainTerminalThreads } from './plain-terminal-threads'
+import { canReopenThread } from './close-archived-pane'
+import { useThreadCommands } from './use-thread-commands'
+import { combineListedThreads, workerAttention } from './worker-attention'
+import { createDonePartition } from './done-partition'
 import { isThreadRunning } from './thread-archive-rule'
 import { useUnarchiveReopened } from './use-unarchive-reopened'
 import {
+  earlierCardKey,
   NO_UNIFIED_THREADS,
   useUnifiedThreads,
-  type UnifiedThreadActions
+  type ThreadPaneState
 } from './unified-threads-store'
 
-const newest = (a: SidebarThread, b: SidebarThread) => b.latestTimestamp - a.latestTimestamp
-const sameSet = (keys: Set<string>) => keys
+const sameRows = (rows: readonly SidebarThread[]) => rows
+const sameMap = (rows: ReadonlyMap<string, SavedThread>) => rows
+const samePanes = (panes: ReadonlyMap<string, ThreadPaneState>) => panes
 
-function canReopen({ saved }: SidebarThread): boolean {
-  return saved !== undefined && canReopenThread(saved)
+function createArchiveIndex() {
+  let previous = NO_UNIFIED_THREADS.archivedPanes
+  return (rows: readonly SidebarThread[]) => {
+    const next = new Map<string, ReadonlySet<string>>()
+    for (const [id, group] of Map.groupBy(rows, (row) => row.worktree.id)) {
+      const panes = new Set(group.map((thread) => thread.paneKey))
+      const old = previous.get(id)
+      next.set(id, old && shallow(old, panes) ? old : panes)
+    }
+    if (!shallow(previous, next)) {
+      previous = next
+    }
+    return previous
+  }
+}
+
+function canListClosed({ saved }: SidebarThread): boolean {
+  return saved !== undefined && (!!saved.pendingClose || canReopenThread(saved))
+}
+
+/** Either route's card can be the one listed, so a relayed workspace's rows go to both. */
+function groupByCard(
+  threads: readonly SidebarThread[],
+  copies: ReturnType<typeof useRelayedWslCopies>,
+  cardKey: (identity: string, repoId: string) => string = (identity) => identity
+): ReadonlyMap<string, readonly SidebarThread[]> {
+  const rows = new Map<string, SidebarThread[]>()
+  for (const thread of threads) {
+    const identity = getWorktreeHostIdentity(thread.worktree)
+    const direct = copies && directCopyIdentity(identity, copies)
+    for (const copy of direct ? [identity, direct] : [identity]) {
+      const card = cardKey(copy, thread.worktree.repoId)
+      rows.set(card, [...(rows.get(card) ?? []), thread])
+    }
+  }
+  return rows
+}
+
+function closeWorkspaceBoard() {
+  window.dispatchEvent(new CustomEvent(CLOSE_WORKSPACE_BOARD_EVENT))
+}
+
+function useUnifiedThreadSources() {
+  const visible = useAppStoreFields(
+    [
+      'activeView',
+      'sidebarOpen',
+      'bloodSidebarInWindow',
+      'sidebarBody',
+      'settings',
+      'appRailIntroStage',
+      'orcaProfileAuthStatus',
+      'collapsedGroups'
+    ],
+    (state) =>
+      selectWorkspaceListShown(state) &&
+      !selectSidebarShowingAgents(state) &&
+      selectSidebarProjectsShown(state)
+  )
+  const { threadListOnly, listsTerminals, listsEarlier } = useAppStoreKey(
+    'settings',
+    useShallow((settings) => {
+      const view = unifiedSidebarView(settings)
+      return {
+        threadListOnly: view?.workspaces === false,
+        listsTerminals: view?.plainTerminals === true,
+        listsEarlier: view?.workspaces === true && view.closedThreads
+      }
+    })
+  )
+  const relayedCopies = useRelayedWslCopies()
+  const directHosts = relayedCopies?.directHostByRelayedHost
+  const engine = useThreadsEngine({
+    onOpen: closeWorkspaceBoard,
+    visible,
+    threadListOnly,
+    listsTerminals,
+    keepOpenThreads: true,
+    directHosts
+  })
+  return { engine, relayedCopies, directHosts, threadListOnly, listsEarlier }
 }
 
 /** Records threads and publishes them to the cards and the thread list. Draws nothing. */
-export default function UnifiedThreadsHost({ onOpen }: { onOpen: () => void }): null {
-  const t = useTranslate()
+export default function UnifiedThreadsHost(): null {
   const profile = useAppStoreKey('activeOrcaProfileId')
-  const { storeData, isBotWorkspace, history, open, deleteThread, cancelReopen } = useThreadsEngine(
-    {
-      onOpen,
-      keepOpenThreads: true
-    }
-  )
-  const projection = useAppStoreKey('agentStatusByPaneKey', (status) => status.projection)
+  const { engine, relayedCopies, directHosts, threadListOnly, listsEarlier } =
+    useUnifiedThreadSources()
+  const {
+    handles,
+    workerIndexes,
+    attentionIndex,
+    layout,
+    present: presentActivity,
+    storeData,
+    isBotWorkspace,
+    history,
+    open,
+    deleteThread,
+    cancelReopen
+  } = engine
+  const projection = storeData.agentStatusByPaneKey.projection
   // Until then every open thread looks closed.
   const tabsRestored = useAppStoreKey('workspaceSessionReady')
-  const { threads: openThreads, doneThreads, closed, records, ready } = history
+  const { threads: openThreads, doneThreads, closed, ready, workers } = history
+  const observeWorker = useCallback(
+    (pane: string) => {
+      const index = workerIndexes.get(pane)
+      return {
+        thread: index === undefined ? undefined : workers[index],
+        context: attentionIndex.contexts.get(pane)
+      }
+    },
+    [workerIndexes, workers, attentionIndex.contexts]
+  )
 
+  const present = threadListOnly ? presentActivity : NO_UNIFIED_THREADS.present
+  const liveLayout = threadListOnly ? layout : NO_UNIFIED_THREADS.layout
+  const attention = useMemo(
+    () => workerAttention(handles, attentionIndex, history.listed),
+    [handles, attentionIndex, history.listed]
+  )
+  const waiting = attention.waiting.size ? attention.waiting : undefined
   const isRunning = useCallback(
-    (thread: SidebarThread) => isThreadRunning(projection, thread.paneKey),
-    [projection]
+    (paneKey: string) => isThreadRunning(projection, paneKey) || !!waiting?.has(paneKey),
+    [projection, waiting]
   )
-  const running = doneThreads.filter(isRunning)
-  const threads = useShallow((rows: readonly SidebarThread[]) => rows)(
-    running.length ? [...openThreads, ...running] : openThreads
+  const partition = useMemo(() => createDonePartition(projection), [projection])
+  const { running, archivedOpen } = useAppStoreKey('agentStatusByPaneKey', () =>
+    partition(doneThreads, waiting)
   )
-  const archivedOpen = doneThreads.filter((thread) => !running.includes(thread))
-  const archived = useShallow((rows: readonly SidebarThread[]) => rows)([
-    ...archivedOpen,
-    ...(tabsRestored ? closed.doneThreads.filter(canReopen) : [])
-  ])
-  const archivedPanes = useShallow(sameSet)(new Set(archivedOpen.map((thread) => thread.paneKey)))
-  const threadPanes = useShallow(sameSet)(
-    new Set(
-      [...openThreads, ...doneThreads]
-        .filter(
-          (thread) =>
-            thread.paneKey !== `launch-${thread.tab.id}` &&
-            records.get(thread.paneKey) !== undefined
-        )
-        .map((thread) => thread.paneKey)
-    )
+  const stableRunning = useShallow(sameRows)(running)
+  const stableArchivedOpen = useShallow(sameRows)(archivedOpen)
+  const rawThreads = useMemo(
+    () =>
+      combineListedThreads(
+        threadListOnly ? attention : null,
+        stableRunning,
+        openThreads,
+        isBotWorkspace
+      ),
+    [threadListOnly, attention, stableRunning, openThreads, isBotWorkspace]
+  )
+  const listedThreads = useShallow(sameRows)(rawThreads)
+  const archivedClosed = useMemo(
+    () =>
+      tabsRestored && threadListOnly
+        ? closed.doneThreads.filter(canListClosed)
+        : NO_UNIFIED_THREADS.archived,
+    [closed.doneThreads, tabsRestored, threadListOnly]
+  )
+  const archived = useMemo(
+    () => [...stableArchivedOpen, ...archivedClosed],
+    [stableArchivedOpen, archivedClosed]
+  )
+  const [indexArchived] = useState(createArchiveIndex)
+  const archivedPanes = useMemo(
+    () => indexArchived(stableArchivedOpen),
+    [indexArchived, stableArchivedOpen]
+  )
+  const openRecords = useShallow(sameMap)(history.openRecords)
+  const threadPanes = useShallow(samePanes)(
+    useMemo(() => {
+      const panes = new Map<string, ThreadPaneState>()
+      for (const [key, record] of openRecords) {
+        panes.set(key, record.pendingClose ? 'closing' : waiting?.has(key) ? 'waiting' : 'open')
+      }
+      return panes
+    }, [openRecords, waiting])
+  )
+  const closedRecords = closed.records
+  const listedRecords = useMemo(
+    () => ({
+      openRecords,
+      closedRecords,
+      hasWoke: history.hasWoke || closedRecords.hasWoke,
+      get: (key: string) => openRecords.get(key) ?? closedRecords.get(key)
+    }),
+    [openRecords, closedRecords, history.hasWoke]
   )
   const closedThreads = useMemo(
-    () => (tabsRestored ? closed.threads.filter(canReopen).toSorted(newest) : []),
-    [closed.threads, tabsRestored]
+    () =>
+      tabsRestored && (threadListOnly || listsEarlier)
+        ? closed.threads.filter(canListClosed).toSorted(newestClosed)
+        : NO_UNIFIED_THREADS.closed,
+    [closed.threads, tabsRestored, threadListOnly, listsEarlier]
   )
+  const { threads, snoozed, closedSnoozes, snoozedPanes } = useSnoozedThreads({
+    history,
+    observeWorker,
+    waiting,
+    tabsRestored,
+    threads: listedThreads,
+    present
+  })
+  usePhoneSnoozes(profile, history, snoozed, directHosts)
+  useEffect(() => {
+    if (profile && ready && tabsRestored) {
+      shareSnoozes(profile, snoozed, closedSnoozes)
+    }
+  }, [profile, ready, tabsRestored, snoozed, closedSnoozes])
   const earlier = useMemo(
-    () => Map.groupBy(closedThreads, (thread) => getWorktreeHostIdentity(thread.worktree)),
-    [closedThreads]
+    () =>
+      listsEarlier
+        ? groupByCard(closedThreads, relayedCopies, earlierCardKey)
+        : NO_UNIFIED_THREADS.earlier,
+    [closedThreads, listsEarlier, relayedCopies]
   )
 
-  const listsTerminals = useAppStoreKey(
-    'settings',
-    (settings) => unifiedSidebarView(settings)?.plainTerminals === true
-  )
-  // The rows keep their identity through agent updates, so an unchanged list is the same list.
-  const terminals = useShallow((rows: readonly SidebarThread[]) => rows)(
-    useMemo(
-      () =>
-        listsTerminals
-          ? plainTerminalThreads(storeData, isBotWorkspace, t('threads.terminal', 'Terminal'))
-          : NO_UNIFIED_THREADS.terminals,
-      [listsTerminals, storeData, isBotWorkspace, t]
-    )
-  )
-
+  const terminals = useShallow(sameRows)(history.terminals)
   const terminalsByWorkspace = useMemo(
-    () => Map.groupBy(terminals, (thread) => getWorktreeHostIdentity(thread.worktree)),
-    [terminals]
+    () =>
+      threadListOnly
+        ? NO_UNIFIED_THREADS.terminalsByWorkspace
+        : groupByCard(
+            terminals.filter((thread) => !thread.tabPaneKey),
+            relayedCopies
+          ),
+    [terminals, threadListOnly, relayedCopies]
   )
 
-  const latest = useRef({ profile, history, projection, open, deleteThread })
-  useLayoutEffect(() => {
-    latest.current = { profile, history, projection, open, deleteThread }
-  }, [profile, history, projection, open, deleteThread])
-
-  const actions = useMemo<UnifiedThreadActions>(() => {
-    const failed = (): boolean => {
-      toast.error(t('threads.doneError', 'Could not save the thread status.'))
-      return false
-    }
-    const setArchived = async (paneKey: string, done: boolean): Promise<boolean> => {
-      const { records, canEdit, setDone } = latest.current.history
-      const record = records.get(paneKey)
-      return latest.current.profile !== profile ||
-        !record ||
-        record.pendingClose ||
-        !canEdit(record.key)
-        ? failed()
-        : setDone(paneKey, done).then(() => true, failed)
-    }
-    const closePane = async (thread: SidebarThread, record: SavedThread): Promise<void> => {
-      const closed = await closeArchivedPane(thread, record, () => {
-        const { history, projection } = latest.current
-        return isThreadRunning(projection, thread.paneKey)
-          ? undefined
-          : history.records.get(thread.paneKey)
-      })
-      if (!closed) {
-        toast.error(t('threads.closeError', 'Could not close the thread.'))
+  const actions = useThreadCommands({
+    profile,
+    history,
+    isRunning,
+    present,
+    waiting,
+    open,
+    deleteThread,
+    workerParent(pane, dispatch, workspace) {
+      const { thread, context } = observeWorker(pane)
+      if (context?.dispatchId !== dispatch || (thread && thread.worktree.id !== workspace)) {
+        return undefined
       }
+      return attention.coordinator(pane)
     }
-    return {
-      open: (thread) => {
-        const record = latest.current.history.records.get(thread.paneKey)
-        if (record?.done && !record.pendingClose) {
-          void setArchived(thread.paneKey, false)
-        }
-        latest.current.open(thread)
-      },
-      remove: (thread) => void latest.current.deleteThread(thread),
-      restore: (paneKey) => void setArchived(paneKey, false),
-      archive: (paneKey) => {
-        if (isThreadRunning(latest.current.projection, paneKey)) {
-          toast.error(
-            t('threads.archiveRunning', 'This thread is running. Stop it or answer it first.')
-          )
-          return
-        }
-        const { threads, doneThreads, records } = latest.current.history
-        const thread = [...threads, ...doneThreads].find((row) => row.paneKey === paneKey)
-        const record = records.get(paneKey)
-        void setArchived(paneKey, true).then((saved) => {
-          if (!saved || latest.current.profile !== profile) {
-            return
-          }
-          appStoreActions.acknowledgeAgents([paneKey], undefined, 'explicit')
-          // Closing a conversation that cannot be reopened would lose it.
-          if (thread && record && canReopenThread(record)) {
-            void closePane(thread, record)
-          }
-        })
-      }
-    }
-  }, [t, profile])
+  })
   useUnarchiveReopened(history, ready && tabsRestored, actions.restore)
+  useAcknowledgeWake(profile, threadListOnly, history)
 
   // Before the publish below, so a profile switch clears the old rows and then shows the new ones.
   useLayoutEffect(
     () => () => {
       cancelReopen()
-      // Settings only takes the sidebar away; without the rows, cards would change height on return.
-      if (useAppStore.getState().activeOrcaProfileId !== profile) {
-        useUnifiedThreads.setState(NO_UNIFIED_THREADS)
-      }
+      useUnifiedThreads.setState(NO_UNIFIED_THREADS, true)
     },
-    [profile, cancelReopen]
+    [profile, ready, cancelReopen]
   )
   useLayoutEffect(() => {
     if (ready) {
       useUnifiedThreads.setState({
+        projection,
         actions,
+        present,
+        layout: liveLayout,
         archivedPanes,
         threadPanes,
+        records: listedRecords,
         earlier,
         threads,
         closed: closedThreads,
         terminals,
         terminalsByWorkspace,
+        snoozed,
+        closedSnoozes,
+        snoozedPanes,
         archived
       })
     }
   }, [
     profile,
     ready,
+    projection,
     actions,
+    present,
+    liveLayout,
     archivedPanes,
     threadPanes,
+    listedRecords,
     earlier,
     threads,
     closedThreads,
     terminals,
     terminalsByWorkspace,
+    snoozed,
+    closedSnoozes,
+    snoozedPanes,
     archived
   ])
   return null

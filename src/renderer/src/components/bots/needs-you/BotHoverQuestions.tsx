@@ -13,7 +13,7 @@ import { AgentAnsweredLine } from '../answer-card/AgentQuestion'
 import { ChatCardBody } from '../answer-card/AgentCardBody'
 import { botErrorMessage } from '../core/bot-presentation'
 import { openBotItem } from '../items/opening/bot-item-open'
-import { useBotNeedsYouItems } from '../items/list/use-bot-needs-you-items'
+import { useBotNeedsYouItems } from '@/components/bots/hosts/use-bot-needs-you-items'
 
 const MINUTE_MS = 60_000
 

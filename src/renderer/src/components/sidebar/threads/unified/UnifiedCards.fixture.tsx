@@ -102,6 +102,7 @@ function card(
     ...getDefaultSettings('/home/test'),
     experimentalUnifiedSidebar: on,
     experimentalBloodSidebar: false,
+    unifiedSidebarView: on ? { closedThreads: true } : undefined,
     experimentalNewWorktreeCardStyle: style === 'minimal' || style === 'pr',
     experimentalWorktreeCardV2: style === 'minimal',
     compactWorktreeCards: style === 'compact'
@@ -117,9 +118,17 @@ function card(
         on
           ? {
               ...NO_UNIFIED_THREADS,
-              actions: { open: () => {}, archive: () => {}, restore: () => {}, remove: () => {} },
-              threadPanes: new Set(panes),
-              archivedPanes: new Set(archived ? [panes[1]] : []),
+              projection: useAppStore.getState().agentStatusByPaneKey.projection,
+              actions: {
+                open: () => {},
+                archive: () => {},
+                restore: () => {},
+                remove: () => {},
+                snooze: async () => true,
+                wake: () => {}
+              },
+              threadPanes: new Map(panes.map((key) => [key, 'open'])),
+              archivedPanes: new Map(archived ? [[worktrees[0].id, new Set([panes[1]])]] : []),
               earlier: new Map([
                 [getWorktreeHostIdentity(worktrees[0]), closedRows(worktrees[0], closed)],
                 [getWorktreeHostIdentity(worktrees[2]), closedRows(worktrees[2], 2)]

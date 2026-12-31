@@ -63,6 +63,13 @@ const STATES: SidebarThread[] = [
     paneTitle: 'Wait for CI',
     currentAgentState: 'monitoring'
   },
+  {
+    ...byId('totals'),
+    paneKey: 'monitoring-unread',
+    paneTitle: 'Watch the nightly build',
+    currentAgentState: 'monitoring',
+    unread: true
+  },
   byId('runner'),
   byId('currency'),
   ended('limited', 'Rewrite the install guide for Windows', {
@@ -122,7 +129,7 @@ const rows = (
       })
       useUnifiedThreads.setState({
         ...NO_UNIFIED_THREADS,
-        threadPanes: new Set(STATES.map((thread) => thread.paneKey))
+        threadPanes: new Map(STATES.map((thread) => [thread.paneKey, 'open']))
       })
     },
     render: () => {
@@ -139,8 +146,16 @@ const rows = (
               key={thread.paneKey}
               thread={thread}
               archived={false}
+              snoozed={false}
               namesHomeHosts={false}
-              actions={{ open: () => {}, archive: () => {}, restore: () => {}, remove: () => {} }}
+              actions={{
+                open: () => {},
+                archive: () => {},
+                restore: () => {},
+                remove: () => {},
+                snooze: async () => true,
+                wake: () => {}
+              }}
               selected={thread === settled}
               revealed={false}
               view={view}
@@ -152,13 +167,28 @@ const rows = (
   })
 
 export const detailed = rows({}, 280)
+export const detailedLoaderOff = defineFixture({
+  ...detailed,
+  store: {
+    settings: { ...getDefaultSettings('/home/test'), experimentalNewAgentLoader: false }
+  }
+})
 export const detailedNarrow = rows({}, 212)
 export const flat = rows({ threadGroupBy: 'none' }, 280)
 export const withoutProjectName = rows({ projectName: false }, 212)
 export const withoutWorkspaceName = rows({ workspaceName: false }, 212)
-export const compact = rows({ threadRows: 'compact' }, 280)
+export const titleAndState = rows({ workspaceName: false, agentIcon: false }, 280)
 
 export const hoverCard = rows({}, 280, (frame) => hoverRow(frame, '[data-thread-target]'))
+
+/** Keyboard focus shows the button and its tooltip, as hover does. */
+export const doneButton = rows({}, 280, async (frame) => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+  const buttons = frame.querySelectorAll<HTMLElement>('[data-activity-thread-control]')
+  const options: FocusOptions & { focusVisible: boolean } = { focusVisible: true }
+  buttons[1]?.focus(options)
+  await new Promise((resolve) => setTimeout(resolve, 400))
+})
 
 async function openMenu(frame: HTMLElement, title: string): Promise<void> {
   const { tab, worktree } = settled
@@ -194,4 +224,9 @@ async function openMenu(frame: HTMLElement, title: string): Promise<void> {
 }
 
 export const menuRead = rows({}, 280, (frame) => openMenu(frame, 'Rename the settings tabs'))
+export const menuSnooze = rows({}, 560, async (frame) => {
+  await openMenu(frame, 'Rename the settings tabs')
+  document.querySelector<HTMLElement>('[data-slot="context-menu-sub-trigger"]')?.click()
+  await new Promise((resolve) => setTimeout(resolve, 400))
+})
 export const menuUnread = rows({}, 280, (frame) => openMenu(frame, 'Added the currency test'))

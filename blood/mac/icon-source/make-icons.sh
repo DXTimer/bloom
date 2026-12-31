@@ -1,14 +1,14 @@
 #!/bin/bash
 # Makes every icon of Bloom, Bloom Dev and the test copies from the owner's brand kit, of which this folder holds:
 #   background-*.svg, flower-*.svg      03-Apple/Icon-Composer-Layers
-#   Bloom.iconset                       03-Apple/macOS/light
 #   flower-mono.svg                     01-Vector-Masters/Bloom-light-mono.svg
 # It needs Xcode 26 or newer; the results are in git, so a build does not run it.
 #   blood/mac/icon-source/make-icons.sh [FOLDER]      FOLDER also keeps the .icon files, to open in Icon Composer
+# The kit draws the flower 64% as wide as the tile, small beside other apps in the Dock; here it is 84%.
 # For each app in blood/mac, with -dev and -test for the other two:
 #   icon.car        the icon as macOS 26 and newer draw it themselves: light, dark, clear and tinted
 #   icon.icns       the light icon in fixed sizes, for older systems and disk images
-#   icon-dark.png   the dark icon, for the Dock while the app is open and macOS keeps its icons light
+#   icon-light.png, icon-dark.png   the icon that an open app hands to the Dock itself
 # And in resources/bloom what the app shows inside: both icons, both tiles, the flower in one colour and for the menu bar.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -28,7 +28,7 @@ both() { printf '"image-name-specializations":[{"value":"%s-light.%s"},{"appeara
 layer() {
   printf '{"layers":[{"glass":false,"name":"%s",%s%s}],"shadow":{"kind":"none","opacity":0.5},"specular":false,"translucency":{"enabled":false,"value":0.5}}' "$1" "$(both "$1" "$2")" "${3:-}"
 }
-#   icon FILE.icon SCALE LABEL|-      the flower in that scale; the label's text, or - for none
+#   icon FILE.icon SCALE UP LABEL|-      the flower in that scale and so much higher; the label's text, or - for none
 icon() {
   local assets=$1/Assets groups mode
   rm -rf "$1"
@@ -36,11 +36,11 @@ icon() {
   for mode in light dark; do
     # Without the shadow that the kit defines and does not use; macOS cannot read it.
     for part in flower background; do sed -E 's#<filter .*</filter>##' "$here/$part-$mode.svg" > "$assets/$part-$mode.svg"; done
-    [ "$3" = - ] || "$work/art" label "$3" "$mode" "$assets/label-$mode.png"
+    [ "$4" = - ] || "$work/art" label "$4" "$mode" "$assets/label-$mode.png"
   done
   # Tinted icons get their ground from macOS. The fill lies under the ground, for when that is hidden.
-  groups=$(layer flower svg ",\"position\":{\"scale\":$2,\"translation-in-points\":[0,0]}"),$(layer background svg ',"hidden-specializations":[{"value":false},{"appearance":"tinted","value":true}]')
-  [ "$3" = - ] || groups=$(layer label png),$groups
+  groups=$(layer flower svg ",\"position\":{\"scale\":$2,\"translation-in-points\":[0,-$3]}"),$(layer background svg ',"hidden-specializations":[{"value":false},{"appearance":"tinted","value":true}]')
+  [ "$4" = - ] || groups=$(layer label png),$groups
   printf '{"fill-specializations":[{"value":{"solid":"srgb:1.00000,1.00000,1.00000,1.00000"}},{"appearance":"dark","value":{"solid":"srgb:0.12549,0.17255,0.23922,1.00000"}}],"groups":[%s],"supported-platforms":{"squares":["macOS"]}}' \
     "$groups" | plutil -convert json -r -o "$1/icon.json" -
 }
@@ -51,10 +51,14 @@ tile() {
   "$ictool" "$1" --export-image --output-file "$3" --platform macOS --rendition "$rendition" --width 824 --height 824 --scale 1 > /dev/null
 }
 
-for each in "bloom - -" "bloom-dev DEV -dev" "bloom-test TEST -test"; do
-  read -r name text ending <<< "$each"
+large=1.303
+# The wide petals below are the heaviest part: a little higher, it looks centred.
+raise=12
+# With a label the flower is a little smaller and higher, so they do not touch.
+for each in "bloom - - $large $raise" "bloom-dev DEV -dev 1.18 38" "bloom-test TEST -test 1.18 38"; do
+  read -r name text ending scale up <<< "$each"
   [ "$ending" != - ] || ending=
-  icon "$keep/$name.icon" 1 "$text"
+  icon "$keep/$name.icon" "$scale" "$up" "$text"
   mkdir -p "$work/$name.car" "$work/$name.iconset"
   # Every app has its own catalog, so the icon in it has one name, "bloom".
   mkdir -p "$work/$name" && cp -R "$keep/$name.icon" "$work/$name/bloom.icon"
@@ -65,12 +69,11 @@ for each in "bloom - -" "bloom-dev DEV -dev" "bloom-test TEST -test"; do
   for mode in light dark; do
     tile "$keep/$name.icon" "$mode" "$work/$name-$mode.png"
     "$work/art" canvas "$work/$name-$mode.png" 1024 100 "$work/$name-$mode-1024.png"
+    "$work/art" shrink "$work/$name-$mode-1024.png" 512 "$mac/icon$ending-$mode.png"
   done
-  "$work/art" shrink "$work/$name-dark-1024.png" 512 "$mac/icon$ending-dark.png"
 
-  [ "$text" = - ] || "$work/art" over "$here/Bloom.iconset/icon_512x512@2x.png" "$keep/$name.icon/Assets/label-light.png" "$work/$name-full.png"
-  # In lists the flower is larger and the tile takes the room of the shadow, so the petals stay apart.
-  icon "$work/$name-small.icon" 1.28 "$([ "$text" = - ] && echo - || echo ' ')"
+  # In lists the tile takes the room of the shadow, and the label is only its shape, under a large flower.
+  icon "$work/$name-small.icon" "$large" $raise "$([ "$text" = - ] && echo - || echo ' ')"
   tile "$work/$name-small.icon" light "$work/$name-small.png"
   for size in "16 16x16 1" "32 16x16@2x 2" "32 32x32 2" "64 32x32@2x 5"; do
     read -r side file inset <<< "$size"
@@ -78,11 +81,7 @@ for each in "bloom - -" "bloom-dev DEV -dev" "bloom-test TEST -test"; do
   done
   for size in "128 128x128" "256 128x128@2x" "256 256x256" "512 256x256@2x" "512 512x512" "1024 512x512@2x"; do
     read -r side file <<< "$size"
-    if [ "$text" = - ]; then
-      cp "$here/Bloom.iconset/icon_$file.png" "$work/$name.iconset"
-    else
-      "$work/art" shrink "$work/$name-full.png" "$side" "$work/$name.iconset/icon_$file.png"
-    fi
+    "$work/art" shrink "$work/$name-light-1024.png" "$side" "$work/$name.iconset/icon_$file.png"
   done
   iconutil -c icns "$work/$name.iconset" -o "$mac/icon$ending.icns"
 done

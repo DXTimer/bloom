@@ -8,7 +8,7 @@ import { useHighlightedNavPage } from '@/components/sidebar/chrome/sidebar-nav-c
 import type { SidebarThread } from '@/components/sidebar/threads/thread-record'
 import { threadMark } from '@/components/sidebar/threads/unified/thread-mark'
 import { ThreadMarkGlyph } from '@/components/sidebar/threads/unified/ThreadMarkGlyph'
-import { threadListTitle } from '@/components/sidebar/threads/unified/thread-list-title'
+import { threadRowTitle } from '@/components/sidebar/threads/unified/thread-list-title'
 import { ThreadRowTime } from '@/components/sidebar/threads/unified/ThreadRowTime'
 import { useUnifiedThreads } from '@/components/sidebar/threads/unified/unified-threads-store'
 import { useTranslate } from '@/i18n/use-translate'
@@ -139,7 +139,7 @@ function StudioSessions(): React.JSX.Element | null {
         >
           <SessionSign thread={thread} />
           <span className="min-w-0 flex-1 truncate">
-            {threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat')}
+            {threadRowTitle(thread, thread.worktree.displayName?.trim(), t)}
           </span>
           <ThreadRowTime at={thread.latestTimestamp} layout="corner" />
         </StudioRow>

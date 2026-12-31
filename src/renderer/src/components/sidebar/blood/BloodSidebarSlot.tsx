@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { useLatchedOpen } from '@/hooks/use-latched-open'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { drawsSidebarInBlood } from '#shared/settings/blood-sidebar-layout'
 

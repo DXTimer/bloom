@@ -9,7 +9,7 @@ It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 G
 ```sh
 mkdir -p ~/Applications/OrcaBlood/code && cd ~/Applications/OrcaBlood/code
 git init -q
-git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c
+git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c 4f816346f01766765b7f5898dac160e3fed0160a
 git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
 git checkout -q orca-blood
 blood/mac/build.sh
@@ -44,13 +44,13 @@ python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/b
 
 ## The icon
 
-The flower of the owner's brand kit, on a white tile in light mode and a navy one in dark mode. `icon-source` holds the vectors of the kit; `icon-source/make-icons.sh` makes all other files from them. It needs Xcode 26 or newer, a build does not run it.
+The flower of the owner's brand kit, on a white tile in light mode and a navy one in dark mode. `icon-source` holds the vectors of the kit; `icon-source/make-icons.sh` makes all other files from them. It needs Xcode 26 or newer, a build does not run it. The flower is 84% as wide as the tile, larger than in the kit, so it is as big as its neighbours in the Dock; with a label it is a little smaller.
 
 | File, also with `-dev` and `-test` | For                                                                                           |
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
 | `icon.car`                         | macOS 26 and newer; goes into the app as `Assets.car`, with `CFBundleIconName` set to `bloom` |
-| `icon.icns`                        | older systems and disk images: the light icon, with a larger flower at 16 and 32 pixels       |
-| `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
+| `icon.icns`                        | older systems and disk images: the light icon, with a larger tile at 16 and 32 pixels         |
+| `icon-light.png`, `icon-dark.png`  | what an open app hands to the Dock itself, light or dark; go into the app's `Resources`       |
 
 What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
 
@@ -61,6 +61,8 @@ What the app shows inside is in `resources/bloom`, and these come straight from 
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
 
+The Dock remembers the icons of the apps in it, and can show an old one after an update until it starts again, at the latest when you log in. So with the style Default, Bloom hands its icon to the Dock at every start. While Bloom is closed, or with another style, the Dock draws what it remembers.
+
 ## Update it
 
 With `promote`, see above. `build.sh` only makes Bloom the first time; after that it refuses.
@@ -68,6 +70,17 @@ With `promote`, see above. `build.sh` only makes Bloom the first time; after tha
 Coming from an earlier copy, with two windows or in the Attached or Floating look: it opens in Studio, in one window. Your theme and other settings stay. Rows are one line high, unless you had chosen two lines yourself.
 
 Threads, settings, projects and sign-ins stay, because they are in `data` and `home`.
+
+## Take in a newer Orca
+
+Bloom holds Orca 1.4.328 (`4f816346f`). A release stands on a side branch of Orca's main, and this checkout has no history before it, so git needs the shared base by name. Fetch the new release by its commit, without a remote or tags, and merge it with the last Orca commit Bloom took in as the base:
+
+```sh
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git NEW_COMMIT
+git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160a HEAD NEW_COMMIT   # says what clashes, changes nothing
+```
+
+Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
 
 ## The name in the texts
 

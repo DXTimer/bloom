@@ -24,6 +24,7 @@ import {
   isProjectSectionGroupKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { useMarkedSidebarRows } from './use-marked-sidebar-rows'
+import { listsThreadHomes } from './no-project-rows'
 import { useNoProjectRows } from './use-no-project-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { WorktreeListProps } from './WorktreeListGate'
@@ -171,7 +172,7 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
-  const marked = useMarkedSidebarRows(rowModel, {
+  const { markedSectionRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
     visibleWorktrees,
     groupBy,
     repoMap,
@@ -180,12 +181,17 @@ const WorktreeList = React.memo(function WorktreeList({
     hidePoppedOut: filterState.hidePoppedOutWorkspaces,
     projectWindowScope
   })
-  const { sectionRows, projectCollapseKeys, listedFolders } = useNoProjectRows({
-    enabled: !projectWindowScope && settings?.experimentalUnifiedSidebar === true,
-    marked,
+  const { sectionRows, listedFolders } = useNoProjectRows({
+    enabled: listsThreadHomes(settings, projectWindowScope),
+    rows: markedSectionRows,
     folderWorkspaces: visibleScope.visibleFolderWorkspacesForRows,
     collapsedGroups: effectiveCollapsedGroups,
-    hostOptions: rowModel.hostOptions
+    hostOptions: rowModel.hostOptions,
+    workspaceHostOrder: rowModel.workspaceHostOrder,
+    forceCollapseHosts: rowModel.hostDragActive,
+    hidePoppedOut: filterState.hidePoppedOutWorkspaces,
+    hideWorkspacesFromOtherDevices: filterState.hideWorkspacesFromOtherDevices,
+    projectWindowScope
   })
   const projectSectionCount = useMemo(
     () =>
@@ -227,7 +233,7 @@ const WorktreeList = React.memo(function WorktreeList({
   const filtersHideAllRows = shouldFiltersHideAllRows({
     hasFilters,
     visibleWorktreeCount: visibleWorktrees.length,
-    visibleFolderWorkspaceCount: visibleScope.visibleFolderWorkspacesForRows.length,
+    visibleFolderWorkspaceCount: listedFolders.length,
     placeholderRepoCount: rowModel.placeholderRepoIds.size,
     importedWorktreeCardCount: externalWorktreeCards.importedWorktreesByRepo.size
   })

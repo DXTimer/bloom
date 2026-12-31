@@ -12,7 +12,7 @@ import { readBotItemsSeen } from '@/lib/bot-items-seen'
 import {
   useBotNeedsYouItems,
   type BotNeedsYouItemsRead
-} from '@/components/bots/items/list/use-bot-needs-you-items'
+} from '@/components/bots/hosts/use-bot-needs-you-items'
 import { BotItemsReadFailed } from '@/components/bots/items/list/BotItemsReadFailed'
 import { useAppStore } from '@/store'
 import { selectBotsEnabled } from '@/lib/bots-enabled'

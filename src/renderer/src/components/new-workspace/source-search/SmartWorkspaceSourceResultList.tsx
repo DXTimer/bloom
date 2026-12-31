@@ -1,7 +1,9 @@
 import React from 'react'
+import { CircleAlert } from 'lucide-react'
 import { isIntegrationCredentialDecryptionError } from '../../../../../shared/secure-storage/integration-credential-errors'
 import { Button } from '@/components/ui/button'
 import { CommandGroup, CommandItem, CommandList } from '@/components/ui/command'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { getSmartWorkspaceNameModes } from './smart-workspace-localized-options'
@@ -30,6 +32,51 @@ function sourceGroupHeading(kind: RowEntry['kind'], t: Translate): string | unde
     : getSmartWorkspaceNameModes(t).find(({ id }) => id === kind)?.label
 }
 
+const LOADING_ROW_WIDTHS = ['w-1/2', 'w-2/5', 'w-3/5', 'w-1/3']
+
+export type SourceLoadingRows = {
+  label: string
+  /** How many rows these stand in for, so the list keeps its height. */
+  replaces?: number
+}
+
+/** Result rows before their text arrives; held back so a quick search shows none. */
+function LoadingRows({ label, replaces }: SourceLoadingRows): React.JSX.Element {
+  return (
+    <div
+      className={cn(
+        'animate-in p-1.5 fade-in-0 motion-reduce:duration-0',
+        replaces === undefined && 'fill-mode-backwards delay-150'
+      )}
+    >
+      <div
+        role="status"
+        className="flex h-8 items-center gap-2.5 px-2 text-[13px] font-medium text-foreground"
+      >
+        <LoadingSpinner className="size-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
+      </div>
+      {Array.from({ length: Math.min((replaces ?? 5) - 1, 8) }, (_, index) => (
+        <div
+          key={index}
+          aria-hidden="true"
+          className="flex h-8 animate-pulse items-center gap-2.5 px-2 motion-reduce:animate-none"
+        >
+          <div className="size-3.5 shrink-0 rounded-full bg-muted-foreground/15" />
+          <div
+            className={cn(
+              'h-2.5 rounded bg-muted-foreground/15',
+              LOADING_ROW_WIDTHS[index % LOADING_ROW_WIDTHS.length]
+            )}
+          />
+          <div className="ml-auto h-2.5 w-16 shrink-0 rounded bg-muted-foreground/15" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// oxlint-disable-next-line max-lines-per-function, complexity -- the dialog and the start page draw one result list, whose rows share keyboard state.
 export function SmartWorkspaceSourceResultList({
   model,
   listRef,
@@ -37,6 +84,10 @@ export function SmartWorkspaceSourceResultList({
   isLinked,
   beforeResults,
   emptyHint,
+  emptyState,
+  loadingRows,
+  startPage = false,
+  fillsPanel = false,
   isRowDisabled,
   focusBehavior,
   retryButtonRef,
@@ -66,6 +117,12 @@ export function SmartWorkspaceSourceResultList({
   isLinked?: (row: RowEntry) => boolean
   beforeResults?: React.ReactNode
   emptyHint?: string
+  /** Replaces the hint, and lays itself out. */
+  emptyState?: React.ReactNode
+  loadingRows?: SourceLoadingRows
+  /** The list has a set height, which a message without rows centers in. */
+  fillsPanel?: boolean
+  startPage?: boolean
   isRowDisabled?: (row: RowEntry) => boolean
   focusBehavior?: 'page'
   retryButtonRef?: React.Ref<HTMLButtonElement>
@@ -100,13 +157,23 @@ export function SmartWorkspaceSourceResultList({
         .map(({ label }) => label)
         .join(', ')
     : ''
-  const groups = groupBySource(searchResultRows)
+  const linearDisconnected = mode === 'linear' && linearStatusChecked && !linearStatus.connected
+  const centersMessage = fillsPanel && searchResultRows.length === 0
+  const groups = startPage
+    ? groupBySource(searchResultRows)
+    : [{ kind: undefined, rows: searchResultRows }]
+  const variant = startPage ? 'search' : undefined
+  const selection = startPage ? 'subtle' : 'palette'
+  const density = startPage ? 'search' : 'workspace'
   const focusInput = () => returnFocusRef?.current?.focus({ preventScroll: true })
   return (
     <>
       {mode === 'gitlab' ? (
         <div
-          className="flex shrink-0 items-center gap-1 border-b border-border/40 px-2 py-1.5"
+          className={cn(
+            'flex shrink-0 items-center gap-1 border-b border-border/40 py-1.5',
+            startPage ? 'px-1.5' : 'px-2'
+          )}
           onMouseDown={(e) => e.preventDefault()}
         >
           {mrStateFilters.map(({ id, label }) => (
@@ -124,8 +191,13 @@ export function SmartWorkspaceSourceResultList({
       ) : null}
       <CommandList
         ref={listRef}
-        variant="search"
-        className="@container/sources !max-h-none min-h-0 flex-1"
+        variant={variant}
+        className={cn(
+          '!max-h-none min-h-0 flex-1',
+          startPage && '@container/sources',
+          centersMessage &&
+            '[&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:min-h-full [&>[cmdk-list-sizer]]:flex-col'
+        )}
         data-focus-behavior={focusBehavior}
       >
         {beforeResults}
@@ -135,11 +207,11 @@ export function SmartWorkspaceSourceResultList({
             onMouseDown={(event) => event.preventDefault()}
           >
             <CommandItem
-              selection="subtle"
+              selection={selection}
               key={typedTextActionRow.value}
               value={typedTextActionRow.value}
               onSelect={() => onSelect(typedTextActionRow)}
-              density="search"
+              density={density}
 
               emphasis={
                 typedTextActionRow.kind === 'use-name' ||
@@ -177,9 +249,15 @@ export function SmartWorkspaceSourceResultList({
         ) : null}
         {failedSourceLabels ? (
           <div
-            className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-muted-foreground"
+            className={cn(
+              'flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground',
+              centersMessage
+                ? 'flex-1 flex-col justify-center gap-3 py-4 text-center text-[13px] font-medium text-foreground'
+                : 'justify-between'
+            )}
             role="status"
           >
+            {centersMessage ? <CircleAlert className="size-5 text-muted-foreground" /> : null}
             <span>
               {t('workspace.sourceSearch.failed', 'Could not search {{value0}}.', {
                 value0: failedSourceLabels
@@ -231,43 +309,52 @@ export function SmartWorkspaceSourceResultList({
             ))}
           </div>
         ) : loading && searchResultRows.length === 0 && !failedSourceLabels ? (
-          <div className="space-y-1 p-1">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className="h-8 animate-pulse rounded bg-muted/40" />
-            ))}
-          </div>
+          loadingRows ? (
+            <LoadingRows {...loadingRows} />
+          ) : (
+            <div className="space-y-1 p-1">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="h-8 animate-pulse rounded bg-muted/40" />
+              ))}
+            </div>
+          )
         ) : searchResultRows.length === 0 &&
           !typedTextActionRow &&
           !visibleLinearReadError &&
           !failedSourceLabels ? (
-          <div className="px-3 py-6 text-center text-xs text-muted-foreground">
-            {jiraSource.intent
-              ? null
-              : mode === 'linear' && linearStatusChecked && !linearStatus.connected
-                ? t(
-                    'auto.components.new.workspace.SmartWorkspaceNameField.3e8bb1176a',
-                    'Connect Linear in Settings to search issues.'
-                  )
-                : (emptyHint ?? translateSmartWorkspaceEmptyHint(mode))}
-          </div>
+          emptyState && !jiraSource.intent && !linearDisconnected ? (
+            emptyState
+          ) : (
+            <div className="px-3 py-6 text-center text-xs text-muted-foreground">
+              {jiraSource.intent
+                ? null
+                : linearDisconnected
+                  ? t(
+                      'auto.components.new.workspace.SmartWorkspaceNameField.3e8bb1176a',
+                      'Connect Linear in Settings to search issues.'
+                    )
+                  : (emptyHint ?? translateSmartWorkspaceEmptyHint(mode))}
+            </div>
+          )
         ) : searchResultRows.length > 0 ? (
           groups.map(({ kind, rows }) => (
             <CommandGroup
-              key={kind}
-              heading={groups.length > 1 ? sourceGroupHeading(kind, t) : undefined}
-              variant="search"
+              key={kind ?? 'results'}
+              heading={kind && groups.length > 1 ? sourceGroupHeading(kind, t) : undefined}
+              variant={variant}
             >
               {rows.map((row) => (
                 <CommandItem
-                  selection="subtle"
+                  selection={selection}
                   key={row.value}
                   value={row.value}
                   disabled={isLinked?.(row) || isRowDisabled?.(row)}
                   onSelect={() => onSelect(row)}
-                  density="search"
+                  density={density}
                 >
-                  <RowIcon row={row} />
+                  <RowIcon row={row} startPage={startPage} />
                   <RowLabel
+                    startPage={startPage}
                     row={row}
                     jiraSite={
                       showJiraSiteContext && row.kind === 'jira'
@@ -278,7 +365,7 @@ export function SmartWorkspaceSourceResultList({
                     }
                     showJiraSiteContext={showJiraSiteContext}
                   />
-                  <RowMeta row={row} />
+                  {startPage ? <RowMeta row={row} /> : null}
                   {isLinked?.(row) ? (
                     <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                       {t('workspace.links.linkedResult', 'Linked')}

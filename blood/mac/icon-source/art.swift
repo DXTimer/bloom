@@ -2,7 +2,6 @@
 //   art label TEXT light|dark OUT.png     the label of Bloom Dev and the test copies; without text only its shape
 //   art canvas TILE.png SIDE INSET OUT    a tile in the middle of a canvas, INSET free around it, with a soft shadow
 //   art shrink IN.png SIDE OUT.png
-//   art over ICON.png LABEL.png OUT.png   the label on a finished icon, whose tile is 824 of its 1024
 //   art mono FLOWER.svg 1X.png 2X.png OUT.svg      the flower in one colour, for the menu bar and inside the app
 import AppKit
 
@@ -137,15 +136,6 @@ func path(_ text: String) -> CGPath {
   return path
 }
 
-func over(_ icon: String, _ label: String, _ file: String) {
-  let read = { (name: String) in NSImage(contentsOfFile: name)!.cgImage(forProposedRect: nil, context: nil, hints: nil)! }
-  save(1024, file) { context in
-    context.interpolationQuality = .high
-    context.draw(read(icon), in: CGRect(x: 0, y: 0, width: 1024, height: 1024))
-    context.draw(read(label), in: CGRect(x: 100, y: 100, width: 824, height: 824))
-  }
-}
-
 /// The delivered flower in one colour is one shape, so its petals would run together. Here every petal keeps a clear
 /// line around it, cut out of the ones behind.
 func mono(_ from: String, _ once: String, _ twice: String, _ svg: String) {
@@ -191,7 +181,6 @@ func mono(_ from: String, _ once: String, _ twice: String, _ svg: String) {
 let given = Array(CommandLine.arguments.dropFirst())
 switch given.first {
 case "label": label(given[1], dark: given[2] == "dark", given[3])
-case "over": over(given[1], given[2], given[3])
 case "canvas": canvas(Picture(file: given[1]), Int(given[2])!, Int(given[3])!, given[4])
 case "shrink": Picture(file: given[1]).resized(to: Int(given[2])!).write(given[3])
 case "mono": mono(given[1], given[2], given[3], given[4])

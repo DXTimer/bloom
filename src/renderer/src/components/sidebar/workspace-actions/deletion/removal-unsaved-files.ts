@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { AppState } from '@/store/types'
-import type { WorktreePurgeTarget } from '@/store/slices/worktrees/teardown/worktree-purge-target'
+import type { WorktreePurgeTarget } from '@/store/slices/worktrees/teardown/purge/worktree-purge-target'
 import { collectRemovalUnsavedFiles } from '@/lib/editor/unsaved-files/removal-unsaved-editor-files'
 import { listUnsavedFileNames } from '@/lib/editor/unsaved-files/unsaved-file-name-list'
 import { listOtherWindowUnsavedFiles, type RemovalUnsavedFile } from './other-window-unsaved-files'
@@ -77,6 +77,7 @@ export async function blockRemovalForUnsavedFilesInAnyWindow(
   getState: () => AppState,
   targets: readonly WorktreePurgeTarget[],
   name: string,
+  lookupFailureDetail?: string,
   onBlocked?: (message: string) => void
 ): Promise<boolean> {
   try {
@@ -84,10 +85,9 @@ export async function blockRemovalForUnsavedFilesInAnyWindow(
     return blockRemovalForUnsavedFiles(getState, targets, name, inOtherWindows, onBlocked)
   } catch (error) {
     console.error('[editor] listing unsaved files elsewhere failed', error)
-    const detail = translate(
-      'sidebar.workspaceDelete.startFailedDetail',
-      'Nothing was deleted. Try again.'
-    )
+    const detail =
+      lookupFailureDetail ??
+      translate('sidebar.workspaceDelete.startFailedDetail', 'Nothing was deleted. Try again.')
     if (onBlocked) {
       onBlocked(detail)
     } else {

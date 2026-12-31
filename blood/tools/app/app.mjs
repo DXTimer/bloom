@@ -83,7 +83,7 @@ export async function startApp(
       mac ? 'Electron.app/Contents/MacOS/Electron' : 'electron'
     ),
     args: [
-      ...(mac ? ['--use-mock-keychain'] : []),
+      ...(mac ? ['--use-mock-keychain', '--password-store=basic'] : []),
       '--no-sandbox',
       '--disable-gpu',
       '--disable-gpu-compositing',

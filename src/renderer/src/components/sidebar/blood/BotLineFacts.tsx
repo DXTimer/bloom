@@ -172,7 +172,7 @@ export function ChatLineFacts({
   const { title, waiting, value } = useBotSidebarChatRow(bot, view, others)
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const replies = chat.live === 'replying'
-  const liveState = useBotChatStateLabel(chat.live)
+  const liveState = useBotChatStateLabel(chat)
   useSaidLine(
     book,
     id,

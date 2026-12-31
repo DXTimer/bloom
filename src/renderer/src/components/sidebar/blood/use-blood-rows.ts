@@ -10,14 +10,26 @@ import { PROJECTS_SECTION_GROUP_KEY } from '#shared/sidebar-list/sections/group-
 import { openWorkspaceCreationComposerWithTourHandoff } from '../../contextual-tours/workspace-creation-tour-handoff'
 import type { SidebarThread } from '../threads/thread-record'
 import { isThreadRunning } from '../threads/unified/thread-archive-rule'
-import { ARCHIVED_GROUP_KEY, type ThreadListRow } from '../threads/unified/unified-thread-rows'
-import type { UnifiedThreadActions } from '../threads/unified/unified-threads-store'
+import {
+  ARCHIVED_GROUP_KEY,
+  NO_PROJECT_MORE_KEY,
+  type ThreadListRow
+} from '../threads/unified/unified-thread-rows'
+import {
+  useUnifiedThreads,
+  type UnifiedThreadActions
+} from '../threads/unified/unified-threads-store'
 import { useListedThreads } from '../threads/unified/use-listed-threads'
 import { useThreadListCollapse } from '../threads/unified/use-thread-list-collapse'
 import { useThreadListRows } from '../threads/unified/use-thread-list-rows'
+import { useCurrentThreads } from '../threads/unified/use-current-threads'
+import { snoozeWakeLabel } from '../threads/snooze/snooze-presets'
+import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
+import { getWorktreeExecutionHostId } from '#shared/execution-host/execution-host'
+import { pendingCreationTitle } from '@/lib/workspace/creation/pending-worktree-creation'
 import type { BloodMenuSubject } from './BloodMenu'
 import { resolveRepoMarkAppearances } from '#shared/repository/appearance/repo-mark-appearance'
-import { buildBloodRows, type BloodRows } from './blood-feed'
+import { buildBloodRows, type BloodPlace, type BloodRows } from './blood-feed'
 import type { BloodLook } from './blood-look'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 import { useBloodProjects, type BloodProjectTools } from './use-blood-projects'
@@ -41,6 +53,36 @@ const identity = <T>(value: T): T => value
 const threadRuns = ({ paneKey }: SidebarThread): boolean =>
   isThreadRunning(useAppStore.getState().agentStatusByPaneKey.projection, paneKey)
 
+/** The same rows, each with its thread as it is now. */
+function useCurrentRows(rows: readonly ThreadListRow[]): readonly ThreadListRow[] {
+  const listed = useMemo(
+    () => rows.flatMap((row) => (row.kind === 'thread' ? [row.thread] : [])),
+    [rows]
+  )
+  const threads = useCurrentThreads(listed)
+  return useMemo(() => {
+    let at = 0
+    return rows.map((row) =>
+      row.kind === 'thread' ? { ...row, thread: threads[at++] ?? row.thread } : row
+    )
+  }, [rows, threads])
+}
+
+function openPlace(place: BloodPlace, repoOf: ReturnType<typeof useListedThreads>['repoOf']): void {
+  if (place.kind === 'pending') {
+    appStoreActions.leaveStartPage()
+    appStoreActions.setActivePendingWorktreeCreation(place.creationId)
+    appStoreActions.updatePendingWorktreeCreation(place.creationId, { loaderVisible: true })
+    appStoreActions.setActiveView('terminal')
+    return
+  }
+  const { worktree } = place
+  activateAndRevealWorkspace(worktree.id, {
+    executionHostId: getWorktreeExecutionHostId(worktree, repoOf(worktree)),
+    revealInSidebar: false
+  })
+}
+
 /** What Blood shows and what its clicks do, the same in both layouts. */
 export function useBloodRows(
   actions: UnifiedThreadActions,
@@ -62,9 +104,12 @@ export function useBloodRows(
 } {
   const t = useTranslate()
   const locale = useIntlLocale()
-  const list = useListedThreads()
-  const { rows, build, frontKey, toggleMore } = useThreadListRows(list, view)
-  const collapse = useThreadListCollapse(rows, build)
+  const list = useListedThreads(view.threadGroupBy, view.projectName)
+  const { rows: listed, build, frontKey, toggleMore } = useThreadListRows(list, view)
+  const collapse = useThreadListCollapse(listed, build)
+  const rows = useCurrentRows(listed)
+  const records = useUnifiedThreads((state) => state.records)
+  const creations = useAppStoreKey('pendingWorktreeCreations')
   const repos = useAppStoreKey('repos')
   const projects = useBloodProjects(list.repoMap)
   const open = useAppStoreKey(
@@ -93,9 +138,19 @@ export function useBloodRows(
         look,
         t,
         measureName: (name) => measureName(name),
-        reviews: { hostedReviewCache, prCache }
+        reviews: { hostedReviewCache, prCache },
+        pendingTitle: (creationId) => {
+          const entry = creations[creationId]
+          return entry
+            ? pendingCreationTitle(entry, t)
+            : t('auto.lib.pendingWorktreeCreation.creatingNewWorkspace', 'Creating new workspace')
+        },
+        wakes: ({ paneKey, saved }) => {
+          const until = (records.get(paneKey) ?? saved)?.snoozedUntil
+          return until === undefined ? '' : snoozeWakeLabel(until, now, t)
+        }
       }),
-    [rows, marks, view, open, now, locale, look, t, hostedReviewCache, prCache]
+    [rows, marks, view, open, now, locale, look, t, hostedReviewCache, prCache, creations, records]
   )
   const shown = useMemo(
     () => ({ ...built, feed: { ...built.feed, front: frontKey ?? '' } }),
@@ -104,7 +159,9 @@ export function useBloodRows(
   const steppable = useMemo(
     () =>
       rows.flatMap((row) =>
-        row.kind === 'thread' && !row.archived && !row.thread.saved ? [row.thread] : []
+        row.kind === 'thread' && !row.archived && !row.snoozed && !row.thread.saved
+          ? [row.thread]
+          : []
       ),
     [rows]
   )
@@ -128,7 +185,10 @@ export function useBloodRows(
     const header = shown.headers[at]
     switch (what) {
       case BLOOD_TOLD.open:
-        return thread ? actions.open(thread) : undefined
+        if (thread) {
+          return actions.open(thread)
+        }
+        return shown.places[at] ? openPlace(shown.places[at], list.repoOf) : undefined
       case BLOOD_TOLD.flipDone:
         return thread ? flipDone(thread, shown.feed.threads[at].done) : undefined
       case BLOOD_TOLD.fold:
@@ -138,7 +198,9 @@ export function useBloodRows(
       case BLOOD_TOLD.foldAll:
         return collapse.toggle?.()
       case BLOOD_TOLD.more:
-        return header ? toggleMore(`${header.key}:more`) : undefined
+        return header
+          ? toggleMore(header.key ? `${header.key}:more` : NO_PROJECT_MORE_KEY)
+          : undefined
       case BLOOD_TOLD.toggleThreads:
         return appStoreActions.toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
       case BLOOD_TOLD.search:

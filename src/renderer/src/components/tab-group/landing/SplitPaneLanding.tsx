@@ -24,6 +24,7 @@ import {
   ensureSimulatorTab,
   getSimulatorTabForWorktree
 } from '@/lib/simulator/tabs/ensure-simulator-tab'
+import { useWorkspaceMemberReason } from '@/lib/bots/use-bot-member-limit'
 import { useFileListWorktree } from '@/store/workspaces/selection/use-selected-worktree'
 import { useMeasuredWidth } from '@/components/right-sidebar/layout/right-sidebar-measured-width'
 import { Button } from '@/components/ui/button'
@@ -129,7 +130,8 @@ export function SplitPaneLanding({
     )
   }
 
-  const actions: LandingAction[] = [
+  const memberOnly = useWorkspaceMemberReason(worktreeId) !== null
+  const newTabs: (LandingAction | null)[] = [
     {
       id: 'terminal',
       icon: TerminalSquare,
@@ -162,7 +164,8 @@ export function SplitPaneLanding({
           onSelect: openEmulator
         }
       : null
-  ].filter(
+  ]
+  const actions = (memberOnly ? [] : newTabs).filter(
     (action): action is LandingAction => action !== null && landingQueryMatches(action.label, query)
   )
   const searching = query.trim() !== ''

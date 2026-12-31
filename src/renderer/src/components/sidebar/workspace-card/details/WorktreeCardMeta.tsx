@@ -2,12 +2,15 @@ import React from 'react'
 import { getWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import { HoverCard, HoverCardTrigger } from '@/components/ui/hover-card'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { useLatchedOpen } from '@/hooks/use-latched-open'
 import { hasComment, hasWorktreeCardDetails } from '../metadata/WorktreeCardMetaBadges'
 import { useWorktreeCardDetailsHoverControl } from './worktree-card-details-hover-state'
 import type { WorktreeCardDetailsHoverProps } from '../metadata/worktree-card-meta-types'
 import { preloadCommentMarkdown } from '../../../comment-markdown/comment-markdown-lazy'
-import { useActivityThreadHoverCardIntent } from '@/components/activity/thread-preview/activity-thread-hover-card-intent'
+import {
+  HOVER_CARD_CLOSE_GRACE_MS,
+  useActivityThreadHoverCardIntent
+} from '@/components/activity/thread-preview/activity-thread-hover-card-intent'
 import type * as WorktreeCardHoverContentModule from './WorktreeCardHoverContent'
 import { showsAttachmentCollection } from '../review/workspace-hover-attachments'
 import { useAnswerCardHold } from '@/components/bots/answer-card/use-answer-card-hold'
@@ -26,6 +29,7 @@ export const LazyWorktreeCardHoverContent = lazyWithRetry(
 
 export function WorktreeCardDetailsHover({
   workspace,
+  repo,
   referenceDetails,
   onManageLinks,
   issue,
@@ -40,14 +44,13 @@ export function WorktreeCardDetailsHover({
   branchName,
   workspaceTitle,
   summary,
+  titleTab,
   identityNotes,
   renameFrom,
   identityOrder = 'workspace-first',
   workspaceTitleRenameDisabled = false,
   autoNameFailure,
   detailsAfter,
-  openDelay = 250,
-  closeDelay = 120,
   onRenameWorkspaceTitle,
   onWorkspaceTitleEditingChange,
   onEditIssue,
@@ -71,11 +74,10 @@ export function WorktreeCardDetailsHover({
     onOpenChange: handleEffectiveHoverOpenChange
   } = useTitleEditingHold(handleHoverOpenChange, onWorkspaceTitleEditingChange)
   const answerCard = useAnswerCardHold(handleEffectiveHoverOpenChange)
-  // Same rest-to-peek intent as agent activity rows so passing pointers don't flash the card.
   const hoverIntent = useActivityThreadHoverCardIntent({
     open: hoverOpen || workspaceTitleEditing,
-    onOpenChange: summary ? answerCard.onOpenChange : handleEffectiveHoverOpenChange,
-    openDelay
+    heldOpen: detailsHoverControl.detailMenuOpen || workspaceTitleEditing,
+    onOpenChange: summary ? answerCard.onOpenChange : handleEffectiveHoverOpenChange
   })
   const showIdentityHeader =
     !summary && Boolean(branchName || workspaceTitle || identityNotes?.length)
@@ -115,7 +117,8 @@ export function WorktreeCardDetailsHover({
       open={effectiveOpen}
       onOpenChange={hoverIntent.onOpenChange}
       openDelay={0}
-      closeDelay={closeDelay}
+      closeDelay={HOVER_CARD_CLOSE_GRACE_MS}
+      contentRef={hoverIntent.contentRef}
     >
       <HoverCardTrigger
         asChild
@@ -130,8 +133,8 @@ export function WorktreeCardDetailsHover({
             preloadCommentMarkdown()
           }
         }}
-        onPointerLeave={() => {
-          hoverIntent.triggerHandlers.onPointerLeave()
+        onPointerLeave={(event) => {
+          hoverIntent.triggerHandlers.onPointerLeave(event)
           trackPointer(false)
         }}
       >
@@ -141,6 +144,7 @@ export function WorktreeCardDetailsHover({
         <React.Suspense fallback={null}>
           <LazyWorktreeCardHoverContent
             workspace={workspace}
+            repo={repo}
             referenceDetails={referenceDetails}
             onManageLinks={onManageLinks}
             issue={issue}
@@ -155,6 +159,7 @@ export function WorktreeCardDetailsHover({
             workspaceTitle={workspaceTitle}
             summary={summary}
             answerCard={summary ? answerCard.content : undefined}
+            titleTab={titleTab}
             identityNotes={identityNotes}
             renameFrom={renameFrom}
             identityOrder={identityOrder}

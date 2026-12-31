@@ -13,10 +13,10 @@ make_app() {
   done
   plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
   plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
-  # macOS 26 and newer draw the icon from the catalog, older ones from the .icns; the dark picture is for an open app.
+  # macOS 26 and newer draw the icon from the catalog, older ones from the .icns; the two pictures are for an open app.
   cp "$here/$icon" "$app/Contents/Resources/electron.icns"
   cp "$here/${icon%.icns}.car" "$app/Contents/Resources/Assets.car"
-  cp "$here/${icon%.icns}-dark.png" "$app/Contents/Resources/icon-dark.png"
+  for pair in light dark; do cp "$here/${icon%.icns}-$pair.png" "$app/Contents/Resources/icon-$pair.png"; done
   ditto "$here/app" "$app/Contents/Resources/app"
   plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
   quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"

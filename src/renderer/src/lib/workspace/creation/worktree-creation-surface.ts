@@ -72,8 +72,8 @@ export function shouldShowWorktreeCreationSurface({
   return activeView === 'terminal' && activePendingCreationId !== null && hasActivePendingCreation
 }
 
-/** A workspace being made covers the main area. */
-export function selectPendingCreationShown(
+/** A workspace being made is up, though the start page may cover it. */
+export function hasVisiblePendingCreation(
   state: Pick<AppState, 'activeView' | 'activePendingCreationId' | 'pendingWorktreeCreations'>
 ): boolean {
   const { activeView, activePendingCreationId } = state
@@ -86,8 +86,21 @@ export function selectPendingCreationShown(
   })
 }
 
-/** What the start page selectors below read. */
-export type CreationSurfaceState = Pick<
+/** A workspace being made covers the main area. */
+export function selectPendingCreationShown(
+  state: Pick<AppState, 'activeView' | 'activePendingCreationId' | 'pendingWorktreeCreations'> &
+    Partial<Pick<AppState, 'startPages'>>
+): boolean {
+  return (
+    hasVisiblePendingCreation(state) &&
+    !(
+      state.startPages !== undefined &&
+      selectStartPageShown({ activeView: state.activeView, startPages: state.startPages })
+    )
+  )
+}
+
+type CreationSurfaceState = Pick<
   AppState,
   | 'activeView'
   | 'activePendingCreationId'
@@ -98,14 +111,14 @@ export type CreationSurfaceState = Pick<
   | 'groupsByWorktree'
 >
 
-/** The tab group the start page opened over, which a full page hides along with the rest. */
+/** The tab group the start page opened from, which it hides along with the rest. */
 export function selectGroupIdBehindStartPage(state: CreationSurfaceState): string | null {
   const { startPages, activeWorktreeId } = state
   if (
     startPages.length === 0 ||
     !activeWorktreeId ||
     !selectStartPageShown(state) ||
-    selectPendingCreationShown(state)
+    hasVisiblePendingCreation(state)
   ) {
     return null
   }
@@ -117,37 +130,19 @@ export function selectGroupIdBehindStartPage(state: CreationSurfaceState): strin
   )
 }
 
-/** The tab group the start page is a tab of, or null when it has the main area to itself. */
-export function selectStartPageGroupId(state: CreationSurfaceState): string | null {
-  return shownStartPage(state.startPages)?.fullPage ? null : selectGroupIdBehindStartPage(state)
-}
-
 /** Whether a tab group is out of sight under the start page. */
-export function isGroupUnderStartPage(
-  state: CreationSurfaceState,
-  worktreeId: string,
-  groupId: string
-): boolean {
-  const behind = selectGroupIdBehindStartPage(state)
-  return shownStartPage(state.startPages)?.fullPage
-    ? behind !== null && worktreeId === state.activeWorktreeId
-    : groupId === behind
-}
-
-/** The start page is the selected tab, so tab commands are its own. */
-export function selectStartPageFocused(state: CreationSurfaceState): boolean {
-  const groupId = selectStartPageGroupId(state)
-  return groupId === null || !state.activeWorktreeId
-    ? selectStartPageShown(state)
-    : groupId === state.activeGroupIdByWorktree[state.activeWorktreeId]
+export function isGroupUnderStartPage(state: CreationSurfaceState, worktreeId: string): boolean {
+  return selectGroupIdBehindStartPage(state) !== null && worktreeId === state.activeWorktreeId
 }
 
 /** Anything about to start covers the main area: a workspace being made, or the start page. */
-export function selectWorktreeCreationSurfaceShown(state: CreationSurfaceState): boolean {
-  return (
-    selectPendingCreationShown(state) ||
-    (selectStartPageShown(state) && selectStartPageGroupId(state) === null)
-  )
+export function selectWorktreeCreationSurfaceShown(
+  state: Pick<
+    AppState,
+    'activeView' | 'activePendingCreationId' | 'pendingWorktreeCreations' | 'startPages'
+  >
+): boolean {
+  return selectPendingCreationShown(state) || selectStartPageShown(state)
 }
 
 /** The workspace fills the main pane: selected on the terminal view, with nothing about to start over it. */

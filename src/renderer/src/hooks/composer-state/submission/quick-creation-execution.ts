@@ -18,6 +18,7 @@ import {
   buildQuickCreationRequest,
   quickLaunchRoutes,
   type QuickSubmitOptions,
+  setupChangedError,
   setupStartupPolicyError
 } from './quick-creation-request'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
@@ -31,20 +32,15 @@ export function useQuickCreationExecution(
     | 'sourceContextState'
     | 'workspaceIdentityState'
     | 'asyncComposerState'
-    | 'providerRuntimeSync'
-    | 'derivedComposerState'
+    | 'setupAgentStartupPolicy'
+    | 'setupScript'
+    | 'sparseCheckout'
     | 'multipleCreateReset'
     | 'quickSubmitPreparation'
   >
 ) {
-  const {
-    clearNewWorkspaceDraft,
-    isSubmissionCancelled,
-    onCreated,
-    persistDraft,
-    settings,
-    telemetrySource
-  } = groups.composerTargetStore
+  const { draftScopeKey, isSubmissionCancelled, onCreated, settings, telemetrySource } =
+    groups.composerTargetStore
   const { resolvedInitialWorkspaceStatus } = groups.initialTargetState
   const {
     ephemeralVmRecipes,
@@ -54,17 +50,20 @@ export function useQuickCreationExecution(
     selectedRepoExecutionHostId,
     selectedRepoIsGit,
     selectedRepoIsRemote,
+    selectedRepoTabWindowsShell,
     selectedRepoTarget,
     selectedWorkspaceTarget
   } = groups.runtimeTargetSelection
   const { agentPrompt, taskSourceContext } = groups.sourceContextState
   const { linkedGitLabIssue, linkedGitLabMR, parentWorktreeId } = groups.workspaceIdentityState
-  const { createMultiple, sparseEnabled } = groups.asyncComposerState
-  const { persistSetupAgentStartupPolicy } = groups.providerRuntimeSync
-  const { effectivePresetId, normalizedSparseDirectories } = groups.derivedComposerState
+  const { createMultiple } = groups.asyncComposerState
+  const { savePolicy: saveSetupAgentStartupPolicy } = groups.setupAgentStartupPolicy
+  const { isSetupChanged } = groups.setupScript
+  const { request: sparseCheckout } = groups.sparseCheckout
   const { resetForNextCreate } = groups.multipleCreateReset
   const { prepareQuickSubmit } = groups.quickSubmitPreparation
 
+  // oxlint-disable-next-line complexity -- the create steps run in one order and share its cancellation.
   const executeQuickCreation = useCallback(
     async (
       smartGitHubResolution: PendingSmartGitHubSubmitResolution,
@@ -83,11 +82,12 @@ export function useQuickCreationExecution(
           ? selectedWorkspaceTarget.target.projectId
           : null)
       const { memberBaseBranches, selectedGitMemberIds } =
-        memberDraft ?? getComposerMemberDraft(activeProjectId)
+        memberDraft ?? getComposerMemberDraft(draftScopeKey, activeProjectId)
       const prepared = await prepareQuickSubmit(
         smartGitHubResolution,
         requestedAgent,
-        workspaceNameSeed
+        workspaceNameSeed,
+        handoff
       )
 
       if (!prepared) {
@@ -123,7 +123,7 @@ export function useQuickCreationExecution(
         resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote, typedPrompt)
 
       const startupPolicySettlement = await settleComposerSubmit(
-        persistSetupAgentStartupPolicy(),
+        saveSetupAgentStartupPolicy(),
         isSubmissionCancelled
       )
 
@@ -133,6 +133,11 @@ export function useQuickCreationExecution(
 
       if (!startupPolicySettlement.value) {
         throw setupStartupPolicyError()
+      }
+
+      // The save can bring back a script the captured Run was never meant for.
+      if (isSetupChanged()) {
+        throw setupChangedError()
       }
 
       const activeEphemeralVmRecipeId = ephemeralVmsEnabled ? selectedEphemeralVmRecipeId : null
@@ -169,6 +174,7 @@ export function useQuickCreationExecution(
         executionHostId: selectedRepoExecutionHostId,
         settings,
         launchHost: selectedRepoAgentLaunchFact,
+        tabWindowsShell: selectedRepoTabWindowsShell,
         isRemote: selectedRepoIsRemote,
         telemetrySource,
         route: launch.agentLaunchRoute,
@@ -202,8 +208,7 @@ export function useQuickCreationExecution(
         selectedGitMemberIds,
         compareBaseRef: submitCompareBaseRef,
         setupDecision: effectiveSetupDecision,
-        sparseDirectories: selectedRepoIsGit && sparseEnabled ? normalizedSparseDirectories : null,
-        sparsePresetId: effectivePresetId,
+        sparseCheckout,
         telemetrySource,
         linkedIssue: submitLinkedIssueNumber,
         linkedPR: submitLinkedPR,
@@ -264,11 +269,10 @@ export function useQuickCreationExecution(
         return
       }
 
-      if (persistDraft) {
-        clearNewWorkspaceDraft()
+      // The start page keeps its own, for when this create fails.
+      if (!draftScopeKey) {
+        clearComposerMemberBaseBranches(draftScopeKey, activeProjectId)
       }
-      // A kept draft still holds them, for when this create fails.
-      clearComposerMemberBaseBranches(options?.startPageDraft ? null : activeProjectId)
 
       if (handoff) {
         handoff.start(request)
@@ -289,31 +293,30 @@ export function useQuickCreationExecution(
     },
     [
       agentPrompt,
-      clearNewWorkspaceDraft,
       createMultiple,
-      effectivePresetId,
+      draftScopeKey,
       ephemeralVmRecipes,
       ephemeralVmsEnabled,
       isSubmissionCancelled,
       linkedGitLabIssue,
       linkedGitLabMR,
-      normalizedSparseDirectories,
       onCreated,
       parentWorktreeId,
-      persistDraft,
-      persistSetupAgentStartupPolicy,
       prepareQuickSubmit,
       resetForNextCreate,
       resolvedInitialWorkspaceStatus,
+      saveSetupAgentStartupPolicy,
+      isSetupChanged,
       selectedEphemeralVmRecipeId,
       selectedRepoAgentLaunchFact,
       selectedRepoExecutionHostId,
       selectedRepoIsGit,
       selectedRepoIsRemote,
+      selectedRepoTabWindowsShell,
       selectedRepoTarget,
       selectedWorkspaceTarget,
       settings,
-      sparseEnabled,
+      sparseCheckout,
       taskSourceContext,
       telemetrySource
     ]

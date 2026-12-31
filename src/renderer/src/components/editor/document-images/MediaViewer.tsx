@@ -3,7 +3,9 @@ import { useComposedRefs } from 'radix-ui/internal'
 import { Maximize, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ImagePreviewEscapeContext } from '@/components/ui/image-preview-escape-context'
+import { ImagePreviewTooltipContent } from '@/components/ui/ImagePreviewTooltipContent'
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store/index'
 import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
@@ -21,9 +23,9 @@ export function MediaViewerButton({
           {children}
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
+      <ImagePreviewTooltipContent side="top" sideOffset={4}>
         {label}
-      </TooltipContent>
+      </ImagePreviewTooltipContent>
     </Tooltip>
   )
 }
@@ -127,7 +129,9 @@ export function MediaViewerDialog({
         }}
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
-        {children}
+        <ImagePreviewEscapeContext value={busy ? null : close}>
+          {children}
+        </ImagePreviewEscapeContext>
       </DialogContent>
     </Dialog>
   )
