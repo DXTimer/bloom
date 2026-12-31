@@ -18,6 +18,7 @@ import {
 } from './bot-look-around-failures'
 import { BotLookAroundRunner } from './bot-look-around-runner'
 import { watchContinuedLooks } from './bot-look-around-continued'
+import { settleAllSuggestions } from './bot-suggestion-subject-reads'
 import { closeSupersededLooks } from './bot-superseded-look-close'
 import { watchBotTurnEnds } from '../runs/bot-run-turn-watch'
 
@@ -144,6 +145,9 @@ export function bindLookAroundToAutomations(
         })
         .catch((error: unknown) => console.warn('[bots] tidy-up tick failed', error))
     }
+    void Promise.resolve()
+      .then(() => settleAllSuggestions(runtime))
+      .catch((error: unknown) => console.warn('[bots] suggestions tick failed', error))
     // A usage-limit wait whose reset passed with no continue scheduled ends on this minute.
     void Promise.resolve()
       .then(() => runtime.botItems.usageLimitTick(Date.now()))

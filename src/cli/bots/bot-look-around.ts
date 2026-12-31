@@ -23,6 +23,9 @@ function choice(
   return on ? true : off ? false : undefined
 }
 
+/** What a suggestion can say it is about. */
+const SUBJECT_FLAGS = ['item', 'worker', 'workspace', 'automation'] as const
+
 export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
   'bot suggest': async ({ flags, client, json }) => {
     const link = getOptionalStringFlag(flags, 'link')
@@ -34,7 +37,13 @@ export const BOT_LOOK_AROUND_HANDLERS: Record<string, CommandHandler> = {
         title: getRequiredStringFlag(flags, 'title'),
         why: getRequiredStringFlag(flags, 'why'),
         ask: getRequiredStringFlag(flags, 'ask'),
-        ...(link ? { link } : {})
+        ...(link ? { link } : {}),
+        ...Object.fromEntries(
+          SUBJECT_FLAGS.flatMap((name) => {
+            const value = getOptionalStringFlag(flags, name)
+            return value ? [[name, value]] : []
+          })
+        )
       }
     )
     printResult(result, json, (value) => `Suggested: ${value.suggestion.title}`)

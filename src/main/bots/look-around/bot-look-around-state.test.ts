@@ -11,6 +11,7 @@ import {
 import { markUpNextSeen, unseenSuggestions } from './bot-look-around-seen'
 import { upNextItems } from './bot-look-around-up-next'
 import { BotLookAroundStore } from './bot-look-around-store'
+import { settleSuggestions, type SubjectRead } from './bot-suggestion-subjects'
 
 const BASE_TIME = Date.UTC(2026, 11, 1, 9, 0)
 
@@ -129,6 +130,53 @@ describe('look-around suggestion deduplication', () => {
         checkAt
       ).outcome
     ).toEqual({ ok: false, refusal: SUGGEST_REFUSALS.dismissed })
+  })
+
+  it('drops a suggestion whose subject moved on, after a restart too, and an old one only by a link or its owner', () => {
+    const entry = { why: 'w', ask: 'a', createdAt: BASE_TIME, runSessionId: 'r', status: 'open' }
+    const about = (id: string, kind: string, was?: string) => ({
+      ...entry,
+      id,
+      title: id,
+      subjects: [{ kind, ref: '7', ...(was ? { was } : {}) }]
+    })
+    const store = new BotLookAroundStore(
+      {
+        read: () =>
+          JSON.stringify({
+            bots: {
+              bot: {
+                runs: [],
+                suggestions: [
+                  about('idle item', 'item', 'idle'),
+                  about('finished worker', 'worker', 'finished'),
+                  about('unread workspace', 'workspace'),
+                  { ...entry, id: 'old', title: 'Resume item 7' },
+                  { ...entry, id: 'nameless', title: 'Reply to Kim', subjects: [] }
+                ]
+              }
+            }
+          }),
+        write: async () => {}
+      },
+      () => {}
+    )
+    const open = (reads: Record<string, SubjectRead>, ownerSpokeAt = 0) => {
+      const settled = settleSuggestions(
+        store.get('bot'),
+        new Map(Object.entries(reads)),
+        ownerSpokeAt,
+        BASE_TIME + 9
+      )
+      return upNextItems(settled, BASE_TIME + 9).map(({ id }) => id)
+    }
+    const all = ['idle item', 'finished worker', 'unread workspace', 'old', 'nameless']
+    expect(open({ 'item:7': null, 'worker:7': 'finished', 'workspace:7': 'running' })).toEqual(all)
+    expect(open({ 'item:7': 'idle' })).toEqual(all)
+    expect(open({ 'item:7': 'finished', 'worker:7': 'running' })).toEqual(all.slice(2))
+    expect(open({ 'item:7': 'running' })).toEqual(all.slice(1))
+    expect(open({}, BASE_TIME)).toEqual(all)
+    expect(open({}, BASE_TIME + 1)).toEqual(all.filter((id) => id !== 'old'))
   })
 
   it('lists an expired open suggestion as new when it is suggested again', () => {
