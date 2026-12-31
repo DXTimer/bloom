@@ -20,6 +20,8 @@ import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
+import { createBloomNameCatalogsPlugin } from './config/build-plugins/bloom-name-catalogs'
+import { createBloomNameSourcePlugin } from './config/build-plugins/bloom-name-source'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
@@ -184,7 +186,11 @@ const mainChunkGrouping = createMainChunkGrouping()
 export const electronViteConfig: UserConfig = {
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
-    plugins: [createSucraseUnusedTransformersPlugin()],
+    plugins: [
+      createBloomNameSourcePlugin(),
+      createBloomNameCatalogsPlugin(),
+      createSucraseUnusedTransformersPlugin()
+    ],
     build: {
       // Use Rolldown’s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
       minify: MAIN_MINIFY,
@@ -249,6 +255,7 @@ export const electronViteConfig: UserConfig = {
     }
   },
   preload: {
+    plugins: [createBloomNameSourcePlugin()],
     define: DARK_BUILD_DEFINES,
     build: {
       minify: MAIN_MINIFY,
@@ -273,10 +280,12 @@ export const electronViteConfig: UserConfig = {
       }
     },
     plugins: [
+      createBloomNameSourcePlugin(),
       react(reactPluginOptions()),
       tailwindcss(),
       createRendererCssSupportedFallbacksPlugin(),
       createKatexWoff2OnlyPlugin(),
+      createBloomNameCatalogsPlugin(),
       createMinifyLocaleJsonPlugin(),
       createPdfjsViewerAssetsPlugin(),
       // The 6.5 KB emitter stays inlined: a .wasm loader needs a top-level await, which splits every renderer chunk.
@@ -288,7 +297,11 @@ export const electronViteConfig: UserConfig = {
     ],
     worker: {
       format: 'es',
-      plugins: () => [createInlinedWasmAssetsPlugin(), createPierreDiffsShikiStubPlugin()],
+      plugins: () => [
+        createBloomNameSourcePlugin(),
+        createInlinedWasmAssetsPlugin(),
+        createPierreDiffsShikiStubPlugin()
+      ],
       rollupOptions: {
         output: { charset: 'ascii' }
       }

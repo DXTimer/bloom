@@ -94,23 +94,23 @@ public struct PermissionWindowCopy: Equatable, Sendable {
         dragScreenshotsInstruction: String,
         closeButtonDescription: String
     ) {
-        self.windowTitle = windowTitle
-        self.checkingTitle = checkingTitle
-        self.readyTitle = readyTitle
-        self.enableTitle = enableTitle
-        self.checkingSubtitle = checkingSubtitle
-        self.readySubtitle = readySubtitle
-        self.permissionSubtitle = permissionSubtitle
-        self.accessibilityTitle = accessibilityTitle
-        self.accessibilityDetail = accessibilityDetail
-        self.screenshotsTitle = screenshotsTitle
-        self.screenshotsDetail = screenshotsDetail
-        self.screenRecordingDescription = screenRecordingDescription
-        self.allowButton = allowButton
-        self.doneButton = doneButton
-        self.dragWindowTitle = dragWindowTitle
-        self.dragAccessibilityInstruction = dragAccessibilityInstruction
-        self.dragScreenshotsInstruction = dragScreenshotsInstruction
-        self.closeButtonDescription = closeButtonDescription
+        self.windowTitle = OwnAppName.named(windowTitle)
+        self.checkingTitle = OwnAppName.named(checkingTitle)
+        self.readyTitle = OwnAppName.named(readyTitle)
+        self.enableTitle = OwnAppName.named(enableTitle)
+        self.checkingSubtitle = OwnAppName.named(checkingSubtitle)
+        self.readySubtitle = OwnAppName.named(readySubtitle)
+        self.permissionSubtitle = OwnAppName.named(permissionSubtitle)
+        self.accessibilityTitle = OwnAppName.named(accessibilityTitle)
+        self.accessibilityDetail = OwnAppName.named(accessibilityDetail)
+        self.screenshotsTitle = OwnAppName.named(screenshotsTitle)
+        self.screenshotsDetail = OwnAppName.named(screenshotsDetail)
+        self.screenRecordingDescription = OwnAppName.named(screenRecordingDescription)
+        self.allowButton = OwnAppName.named(allowButton)
+        self.doneButton = OwnAppName.named(doneButton)
+        self.dragWindowTitle = OwnAppName.named(dragWindowTitle)
+        self.dragAccessibilityInstruction = OwnAppName.named(dragAccessibilityInstruction)
+        self.dragScreenshotsInstruction = OwnAppName.named(dragScreenshotsInstruction)
+        self.closeButtonDescription = OwnAppName.named(closeButtonDescription)
     }
 }
