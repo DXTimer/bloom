@@ -10,6 +10,7 @@ import {
 import { recordedAutomationHome } from '../bots/access/bot-conversation-acts-for'
 import { bindLookAroundToAutomations } from '../bots/look-around/bot-look-around-runtime'
 import { bindGoogleTriggersToAutomations } from '../google/google-trigger-runtime'
+import { watchJobCosts } from '../job-costs/job-costs-runtime'
 import { runtimeBotRunResults } from '../bots/runs/bot-run-results'
 import {
   runtimeBotRunRefusals,
@@ -112,4 +113,5 @@ export function bindBotAutomations(
     service.runAutomationRemoval(automationId, operation)
   bindLookAroundToAutomations(service, runtime)
   bindGoogleTriggersToAutomations(service, store, runtime)
+  watchJobCosts(runtime)
 }

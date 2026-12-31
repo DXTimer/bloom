@@ -15,6 +15,7 @@ const BOT_ITEMS_READ_OPS = [
   'eventsBefore',
   'linksTo',
   'itemsLinking',
+  'touchedByChat',
   'activeCleanupHolds',
   'reportFact',
   'itemSlackOrigin',

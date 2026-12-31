@@ -46,6 +46,8 @@ import {
   readJournalDomainUsageLimitedWorkflows,
   type JournalUsageLimitedWorkflow
 } from './journal-domain-usage-limited-workflows'
+import { readJournalDomainJobTurns, type JournalJobTurn } from './journal-domain-job-turns'
+
 export type JournalConsumerRead =
   | { kind: 'naming-prompt'; hostStartedAt?: number }
   | { kind: 'automation-run'; messageId: string; inputIds: readonly string[] }
@@ -67,6 +69,7 @@ export type JournalConsumerRead =
   | { kind: 'accepted-send-of-row'; itemId: string | null }
   | { kind: 'first-submitted-prompt'; sinceMs: number }
   | { kind: 'usage-limited-workflows' }
+  | { kind: 'job-turns'; since: number; limit: number }
 
 export type JournalConsumerReadResult =
   | { kind: 'naming-prompt'; prompt: string }
@@ -90,6 +93,7 @@ export type JournalConsumerReadResult =
   | { kind: 'accepted-send-of-row'; submission: AgentJournalSubmission | null }
   | { kind: 'first-submitted-prompt'; first: JournalFirstSubmittedPrompt }
   | { kind: 'usage-limited-workflows'; runs: JournalUsageLimitedWorkflow[] }
+  | { kind: 'job-turns'; turns: JournalJobTurn[] }
 
 /** Consumer-specific populations never hydrate an unrelated conversation. */
 export function readJournalDomainConsumer(
@@ -101,6 +105,9 @@ export function readJournalDomainConsumer(
       kind: operation.kind,
       attributions: readJournalDomainTurnAttributions(scope, operation)
     }
+  }
+  if (operation.kind === 'job-turns') {
+    return { kind: operation.kind, turns: readJournalDomainJobTurns(scope, operation) }
   }
   if (operation.kind === 'first-submitted-prompt') {
     return {
