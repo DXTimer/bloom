@@ -194,6 +194,9 @@
 
   /* Orca's floating terminal, laid over the terminal panel's place. */
   &[data-studio-terminal=''] > [data-floating-terminal-panel] {
+    /* No window buttons here: the icon of the plus ends 16px from the edge. */
+    --tab-strip-reserved-right: 1px;
+
     position-anchor: --studio-terminal;
     left: anchor(left) !important;
     top: anchor(top) !important;
