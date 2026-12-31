@@ -60,3 +60,18 @@ real_path() {
   at=$(cd "$at" && /bin/pwd -P) || return 1
   printf '%s\n' "${at%/}$rest"
 }
+
+# A search path without what an Orca or a copy of it put there for its own terminals; bloom.py has the same for `dev`.
+#   clean_path SEARCH_PATH REAL_HOME
+clean_path() {
+  local each at kept= rest=$1:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:
+  while [ -n "$rest" ]; do
+    each=${rest%%:*} rest=${rest#*:}
+    case $each/ in [!/]* | /Applications/Orca.app/* | "$2/Applications/OrcaBlood/"* | "$2/Applications/BloomDev/"* | "$2/Library/Application Support/"*) continue ;; esac
+    case :$kept: in *":$each:"*) continue ;; esac
+    at=$each
+    while [ "$at" != / ] && [ ! -f "$at/.made-by-orca-blood" ]; do at=$(dirname "$at"); done
+    [ "$at" = / ] && kept=$kept${kept:+:}$each
+  done
+  printf '%s\n' "$kept"
+}

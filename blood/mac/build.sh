@@ -65,6 +65,8 @@ touch "$root/.made-by-orca-blood"
 : > "$log"
 "$here/check.sh" "$@" --remember
 person_path=$PATH
+# In a terminal of Bloom, its own claude comes first, and that one always uses the sign-in of Bloom.
+[ -z "$test" ] || person_path=$(clean_path "$PATH" "$real")
 
 # From here every tool gets a home folder of its own, so its caches and settings stay in $root too.
 export HOME=$root/build-home
