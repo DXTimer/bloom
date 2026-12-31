@@ -17,7 +17,7 @@ export function getTabRootStateClasses(
 ): string {
   const agentDriving = options?.agentDriving === true
   const borderAndGlow = agentDriving
-    ? 'border-[color:color-mix(in_srgb,var(--ai-action-accent)_55%,transparent)] shadow-[inset_0_0_8px_color-mix(in_srgb,var(--ai-action-accent)_38%,transparent)] forced-colors:border-dashed forced-colors:border-[Highlight]'
+    ? 'border-[color:color-mix(in_srgb,var(--agent-page-accent)_38%,transparent)] shadow-[inset_0_0_8px_color-mix(in_srgb,var(--agent-page-accent)_20%,transparent)] forced-colors:border-dashed forced-colors:border-[Highlight]'
     : isActive
       ? 'border-transparent forced-colors:border-[Highlight]'
       : 'border-transparent'
