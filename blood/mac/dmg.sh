@@ -104,9 +104,7 @@ else
 fi
 cd "$work/code"
 # The helpers inside the app carry its icon too, and macOS shows their reasons when it asks for a permission.
-icon=blood/mac/icon.icns
-[ ! -f blood/mac/dmg/icon.icns ] || icon=blood/mac/dmg/icon.icns
-cp "$icon" resources/build/icon.icns
+cp blood/mac/icon.icns resources/build/icon.icns
 sed -i '' -e 's/Orca allows/Bloom allows/' -e 's/"Application requests/"Bloom requests/' \
   config/electron-builder.config.cjs config/scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs
 run pnpm install --frozen-lockfile

@@ -70,7 +70,7 @@ Threads, settings, projects and sign-ins stay, because they are in `data` and `h
 blood/mac/dmg.sh
 ```
 
-It makes `Bloom-VERSION-arm64.dmg` from the last commit and puts it, with its SHA-256, in `~/Applications/BloomDMG`. It needs an Apple chip, Xcode, 25 GB of free space and an internet connection. Bloom, Bloom Dev and an installed Orca are not touched, and nothing is published. It builds in `/Users/Shared/bloom-build`, so that no name or folder of the maker can get into the app, and removes that folder afterwards; `BLOOM_BUILD_KEEP=1` keeps it for a quicker next time. Before the DMG is there, `dmg/check-private.mjs` looks through the whole app for your names, e-mail address, keys, sign-ins and source maps, and stops when it finds one.
+It makes `Bloom-VERSION-arm64.dmg` from the last commit and puts it, with its SHA-256, in `~/Applications/BloomDMG`. It needs an Apple chip, Xcode, 25 GB of free space and an internet connection. Bloom, Bloom Dev and an installed Orca are not touched, and nothing is published. It builds in `/Users/Shared/bloom-build`, so that no name or folder of the maker can get into the app, and removes that folder afterwards; `BLOOM_BUILD_KEEP=1` keeps it for a quicker next time. At the end `dmg/check-private.mjs` mounts the DMG and reads every file in it, also the hidden ones and those inside archives. It looks for the names of you and your Mac, e-mail addresses, home folders, keys, sign-ins, chats, bots, settings, databases, git history and source maps. One find stops the build, before the DMG is put in place. What may be there stands in that file under `ALLOWED`, each with its reason; your own names never may. The result is kept beside the DMG in `private-check.txt`. Other words to look for: `BLOOM_ALSO_PRIVATE='one,two'`.
 
 How it is put together comes from Orca's own `config/electron-builder.config.cjs`; `dmg/electron-builder.cjs` holds only what makes it Bloom, and `dmg/start.cjs` gives the app its own name and folders.
 
@@ -87,7 +87,7 @@ How it is put together comes from Orca's own `config/electron-builder.config.cjs
 
 **Version.** `dmg/version.txt` holds Bloom's own version, three numbers: the first for a big change, the second for something new, the third for repairs. Raise it before each DMG you share. Orca's version stays inside the app, because servers and phones compare it; About shows both.
 
-**Icon.** `dmg/icon.icns` when it is there, else `icon.icns`. The app, its helpers and the DMG all take that one file. `dmg/background.png` comes from `dmg/draw-background.swift`.
+**Icon.** The app, its helpers and the DMG take `icon.icns`, `icon.car` and `icon-dark.png` from this folder, the same as Bloom. `dmg/background.png` comes from `dmg/draw-background.swift`.
 
 **A newer Orca.** After merging one, put its public commit in `orca_commit` in `dmg.sh`: the app installs Orca's skills from that commit.
 
@@ -124,6 +124,8 @@ The part for a README of a repository.
 > 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
 >
 > Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-1.0.0-arm64.dmg`. A company Mac can forbid Open Anyway.
+>
+> **Your own accounts.** Bloom comes empty: no accounts, chats or projects of anyone else. You sign in with your own accounts, and pay for them as you do now. Bloom uses the command line tools that are already on your Mac, such as `claude`, `codex`, `git` and `gh`. If you are signed in to one of those in Terminal, you are in Bloom too; if not, Bloom asks you to sign in. What you do in Bloom is kept in your own home folder, so another user of the same Mac does not see it.
 >
 > **Start.** Four short steps ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
 >

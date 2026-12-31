@@ -8,15 +8,18 @@ const orca = require('../../../config/electron-builder.config.cjs')
 const id = 'blood.bloom.app'
 const version = readFileSync(join(__dirname, 'version.txt'), 'utf8').trim()
 const code = resolve(__dirname, '../../..')
-// Bloom's own icon, unless this folder has another one.
-const icon = [join(__dirname, 'icon.icns'), join(__dirname, '../icon.icns')].find(existsSync)
+const icon = join(__dirname, '../icon.icns')
+// The light and dark icon of macOS 26 and newer, and the Dock's in dark mode; make-app.sh places the same three.
+const icons = [
+  { from: 'blood/mac/icon.car', to: 'Assets.car' },
+  { from: 'blood/mac/icon-dark.png', to: 'icon-dark.png' }
+]
 const signed = process.env.ORCA_MAC_RELEASE === '1'
 
 const named = (value) =>
   typeof value === 'string'
     ? value.replaceAll('Orca', 'Bloom').replaceAll('Application requests', 'Bloom requests')
     : value
-const { CFBundleIconName: _icon, ...descriptions } = orca.mac.extendInfo
 
 /** Orca's launcher, for an app called Bloom that keeps its data apart. */
 function writeLauncher(resources) {
@@ -99,10 +102,15 @@ module.exports = {
     icon,
     target: [{ target: 'dmg', arch: ['arm64'] }],
     extendInfo: Object.fromEntries(
-      Object.entries(descriptions).map(([key, value]) => [key, named(value)])
+      Object.entries({ ...orca.mac.extendInfo, CFBundleIconName: 'bloom' }).map(([key, value]) => [
+        key,
+        named(value)
+      ])
     ),
-    // Assets.car holds Orca's icon, which macOS would show in place of Bloom's.
-    extraResources: orca.mac.extraResources.filter((each) => each.to !== 'Assets.car'),
+    extraResources: [
+      ...orca.mac.extraResources.filter((each) => each.to !== 'Assets.car'),
+      ...icons
+    ],
     ...(signed ? {} : { identity: '-' })
   },
   dmg: {
