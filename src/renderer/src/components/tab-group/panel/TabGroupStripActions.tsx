@@ -50,7 +50,9 @@ export function TabGroupStripActions({
       className={cn(
         'group/strip-actions my-auto flex items-center pl-1.5 transition-opacity duration-150 motion-reduce:transition-none',
         // Studio's last icon, not the button around it, stands 16px from the panel's edge.
-        holdsPaneActions ? 'shrink-0 gap-1 pr-1.75' : 'min-w-0 gap-0.5 overflow-hidden pr-0.5',
+        holdsPaneActions
+          ? 'shrink-0 gap-1 pr-1.75'
+          : 'min-w-0 gap-0.5 overflow-hidden pr-0.5 empty:hidden',
         hasSplitGroups &&
           !isFocused &&
           'opacity-(--strip-unfocused-actions-opacity) hover:opacity-100 focus-within:opacity-100'

@@ -249,7 +249,11 @@ export function TabGroupHeaderStrip({
         {reservedRightWidth !== undefined ? (
           <div
             className="shrink-0"
-            style={{ ...RIGHT_TITLEBAR_SPACER_STYLE, width: reservedRightWidth }}
+            style={{
+              ...RIGHT_TITLEBAR_SPACER_STYLE,
+              // A look without those controls sets the variable.
+              width: `var(--tab-strip-reserved-right, ${reservedRightWidth}px)`
+            }}
           />
         ) : reserveRightTitlebarSpace ? (
           <div

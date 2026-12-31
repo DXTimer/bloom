@@ -1499,6 +1499,11 @@ body[data-modal-overlay-open]
 }
 
 /* Resources popover lists: a 4px bar in the list's reserved 4px end gutter, so rows keep one right edge. */
+/* A menu marks its row by the focus, which a peek leaves where it was. */
+[data-menu-peek] [role='menuitem']:hover {
+  background: var(--accent);
+}
+
 .resource-list-scrollbar {
   scrollbar-gutter: stable;
   /* Chromium ignores ::-webkit-scrollbar while either standard property is set. */
