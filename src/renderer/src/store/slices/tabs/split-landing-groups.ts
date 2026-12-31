@@ -39,6 +39,39 @@ export function findFocusedSplitLandingGroup(
   return isSplitLandingGroup(state, worktreeId, group) ? group : null
 }
 
+const RELOAD_KEY = 'orca-split-landing-groups'
+
+function readMarksBeforeReload(): Record<string, string> {
+  try {
+    return JSON.parse(globalThis.sessionStorage?.getItem(RELOAD_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+/** Main keeps empty groups through a window reload, so their choosers come back with them. */
+export function keepSplitLandingGroupsThroughReload(api: StoreApi<AppState>): void {
+  const waiting = new Map(Object.entries(readMarksBeforeReload()))
+  api.subscribe((state, previous) => {
+    if (state.groupsByWorktree !== previous.groupsByWorktree && waiting.size > 0) {
+      const returned = [...waiting].filter(([groupId, worktreeId]) =>
+        state.groupsByWorktree[worktreeId]?.some((group) => group.id === groupId)
+      )
+      if (returned.length > 0) {
+        returned.forEach(([groupId]) => waiting.delete(groupId))
+        api.setState({
+          splitLandingGroupIds: { ...state.splitLandingGroupIds, ...Object.fromEntries(returned) }
+        })
+        return
+      }
+    }
+    if (state.splitLandingGroupIds !== previous.splitLandingGroupIds) {
+      const marks = { ...Object.fromEntries(waiting), ...state.splitLandingGroupIds }
+      globalThis.sessionStorage?.setItem(RELOAD_KEY, JSON.stringify(marks))
+    }
+  })
+}
+
 /** Drops a chooser mark once its group is gone, whichever path removed it. */
 export function pruneSplitLandingGroupsOnGroupRemoval(api: StoreApi<AppState>): void {
   api.subscribe((state, previous) => {

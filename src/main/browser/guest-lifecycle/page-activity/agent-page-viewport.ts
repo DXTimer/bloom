@@ -1,6 +1,7 @@
 import type { WebContents } from 'electron'
 import { sendGuestCdpCommand } from '../../cdp/debugger/guest-cdp-command'
 import type { RemoteCliBrowserController } from '../../../runtime/desktop-browser-bridge/remote-cli-browser-scope'
+import type { BrowserAgentStep } from '#shared/browser/automation/browser-agent-activity-contract'
 import { isFiniteNumber } from '#shared/validation/finite-number'
 
 export type PageViewportSize = { width: number; height: number }
@@ -19,6 +20,8 @@ export type PageActivity = {
   controller: RemoteCliBrowserController | null
   /** The chat whose agent marked the page last, when its CLI named one. */
   agentSessionId: string | undefined
+  /** What the running command does, for the person. */
+  step?: BrowserAgentStep
 }
 
 export const createPageActivity = (

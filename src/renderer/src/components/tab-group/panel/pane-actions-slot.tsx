@@ -37,8 +37,8 @@ export function PaneActionsSlot({ groupId }: { groupId: string }): React.JSX.Ele
   )
 }
 
-/** Marks a chat's two split buttons, which the row's menu offers while the row is too narrow for them. */
-export const CHAT_SPLIT_BUTTONS_ATTRIBUTE = 'data-chat-split-buttons'
+/** Marks a part's two split buttons, which the row's menu offers while the row is too narrow for them. */
+export const SPLIT_BUTTONS_ATTRIBUTE = 'data-part-split-buttons'
 
 export function usePaneActionsSlot(groupId: string): HTMLElement | null {
   return useSyncExternalStore(subscribe, () => slots.get(groupId) ?? null)

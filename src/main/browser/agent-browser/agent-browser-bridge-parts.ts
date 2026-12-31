@@ -113,7 +113,12 @@ export function createAgentBrowserBridgeParts(
     ensureSession: (...args) => sessions.ensure(...args),
     connectDeviceSession: (...args) => helperCommands.connectDeviceSession(...args),
     assertCommandAdmission: () => sessions.assertCommandAdmission(),
-    resolveCommandTarget: (...args) => targets.resolveCommandTarget(...args),
+    resolveCommandTarget: (...args) => {
+      const target = targets.resolveCommandTarget(...args)
+      // Commands that run at once skip the queue, where the others wait for the person.
+      browserManager.control.assertNotHeldFromAgent(target.browserPageId)
+      return target
+    },
     getRegisteredPageWebContentsId: (...args) => pages.getRegisteredPageWebContentsId(...args),
     getWebContents: (...args) => pages.getWebContents(...args),
     requireTargetWebContents: (...args) => pages.requireTargetWebContents(...args),

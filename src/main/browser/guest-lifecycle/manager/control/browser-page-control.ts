@@ -8,11 +8,17 @@ import {
   type AgentCommandLease,
   type AgentPointerInput
 } from '../../page-activity/browser-agent-activity'
+import { BrowserPersonHold } from '../../page-activity/browser-person-hold'
 import type { BrowserPageEvents } from '../../page-activity/browser-page-events'
 import type { BrowserPageInputCredit } from '../../../routing/input-ownership/browser-page-input-credit'
 import { browserPopupPageWebContentsId } from '../../popups/browser-popup-page-id'
 import { resolveBrowserRouteGuestPopupOpener } from '../../../routing/guest-authority/browser-route-guest-popup-ownership'
-import type { RpcCallerIdentity } from '../../../../runtime/rpc/callers/rpc-caller-identity'
+import { getActiveRpcCaller } from '../../../../runtime/rpc/callers/active-call'
+import {
+  isAgentRpcCaller,
+  type RpcCallerIdentity
+} from '../../../../runtime/rpc/callers/rpc-caller-identity'
+import type { BrowserAgentStep } from '#shared/browser/automation/browser-agent-activity-contract'
 import { printForBrowserViewer } from '../../prompts/browser-print-viewers'
 import {
   clearStreamedBrowserClipboardCreditForCaller,
@@ -27,6 +33,7 @@ export class BrowserPageControl {
   private readonly agentActivity: BrowserAgentActivity
   // Guests an agent command targeted since the desktop user last gave them input.
   private readonly agentLedGuestIds = new Set<number>()
+  private readonly personHold = new BrowserPersonHold()
   private agentLeadListener: ((guestWebContentsId: number, led: boolean) => void) | null = null
 
   constructor(
@@ -69,7 +76,48 @@ export class BrowserPageControl {
   }
 
   endAgentOnPage(browserPageId: string): void {
+    if (this.personHold.isHeld(browserPageId)) {
+      this.agentActivity.publishHold(browserPageId, false)
+    }
+    this.personHold.forget(browserPageId)
     this.agentActivity.end(browserPageId)
+  }
+
+  /** The person takes a page from its agent or gives it back; false when that changes nothing. */
+  setPersonHold(browserPageId: string, held: boolean): boolean {
+    const tabId = this.listedPages.getOwningTabIdForPage(browserPageId)
+    const guestId = this.guests.guestIdByPageId.get(tabId)
+    if (
+      guestId === undefined ||
+      !(held ? this.personHold.take(tabId) : this.personHold.giveBack(tabId))
+    ) {
+      return false
+    }
+    if (held) {
+      this.releaseAgentLead(guestId)
+    }
+    this.agentActivity.publishHold(tabId, held)
+    return true
+  }
+
+  /** Waits while the person has the page; true when it was free all along. */
+  waitForPersonHold(browserPageId: string, lifetime?: AbortSignal): Promise<boolean> {
+    return this.personHold.waitUntilFree(
+      this.listedPages.getOwningTabIdForPage(browserPageId),
+      lifetime
+    )
+  }
+
+  /** Admits an agent's command; the signal aborts it when the person takes the page. */
+  admitAgentCommand(browserPageId: string, actsOnPage: boolean): AbortSignal {
+    return this.personHold.begin(this.listedPages.getOwningTabIdForPage(browserPageId), actsOnPage)
+  }
+
+  /** Refuses an agent's command on a page the person took over; a person's own passes. */
+  assertNotHeldFromAgent(browserPageId: string): void {
+    if (isAgentRpcCaller(getActiveRpcCaller())) {
+      this.personHold.assertFree(this.listedPages.getOwningTabIdForPage(browserPageId))
+    }
   }
 
   /** Shutdown only: no lead listener is told. */
@@ -78,8 +126,8 @@ export class BrowserPageControl {
   }
 
   /** Holds the page's agent marking for one queued command, from queueing until it settles. */
-  beginAgentCommand(browserPageId: string): AgentCommandLease {
-    const lease = this.agentActivity.beginCommand(browserPageId)
+  beginAgentCommand(browserPageId: string, step?: BrowserAgentStep): AgentCommandLease {
+    const lease = this.agentActivity.beginCommand(browserPageId, step)
     if (!lease.agent) {
       return lease
     }

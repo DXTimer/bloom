@@ -184,3 +184,19 @@
     }
   }
 }
+
+/* A page drawn in the window over a chat (LiveBrowserWindow.tsx). Its pane keeps its place in its own workspace. */
+[data-live-browser-float] {
+  border-radius: calc(var(--radius) - 3px);
+}
+
+[data-live-browser-float] [data-pane-card] {
+  margin: 0;
+  border: 0;
+}
+
+/* Of a workspace that is not shown, only that page is. */
+.live-browser-page-host > :not([data-live-browser-float]) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

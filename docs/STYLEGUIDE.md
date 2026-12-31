@@ -29,8 +29,15 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
 12. **Buttons of a panel** stand in its header or tab row, never loose over the content. A button never changes its meaning by itself: Split Right and Split Down each have their own place, and in a narrow row they go into the ... menu together.
-13. **A split is separate cards.** Each part has its own border and rounded corners, with the same space between the parts as around them, and no line. That space resizes the parts: a resize pointer and a short grip show it under the pointer. Splits inside a terminal tab, and in the Terminal panel, keep their line: no card in a card.
-14. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+13. **A split is separate cards.** Each part has its own border and rounded corners, with the same space between the parts as around them, and no line. That space resizes the parts: a resize pointer and a short grip show it under the pointer. Splits inside a terminal tab, and in the Terminal panel, keep their line: no card in a card. Every part, also an empty one, has Split Right and Split Down right before its ... menu, and closing a part gives its room to its neighbour. No part gets smaller than 240px by 200px by splitting or resizing; a button that would do that is dimmed and says why.
+14. **Watching an agent work.** What an agent does outside its chat, now in the built-in browser and later in Mac apps, shows the same way:
+    - Nothing opens by itself. A label ("Browser, live") comes in the row above the message box, right of the running button, and leaves by itself.
+    - A click opens a window over the chat, never over the whole app. It first leaves the message box free, keeps its place and size, and stays inside the chat. Escape makes it small.
+    - The window shows the real page, only watched until the person presses Take over. It is scaled, so opening or resizing never changes the page under the agent.
+    - One line says what the agent does, in words. It names the field, never what is typed.
+    - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
+    - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
+15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 
 ### Signs for states
 
@@ -72,6 +79,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); its last line is that worker's CPU and RAM, which stand in no list            |
+| Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |

@@ -6,6 +6,7 @@ import {
   rememberBrowserPageChromeInsetHeight
 } from './browser-page-chrome-inset-heights'
 import {
+  applyScaledPageStyles,
   applyViewportPresetSizeStyles,
   disconnectScreencastFitObserver,
   readBrowserPageViewportScrollState,
@@ -49,6 +50,9 @@ const browserPageViewports = new Map<string, BrowserPageViewport>()
 const browserPageViewportPresetSizes = new Map<string, BrowserPageBoxSize>()
 // An active screencast's size outlives dom-ready navigations until the stream releases or stops.
 const browserPageScreencastViewportSizes = new Map<string, BrowserPageBoxSize>()
+
+// A page drawn small in a window over a chat keeps this layout width.
+const browserPageScaledWidths = new Map<string, number>()
 
 const slotRootListeners = new Map<string, Set<() => void>>()
 
@@ -205,15 +209,24 @@ function syncBrowserPageBoxStyles(
     getBrowserPageAgentViewport(browserPageId) ??
     browserPageViewportPresetSizes.get(browserPageId) ??
     null
+  const scaledWidth = browserPageScaledWidths.get(browserPageId)
+  const screencastSize = browserPageScreencastViewportSizes.get(browserPageId)
+  if (scaledWidth !== undefined && !screencastSize && !fallbackSize) {
+    applyScaledPageStyles(viewport, scaledWidth)
+    return
+  }
   syncBrowserPageBoxSizeStyles(
     browserPageId,
     viewport,
-    browserPageScreencastViewportSizes.get(browserPageId),
+    // A size someone set stays, scaled to fit too.
+    screencastSize ?? (scaledWidth === undefined ? undefined : (fallbackSize ?? undefined)),
     fallbackSize,
     flushLayout,
     () => {
       const current = browserPageViewports.get(browserPageId)
-      const active = browserPageScreencastViewportSizes.get(browserPageId)
+      const active =
+        browserPageScreencastViewportSizes.get(browserPageId) ??
+        (browserPageScaledWidths.has(browserPageId) ? fallbackSize : null)
       return current && active ? { viewport: current, screencastSize: active } : null
     }
   )
@@ -252,6 +265,34 @@ export function setBrowserPageScreencastViewportSize(
   size: { width: number; height: number } | null
 ): void {
   rememberSize(browserPageScreencastViewportSizes, browserPageId, size, true)
+}
+
+export function getBrowserPageViewportWidth(browserPageId: string): number {
+  return browserPageScaledWidths.has(browserPageId)
+    ? 0
+    : (browserPageViewports.get(browserPageId)?.scroller.clientWidth ?? 0)
+}
+
+/** Draws the page scaled down in its box until the returned stop runs. */
+export function scaleBrowserPage(browserPageId: string, pageWidth: number): () => void {
+  browserPageScaledWidths.set(browserPageId, pageWidth)
+  const sync = (): void => {
+    const viewport = browserPageViewports.get(browserPageId)
+    if (viewport) {
+      syncBrowserPageBoxStyles(browserPageId, viewport)
+    }
+  }
+  sync()
+  const scroller = browserPageViewports.get(browserPageId)?.scroller
+  const observer = scroller ? new ResizeObserver(sync) : null
+  if (scroller) {
+    observer?.observe(scroller)
+  }
+  return () => {
+    observer?.disconnect()
+    browserPageScaledWidths.delete(browserPageId)
+    sync()
+  }
 }
 
 export function clearBrowserPageViewportPresetSize(browserPageId: string): void {

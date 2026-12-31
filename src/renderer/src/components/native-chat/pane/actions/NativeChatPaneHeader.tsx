@@ -6,7 +6,7 @@ import type { NativeChatTabSession } from '../../../tab-bar/session-actions/tab-
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
 import { NativeChatResumeInCliButton } from './NativeChatResumeInCliButton'
-import { NativeChatPaneSplitButton, NativeChatPaneSplitButtons } from './NativeChatPaneSplitButton'
+import { NativeChatPaneSplitButton } from './NativeChatPaneSplitButton'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import { useViewedTeammateName, useViewerHome } from '../../../bots/people/use-viewed-teammate-name'
@@ -55,9 +55,8 @@ export function NativeChatPaneHeader({
   handOff?: NativeChatHeaderHandOff
 }): React.JSX.Element {
   const t = useTranslate()
-  const SplitControl = usePaneActionsSlot(groupId)
-    ? NativeChatPaneSplitButtons
-    : NativeChatPaneSplitButton
+  // A tab row that holds a pane's buttons has the split buttons itself.
+  const rowSplits = usePaneActionsSlot(groupId) !== null
   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
   const tabHostId = useAppStoreEntry(
     'unifiedTabsByWorktree',
@@ -142,8 +141,8 @@ export function NativeChatPaneHeader({
               nativeChat={nativeChat}
             />
           ) : null}
-          {splitShown ? (
-            <SplitControl
+          {splitShown && !rowSplits ? (
+            <NativeChatPaneSplitButton
               focused={focused}
               onSplitRight={actions.onSplitRight}
               onSplitDown={actions.onSplitDown}

@@ -146,7 +146,7 @@ export function NativeChatOpenQuestions({
       className={cn(
         'pointer-events-none absolute bottom-0 z-20 flex',
         // Beside the worker chip (or Jump to latest), which keeps the middle.
-        '[[style*="--native-chat-worker-chip-width"]_&]:right-1 [[style*="--native-chat-worker-chip-width"]_&]:left-[calc(50%+var(--native-chat-worker-chip-width)/2+var(--spacing)*1.5)] [[style*="--native-chat-worker-chip-width"]_&]:justify-start',
+        '[[style*="--native-chat-worker-chip-width"]_&]:right-1 [[style*="--native-chat-worker-chip-width"]_&]:left-[calc(50%+var(--native-chat-worker-chip-width)/2+var(--native-chat-live-browser-label-room,0px)+var(--spacing)*1.5)] [[style*="--native-chat-worker-chip-width"]_&]:justify-start',
         besideJump
           ? 'right-3 left-[calc(50%+var(--spacing)*6)] justify-start'
           : 'inset-x-3 justify-center'

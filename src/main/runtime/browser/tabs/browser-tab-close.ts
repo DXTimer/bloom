@@ -115,6 +115,9 @@ export class RuntimeBrowserTabClose {
 
     // Popups are windows, not renderer tabs; close them as the page's own window.close() would.
     const popupPageId = tabId ?? bridge.getActivePageId(worktreeId)
+    if (popupPageId) {
+      browserManager.control.assertNotHeldFromAgent(popupPageId)
+    }
     if (
       popupPageId &&
       bridge.getRegisteredTabs(worktreeId).has(popupPageId) &&

@@ -9,6 +9,7 @@ import type { HoveredTabInsertion } from './drag/tab-insertion'
 import { setGroupRatioThroughLayoutOwner } from '../../runtime/workspace-layout/commands/tab-group-layout-owner-commands'
 import { isPersonWorkspaceKey } from '../../../../shared/workspace/identity/person-workspace-key'
 import { ResizeHandle } from '../pane-resize/PaneSplitResizeHandle'
+import { hasSmallestPartSize, smallestSideSize } from './part-room'
 import { MIN_SPLIT_RATIO } from '../pane-resize/pane-split-drag-ratio'
 import { appStoreActions } from '@/store/actions'
 
@@ -109,6 +110,14 @@ function SplitNode({
         // Hidden strips unmount; re-arm tab-row measurement when the workspace reveals.
         avoidTabRows={isHorizontal && isWorktreeActive}
         secondPaneMinWidth={secondPaneMinWidth}
+        minSideSizes={
+          hasSmallestPartSize(worktreeId)
+            ? {
+                first: smallestSideSize(node.first, node.direction),
+                second: smallestSideSize(node.second, node.direction)
+              }
+            : undefined
+        }
         layoutKey={node.second}
         onResizeStart={() => recordFeatureInteraction('terminal-panes')}
         onRatioChange={(nextRatio) =>

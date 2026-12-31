@@ -6,8 +6,11 @@ import {
 import {
   browserCallLifetime,
   captureActiveRpcCall,
-  getActiveRpcCaller
+  currentRpcCallRecord,
+  getActiveRpcCaller,
+  runWithBrowserRpcCall
 } from '../../../runtime/rpc/callers/active-call'
+import { isAgentRpcCaller } from '../../../runtime/rpc/callers/rpc-caller-identity'
 import { BrowserError } from '../../browser-error'
 import { getRequestedPageUrl, runExpectingPageUrl } from '../../cdp/input/browser-expected-page-url'
 import { releaseHeldPageInput } from '../../cdp/input/held-page-input-release'
@@ -33,6 +36,7 @@ import {
   assertNotInterrupted,
   type EnqueueTargetedCommandOptions
 } from './agent-browser-queued-command'
+import { currentBrowserStep } from './agent-browser-step'
 import type { AgentPageActionEffects } from './agent-page-action-effects'
 import type { AgentPageQueues } from './agent-page-queues'
 
@@ -42,9 +46,21 @@ type AgentPageCommandsHost = {
   interceptRoutes: Pick<AgentPageInterceptRoutes, 'deliverPageCommand'>
   pages: Pick<RegisteredBrowserPages, 'getWebContents' | 'livePageUrls'>
   queues: Pick<AgentPageQueues, 'add' | 'process'>
-  refPages: Pick<SnapshotRefPages, 'assertElementTargets'>
+  refPages: Pick<SnapshotRefPages, 'assertElementTargets' | 'labelOf'>
   sessions: Pick<AgentBrowserSessions, 'assertCommandAdmission' | 'destroy' | 'ensure'>
   targets: Pick<AgentPageTargets, 'resolveCommandTarget'>
+}
+
+/** A page load or wait can outlast the takeover, so the agent hears of it at once. */
+function answerWhenAborted<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+  let stop = (): void => {}
+  const aborted = new Promise<never>((_resolve, reject) => {
+    const abort = (): void => reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
+    stop = () => signal.removeEventListener('abort', abort)
+  })
+  work.catch(() => {})
+  return Promise.race([work, aborted]).finally(stop)
 }
 
 /** Admits a command, waits its page's turn, and runs it unless access, page or a dialog stops it. */
@@ -79,11 +95,44 @@ export class AgentPageCommands {
     })
   }
 
+  /** An agent's command waits while the person has the page, and ends when they take it. */
   async enqueueTargetedCommand<T>(
     worktreeId: string | undefined,
     browserPageId: string | undefined,
     execute: (sessionName: string, target: ResolvedBrowserCommandTarget) => Promise<T>,
     options: EnqueueTargetedCommandOptions = {}
+  ): Promise<T> {
+    const enqueue = (): Promise<T> =>
+      this.enqueueAdmittedCommand(worktreeId, browserPageId, execute, options)
+    if (!isAgentRpcCaller(getActiveRpcCaller())) {
+      return enqueue()
+    }
+    this.host.sessions.assertCommandAdmission()
+    const { control } = this.host.browserManager
+    const lifetime = browserCallLifetime()
+    const target = (): string =>
+      this.host.targets.resolveCommandTarget(worktreeId, browserPageId, options.requireScopedTarget)
+        .browserPageId
+    let pageId = target()
+    // The page an unnamed command means can change while it waits.
+    while (!(await control.waitForPersonHold(pageId, lifetime))) {
+      pageId = target()
+    }
+    const actsOnPage =
+      options.pageAction === true || currentBrowserStep(() => undefined)?.kind === 'work'
+    const takenOver = control.admitAgentCommand(pageId, actsOnPage)
+    const ends = lifetime ? AbortSignal.any([lifetime, takenOver]) : takenOver
+    return answerWhenAborted(
+      takenOver,
+      runWithBrowserRpcCall(currentRpcCallRecord(), ends, enqueue)
+    )
+  }
+
+  private async enqueueAdmittedCommand<T>(
+    worktreeId: string | undefined,
+    browserPageId: string | undefined,
+    execute: (sessionName: string, target: ResolvedBrowserCommandTarget) => Promise<T>,
+    options: EnqueueTargetedCommandOptions
   ): Promise<T> {
     this.host.sessions.assertCommandAdmission()
     const assertNotRevoked = captureRemoteCliBrowserRevocation()
@@ -100,7 +149,10 @@ export class AgentPageCommands {
     // Fail before queueing: the turn ahead may be a command waiting on this very dialog.
     assertNoJavaScriptDialog(webContentsId, pageId, assertNotRevoked)
     const sessionName = `${ORCA_TAB_SESSION_PREFIX}${pageId}`
-    const agentCommand = this.host.browserManager.control.beginAgentCommand(pageId)
+    const agentCommand = this.host.browserManager.control.beginAgentCommand(
+      pageId,
+      currentBrowserStep((element) => this.host.refPages.labelOf(pageId, element))
+    )
     // Queued commands run under the caller ahead of them, so read this one's caller now
     // and re-enter its call, or what it marks would count as that other chat's.
     const caller = getActiveRpcCaller()

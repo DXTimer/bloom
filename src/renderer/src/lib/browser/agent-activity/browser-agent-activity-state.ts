@@ -4,6 +4,8 @@ import type {
   BrowserAgentCursorEvent,
   BrowserAgentPointerPoint
 } from '../../../../../shared/browser/automation/browser-agent-activity-contract'
+import { forgetLiveBrowserPage } from '../live-view/live-browser-pages'
+import { forgetLiveBrowserWindowPage } from '../live-view/live-browser-windows'
 import { createListenerSet } from '../../../../../shared/collections/listener-set'
 import {
   clearStagedCursor,
@@ -239,6 +241,8 @@ export function useLastBrowserAgentPageId(
 
 /** Drop cached activity state referencing a closed browser page. */
 export function forgetBrowserAgentPage(browserPageId: string): void {
+  forgetLiveBrowserPage(browserPageId)
+  forgetLiveBrowserWindowPage(browserPageId)
   let changed = activeByPage.delete(browserPageId)
   if (changed) {
     sinksByPage.get(browserPageId)?.setActive(false)

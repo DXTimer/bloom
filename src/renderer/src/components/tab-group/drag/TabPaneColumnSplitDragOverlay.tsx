@@ -5,9 +5,11 @@ import type { TabDropZone } from './tab-drag-data'
 
 function getOverlayBounds(
   rect: DOMRect,
-  zone: Exclude<TabDropZone, 'center'>
+  zone: TabDropZone
 ): Pick<CSSProperties, 'top' | 'left' | 'width' | 'height'> {
   switch (zone) {
+    case 'center':
+      return { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
     case 'up':
       return {
         top: rect.top,
@@ -44,7 +46,7 @@ export default function TabPaneColumnSplitDragOverlay({
   zone
 }: {
   panelRect: DOMRect
-  zone: Exclude<TabDropZone, 'center'>
+  zone: TabDropZone
 }): React.JSX.Element | null {
   const bounds = getOverlayBounds(panelRect, zone)
   return createPortal(
