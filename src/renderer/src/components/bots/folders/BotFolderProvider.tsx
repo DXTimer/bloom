@@ -24,6 +24,7 @@ import type {
   BotSidebarSelectionEntry,
   BotSidebarRowSelection
 } from '../sidebar/ordering/use-bot-sidebar-selection'
+import { MainBotsContext } from '../sidebar/main-bots/use-main-bots'
 import { focusFellToNothing } from '../needs-you/use-needs-you-focus'
 const FolderDialog = lazyWithPreload(
   () => import('./BotFolderDialog').then((m) => ({ default: m.BotFolderDialog })),
@@ -50,7 +51,7 @@ export function BotFolderProvider({
   startWithFolder,
   children,
   enabled,
-  list: { sharedLayout: layout, layout: shown, manual, grouped, rows, pinned, canPin },
+  list: { sharedLayout: layout, layout: shown, manual, grouped, rows, pinned, canPin, mainBots },
   order,
   savedEntries,
   selectionForEntry,
@@ -196,7 +197,7 @@ export function BotFolderProvider({
   )
   return (
     <FolderMenuContext.Provider value={menu}>
-      {children}
+      <MainBotsContext value={mainBots}>{children}</MainBotsContext>
       {statusRegion}
       {folderAction && (
         <Suspense fallback={null}>

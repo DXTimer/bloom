@@ -192,6 +192,20 @@ const createRoomStatusesSelector = () =>
     }
   )
 
+/** What the rooms of each of these groups do, by its row's key; a quiet group is left out. */
+export function useRoomStatuses(
+  groups: readonly GroupEntry[],
+  enabled = true
+): ReadonlyMap<string, RoomStatus> {
+  const [selectRoomStatuses] = useState(createRoomStatusesSelector)
+  return useAppStoreFieldsWhen(
+    enabled && groups.length > 0,
+    ['agentStatusByPaneKey', 'agentStatusEpoch'],
+    useShallow((state) => selectRoomStatuses(state, groups)),
+    NO_ROOM_STATUSES
+  )
+}
+
 /** The Bots section's entries as Bot options list them, held still while the pointer is on the list.
  *  `sortSignals` is each bot's Agent Activity rank: what its row shows, so a down host ranks quiet. */
 export function useBotSidebarArrangement(
@@ -237,13 +251,7 @@ export function useBotSidebarArrangement(
     () => entries.flatMap((entry) => (entry.kind === 'group' ? [entry] : [])),
     [entries]
   )
-  const [selectRoomStatuses] = useState(createRoomStatusesSelector)
-  const roomStatuses = useAppStoreFieldsWhen(
-    view.sortBy === 'smart' && groups.length > 0,
-    ['agentStatusByPaneKey', 'agentStatusEpoch'],
-    useShallow((state) => selectRoomStatuses(state, groups)),
-    NO_ROOM_STATUSES
-  )
+  const roomStatuses = useRoomStatuses(groups, view.sortBy === 'smart')
   const activityStamps = { worktreeActivityStamps, folderActivityStamps }
   const ranked = arrangeBotSidebarEntries(
     withoutPoppedOutBots(

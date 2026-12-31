@@ -8,21 +8,19 @@ import { toggleBotFolder } from '@/components/bots/folders/bot-folder-storage'
 import { FolderMenuContext } from '@/components/bots/folders/BotFolderMenu'
 import { botFolderSize, useBotFolderFacts } from '@/components/bots/folders/BotFolderRow'
 import { needsYouCount } from '@/components/bots/needs-you/BotNeedsYouBadge'
+import { useWithBehindMain } from '@/components/bots/sidebar/main-bots/use-main-bots'
 import { saveBotPins } from '@/components/bots/sidebar/ordering/bot-pins'
 import { botPreviewState } from '@/components/bots/sidebar/rows/BotCollapsedPreview'
-import {
-  openBotGroupFromSidebar,
-  useBotGroupRowFacts
-} from '@/components/bots/sidebar/rows/BotGroupRow'
-import {
-  openBotFromSidebar,
-  useBotPurposeSaid,
-  useBotRowFacts
-} from '@/components/bots/sidebar/rows/BotRow'
+import { useBotGroupRowFacts } from '@/components/bots/sidebar/rows/BotGroupRow'
+import { useBotPurposeSaid, useBotRowFacts } from '@/components/bots/sidebar/rows/BotRow'
 import { botRowLineWords } from '@/components/bots/sidebar/rows/BotRowActivityLine'
 import { useBotSidebarEntryFacts } from '@/components/bots/sidebar/rows/BotSidebarEntry'
 import { useBotRowBadge } from '@/components/bots/sidebar/rows/BotSidebarRow'
 import { botRowFoldLabel } from '@/components/bots/sidebar/rows/BotRowText'
+import {
+  openBotFromSidebar,
+  openBotGroupFromSidebar
+} from '@/components/bots/sidebar/rows/open-bot-row'
 import type { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -210,7 +208,7 @@ export function GroupFacts({
       needs: facts.needsYou ? needsYouCount(facts.needsYou) : '',
       working: badge.status === 'working',
       active: facts.isActive,
-      unread: home.isUnread,
+      unread: facts.isUnread,
       art: {
         kind: 'group',
         circles: faces.map(({ face, x, y, size, font }) => ({
@@ -323,7 +321,11 @@ export function PinsFacts({
   permissions: BotList['permissions']
   onReview: Review
 }): null {
-  const { count, waiting } = useFolderAttention(folded ? reached : NONE, permissions, true)
+  const { count, waiting } = useFolderAttention(
+    useWithBehindMain()(folded ? reached : NONE),
+    permissions,
+    true
+  )
   useSaidRow(
     book,
     'pins',

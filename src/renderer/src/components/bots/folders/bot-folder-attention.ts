@@ -28,6 +28,7 @@ import {
   subscribeBotNeedsYou
 } from '../needs-you/bot-needs-you-published'
 import type { WindowOwnershipSnapshot } from '../../../../../shared/window-ownership/window-claims'
+import { botSidebarEntryKey } from '../hosts/bot-sidebar-entry-keys'
 import type { BotSidebarSelectionEntry as Entry } from '../sidebar/ordering/use-bot-sidebar-selection'
 
 type Room = { group: BotGroup; threadId?: string; members: BotGroup['members'] }
@@ -138,6 +139,21 @@ function folderAttention(
         ? total
         : [...bots].reduce((sum, [key, bot]) => sum + botCount(key, bot, asks), 0) +
           rooms.reduce((sum, room) => sum + roomCount(room), 0),
+    /** The same count per owner that has one, by its row's key, as text that stays equal. */
+    readEach: (asks: BotAskPanes): string => {
+      const each = new Map<string, number>()
+      const add = (owner: Bot | BotGroup, count: number) => {
+        if (count > 0) {
+          const key = botSidebarEntryKey(owner)
+          each.set(key, (each.get(key) ?? 0) + count)
+        }
+      }
+      bots.forEach((bot, key) =>
+        add(bot, notify ? (counts.get(bot) ?? 0) : botCount(key, bot, asks))
+      )
+      rooms.forEach((room) => add(room.group, notify ? (counts.get(room) ?? 0) : roomCount(room)))
+      return JSON.stringify([...each])
+    },
     syncPermissions,
     waiting: (): FolderReview => ({
       bots: Array.from(bots.values()).filter((bot) => counts.get(bot)),
@@ -147,12 +163,7 @@ function folderAttention(
   }
 }
 
-/** `indexed`: for the Pinned union, which can span many bots and hosts. */
-export function useFolderAttention(
-  members: readonly Entry[],
-  permissions: BotAskPanes,
-  indexed = false
-) {
+function useAttention(members: readonly Entry[], indexed: boolean) {
   const view = useAppStateView()
   const hosts = useAppViewExternalStore(subscribeToBotChanges, readLiveBotHostIds)
   const live = useMemo(
@@ -164,11 +175,28 @@ export function useFolderAttention(
   )
   const owners = useShallow((items: (Bot | BotGroup)[]) => items)(live)
   const ownership = useWindowOwnershipSnapshot()
-  const attention = useMemo(
-    () => folderAttention(owners, view, ownership),
-    [owners, view, ownership]
-  )
+  return useMemo(() => folderAttention(owners, view, ownership), [owners, view, ownership])
+}
+
+/** `indexed`: for the Pinned union, which can span many bots and hosts. */
+export function useFolderAttention(
+  members: readonly Entry[],
+  permissions: BotAskPanes,
+  indexed = false
+) {
+  const attention = useAttention(members, indexed)
   const count = useAppViewExternalStore(attention.subscribe, () => attention.read(permissions))
   useLayoutEffect(() => attention.syncPermissions(permissions), [attention, permissions])
   return { count, waiting: attention.waiting }
+}
+
+/** How many wait on the owner in each of these rows, by its key; a row with none is left out. */
+export function useAttentionByRow(
+  members: readonly Entry[],
+  permissions: BotAskPanes
+): ReadonlyMap<string, number> {
+  const attention = useAttention(members, false)
+  const each = useAppViewExternalStore(attention.subscribe, () => attention.readEach(permissions))
+  useLayoutEffect(() => attention.syncPermissions(permissions), [attention, permissions])
+  return useMemo(() => new Map<string, number>(JSON.parse(each)), [each])
 }

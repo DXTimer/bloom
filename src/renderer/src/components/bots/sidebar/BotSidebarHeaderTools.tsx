@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { SIDEBAR_HEADER_REVEAL_ON_HOVER_CLASS } from '@/components/sidebar/sidebar-header-reveal'
-import type { HostedEntry } from '../../../../../shared/bots/sidebar/bot-sidebar-host-filter'
 import { BotSidebarOptionsMenu } from './BotSidebarOptionsMenu'
 import { BotSidebarSearchButton } from './BotSidebarSearch'
 
@@ -13,7 +12,7 @@ export function BotSidebarHeaderTools({
   onToggleSearch,
   showSearch = true
 }: {
-  entries: readonly HostedEntry[]
+  entries: React.ComponentProps<typeof BotSidebarOptionsMenu>['entries']
   searchOpen: boolean
   searchButtonRef: React.Ref<HTMLButtonElement>
   onToggleSearch: () => void

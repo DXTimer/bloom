@@ -40,6 +40,7 @@ import { BotFolderNeedsYou } from '../needs-you/BotFolderNeedsYou'
 import type { ReviewScope } from '../sharing/use-review-folder'
 import { BOT_ROW_END_CLASS_NAME, BotRowText } from '../sidebar/rows/BotRowText'
 import { BOT_SIDEBAR_ROW_CLASS_NAME } from '../sidebar/rows/BotSidebarRow'
+import { useWithBehindMain } from '../sidebar/main-bots/use-main-bots'
 import type { BotSidebarSelectionEntry as Entry } from '../sidebar/ordering/use-bot-sidebar-selection'
 
 function FolderActions({ row, context = false }: { row: FolderRow<Entry>; context?: boolean }) {
@@ -122,12 +123,13 @@ function FolderSize({ members }: { members: Entry[] }) {
 /** What waits on the owner in a folder, and whether folded it hides something unread. */
 export function useBotFolderFacts({ folder, members }: FolderRow<Entry>, permissions: BotAskPanes) {
   const own = useContext(FolderMenuContext)?.pins?.own
+  const withBehind = useWithBehindMain()
   const separate = own ? members.filter(({ id }) => own.has(id)) : []
   const asking = separate.length ? members.filter(({ id }) => !own?.has(id)) : members
   return {
     // Open or folded, so its controls keep their place as it folds.
-    attention: useFolderAttention(asking, permissions),
-    unread: folder.folded && members.some((e) => e.home.isUnread)
+    attention: useFolderAttention(withBehind(asking), permissions),
+    unread: folder.folded && withBehind(members).some((e) => e.home.isUnread)
   }
 }
 
@@ -141,7 +143,7 @@ function PinnedNeedsYou({
   onReview: (review: FolderReview, scope?: ReviewScope) => void
 }) {
   const t = useTranslate()
-  const { count, waiting } = useFolderAttention(members, permissions, true)
+  const { count, waiting } = useFolderAttention(useWithBehindMain()(members), permissions, true)
   return count ? (
     <BotFolderNeedsYou
       name={t('auto.components.sidebar.worktree.list.groups.4aeefc5996', 'Pinned')}

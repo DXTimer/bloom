@@ -50,7 +50,8 @@ function BotSidebarRowMenuItems({
   entryKey,
   workspaceId,
   hostId,
-  isUnread,
+  isUnread: ownUnread,
+  markBehindRead = null,
   actionsDisabled = false,
   onRename,
   menuHeader = null,
@@ -61,6 +62,7 @@ function BotSidebarRowMenuItems({
   workspaceId: string
   hostId: ExecutionHostId
   isUnread: boolean
+  markBehindRead?: (() => void) | null
   actionsDisabled?: boolean
   onRename: () => void
   menuHeader?: React.ReactNode
@@ -69,7 +71,11 @@ function BotSidebarRowMenuItems({
 }): React.JSX.Element {
   const t = useTranslate()
   const setWorkspaceUnreadByUser = appStoreActions.setWorkspaceUnreadByUser
-  const toggleUnread = (): void => setWorkspaceUnreadByUser(workspaceId, !isUnread, hostId)
+  const isUnread = ownUnread || markBehindRead !== null
+  const toggleUnread = (): void => {
+    setWorkspaceUnreadByUser(workspaceId, !isUnread, hostId)
+    markBehindRead?.()
+  }
   return (
     <>
       {menuHeader}

@@ -11,7 +11,7 @@ import {
   getLineageGroupKey
 } from '../../../../../shared/sidebar-list/sections/group-keys'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { openBotFromSidebar } from './rows/BotRow'
+import { openBotFromSidebar } from './rows/open-bot-row'
 import type { BotSearchEntry } from './rows/BotSearchResultRow'
 import { pruneBotAutoUnfoldMemory } from './bot-auto-unfold-memory'
 import { botErrorMessage } from '../core/bot-presentation'

@@ -31,22 +31,22 @@ export function useBotRows(args: {
   lineKeys: RefObject<readonly string[]>
 } {
   const { probe, list, look, open, first, find, filtered, onRows } = args
-  const { arranged, facts, rows, pinned, grouped, topCount } = list
+  const { arranged, waitingBehind, facts, rows, pinned, grouped, topCount } = list
   const t = useTranslate()
   const pinsName = t('auto.components.sidebar.worktree.list.groups.4aeefc5996', 'Pinned')
   const [book] = useState(createBotFactsBook)
   const spots = useRef<BotSpots>(new Map())
   const lineKeys = useRef<readonly string[]>([])
   const hasPins = pinned !== null
-  /** In order; folded, also the bots a folder hides, for their faces. */
+  /** In order; folded, also the bots a folder hides and those who wait behind a main row, for their faces. */
   const shown = useMemo((): ShownBot[] => {
     const listed = new Set(rows.map(({ id }) => id))
     return [
       ...(hasPins ? [{ id: 'pins', kind: 'pins' } as const] : []),
       ...rows,
-      ...(open ? [] : arranged.filter(({ id }) => !listed.has(id)))
+      ...(open ? [] : [...arranged, ...waitingBehind].filter(({ id }) => !listed.has(id)))
     ]
-  }, [arranged, hasPins, open, rows])
+  }, [arranged, waitingBehind, hasPins, open, rows])
 
   // `facts` is new on every render; only what the faces say counts.
   const own = pinned?.own

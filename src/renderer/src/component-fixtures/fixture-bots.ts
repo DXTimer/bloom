@@ -1,5 +1,6 @@
 import { publishBots } from '@/lib/bot-catalog-snapshot'
 import type { Bot } from '../../../shared/bot-types'
+import type { BotGroup } from '../../../shared/bots/groups/bot-group'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
 
 /** `bots.roster`'s answer when a fixture gives purposes (by bot id); absent, it stays unanswered. */
@@ -60,7 +61,8 @@ export function stubBots(
 export function stubServerBots(
   byServer: Record<string, Bot[]>,
   souls: Record<string, string> = {},
-  purposes?: Record<string, string>
+  purposes?: Record<string, string>,
+  groups: Record<string, BotGroup[]> = {}
 ): void {
   const environments: unknown = window.api.runtimeEnvironments
   Reflect.set(window.api, 'runtimeEnvironments', {
@@ -88,7 +90,7 @@ export function stubServerBots(
         ...rosterResult(bots, purposes),
         'status.get': createCompatibleRuntimeStatusResponse(selector).result,
         'bots.list': { bots },
-        'bots.groups.list': { groups: [] },
+        'bots.groups.list': { groups: groups[selector] ?? [] },
         'bots.upNext.unseen': { unseen: {} },
         'bots.chatTree': { chats: [], workspaceChats: {} }
       }

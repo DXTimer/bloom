@@ -3,33 +3,32 @@ import React, { useMemo, useState } from 'react'
 import { useBotHostDown } from '@/lib/bot-host-views'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
 import { Trash2, Users } from 'lucide-react'
-import { toast } from 'sonner'
 import { ContextMenuItem, ContextMenuSeparator } from '@/components/ui/context-menu'
 import { createAgentStatusEpochSelector } from '@/lib/agent-status/evidence/agent-status-epoch-selector'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStoreFieldsWhen } from '@/store/use-app-store-keys'
-import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { useGroupItemCount } from './use-group-item-count'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { BotAvatar } from '../../avatars/BotAvatar'
+import { BotsBehindMain, ShowAllBotsItem } from '../main-bots/BotsBehindMain'
+import { behindLine, useRowsBehind } from '../main-bots/use-main-bots'
 import { useFolderAttention, type BotAskPanes } from '../../folders/bot-folder-attention'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActivityLine'
 import { selectBotGroupRowLine, type BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../../../shared/bots/groups/bot-group-status'
 import { useMovedGroupStatus } from '../../home-chat/bot-feed-home-status'
+import { openBotGroupFromSidebar } from './open-bot-row'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
-import { botErrorMessage, botErrorText } from '../../core/bot-presentation'
+import { botErrorMessage } from '../../core/bot-presentation'
 import { botGroupFaces } from '../../../../../../shared/bots/groups/bot-group-face-layout'
 import { BotGroupFaces } from '../../groups/BotGroupFaces'
-import { isBotHomeOpenableHere } from '@/lib/workspace/ownership/route-bot-open'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import {
   getSidebarWorkspaceMarkerWindowKey,
@@ -80,8 +79,14 @@ export function useBotGroupRowFacts({
     [group, home]
   )
   const { count: asks } = useFolderAttention(entry, NO_ASKS)
-  const needsYou = asks + useGroupItemCount(group, members, now)
-  const line: BotRowLine = {
+  const behind = useRowsBehind(botSidebarEntryKey(group))
+  // A member behind this row already counts its own items.
+  const listedMembers = behind.entries.length
+    ? members.filter((bot) => !behind.entries.some(({ id }) => id === botSidebarEntryKey(bot)))
+    : members
+  const own = asks + useGroupItemCount(group, listedMembers, now)
+  const needsYou = own + behind.needsYou
+  const latest: BotRowLine = {
     kind: 'activity',
     place: null,
     ...selectBotGroupRowLine(group, members, t('bots.groups.you', 'You'))
@@ -92,26 +97,17 @@ export function useBotGroupRowFacts({
     workspaceId,
     windowMarkerKey,
     now,
-    status,
+    status: offline ? status : behind.statusWith(status),
     needsYou,
-    line,
+    behind,
+    listedMembers,
+    isUnread: home.isUnread || (behind.markRead !== null && !offline),
+    /** The room's newest post, which the hover card shows whole. */
+    latest,
+    line: own === 0 ? behindLine(behind, latest) : latest,
     isActive: isActive && !windowMarkerKey,
-    age: offline || windowMarkerKey || needsYou ? null : botRowLineAge(line, now, intlLocale)
+    age: offline || windowMarkerKey || needsYou ? null : botRowLineAge(latest, now, intlLocale)
   }
-}
-
-/** Opens a group's room; `onOpen` runs only where this window shows it. */
-export function openBotGroupFromSidebar(group: BotGroup, onOpen: () => void): void {
-  const opensHere = isBotHomeOpenableHere(group)
-  void openBotGroup(group)
-    .then((roomId) => {
-      // Another window shows the room then, so this one stays as it is.
-      const front = selectActiveBotGroupRoomId(useAppStore.getState())
-      if (roomId !== null && opensHere && front === roomId) {
-        onOpen()
-      }
-    })
-    .catch((error: unknown) => toast.error(botErrorText(error)))
 }
 
 /** A group in the Bots section: its members' faces, then the room's newest post. */
@@ -142,7 +138,7 @@ export function BotGroupRow({
   selection?: BotSidebarRowSelection
 }): React.JSX.Element {
   const t = useTranslate()
-  const { down, offline, workspaceId, windowMarkerKey, now, needsYou, line, ...facts } =
+  const { down, offline, workspaceId, windowMarkerKey, now, needsYou, line, behind, ...facts } =
     useBotGroupRowFacts({ group, home, members, isActive })
   return (
     <BotSidebarRow
@@ -159,6 +155,7 @@ export function BotGroupRow({
       hostId={group.hostId}
       status={facts.status}
       isUnread={home.isUnread}
+      markBehindRead={offline ? null : behind.markRead}
       isActive={facts.isActive}
       dragHandle={dragHandle}
       beginRename={beginRename}
@@ -179,14 +176,15 @@ export function BotGroupRow({
       needsYou={needsYou ? <BotNeedsYouBadge count={needsYou} /> : null}
       line={
         windowMarkerKey ? null : (
-          <BotRowLineView line={line} unread={home.isUnread} now={now} down={down} />
+          <BotRowLineView line={line} unread={facts.isUnread} now={now} down={down} />
         )
       }
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}
-          members={members}
-          latest={<BotHoverLatestLine line={line} now={now} />}
+          members={facts.listedMembers}
+          latest={<BotHoverLatestLine line={facts.latest} now={now} />}
+          behind={<BotsBehindMain hostId={group.hostId} behind={behind} />}
         />
       )}
       menuHeader={
@@ -198,10 +196,13 @@ export function BotGroupRow({
         />
       }
       menuItems={
-        <ContextMenuItem onSelect={onManageMembers}>
-          <Users className="size-3.5" />
-          {t('bots.groups.manageMembersMenu', 'Manage members…')}
-        </ContextMenuItem>
+        <>
+          <ShowAllBotsItem hostId={group.hostId} behind={behind} />
+          <ContextMenuItem onSelect={onManageMembers}>
+            <Users className="size-3.5" />
+            {t('bots.groups.manageMembersMenu', 'Manage members…')}
+          </ContextMenuItem>
+        </>
       }
       menuFooter={
         <>
@@ -220,19 +221,21 @@ export function BotGroupRow({
 function BotGroupHoverDetails({
   group,
   members,
-  latest
+  latest,
+  behind
 }: {
   group: BotGroup
+  /** Those with a row of their own; the ones behind this row stand in `behind`. */
   members: readonly Bot[]
-  /** The row's second line, whole. */
   latest: React.ReactNode
+  behind: React.ReactNode
 }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2">
       <div className="break-words text-[13px] font-semibold leading-snug text-foreground">
         {group.name}
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 empty:hidden">
         {members.map((bot) => (
           <div key={botRefKey(bot)} className="flex items-center gap-2 text-xs text-foreground">
             <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
@@ -241,6 +244,7 @@ function BotGroupHoverDetails({
         ))}
       </div>
       {latest}
+      {behind}
     </div>
   )
 }

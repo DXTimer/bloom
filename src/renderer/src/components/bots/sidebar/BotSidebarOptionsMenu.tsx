@@ -3,6 +3,7 @@ import { FunnelX, GitBranch, Moon, Pause, SquareArrowOutUpRight, Users } from 'l
 import { canHidePoppedOut } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -22,8 +23,7 @@ import {
 import { pickerExecutionHosts } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import {
   botSidebarHostOptions,
-  shouldShowBotHostFilter,
-  type HostedEntry
+  shouldShowBotHostFilter
 } from '../../../../../shared/bots/sidebar/bot-sidebar-host-filter'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -40,6 +40,7 @@ import {
 } from '../../../../../shared/bots/sidebar/bot-sidebar-view'
 import { FINISHED_FILTER_LABELS, finishedFilterTitle } from './finished-filter-labels'
 import { BOT_SORT_LABELS } from './ordering/bot-manual-sort-switch'
+import { ServerBotChoices } from './main-bots/ServerBotChoices'
 import { appStoreActions } from '@/store/actions'
 
 const SORT_DESCRIPTIONS: Partial<Record<BotSidebarSortBy, (t: Translate) => string>> = {
@@ -75,7 +76,7 @@ export function BotSidebarOptionsMenu({
   entries,
   onMenuOpenChange
 }: {
-  entries: readonly HostedEntry[]
+  entries: React.ComponentProps<typeof ServerBotChoices>['entries']
   onMenuOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -125,6 +126,10 @@ export function BotSidebarOptionsMenu({
       tooltip={title}
       onMenuOpenChange={onMenuOpenChange}
     >
+      <ServerBotChoices
+        entries={entries}
+        heading={<DropdownMenuLabel>{t('bots.main.title', 'Bots in the list')}</DropdownMenuLabel>}
+      />
       {showHosts ? (
         <>
           <SectionHeading section="show" />

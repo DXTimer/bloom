@@ -113,12 +113,15 @@ export function SidebarBotsSectionContent({
   // Folds even while empty, so the onboarding card can be put away. A fold landing mid-search
   // (another writer) still leaves the results showing until the search ends.
   const collapsed = !standalone && !tabScoped && savedCollapsed && !searchOpen
+  /** Renamed from the results; from behind a main row it stays listed until the next search. */
+  const [renamedId, setRenamedId] = useState<string | null>(null)
   const list = useBotSidebarList(
     savedEntries,
     botWorkspaceId,
     activeWorkspaceId,
     tabScoped,
-    foldersEnabled
+    foldersEnabled,
+    focusRequest?.entryId ?? (searchOpen ? null : renamedId)
   )
   const { entries, arranged, grouped, rows, facts, layout } = list
   const canReorder = !search.showingResults
@@ -261,10 +264,13 @@ export function SidebarBotsSectionContent({
           isDragArmed={drag.isDragArmed}
           fillHeight={fillsWindow}
           panel={{
-            entries: arranged,
+            entries: list.findable,
             allEntries: savedEntries,
             bots: allBots,
-            onRenameEntry: handleRenameEntry,
+            onRenameEntry: (id) => {
+              setRenamedId(id)
+              handleRenameEntry(id)
+            },
             onManageGroupMembers: setEditingGroup
           }}
         >

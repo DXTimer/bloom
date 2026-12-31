@@ -139,17 +139,20 @@ function BotRows({
   const activeId = roomId === null ? origin : null
   const { allBots, bots, groups, savedEntries, allEntries, order } = useBotWindowScopedLists(false)
   const activeGroupId = roomId ? findBotGroupRoom(groups, roomId)?.group.id : null
-  const list = useBotSidebarList(savedEntries, activeId, activeId, false, true)
-  const { arranged, rows, grouped, permissions, savedIds, pinned } = list
+  const search = useBotSidebarSearch({ listRef: stand, savedEntries, onOpenBot: nothing })
+  const { focusRequest, buttonRef } = search
+  const [renameId, setRenameId] = useState<string | null>(null)
+  /** Renamed from the results; from behind a main row it stays listed until the next search. */
+  const [renamedId, setRenamedId] = useState<string | null>(null)
+  const wanted = renameId ?? focusRequest?.entryId
+  const listed = wanted ?? (search.open ? null : renamedId)
+  const list = useBotSidebarList(savedEntries, activeId, activeId, false, true, listed)
+  const { findable, rows, grouped, permissions, savedIds, pinned } = list
   const facts = useShallow((all: typeof list.facts) => all)(list.facts)
   const first = useKnownNoBot(savedEntries.length === 0)
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
   const creation = useSidebarBotCreation({ order, listRef: stand, setNewMenuOpen: nothing })
 
-  const search = useBotSidebarSearch({ listRef: stand, savedEntries, onOpenBot: nothing })
-  const { focusRequest, buttonRef } = search
-  const [renameId, setRenameId] = useState<string | null>(null)
-  const wanted = renameId ?? focusRequest?.entryId
   useLayoutEffect(() => {
     let current = true
     if (wanted) {
@@ -358,7 +361,7 @@ function BotRows({
         }
       }
       if (what === BLOOD_TOLD.finishedFilter) {
-        return { kind: 'finishedFilter' }
+        return { kind: 'botOptions', entries: savedEntries }
       }
       const kind =
         what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu
@@ -504,13 +507,14 @@ function BotRows({
           search={search}
           isDragArmed={() => lifted !== null}
           panel={{
-            entries: arranged,
+            entries: findable,
             allEntries: savedEntries,
             bots: allBots,
             onRenameEntry: (id) => {
               // Not `cancel`, which would give the search button the focus the name needs.
               search.toggleOpen()
               setRenameId(id)
+              setRenamedId(id)
             },
             onManageGroupMembers: setEditingGroup
           }}

@@ -27,7 +27,7 @@ export function watchTabPicks() {
   }
 }
 
-const SEAM_FRONT_TAB_FIELDS = [
+export const SEAM_FRONT_TAB_FIELDS = [
   'activeView',
   'activeWorkspaceKey',
   'activeWorktreeId',

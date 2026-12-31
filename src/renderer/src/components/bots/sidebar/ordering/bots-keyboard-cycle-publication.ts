@@ -11,7 +11,7 @@ import {
 } from '@/components/sidebar/worktree-list/navigation/bots-keyboard-cycle-entries'
 import type { Bot } from '../../../../../../shared/bot-types'
 import { botsListIsCyclable, planBotsCycleRows } from './bots-keyboard-cycle-rows'
-import { openBotFromSidebar } from '../rows/BotRow'
+import { openBotFromSidebar } from '../rows/open-bot-row'
 
 type CycleBotEntry = { id: string; bot: Bot; home: { id: string } }
 /** A list entry: a bot's row, or a group's, which is not a stop. */

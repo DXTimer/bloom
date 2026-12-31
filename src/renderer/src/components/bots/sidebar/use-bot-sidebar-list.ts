@@ -27,6 +27,8 @@ import {
   type BotHomeWorkerInput
 } from './ordering/use-bot-sidebar-arrangement'
 import { useBotPreviewFacts } from './rows/BotCollapsedPreview'
+import { useBehindMain, useMainBots } from './main-bots/use-main-bots'
+import { withBehindMain } from '../../../../../shared/bots/sidebar/bot-sidebar-main-bots'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 
 const emptyIds: ReadonlySet<string> = new Set()
@@ -35,7 +37,9 @@ export function useBotSidebarList(
   botWorkspaceId: string | null,
   activeWorkspaceId: string | null,
   tabScoped: boolean,
-  foldersEnabled: boolean
+  foldersEnabled: boolean,
+  /** A row that has to be in the list, such as the one a search result shows. */
+  wantedId?: string | null
 ) {
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
@@ -80,6 +84,8 @@ export function useBotSidebarList(
   const pinKeys = askSet(pins.keys)
   const permissions = new Map<string, readonly (string | null)[]>()
   const asleepIds = new Set<string>()
+  const workerFailed = new Set<string>()
+  const openIds: string[] = []
   for (const fact of savedFacts) {
     const key = botSidebarEntryKey(fact.bot)
     if (sortBy === 'smart') {
@@ -91,6 +97,15 @@ export function useBotSidebarList(
     if (asks?.length) {
       permissions.set(botRefKey(fact.bot), asks)
     }
+    const { workers, workerStatuses } = homeWorkersByHostIdentity.get(home) ?? {}
+    if (workerStatuses?.some((status) => status === 'failed' || status === 'unconfirmed')) {
+      workerFailed.add(key)
+    }
+    const away = botWorkspaceId !== folderWorkspaceKey(fact.home.id)
+    const isOpen = !away || Boolean(workers?.some((w) => w.id === activeWorkspaceId))
+    if (isOpen) {
+      openIds.push(key)
+    }
     if (!hideSleeping) {
       continue
     }
@@ -101,13 +116,11 @@ export function useBotSidebarList(
       !poppedOutEntryKeys.has(key) &&
       !pinKeys.has(key) &&
       (fact.bot.paused || !pending?.has(botRefKey(fact.bot)))
-    const workers = homeWorkersByHostIdentity.get(home)?.workers
-    const away = botWorkspaceId !== folderWorkspaceKey(fact.home.id)
-    if (sleeping && away && !workers?.some((w) => w.id === activeWorkspaceId)) {
+    if (sleeping && !isOpen) {
       asleepIds.add(key)
     }
   }
-  const sorted = useBotSidebarArrangement(
+  const listed = useBotSidebarArrangement(
     savedEntries,
     homeWorkers,
     asleepIds,
@@ -115,6 +128,20 @@ export function useBotSidebarList(
     poppedOutEntryKeys,
     { ignoreFilters: tabScoped, pinned: pinKeys }
   )
+  const { shown: sorted, behind } = useBehindMain(
+    savedEntries,
+    listed,
+    [...pins.keys, ...openIds, ...(wantedId ? [wantedId] : [])],
+    !tabScoped
+  )
+  const mainBots = useMainBots(
+    { behind },
+    savedEntries,
+    factById,
+    workerFailed,
+    useShallow((asks: BotAskPanes) => asks)(permissions)
+  )
+  const findable = useMemo(() => withBehindMain(sorted, behind), [sorted, behind])
   const [preview, setPreview] = useOptimistic<{
     ids: readonly string[]
     sortBy: typeof sortBy
@@ -144,7 +171,12 @@ export function useBotSidebarList(
   )
   const entries = pinned?.visible ?? grouped?.visible ?? arranged
   const rows = pinned?.rows ?? grouped?.rows ?? entries
-  const facts = all.flatMap((entry) => factById.get(entry.id) ?? [])
+  // Folded, a main row that is a group has no face, so who waits behind it shows its own.
+  const waitingBehind = [...behind.values()].flat().filter(({ id }) => {
+    const fact = factById.get(id)
+    return fact && !fact.hostDown && botPreviewSignal(fact) === 'attention'
+  })
+  const facts = [...all, ...waitingBehind].flatMap((entry) => factById.get(entry.id) ?? [])
   const savedIds = useMemo(
     () => (layout.folders.length ? new Set(savedEntries.map((e) => e.id)) : emptyIds),
     [savedEntries, layout.folders]
@@ -152,6 +184,10 @@ export function useBotSidebarList(
   return {
     homeWorkers,
     arranged: all,
+    /** Also the rows behind a main one, for the search. */
+    findable,
+    waitingBehind: useShallow((rows: readonly BotSidebarSelectionEntry[]) => rows)(waitingBehind),
+    mainBots,
     showOrder,
     layout: shownLayout,
     sharedLayout,
@@ -166,7 +202,7 @@ export function useBotSidebarList(
     canPin: foldersEnabled && canPin(),
     manual,
     facts,
-    permissions: useShallow((asks: BotAskPanes) => asks)(permissions),
+    permissions: mainBots.permissions,
     savedIds
   }
 }

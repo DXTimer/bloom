@@ -36582,6 +36582,17 @@
       "teamPaused": "This agent's computer can't check your team right now. You can use it again once it can.",
       "askAdmin": "Only an Admin can do this. Ask {{names}}.",
       "adminOnly": "Only an Admin can do this."
+    },
+    "main": {
+      "title": "Bots in the list",
+      "showAllOf": "Show all bots of {{host}}",
+      "alsoOn": "Also on {{host}}",
+      "showAll": "Show all",
+      "workerFailed": "A worker failed",
+      "only": "Only {{name}}",
+      "all": "All bots",
+      "manyNeedYou": "{{name}} and {{count}} more need you",
+      "needsYou": "{{name}} needs you"
     }
   },
   "plugins": {
