@@ -54,7 +54,7 @@ mkdir -p "$work" "$into"
 chmod 700 "$work"
 touch "$work/.made-by-bloom-dmg"
 mkdir "$work/.busy" 2> /dev/null || stop "another build is running. If not, remove $work/.busy"
-trap 'code=$?; explain; rmdir "$work/.busy" 2> /dev/null; exit $code' EXIT
+trap 'code=$?; explain; rmdir "$work/.busy" 2> /dev/null || true; exit $code' EXIT
 free=$(df -g "$work" | awk 'NR == 2 { print $4 }')
 [ "$free" -ge 25 ] || stop "it needs 25 GB of free space for the build; there are $free GB."
 : > "$log"
