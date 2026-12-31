@@ -4,16 +4,13 @@ A private copy of Orca with the Blood sidebar, next to the installed Orca. This 
 
 ## Make it
 
-It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 GB of free space and an internet connection. No sudo. `orca-blood.bundle` is the file with this branch.
+It needs an Apple chip, macOS 14 or newer, Xcode or its command line tools, 15 GB of free space and an internet connection. No sudo. The checkout has to stand in this folder:
 
 ```sh
-mkdir -p ~/Applications/OrcaBlood/code && cd ~/Applications/OrcaBlood/code
-git init -q
-git fetch --depth 1 https://github.com/stablyai/orca.git ca29e57d62ad4ac470577784a5315ece5840b32c 4f816346f01766765b7f5898dac160e3fed0160a
-git fetch ~/Downloads/orca-blood.bundle midego1/blood-in-orca:orca-blood
-git checkout -q orca-blood
-blood/mac/build.sh
-open ~/Applications/OrcaBlood/"Bloom.app"
+git clone --depth 1 --branch dev/midego-main \
+  https://github.com/DXTimer/bloom.git ~/Applications/OrcaBlood/code
+~/Applications/OrcaBlood/code/blood/mac/build.sh
+open ~/Applications/OrcaBlood/Bloom.app
 ```
 
 The folder, the app ID and the link scheme keep the names of the first copy, which was called Orca Blood. Threads, sign-ins and macOS's permissions hang on those. Its file `Orca Blood.app` becomes `Bloom.app` at the next build. The name in the window is in `src/renderer/src/components/looks/look-app-name.ts`; the one of the app is in `place.sh`.
@@ -24,6 +21,7 @@ Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second
 
 ```sh
 git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remove origin && git checkout -b bloom-dev
+git fetch --depth 1 --no-tags https://github.com/stablyai/orca.git 4f816346f01766765b7f5898dac160e3fed0160a   # the Orca in it, which `dev` compares with
 python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/bin, and lets nothing be pushed from ~/bloom
 ```
 

@@ -63,7 +63,7 @@ Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applica
 ### Remove
 
 1. In Bloom, open **Settings > Advanced > Uninstall**. It takes Bloom's scripts out of the settings of your agents. Skip this if you also use Orca, which needs them.
-2. Quit Bloom and move it from Applications to the Trash.
+2. Choose **Quit Completely** in the menu Bloom, because a plain Quit leaves your terminals running. Then move Bloom from Applications to the Trash.
 3. Delete its folders. **Your chats are in the first one.**
 
 ```sh
