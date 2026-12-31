@@ -487,6 +487,10 @@
       "failed": "The sidebar window stopped",
       "failedHint": "The sidebar is back in this window.",
       "openAgain": "Open it again"
+    },
+    "workspaceCard": {
+      "fewerPorts": "Show fewer",
+      "morePorts": "{{count}} more"
     }
   },
   "app": {
@@ -38090,5 +38094,27 @@
     "menuItem": "Move to Workspace…",
     "title": "Move Tab to Workspace",
     "description": "Choose a workspace on the same host."
+  },
+  "bloom": {
+    "newBot": {
+      "access": {
+        "cannotAsk": "Access: everything you can do here. {{agent}} has no way to ask first.",
+        "full": "Access: runs commands and changes files without asking. Change it under Agent.",
+        "auto": "Access: does what looks safe by itself, and asks you before the rest.",
+        "edits": "Access: changes files by itself, and asks you before other commands.",
+        "ask": "Access: asks you before it runs commands or changes files.",
+        "own": "Access: as set in {{agent}} itself."
+      }
+    },
+    "mobile": {
+      "lanOnly": "Phone must be on this Wi‑Fi or connected through Tailscale. Bloom sends no notifications to a phone."
+    },
+    "onboarding": {
+      "agentFiles": "To see when your agents work or wait, Bloom adds small scripts to their settings on this Mac, in folders such as ~/.claude, ~/.codex and ~/.orca. You can turn this off in Settings, Agents.",
+      "yoloOff": "Off, agents ask you before they run commands or edit files. A few, such as Pi, cannot ask."
+    },
+    "cli": {
+      "ownTerminals": "In Bloom’s own terminals the same command is called orca."
+    }
   }
 }

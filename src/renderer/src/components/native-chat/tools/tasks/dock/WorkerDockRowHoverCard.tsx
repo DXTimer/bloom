@@ -8,6 +8,7 @@ import type {
   WorkflowRunAgent,
   WorkflowRunView
 } from '../../../../../../../shared/agent-status/presentation/workflow-run-view'
+import { useWorkerDockCardCrossing } from './worker-dock-card-crossing'
 import { WorkerDockGlyph } from './WorkerDockGlyph'
 import { failedCountText, WORKFLOW_GLYPH, workflowPhaseTitle } from './worker-dock-workflow-words'
 
@@ -165,6 +166,7 @@ export function WorkerDockRowHoverCard({
     [isWorker]
   )
   const hold = useAnswerCardHold(change)
+  const crossing = useWorkerDockCardCrossing(hold.onOpenChange)
   const place = {
     side,
     align: side === 'top' ? ('end' as const) : ('start' as const),
@@ -174,7 +176,12 @@ export function WorkerDockRowHoverCard({
   return (
     <HoverCard
       open={open && (isWorker || details !== null)}
-      onOpenChange={worker ? hold.onOpenChange : change}
+      onOpenChange={(next) => {
+        const apply = worker ? hold.onOpenChange : change
+        if (!(next && crossing.waits(() => apply(true)))) {
+          apply(next)
+        }
+      }}
       openDelay={400}
       // A worker's: shorter than the next row's card takes to open, long enough to cross the gap.
       closeDelay={worker ? 250 : 0}
@@ -183,6 +190,14 @@ export function WorkerDockRowHoverCard({
         asChild
         ref={trigger}
         aria-keyshortcuts={worker ? 'ArrowRight' : undefined}
+        onPointerEnter={crossing.on}
+        onPointerMove={crossing.on}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== 'touch' && crossing.start(event, open)) {
+            // It closes the card itself once the pointer goes elsewhere.
+            event.preventDefault()
+          }
+        }}
         onKeyDown={(event) => {
           const { altKey, ctrlKey, metaKey, shiftKey } = event
           const isPlain = !(altKey || ctrlKey || metaKey || shiftKey)

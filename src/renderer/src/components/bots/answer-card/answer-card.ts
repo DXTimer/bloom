@@ -4,8 +4,10 @@ import { inRowCardGraceArea, type Point } from './answer-card-grace'
 /** On a hover card that takes answers: it waits for the pointer on its way and for who types in it. */
 export const ANSWER_CARD_ATTRIBUTE = 'data-answer-card'
 
-/** Resting this long between the row and its card means the pointer is not on its way. */
-const ON_ITS_WAY_MS = 300
+/** Resting this long on another row means it is that row the pointer went to. */
+const RESTS_ON_ROW_MS = 400
+/** In the space before the card a hand may stop a moment. */
+const RESTS_BETWEEN_MS = 1200
 
 export function openAnswerCard(): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[${ANSWER_CARD_ATTRIBUTE}][data-state="open"]`)
@@ -49,45 +51,73 @@ export function focusAnswerCard(): boolean {
   return true
 }
 
+/** Any row's open card, also one that takes no answers. */
+const ROW_CARD = `:is([${ANSWER_CARD_ATTRIBUTE}], [data-row-hover-card])`
+
+export function openRowCard(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`${ROW_CARD}[data-state="open"]`)
+}
+
+export function isInRowCard(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(ROW_CARD) !== null
+}
+
+/** Where the pointer was when it stopped being on its way, and what it was on. */
+export type CrossingEnd = {
+  clientX: number
+  clientY: number
+  relatedTarget: EventTarget | null
+  /** It stood still. */
+  rested: boolean
+}
+
 /**
- * Follows the pointer from the row it left to that row's card. Null when it is not on its way there.
- * `onEnd` runs once, before anything else hears the move that ends it; `rested`: by standing still.
+ * Follows the pointer from the row it left to that row's card, however slowly it goes and whatever rows
+ * lie between. Null when it is not on its way there. `onEnd` runs once, before anything else hears the
+ * move that ends it.
  */
-export function followToAnswerCard(
+export function followToRowCard(
   card: HTMLElement,
   exit: Point,
   now: Point,
-  onEnd: (rested: boolean) => void
+  { isOverRow, onEnd }: { isOverRow: () => boolean; onEnd: (end: CrossingEnd) => void }
 ): (() => void) | null {
   const isOnItsWay = (pointer: Point): boolean =>
     inRowCardGraceArea(pointer, exit, card.getBoundingClientRect())
   if (!isOnItsWay(now)) {
     return null
   }
+  let last = now
+  let rest: ReturnType<typeof setTimeout>
   const stop = (): void => {
     clearTimeout(rest)
     document.removeEventListener('pointermove', onMove, true)
     document.removeEventListener('pointerout', onOut, true)
   }
-  const end = (rested: boolean): void => {
+  const end = (relatedTarget: EventTarget | null, rested = false): void => {
     stop()
-    onEnd(rested)
+    onEnd({ clientX: last.x, clientY: last.y, relatedTarget, rested })
+  }
+  const waitForRest = (): void => {
+    clearTimeout(rest)
+    rest = setTimeout(() => end(null, true), isOverRow() ? RESTS_ON_ROW_MS : RESTS_BETWEEN_MS)
   }
   const onMove = (event: PointerEvent): void => {
-    clearTimeout(rest)
-    if (!isOnItsWay({ x: event.clientX, y: event.clientY })) {
-      end(false)
-      return
+    last = { x: event.clientX, y: event.clientY }
+    if (isOnItsWay(last)) {
+      waitForRest()
+    } else {
+      end(event.target)
     }
-    rest = setTimeout(() => end(true), ON_ITS_WAY_MS)
   }
   // React tells the card of the pointer already as the pointer leaves what is before it.
   const onOut = (event: PointerEvent): void => {
-    if (isInAnswerCard(event.relatedTarget)) {
-      end(false)
+    if (isInRowCard(event.relatedTarget)) {
+      last = { x: event.clientX, y: event.clientY }
+      end(event.relatedTarget)
     }
   }
-  let rest = setTimeout(() => end(true), ON_ITS_WAY_MS)
+  waitForRest()
   document.addEventListener('pointerout', onOut, { capture: true, passive: true })
   document.addEventListener('pointermove', onMove, { capture: true, passive: true })
   return stop

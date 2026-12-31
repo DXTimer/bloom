@@ -6,6 +6,7 @@ import { useComposedRefs, useControllableState } from 'radix-ui/internal'
 import { cva, type VariantProps } from 'class-variance-authority'
 
 import { useInsidePopover } from './popover-layer-context'
+import { useKeepsOpenCardHeight } from './use-keeps-open-card-height'
 import { usePortalContainer } from './portal-container-context'
 import { cn } from '@/lib/class-names'
 
@@ -136,7 +137,13 @@ function HoverCardContent({
 }: React.ComponentProps<typeof HoverCardPrimitive.Content> &
   VariantProps<typeof hoverCardContentVariants>) {
   const insidePopover = useInsidePopover()
-  const composedRef = useComposedRefs(ref, React.useContext(HoverCardInteractionContext).contentRef)
+  // A list row's card can be gone into and says things that change.
+  const keepsHeight = useKeepsOpenCardHeight(motion === 'row' || 'data-answer-card' in props)
+  const composedRef = useComposedRefs(
+    ref,
+    React.useContext(HoverCardInteractionContext).contentRef,
+    keepsHeight
+  )
   return (
     <HoverCardPrimitive.Portal
       data-slot="hover-card-portal"

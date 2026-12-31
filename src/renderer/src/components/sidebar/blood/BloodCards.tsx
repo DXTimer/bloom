@@ -13,9 +13,9 @@ import type { Repo } from '#shared/repository/repo-types'
 import {
   answerCardHasFocus,
   focusAnswerCard,
-  followToAnswerCard,
-  isInAnswerCard,
-  openAnswerCard
+  followToRowCard,
+  isInRowCard,
+  openRowCard
 } from '@/components/bots/answer-card/answer-card'
 import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
 import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
@@ -33,6 +33,8 @@ type Point = {
 }
 /** The row the pointer is on, once there with what opens its card. */
 type Pointed = { key: string; trigger: Element | null; at: Point }
+/** `over`: what the pointer is on now, `isRow` when that is another row. */
+type Crossing = { over: () => void; isRow: boolean; stop: () => void }
 type Row = Extract<ThreadListRow, { kind: 'thread' | 'workspace' }>
 
 export type BloodCardsHandle = {
@@ -84,40 +86,51 @@ export function BloodCards({
   const [shown, setShown] = useState<readonly string[]>([])
   const now = useRef<Pointed | null>(null)
   /** The pointer left a row for its card, and what it is over meanwhile. */
-  const crossing = useRef<{ over: () => void; stop: () => void } | null>(null)
+  const crossing = useRef<Crossing | null>(null)
   useEffect(() => () => crossing.current?.stop(), [])
 
-  const leave = (last: Pointed): void => {
+  /** Orca keeps or closes the card by where the pointer went, so this says it. */
+  const leave = (
+    last: Pointed,
+    { clientX, clientY, relatedTarget = null }: Omit<Point, 'buttons'>
+  ): void => {
     now.current = null
     if (last.trigger) {
-      point(last.trigger, 'pointerout')
+      point(last.trigger, 'pointerout', { clientX, clientY, relatedTarget })
       onLeft()
     }
   }
   /** Whether the pointer is on its way to the open card, which keeps its row until then. */
-  const keepsCard = (last: Pointed, at: Point, over: () => void): boolean => {
+  const keepsCard = (last: Pointed, isRow: boolean, at: Point, over: () => void): boolean => {
     if (crossing.current) {
       crossing.current.over = over
+      crossing.current.isRow = isRow
       return true
     }
-    const card = last.trigger && openAnswerCard()
-    if (!card || isInAnswerCard(at.relatedTarget ?? null)) {
+    const card = last.trigger && openRowCard()
+    if (!card || isInRowCard(at.relatedTarget ?? null)) {
       return false
     }
-    const stop = followToAnswerCard(
+    const next: Crossing = { over, isRow, stop: () => {} }
+    const stop = followToRowCard(
       card,
       { x: last.at.clientX, y: last.at.clientY },
       { x: at.clientX, y: at.clientY },
-      (rested) => {
-        const latest = crossing.current
-        crossing.current = null
-        leave(last)
-        if (rested) {
-          latest?.over()
+      {
+        isOverRow: () => next.isRow,
+        onEnd: (end) => {
+          crossing.current = null
+          leave(last, end)
+          if (end.rested) {
+            next.over()
+          }
         }
       }
     )
-    crossing.current = stop && { over, stop }
+    if (stop) {
+      next.stop = stop
+      crossing.current = next
+    }
     return stop !== null
   }
 
@@ -127,7 +140,7 @@ export function BloodCards({
       const id = row?.kind === 'thread' ? ids[row.at]?.id : undefined
       const key = id ?? (control && botOf(control))
       const last = now.current
-      const card = openAnswerCard()
+      const card = openRowCard()
       // Whatever row the pointer comes over meanwhile.
       if (card && last?.key !== key && answerCardHasFocus(card)) {
         return
@@ -141,11 +154,11 @@ export function BloodCards({
         }
         return
       }
-      if (last && keepsCard(last, at, () => over(control, at))) {
+      if (last && keepsCard(last, key !== null, at, () => over(control, at))) {
         return
       }
       if (last) {
-        leave(last)
+        leave(last, at)
       }
       if (!control || key === null) {
         return

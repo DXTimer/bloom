@@ -7,6 +7,7 @@ import {
   isInAnswerCard,
   openAnswerCard
 } from '@/components/bots/answer-card/answer-card'
+import { isCrossingToWorkerCard } from './worker-dock-card-crossing'
 import { workerDockScope } from './WorkerDockPill'
 
 // A pointer passing over the pill on its way elsewhere does not open the panel.
@@ -109,6 +110,10 @@ export function useWorkerDockHoverIntent({
     timer.current = null
     const element = root.current
     if (!element || inside()) {
+      return
+    }
+    if (isCrossingToWorkerCard()) {
+      timer.current = setTimeout(settle, WORKER_DOCK_CLOSE_DELAY)
       return
     }
     const card = openAnswerCard()

@@ -15,7 +15,7 @@ export type GuestId = { kind: 'bot' | 'line'; id: string }
 type Guest = GuestId & {
   /** One for a hover card makes way for the next. */
   stays: boolean
-  /** As it was made, for a menu that is open when its row goes. */
+  /** As it was made, for a menu or a card that is open when its row goes, as a finished worker's does. */
   made: ReactNode
 }
 export type BotGuestsHandle = {
@@ -134,7 +134,7 @@ export function BotGuests({
             }
           }}
         >
-          {children(guest) ?? (guest.stays ? guest.made : null)}
+          {children(guest) ?? guest.made}
         </BotGuest>
       ))}
     </div>

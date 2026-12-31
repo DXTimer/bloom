@@ -79,7 +79,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
-| Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); its last line is that worker's CPU and RAM, which stand in no list            |
+| Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
@@ -91,6 +91,8 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
 | Opening flower       | the flower opens once in 1.8s when its window opens (`BloomFlower.tsx`), as in the README; never a loop, a splash or while motion is reduced            |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
+
+A row and its hover card are one zone: the card stays while the pointer is on either or on its way between them, also over other rows, and never shrinks under it. New rows use what `BloodCards.tsx` and `worker-dock-card-crossing.ts` use, `followToRowCard`.
 
 In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.
 

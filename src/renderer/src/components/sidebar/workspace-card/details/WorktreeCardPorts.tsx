@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useState } from 'react'
 import { Plug, Check, ChevronRight, Copy, ExternalLink, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
@@ -313,6 +313,9 @@ function WorktreePortRow({
   )
 }
 
+/** A server often comes with helpers of its own; more than these wait behind a click. */
+const PORTS_SHOWN = 3
+
 export function WorktreeCardPortsDetails({
   ports,
   runtimeTarget,
@@ -323,16 +326,31 @@ export function WorktreeCardPortsDetails({
   collapsible?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
+  const [showsAll, setShowsAll] = useState(false)
   if (!runtimeTarget || ports.length === 0) {
     return null
   }
 
   const label = t('auto.components.sidebar.WorktreeCardPorts.3240f320d7', 'Live ports')
+  const more = collapsible ? 0 : ports.length - PORTS_SHOWN
+  const shown = more > 0 && !showsAll ? ports.slice(0, PORTS_SHOWN) : ports
   const rows = (
     <WorktreeCardDetailSectionContent className="grid grid-cols-[2.75rem_fit-content(min(6rem,100%-12rem))_max-content_minmax(0,1fr)] gap-x-1 gap-y-0.5">
-      {ports.map((port) => (
+      {shown.map((port) => (
         <WorktreePortRow key={port.id} port={port} runtimeTarget={runtimeTarget} />
       ))}
+      {more > 0 ? (
+        <button
+          type="button"
+          aria-expanded={showsAll}
+          className="col-span-full -ms-1.5 flex h-6 items-center justify-self-start rounded-md px-1.5 text-2xs text-muted-foreground outline-none hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          onClick={() => setShowsAll(!showsAll)}
+        >
+          {showsAll
+            ? t('sidebar.workspaceCard.fewerPorts', 'Show fewer')
+            : t('sidebar.workspaceCard.morePorts', '{{count}} more', { count: more })}
+        </button>
+      ) : null}
     </WorktreeCardDetailSectionContent>
   )
 

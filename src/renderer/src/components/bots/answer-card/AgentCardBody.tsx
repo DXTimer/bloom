@@ -1,5 +1,6 @@
 // What a hover card says of one agent's chat: its open question or permission first, else its last words.
 import { useMemo, useState } from 'react'
+import { KEEPS_HEIGHT_ATTRIBUTE } from '@/components/ui/use-keeps-open-card-height'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   selectBotLinkPrompt,
@@ -29,6 +30,7 @@ function LastMessage({ text }: { text: string }): React.JSX.Element | null {
   return text ? (
     <p
       data-answer-card-message=""
+      {...{ [KEEPS_HEIGHT_ATTRIBUTE]: '' }}
       className="line-clamp-5 text-[13px] leading-5 text-foreground [overflow-wrap:anywhere]"
     >
       {text}
