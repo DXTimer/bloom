@@ -188,7 +188,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             </TooltipContent>
           </Tooltip>
         )}
-        {showSidebar && (
+        {showSidebar ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <button
@@ -211,7 +211,12 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
               })}
             </TooltipContent>
           </Tooltip>
-        )}
+        ) : layout.studio ? (
+          // Pages without the button keep its room, so the name beside it stands still.
+          <span className={`${leftButtonClass} invisible`} aria-hidden>
+            <SidebarToggleIcon side="left" size={16} />
+          </span>
+        ) : null}
         {hasCustomTitleBar && showLogo && (
           <img src={logo} alt="" aria-hidden className="titlebar-logo" />
         )}
