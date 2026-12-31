@@ -42,6 +42,8 @@ export type MainBots = {
   permissions: BotAskPanes
   /** Their rooms count the questions asked there. */
   groups: readonly BotGroup[]
+  /** The main ones that are a bot, by their keys. */
+  mainBots: ReadonlyMap<string, Entry>
 }
 
 const NOTHING_BEHIND: MainBots['behind'] = new Map()
@@ -152,9 +154,18 @@ export function useMainBots(
     () => saved.flatMap((entry) => (entry.kind === 'group' ? [entry.group] : [])),
     [saved]
   )
+  const mainBots = useMemo(
+    () =>
+      new Map(
+        saved.flatMap((entry) =>
+          entry.kind === 'bot' && behind.has(entry.id) ? [[entry.id, entry] as const] : []
+        )
+      ),
+    [saved, behind]
+  )
   return useMemo(
-    () => ({ behind, states, permissions: asks, groups: allGroups }),
-    [behind, states, asks, allGroups]
+    () => ({ behind, states, permissions: asks, groups: allGroups, mainBots }),
+    [behind, states, asks, allGroups, mainBots]
   )
 }
 
@@ -169,7 +180,9 @@ export function useRowsBehind(mainId: string) {
   const t = useTranslate()
   const all = useContext(MainBotsContext)
   const entries = all?.behind.get(mainId) ?? NO_ENTRIES
-  const counts = useAttentionByRow(entries, all?.permissions ?? NO_ASKS, all?.groups ?? NO_ROOMS)
+  const main = all?.mainBots.get(mainId)
+  const counted = useMemo(() => (main ? [main, ...entries] : entries), [main, entries])
+  const counts = useAttentionByRow(counted, all?.permissions ?? NO_ASKS, all?.groups ?? NO_ROOMS)
   const asking = entries.filter(({ id }) => counts.has(id))
   const [first, ...more] = asking.map((entry) =>
     entry.kind === 'bot' ? entry.bot.name : entry.group.name
@@ -183,7 +196,9 @@ export function useRowsBehind(mainId: string) {
     entries,
     counts,
     states: all?.states ?? NO_STATES,
-    needsYou: [...counts.values()].reduce((sum, count) => sum + count, 0),
+    needsYou: entries.reduce((sum, { id }) => sum + (counts.get(id) ?? 0), 0),
+    /** What waits in a main bot itself, without what its group counts; null for any other row. */
+    own: main ? (counts.get(mainId) ?? 0) : null,
     /** Null while none of them has something new. */
     markRead:
       unread.length > 0

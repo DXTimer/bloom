@@ -190,6 +190,10 @@ export function SidebarBotsSectionContent({
     focusRequest?.entryId,
     cancelRename
   )
+  const renameEntry = (id: string): void => {
+    setRenamedId(id)
+    handleRenameEntry(id)
+  }
   const toggleBots = (): void => {
     if (!collapsed) {
       pending.cancelBotsReveal()
@@ -242,7 +246,7 @@ export function SidebarBotsSectionContent({
             facts={facts}
             pinned={list.pinned?.reached}
             onOpenBot={onOpenBot}
-            onRenameBot={handleRenameEntry}
+            onRenameBot={renameEntry}
             hasEntries={hasEntries}
             savedEntries={savedEntries}
             searchButtonRef={search.buttonRef}
@@ -267,10 +271,7 @@ export function SidebarBotsSectionContent({
             entries: list.findable,
             allEntries: savedEntries,
             bots: allBots,
-            onRenameEntry: (id) => {
-              setRenamedId(id)
-              handleRenameEntry(id)
-            },
+            onRenameEntry: renameEntry,
             onManageGroupMembers: setEditingGroup
           }}
         >

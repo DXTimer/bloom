@@ -1,6 +1,8 @@
 // React hooks reading live session-status feed entries for bots whose homes live in another window.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { botHostTarget, type BotRef } from '@/lib/bot-hosts'
+import { readLiveBotHostIds, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
+import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import { useShallow } from '@/store/shallow'
 import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
@@ -180,12 +182,13 @@ const feedOf = ({ hostId }: BotGroup): StructuredAgentSessionStatusFeedOwner =>
   getStructuredAgentSessionStatusFeed(botHostTarget(hostId))
 const NO_GROUP_STATUSES: ReadonlyMap<string, NonNullable<RoomStatus>> = new Map()
 
-/** The dots of the groups among these that are on a server, by the key of their rows; a quiet one is left out. */
+/** The dots of the groups among these that are on a connected server, by the key of their rows; a quiet one is left out. */
 export function useServerGroupStatuses(
   groups: readonly { id: string; group: BotGroup }[]
 ): typeof NO_GROUP_STATUSES {
+  const live = useAppViewExternalStore(subscribeToBotChanges, readLiveBotHostIds)
   const onServers = useShallow((all: typeof groups) => all)(
-    groups.filter(({ group }) => isServerRoom(group))
+    groups.filter(({ group }) => isServerRoom(group) && live.includes(group.hostId))
   )
   const subscribe = useCallback(
     (listener: () => void) => {

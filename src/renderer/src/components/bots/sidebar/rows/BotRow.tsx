@@ -88,7 +88,7 @@ export function useBotRowFacts({
   const { hostLabel, offline, description, line, quietLine, limit, now } = details
   const upNextNew = useBotUpNextUnseen(isMarker ? null : bot)
   const behind = useRowsBehind(botSidebarEntryKey(bot))
-  const own = offline ? 0 : details.attentionCount
+  const own = offline ? 0 : (behind.own ?? details.attentionCount)
   const needsYou = own + behind.needsYou
   const ownLine = line?.kind === 'needYouElsewhere' && line.count <= needsYou ? quietLine : line
   const pendingOpen = useSharedBotPendingOpen()
@@ -211,7 +211,7 @@ export function BotRow({
         age={facts.ageAt === null ? null : <BotActivityAge at={facts.ageAt} />}
         needsYou={
           needsYou ? (
-            onReview ? (
+            onReview && behind.needsYou === 0 ? (
               <BotFolderNeedsYou
                 name={bot.name}
                 count={needsYou}
