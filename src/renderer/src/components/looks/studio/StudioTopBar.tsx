@@ -22,6 +22,8 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import flowerDark from '../../../../../../resources/bloom/flower-color-dark.svg'
+import flowerLight from '../../../../../../resources/bloom/flower-color-light.svg'
 import { LOOK_APP_NAME } from '../look-app-name'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
@@ -139,8 +141,10 @@ export default function StudioTopBar({
     >
       {/* The sidebar button has 8px of its own around its icon; without them the gaps on both sides of the name are equal. */}
       <div className="-mr-2 flex h-full shrink-0 items-center">{leftControls}</div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="h-5 w-1 rounded-full bg-primary" aria-hidden />
+      {/* The flower stands where the sidebar button's own box ends. */}
+      <div className="-ml-1 flex shrink-0 items-center gap-1">
+        <img src={flowerLight} alt="" className="h-[17px] w-[22px] dark:hidden" />
+        <img src={flowerDark} alt="" className="hidden h-[17px] w-[22px] dark:block" />
         <span data-studio-name="" className="text-2xl leading-none">
           {LOOK_APP_NAME}
         </span>
