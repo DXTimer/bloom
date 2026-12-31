@@ -98,6 +98,9 @@ export function LiveBrowserLabel({
     : live
       ? t('components.browserLiveView.labelLive', 'Browser, live')
       : t('components.browserLiveView.title', 'Browser')
+  const comma = words.indexOf(',')
+  const lead = comma === -1 ? words : words.slice(0, comma)
+  const rest = words.slice(lead.length)
   const toggle = (byKey: boolean): void => {
     if (open) {
       setLiveBrowserWindow(sessionId, { view: 'small', pageId: target.pageId })
@@ -121,16 +124,17 @@ export function LiveBrowserLabel({
           'absolute bottom-0 z-20 flex overflow-hidden rounded-xl shadow-sm',
           'left-1/2 max-w-full -translate-x-1/2',
           hasWork &&
-            '[[style*="--native-chat-worker-chip-width"]_&]:left-[calc(50%+var(--native-chat-worker-chip-width)/2+var(--spacing)*1.5)] [[style*="--native-chat-worker-chip-width"]_&]:max-w-[calc(50%-var(--native-chat-worker-chip-width)/2-var(--spacing)*3)] [[style*="--native-chat-worker-chip-width"]_&]:translate-x-0'
+            '[[style*="--native-chat-worker-chip-width"]_&]:left-[calc(50%+var(--native-chat-worker-chip-width)/2+var(--spacing)*1.5)] [[style*="--native-chat-worker-chip-width"]_&]:max-w-[calc(50%-var(--native-chat-worker-chip-width)/2-var(--spacing)*5.5)] [[style*="--native-chat-worker-chip-width"]_&]:translate-x-0'
         )}
       >
         <button
           type="button"
           data-live-browser-label=""
+          aria-label={used.length > 1 ? `${words} · ${used.length}` : words}
           aria-expanded={open}
           aria-controls={open ? liveBrowserWindowId(sessionId) : undefined}
           className={cn(
-            'flex h-6 min-w-0 items-center gap-2 rounded-[inherit] px-3 text-xs whitespace-nowrap hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+            'flex h-6 min-w-0 items-center gap-1.5 rounded-[inherit] px-2.5 text-xs whitespace-nowrap hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
             open && 'bg-accent'
           )}
           {...keepFocusPressProps}
@@ -144,9 +148,13 @@ export function LiveBrowserLabel({
           }}
         >
           <LiveBrowserDot live={live && !held} />
-          <span className="truncate">
-            {words}
-            {used.length > 1 ? ` · ${used.length}` : null}
+          {/* Short of room, all after "Browser" drops out whole, onto a hidden second line. */}
+          <span className="flex h-[1lh] min-w-0 flex-wrap overflow-hidden">
+            <span className="shrink-0">{lead}</span>
+            <span className="shrink-0 whitespace-pre">
+              {rest}
+              {used.length > 1 ? ` · ${used.length}` : null}
+            </span>
           </span>
         </button>
       </div>
