@@ -40,9 +40,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 16. **One row per server.** Of another server the list of bots shows only the main one: its group, or the bot the person picked. The bots on this computer are all listed, unless chosen otherwise.
-    - The row of the main one speaks for those behind it: their sign and count, and its second line says who ("Coder needs you"). Its hover card lists them, who waits first, each a click away.
-    - What is open, pinned or found by search is listed too. When the main one is not listed, none is hidden.
-    - "Show all" in the card and in the row's menu brings them back with one click. The choice stands in Bot options, per server, and changes only this app, never the server.
+    - The row of the main one speaks for those behind it, with one sign: a question first, then a failure (also of a worker), then work. The count is all their questions, also those asked in the room, each once. The second line says who ("Coder needs you"), unless the main one asks itself.
+    - Its hover card lists them, who waits first, each a click away, and says a failure in words. Its keys are those of every card.
+    - What is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
+    - "Show all" in the card, or "Show all bots" in the row's menu, brings them back with one click. The choice stands in Bot options, per server, and changes only this app, never the server.
+    - The phone still lists every bot.
 
 ### Signs for states
 

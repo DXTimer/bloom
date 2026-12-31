@@ -19,6 +19,7 @@ import { unfoldBotFolder } from '@/components/bots/folders/bot-folder-storage'
 import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
 import { BotSidebarSearchHost } from '@/components/bots/sidebar/BotSidebarSearch'
+import { useRenamedRow } from '@/components/bots/sidebar/main-bots/use-renamed-row'
 import { useBotSidebarList } from '@/components/bots/sidebar/use-bot-sidebar-list'
 import { useBotSidebarSearch } from '@/components/bots/sidebar/use-bot-sidebar-search'
 import { useSidebarBotCreation } from '@/components/bots/sidebar/use-sidebar-bot-creation'
@@ -142,10 +143,9 @@ function BotRows({
   const search = useBotSidebarSearch({ listRef: stand, savedEntries, onOpenBot: nothing })
   const { focusRequest, buttonRef } = search
   const [renameId, setRenameId] = useState<string | null>(null)
-  /** Renamed from the results; from behind a main row it stays listed until the next search. */
-  const [renamedId, setRenamedId] = useState<string | null>(null)
+  const [renamedId, setRenamedId] = useRenamedRow(search.open, roomId ?? origin)
   const wanted = renameId ?? focusRequest?.entryId
-  const listed = wanted ?? (search.open ? null : renamedId)
+  const listed = wanted ?? renamedId
   const list = useBotSidebarList(savedEntries, activeId, activeId, false, true, listed)
   const { findable, rows, grouped, permissions, savedIds, pinned } = list
   const facts = useShallow((all: typeof list.facts) => all)(list.facts)

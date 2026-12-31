@@ -51,6 +51,7 @@ import {
   useBotWindowShortcutTargetsSync
 } from '../hosts/bot-window-scope'
 import { appStoreActions } from '@/store/actions'
+import { useRenamedRow } from './main-bots/use-renamed-row'
 import * as cycle from './ordering/bots-keyboard-cycle-publication'
 
 const BotEntry = lazyWithPreload(
@@ -113,15 +114,14 @@ export function SidebarBotsSectionContent({
   // Folds even while empty, so the onboarding card can be put away. A fold landing mid-search
   // (another writer) still leaves the results showing until the search ends.
   const collapsed = !standalone && !tabScoped && savedCollapsed && !searchOpen
-  /** Renamed from the results; from behind a main row it stays listed until the next search. */
-  const [renamedId, setRenamedId] = useState<string | null>(null)
+  const [renamedId, setRenamedId] = useRenamedRow(searchOpen, activeWorkspaceId)
   const list = useBotSidebarList(
     savedEntries,
     botWorkspaceId,
     activeWorkspaceId,
     tabScoped,
     foldersEnabled,
-    focusRequest?.entryId ?? (searchOpen ? null : renamedId)
+    focusRequest?.entryId ?? renamedId
   )
   const { entries, arranged, grouped, rows, facts, layout } = list
   const canReorder = !search.showingResults
