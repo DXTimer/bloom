@@ -55,7 +55,6 @@ function Row({ item, at = now }: { item: BotItem; at?: number }): React.JSX.Elem
       item={item}
       stale={false}
       snoozing={{ snooze: () => {}, pick: () => {}, dialog: null }}
-      unseen={false}
       selected={false}
       selecting={false}
       now={at}

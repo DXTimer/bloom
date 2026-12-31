@@ -18,7 +18,7 @@ priv fn cell(sh: ui.Window, scale: f32) -> ui.terminal.CellMetrics needs { ui.Wi
 }
 
 priv fn mark_name(m: Option<Mark>) -> str {
-    match m { .Some(.Working) => "working", .Some(.NeedsYou) => "needs-you", .Some(.Failed) => "failed", .Some(.Unread) => "unread", .None => "quiet" }
+    match m { .Some(.Working) => "working", .Some(.NeedsYou) => "needs-you", .Some(.Failed) => "failed", .Some(.Done) => "done", .None => "quiet" }
 }
 
 priv struct Script { lines: Vec<str>, at: u64 = 0, since: u64 = 0, failed: bool = false }

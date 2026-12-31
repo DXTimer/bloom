@@ -1,5 +1,6 @@
 // One chat in the Chats tab: one folded row; its chevron shows the workers it started, capped and stepped.
 import { Fragment } from 'react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import StatusIndicator from '@/components/sidebar/workspace-card/surface/StatusIndicator'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -160,11 +161,9 @@ function ChatRowWork({ chat }: { chat: BotChatTreeChat }): React.JSX.Element | n
         ) : null}
         {waiting > 0 ? (
           <span className={META}>
-            <span
-              role="img"
-              aria-label={waitingLabel}
-              className="block size-[7px] rounded-full bg-agent-question"
-            />
+            <span role="img" aria-label={waitingLabel}>
+              <AgentQuestionIcon className="size-3" />
+            </span>
             <span aria-hidden className="text-agent-question-text">
               <span className="@max-[21rem]:hidden">{waitingLabel}</span>
               <span className="hidden @max-[21rem]:inline">{waiting}</span>

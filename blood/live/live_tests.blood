@@ -32,7 +32,7 @@ test "every state the agent reports reaches the row, and a finish elsewhere is n
     let _ = say(mut c, agent("working"))
     let _ = c.threads(60000, "")
     let _ = say(mut c, agent("done"))
-    assert c.threads(60000, "").1[0].mark() == .Some(.Unread)
+    assert c.threads(60000, "").1[0].mark() == .Some(.Done)
     c.read("t1")
     assert c.threads(60000, "").1[0].mark() == .None
     let _ = say(mut c, agent("done", ",\"mainAgent\":{\"outcome\":\"failure\"}"))

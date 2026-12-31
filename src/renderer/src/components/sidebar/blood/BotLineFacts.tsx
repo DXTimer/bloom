@@ -1,5 +1,6 @@
 import { memo, useLayoutEffect, type ReactNode } from 'react'
 import { useBotChatPress } from '@/components/bots/chat-tree/BotChatRowControls'
+import { useBotChatStateLabel } from '@/components/bots/chats/BotChatOriginIcon'
 import { needsYouCount } from '@/components/bots/needs-you/BotNeedsYouBadge'
 import { botRowFoldLabel } from '@/components/bots/sidebar/rows/BotRowText'
 import {
@@ -12,6 +13,7 @@ import { toggleBotFinishedLines } from '@/components/bots/work/use-bot-finished-
 import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
 import { repoMarkAppearance } from '@/components/repo/RepoMark'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useIsSleepingWorktree } from '@/lib/workspace/sleep/use-worktree-sleep-state'
@@ -58,6 +60,7 @@ const PLAIN = {
   value: '',
   loud: false,
   needs: '',
+  state: '',
   marks: [],
   endMarks: [],
   endWidth: 0,
@@ -169,6 +172,7 @@ export function ChatLineFacts({
   const { title, waiting, value } = useBotSidebarChatRow(bot, view, others)
   const { toggle, highlight } = useBotChatPress(bot, chat.chatId)
   const replies = chat.live === 'replying'
+  const liveState = useBotChatStateLabel(chat.live)
   useSaidLine(
     book,
     id,
@@ -178,12 +182,14 @@ export function ChatLineFacts({
       title,
       value: value ?? '',
       needs: waiting ? needsYouCount(waiting) : '',
+      state: liveState ?? '',
       marks: [
         {
           kind: 'chat',
           x: CHAT_MARK.x,
           icon: `chat:${chat.homeOf ? 'home' : chat.origin}`,
-          live: replies || chat.live === 'needs-you' ? chat.live : ''
+          // Its number says it already.
+          live: replies || (chat.live === 'needs-you' && !waiting) ? chat.live : ''
         }
       ],
       // BotChatOriginIcon.tsx: 7px, 3 past the icon's corner.
@@ -299,10 +305,7 @@ function endOf(
     case 'monitoring':
       return { endMarks: [icon('activity', 12, 0, 'var(--agent-working-text)')], endWidth: 12 }
     case 'failed':
-      return {
-        endMarks: [{ kind: 'dot', x: 3, size: 6, ink: 'var(--color-red-500)' }],
-        endWidth: 9
-      }
+      return { endMarks: [icon('failed', 12, 0, 'var(--destructive)')], endWidth: 12 }
     case 'done':
       return { endMarks: [icon('check', 12, CHECK_SHIFT, MUTED)], endWidth: 12 }
     case 'working':
@@ -375,6 +378,12 @@ function WorkerLineWithStatus({
       text: x,
       title: card.visibleCardTitle,
       value: [showCount ? String(card.lineageChildCount) : '', time].filter(Boolean).join('  '),
+      state:
+        stateShown && mark
+          ? mark === 'page-prompt'
+            ? t('browserTab.pendingPrompt', 'Page is waiting for a response')
+            : getWorktreeStatusLabel(mark)
+          : '',
       loud: showsTime && titleTimeTone(status.exceptions) === 'unread',
       marks,
       ...endOf(stateShown ? mark : null, stateShown && status.showStatus ? status.vmState : null),

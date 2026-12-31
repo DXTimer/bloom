@@ -1,11 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  SIDEBAR_ACTIVITY_MARK_CLASS,
-  sidebarActivityMark,
-  type SidebarActivityCounts
-} from './sidebar-activity-mark'
 
-export type { SidebarActivityCounts } from './sidebar-activity-mark'
+export type SidebarActivityCounts = { attention: number; working: number }
 
 /** "Needs You: 3" / "Working: 2"; null when nothing is waiting or working, so the bell stays plain. */
 export function useSidebarActivitySummary(counts: SidebarActivityCounts): string | null {
@@ -19,7 +14,7 @@ export function useSidebarActivitySummary(counts: SidebarActivityCounts): string
   return null
 }
 
-/** The bell's mark; the count lives in the tooltip and in this screen-reader text. */
+/** How many things need the owner, on the bell; work under way is only in the tooltip and this screen-reader text. */
 export function SidebarActivityBadge({
   summary,
   counts
@@ -27,19 +22,23 @@ export function SidebarActivityBadge({
   summary: string | null
   counts: SidebarActivityCounts
 }): React.JSX.Element | null {
-  const mark = sidebarActivityMark(counts)
-  if (!summary || !mark) {
+  if (!summary) {
     return null
   }
   return (
     <>
       <span className="sr-only">{summary}</span>
-      <span
-        aria-hidden
-        data-activity-mark={mark}
-        // Ringed in the header's color so it reads as cut out of the bell.
-        className={`pointer-events-none absolute top-1 right-1 size-1.5 rounded-full ring-2 ring-worktree-sidebar ${SIDEBAR_ACTIVITY_MARK_CLASS[mark]}`}
-      />
+      {counts.attention > 0 ? (
+        <span
+          aria-hidden
+          data-activity-count=""
+          className="pointer-events-none absolute -top-0.5 -right-0.5 rounded-[5px] bg-worktree-sidebar"
+        >
+          <span className="flex h-3.5 min-w-3.5 items-center justify-center rounded-[5px] bg-agent-question/15 px-1 text-3xs leading-none font-semibold text-agent-question-text tabular-nums">
+            {counts.attention}
+          </span>
+        </span>
+      ) : null}
     </>
   )
 }

@@ -2,9 +2,10 @@
 // title on one line; what it asks in the hover card. The row body opens where it was asked; hover or focus shows the same action
 // named. Asks have no checkbox, age or status menu: answering happens where they were asked.
 import { createContext, memo, useContext, useId } from 'react'
-import { ChevronRight, CircleAlert, CircleHelp, Shield, UserPlus } from 'lucide-react'
+import { ChevronRight, CircleAlert, Shield, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { cn } from '@/lib/class-names'
 import type { BotAutomationRow } from '../../../../../shared/bots/automations/bot-automation-rows'
 import type { BotOnHost } from '@/lib/bot-hosts'
@@ -33,7 +34,7 @@ function NeedGlyph({ kind }: { kind: NeedKind }): React.JSX.Element {
     case 'approval':
       return <Shield className={cn(GLYPH, 'text-agent-question')} />
     case 'question':
-      return <CircleHelp className={cn(GLYPH, 'text-agent-question')} />
+      return <AgentQuestionIcon className={GLYPH} />
     case 'sign-in':
       return <CircleAlert className={cn(GLYPH, 'text-destructive')} />
     case 'access':
@@ -143,7 +144,7 @@ export function NeedRow({
         BOT_ITEM_ROW_FOCUS_RING
       )}
     >
-      <span className="flex h-5 w-4 shrink-0 items-center justify-center">
+      <span className="flex h-5 w-4 shrink-0 items-center justify-start">
         <NeedGlyph kind={kind} />
       </span>
       {face ? <BotItemRowFace bot={face} /> : null}

@@ -91,7 +91,7 @@ export function BotItemLoading(): React.JSX.Element {
   return (
     <div aria-busy="true" className="min-h-0 flex-1 overflow-hidden">
       <div aria-hidden="true" className={cn('flex min-h-full flex-col', HOLD)}>
-        <div className="flex shrink-0 flex-col gap-0.5 border-b border-border/60 px-3.5 pt-0.5 pb-1.5">
+        <div className="flex shrink-0 flex-col gap-0.5 border-b border-border/60 px-4 pt-0.5 pb-1.5">
           <div className="flex h-6 items-center">
             <span className={cn(BAR, 'h-3.5 w-3/4 max-w-[365px]')} />
           </div>
@@ -100,7 +100,7 @@ export function BotItemLoading(): React.JSX.Element {
             <span className={cn(BAR, 'h-5 w-[38%] max-w-40 rounded-md')} />
           </div>
         </div>
-        <div className="flex flex-1 flex-col gap-4 px-3.5 pt-2 pb-2">
+        <div className="flex flex-1 flex-col gap-4 px-4 pt-2 pb-2">
           <dl className="grid grid-cols-[84px_minmax(0,1fr)] items-start gap-x-2 gap-y-1 text-xs @max-[284px]:grid-cols-[72px_minmax(0,1fr)]">
             <dt className="leading-6 text-muted-foreground">
               {t('bots.items.field.chat', 'Chat')}

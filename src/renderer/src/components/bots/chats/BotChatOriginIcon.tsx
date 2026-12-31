@@ -2,6 +2,7 @@
 import type { ComponentType } from 'react'
 import { CalendarClock, House, MessageSquare } from 'lucide-react'
 import { GaugeMaxIcon } from '@/components/icons/GaugeMaxIcon'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
 import { useTranslate } from '@/i18n/use-translate'
@@ -68,7 +69,7 @@ function useChatKindLabel({ origin, homeOf }: ChatKind): string {
 }
 
 /** "Replying" or "Waiting for you" while the chat is live; null while idle. */
-function useBotChatStateLabel(live: BotChatTreeChat['live']): string | null {
+export function useBotChatStateLabel(live: BotChatTreeChat['live']): string | null {
   const t = useTranslate()
   return live === 'replying'
     ? t('bots.chats.replyingState', 'Replying')
@@ -87,14 +88,15 @@ export function useBotChatLabel(
   return [title, kind === title ? null : kind, state].filter(Boolean).join(' · ')
 }
 
-// A 1 px gap around the 7 px corner badge, which sits 3 px past the icon's edge.
-const BADGE_CUTOUT: React.CSSProperties = {
-  maskImage:
-    'radial-gradient(circle at calc(100% - 0.5px) calc(100% - 0.5px), transparent 4.5px, #000 5px)'
-}
+// A 1 px gap around the corner badge, which sits 3 px past the icon's edge.
+const badgeCutout = (radius: number): React.CSSProperties => ({
+  maskImage: `radial-gradient(circle at calc(100% - 0.5px) calc(100% - 0.5px), transparent ${radius}px, #000 ${radius + 0.5}px)`
+})
+const BADGE_CUTOUT = badgeCutout(4.5)
+const QUESTION_CUTOUT = badgeCutout(5.5)
 
 /** A chat's glyph slot: its icon always, with a corner badge while live: the spinner while the bot
- *  replies there, the waiting dot while it waits on the owner. The tooltip names the kind of chat. */
+ *  replies there, the question sign while it waits on the owner. The tooltip names the kind of chat. */
 export function BotChatStatusSlot({
   chat,
   className,
@@ -124,7 +126,16 @@ export function BotChatStatusSlot({
         onClick={onClick}
       >
         <span className={cn('relative shrink-0', iconClassName)}>
-          <span className="block size-full" style={state ? BADGE_CUTOUT : undefined}>
+          <span
+            className="block size-full"
+            style={
+              state
+                ? !stopped && chat.live === 'needs-you'
+                  ? QUESTION_CUTOUT
+                  : BADGE_CUTOUT
+                : undefined
+            }
+          >
             <Icon className="block size-full text-muted-foreground" />
           </span>
           {state ? (
@@ -134,7 +145,7 @@ export function BotChatStatusSlot({
               ) : chat.live === 'replying' ? (
                 <AgentWorkingSpinner size={7} />
               ) : (
-                <span className="block size-[7px] rounded-full bg-agent-question" />
+                <AgentQuestionIcon className="-m-px size-[9px]" />
               )}
             </span>
           ) : null}

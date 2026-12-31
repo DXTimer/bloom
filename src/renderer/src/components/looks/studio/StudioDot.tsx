@@ -4,12 +4,10 @@ export type StudioTone = keyof typeof TONES
 const TONES = {
   on: 'bg-agent-done',
   waiting: 'bg-agent-working',
-  needs: 'bg-agent-question',
-  failed: 'bg-destructive',
   off: 'bg-muted-foreground/60'
 } as const
 
-/** A state in one dot; the words stand beside it or in its title. */
+/** The state of a computer in one dot; its words stand beside it. */
 export function StudioDot({
   tone,
   label

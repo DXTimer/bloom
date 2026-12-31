@@ -39,7 +39,6 @@ type BotItemRowProps = {
   /** In the Snoozed group: grey like Stale, its wake time where the age goes. */
   snoozed?: boolean
   snoozing: BotItemSnoozing
-  unseen: boolean
   selected: boolean
   /** Some row is checked: every row shows its checkbox. */
   selecting: boolean
@@ -146,7 +145,6 @@ function BotItemRowView({
   stale,
   snoozed = false,
   snoozing,
-  unseen,
   selected,
   selecting,
   now,
@@ -202,7 +200,7 @@ function BotItemRowView({
         selected && 'bg-accent'
       )}
     >
-      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-center">
+      <span className="group/check flex h-5 w-4 shrink-0 items-center justify-start">
         <span className={cn('flex', checkbox ? 'hidden' : 'group-hover/check:hidden')}>
           <BotItemStatusIcon status={item.status} stale={stale || snoozed} />
         </span>
@@ -259,13 +257,12 @@ function BotItemRowView({
                 <span
                   className={cn(
                     'flex shrink-0 items-center gap-2',
+                    // Without the age, its gap goes to the title too.
+                    !person && !snoozed && '@max-[284px]:hidden',
                     !closed &&
                       'group-has-[:focus-visible]/item:invisible group-hover/item:invisible group-has-[[aria-expanded=true]]/item:invisible'
                   )}
                 >
-                  {unseen ? (
-                    <span aria-hidden className="size-1.5 rounded-full bg-foreground" />
-                  ) : null}
                   {person ? (
                     <span className="max-w-28 truncate text-xs text-muted-foreground">
                       {person}

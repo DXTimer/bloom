@@ -19,7 +19,6 @@ type TriggerPointerProps = Pick<
 export function ResourceUsageStatusTrigger({
   daemonUnreachable,
   resourceManagerAriaLabel,
-  spaceScanReady,
   commitToneClass,
   triggerSessionCount,
   orphanCount,
@@ -29,7 +28,6 @@ export function ResourceUsageStatusTrigger({
 }: {
   daemonUnreachable: boolean
   resourceManagerAriaLabel: string
-  spaceScanReady: boolean
   commitToneClass: string | null
   triggerSessionCount: number | null
   orphanCount: number
@@ -78,12 +76,6 @@ export function ResourceUsageStatusTrigger({
             : resourceManagerAriaLabel
         }
       >
-        {spaceScanReady ? (
-          <span
-            className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-primary"
-            aria-hidden="true"
-          />
-        ) : null}
         {showsComputer ? (
           <ComputerVitalsReadout
             descriptionId={descriptionId}

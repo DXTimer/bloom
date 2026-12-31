@@ -9,7 +9,7 @@ pub enum Agent { Claude, Codex, Gemini, Other }
 pub enum Status { Working, NeedsYou, Finished, Failed, Closed }
 
 @derive(Copy, Eq, Show)
-pub enum Mark { Working, NeedsYou, Failed, Unread }
+pub enum Mark { Working, NeedsYou, Failed, Done }
 
 @derive(Eq, Show)
 pub struct Thread {
@@ -42,13 +42,13 @@ pub fn Thread.mark(t: Thread) -> Option<Mark> {
         .Working => .Some(.Working)
         .NeedsYou => .Some(.NeedsYou)
         .Failed => .Some(.Failed)
-        .Finished => if t.unread { .Some(.Unread) } else { .None }
+        .Finished => if t.unread { .Some(.Done) } else { .None }
         .Closed => .None
     }
 }
 
 priv fn Mark.rank(m: Mark) -> u64 {
-    match m { .NeedsYou => 0, .Failed => 1, .Working => 2, .Unread => 3 }
+    match m { .NeedsYou => 0, .Failed => 1, .Working => 2, .Done => 3 }
 }
 
 pub fn Thread.age(t: Thread) -> str { if t.time.is_empty() { age(t.minutes) } else { t.time.clone() } }

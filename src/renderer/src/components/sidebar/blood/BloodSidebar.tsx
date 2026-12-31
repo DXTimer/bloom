@@ -16,6 +16,7 @@ import { BloodDialogs } from './BloodDialogs'
 import { BloodMenu, type BloodMenuTarget } from './BloodMenu'
 import { BloodRings, type BloodRingsHandle } from './BloodRings'
 import { useBloodLook } from './blood-look'
+import { bloodLineAt, bloodNames, isBloodBell } from './blood-names'
 import type { BloodControl } from './blood-paint'
 import { NO_BOT_ROWS, type BloodBotRows } from './bot-facts-feed'
 import { useBloodReviewPictures, useBloodVisibleReviews } from './blood-review'
@@ -83,6 +84,12 @@ function Blood({
     [host, sessions.height]
   )
 
+  const [bell, setBell] = useState({ attention: 0, summary: '' })
+  const onBell = useCallback(
+    (attention: number, summary: string) => setBell({ attention, summary }),
+    []
+  )
+
   const t = useTranslate()
   const feed = useMemo(() => {
     const words = { ...shown.feed.words, threads: t('studio.projects', 'Projects') }
@@ -96,9 +103,10 @@ function Blood({
       },
       bots: botRows.feed,
       sessions: sessions.feed,
+      attention: bell.attention > 0 ? String(bell.attention) : '',
       words
     }
-  }, [shown, botRows, sessions.feed, t])
+  }, [shown, botRows, sessions.feed, bell.attention, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     if (subject) {
@@ -145,7 +153,6 @@ function Blood({
     return () => canvas?.removeEventListener('wheel', onWheel)
   }, [handle])
 
-  const [bell, setBell] = useState<HTMLSpanElement | null>(null)
   const bellId = useId()
   const onKeyDown = useBloodArrowKeys({ mirror, controls, handle, names: feed.words })
 
@@ -171,8 +178,8 @@ function Blood({
       openMenu({ what: ROW_MENU[row.kind], at: row.at }, x, y)
     }
   }
-  const lineAt = (at: number) => feed.bots.items.flatMap(({ lines }) => lines)[at]
-  const isBell = ({ name, row }: BloodControl): boolean => !row && name === feed.words.bell
+  const lineAt = (at: number) => bloodLineAt(feed, at)
+  const isBell = (control: BloodControl): boolean => isBloodBell(feed, control)
   /** What these buttons fold, besides the arrows with a name of their own. */
   const foldOf = ({ name, row }: BloodControl): boolean | undefined => {
     if (!row) {
@@ -200,32 +207,7 @@ function Blood({
     const item = row.kind === 'bot' ? feed.bots.items[row.at] : undefined
     return item && item.kind !== 'bot' ? item.open : undefined
   }
-  const nameOf = ({ name, row: subject }: BloodControl): string => {
-    if (!subject) {
-      return name
-    }
-    if (subject.kind === 'bot') {
-      const bot = feed.bots.items[subject.at]
-      return bot ? [bot.name, bot.line, bot.age].filter(Boolean).join(', ') : ''
-    }
-    if (subject.kind === 'line') {
-      const line = lineAt(subject.at)
-      return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
-    }
-    if (subject.kind === 'session') {
-      const session = feed.sessions.items[subject.at]
-      return session
-        ? [session.title, sessions.stateOf(subject.at), session.time].filter(Boolean).join(', ')
-        : ''
-    }
-    if (subject.kind === 'project') {
-      return shown.feed.projects[subject.at]?.name ?? ''
-    }
-    const row = shown.feed.threads[subject.at]
-    const { words } = shown.feed
-    const state = row?.mark === 'needsYou' || row?.mark === 'failed' ? words[row.mark] : ''
-    return row ? [row.title, state, row.workspace, row.time].filter(Boolean).join(', ') : ''
-  }
+  const { nameOf, tipAt } = bloodNames({ feed, shown, sessions, bell, controls, t })
 
   return (
     <div
@@ -249,6 +231,10 @@ function Blood({
           handle.current?.send(BLOOD_EVENT.move, event.clientX, event.clientY)
           const row = handle.current?.bare(event.clientX, event.clientY)
           cards.current?.over(row ?? null, event)
+          const tip = tipAt(event)
+          if (event.currentTarget.title !== tip) {
+            event.currentTarget.title = tip
+          }
         }}
         onPointerLeave={(event) => {
           handle.current?.leave()
@@ -342,7 +328,9 @@ function Blood({
             }}
           >
             {isBell(control) ? (
-              <span ref={setBell} id={bellId} className="absolute inset-0" />
+              <span id={bellId} className="sr-only">
+                {bell.summary}
+              </span>
             ) : null}
           </button>
         ))}
@@ -356,7 +344,7 @@ function Blood({
         botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
         onLeft={() => bots.current?.left()}
       />
-      {covered ? null : <BloodBellMark target={bell} />}
+      {covered ? null : <BloodBellMark onBell={onBell} />}
       <BloodBots
         ref={bots}
         look={look}

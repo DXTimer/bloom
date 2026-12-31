@@ -20,8 +20,6 @@ pub struct Look {
     pub settled: u32 = 0xbdbdbdff
     pub muted: u32 = 0xacacacff
     pub destructive: u32 = 0xff6568ff
-    pub done_dot: u32 = 0x00bc7dff
-    pub working: u32 = 0xfdc700ff
     pub question: u32 = 0xff6900ff
     pub question_text: u32 = 0xffb86aff
     pub hover: u32 = 0xf0f0f00e

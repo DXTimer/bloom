@@ -17,7 +17,7 @@ import type { AutomationActionNotice } from '../hosts/automation-row-action-disp
 import type { AutomationHostRecoveryAction } from '../hosts/automation-host-status-descriptors'
 import { formatAutomationRunLabel } from '../runs/automation-run-identity-label'
 import { automationRunSkipReason } from '../runs/automation-run-error-copy'
-import { AutomationRunStatusDot } from '../runs/AutomationRunStatusDot'
+import { AutomationRunStatusSign } from '../runs/AutomationRunStatusDot'
 import { getAutomationPrecheckSkipDetail } from '../../../../../shared/automations/launch/automation-precheck'
 
 const RECENT_RUN_LIMIT = 8
@@ -89,7 +89,7 @@ export function AutomationRecentRunsRail({
                     onClick={() => onOpenRun(run)}
                     className="flex w-full min-w-0 items-center gap-2 px-4 py-2 text-left text-[13px] transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50"
                   >
-                    <AutomationRunStatusDot status={run.status} />
+                    <AutomationRunStatusSign status={run.status} />
                     <span className="min-w-0 flex-1 truncate">
                       {formatAutomationRunLabel(run, t, intlLocale)}
                       {showStatus ? (

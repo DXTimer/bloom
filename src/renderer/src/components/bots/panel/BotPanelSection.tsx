@@ -63,7 +63,7 @@ export function BotPanelSectionHeader({
       ) : null}
       {fold ? <SidebarSectionFoldChevron collapsed={!fold.open} /> : null}
       {actions || live ? (
-        <span className="relative ml-auto flex shrink-0 items-center gap-0.5">
+        <span className="relative -mr-1.5 ml-auto flex shrink-0 items-center gap-0.5">
           {actions ? (
             <span
               className={cn(

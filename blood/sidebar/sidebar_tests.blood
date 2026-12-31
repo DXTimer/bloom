@@ -61,7 +61,7 @@ test "a folded heading says the most pressing thing it hides" {
 test "opening an unread thread selects it and takes its dot away" {
     let s = State.new(.Compact, 427.5)
     let r = rig(s)
-    assert s.threads[2].mark() == .Some(.Unread)
+    assert s.threads[2].mark() == .Some(.Done)
     let at = r.card(s, "currency")
     r.click(mut s, at.x + 60.0, at.y + 14.0)
     assert s.front == "currency"

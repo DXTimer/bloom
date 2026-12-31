@@ -314,7 +314,7 @@ export function BotGroupPanelHeader({
           }
         </BotPanelHostLine>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="-mr-1.5 flex shrink-0 items-center gap-1">
         {filter}
         <Tooltip>
           <TooltipTrigger asChild>

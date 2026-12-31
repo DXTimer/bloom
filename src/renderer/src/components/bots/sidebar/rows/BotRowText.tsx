@@ -39,13 +39,7 @@ export function BotRowMarkGlyph({ mark }: { mark: BotRowMark }): React.JSX.Eleme
   return mark === 'working' ? (
     <CardWorkingSpinner />
   ) : (
-    <StatusIndicator
-      status={mark}
-      showTooltip={false}
-      // The failed dot is 3px narrower than its box on each side.
-      className={mark === 'failed' ? '-mr-0.75' : undefined}
-      aria-hidden
-    />
+    <StatusIndicator status={mark} showTooltip={false} aria-hidden />
   )
 }
 

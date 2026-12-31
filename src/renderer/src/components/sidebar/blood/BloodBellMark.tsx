@@ -4,8 +4,12 @@ import { SidebarActivityBody } from '../sidebar-activity-body'
 
 const nothing = (): void => {}
 
-/** Orca's own mark on the bell, blue when something needs you and yellow while something works, put into `target`. */
-export function BloodBellMark({ target }: { target: HTMLElement | null }): React.JSX.Element {
+/** Tells how many things need the owner, and that in words; Blood draws the number beside its bell. */
+export function BloodBellMark({
+  onBell
+}: {
+  onBell: (attention: number, summary: string) => void
+}): React.JSX.Element {
   const readFilter = useAppStoreKey('agentsReadFilter')
   const groupBy = useAppStoreKey('agentsGroupBy')
   return (
@@ -18,7 +22,7 @@ export function BloodBellMark({ target }: { target: HTMLElement | null }): React
       setGroupBy={appStoreActions.setAgentsGroupBy}
       query=""
       setQuery={nothing}
-      badgeTarget={target}
+      onBell={onBell}
     />
   )
 }

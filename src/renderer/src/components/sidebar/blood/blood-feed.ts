@@ -10,7 +10,6 @@ import { finishedFilterTitle } from '@/components/bots/sidebar/finished-filter-l
 import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
-import type { StudioTone } from '../../looks/studio/StudioDot'
 import type { SidebarThread } from '../threads/thread-record'
 import { threadListTitle } from '../threads/unified/thread-list-title'
 import { threadMark, type ThreadMark } from '../threads/unified/thread-mark'
@@ -20,7 +19,7 @@ import {
   type ThreadListRow
 } from '../threads/unified/unified-thread-rows'
 
-type FeedMark = 'working' | 'needsYou' | 'failed' | 'unread' | ''
+export type FeedMark = 'working' | 'needsYou' | 'failed' | 'done' | ''
 type FeedThread = {
   id: string
   title: string
@@ -28,7 +27,7 @@ type FeedThread = {
   workspace: string
   agent: string
   mark: FeedMark
-  /** Also while it works, when it has no dot yet. */
+  /** Also while it works or needs you. */
   unread: boolean
   time: string
   closed: boolean
@@ -77,6 +76,8 @@ export type FeedBotLine = FeedFold & {
   /** A time that says something new. */
   loud: boolean
   needs: string
+  /** Its signs in words, for who does not see them. */
+  state: string
   /** The picture of the tree lines past it, from the end of the line before it to its own; 0 is none. */
   tree: number
   treeLeft: number
@@ -148,7 +149,7 @@ export const NO_FEED_BOTS: FeedBots = {
 /** Recent sessions; without items the section is not there. */
 export type FeedSessions = {
   open: boolean
-  items: { title: string; time: string; tone: StudioTone; active: boolean }[]
+  items: { title: string; time: string; mark: FeedMark; active: boolean }[]
 }
 
 /** What web/surface.blood reads. */
@@ -183,6 +184,8 @@ export type BloodFeed = {
   titles: Record<'bots' | 'sessions' | 'threads', number>
   bots: FeedBots
   sessions: FeedSessions
+  /** How many things need the owner, beside the bell; none is empty. */
+  attention: string
   look: BloodColors
   detailed: boolean
   open: boolean
@@ -208,10 +211,9 @@ const MARKS: Partial<Record<ThreadMark, FeedMark>> = {
   permission: 'needsYou',
   failed: 'failed',
   limited: 'failed',
-  unread: 'unread',
-  done: 'unread'
+  done: 'done'
 }
-const feedMark = (mark: ThreadMark | undefined): FeedMark => (mark && MARKS[mark]) || ''
+export const feedMark = (mark: ThreadMark | undefined): FeedMark => (mark && MARKS[mark]) || ''
 
 const NO_PROJECT: FeedProject = {
   name: '',
@@ -281,6 +283,7 @@ export function buildBloodRows(args: {
     titles: { bots: 0, sessions: 0, threads: 0 },
     bots: NO_FEED_BOTS,
     sessions: { open: true, items: [] },
+    attention: '',
     look: args.look.colors,
     detailed: view.threadRows === 'detailed',
     open: args.open

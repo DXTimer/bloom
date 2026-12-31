@@ -100,7 +100,7 @@ export function BotProjectContextChip({
             type="button"
             className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-accent"
           >
-            <span className="flex h-5 w-4 shrink-0 items-center justify-center">
+            <span className="flex h-5 w-4 shrink-0 items-center justify-start">
               <BotProjectMark project={project} />
             </span>
             <span className="min-w-0 flex-1 truncate text-[13px] leading-5 text-foreground">

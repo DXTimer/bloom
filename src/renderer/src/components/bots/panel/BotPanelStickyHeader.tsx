@@ -34,9 +34,9 @@ export function BotPanelStickyHeader({ children }: { children: ReactNode }): Rea
       <div
         data-bot-panel-sticky-header=""
         data-scrolled-under={scrolledUnder ? '' : undefined}
-        // The scroller's side padding stays its own (its left is the resize grab strip): the backdrop and
-        // divider reach across it without taking its pointer events. `gap-3.5` matches the scroller gap.
-        className="sticky -top-3 z-10 -mt-3 -mb-2.5 flex flex-col gap-3.5 pt-3 pb-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:-left-3.5 before:-right-2 before:-z-10 before:bg-sidebar after:pointer-events-none after:absolute after:bottom-0 after:-left-3.5 after:-right-2 after:h-px after:bg-border/60 after:opacity-0 data-[scrolled-under]:after:opacity-100"
+        // The scroller's side padding stays its own (its left is the resize grab strip): the backdrop
+        // reaches across it without taking its pointer events. `gap-3.5` matches the scroller gap.
+        className="sticky -top-3 z-10 -mt-3 -mb-2.5 flex flex-col gap-3.5 pt-3 pb-2.5 before:pointer-events-none before:absolute before:inset-y-0 before:-left-2 before:right-0 before:-z-10 before:bg-sidebar after:pointer-events-none after:absolute after:bottom-0 after:inset-x-0 after:h-px after:bg-border/60 after:opacity-0 data-[scrolled-under]:after:opacity-100"
       >
         {children}
       </div>

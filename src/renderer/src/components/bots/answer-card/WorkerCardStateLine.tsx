@@ -1,4 +1,5 @@
-import { Check, X } from 'lucide-react'
+import { Check, CircleAlert } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
@@ -52,19 +53,19 @@ export function WorkerCardStateLine({ state }: { state: WorkerCardState }): Reac
       data-worker-card-state={state.kind}
       className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"
     >
-      <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
-        {state.kind === 'working' ? (
-          <AgentWorkingSpinner size={10} />
-        ) : state.kind === 'finished' ? (
-          <Check className="size-3" />
-        ) : state.kind === 'failed' ? (
-          <X className="size-3 text-destructive" />
-        ) : state.kind === 'needs-you' ? (
-          <span className="size-[7px] rounded-full bg-agent-question" />
-        ) : (
-          <span className="size-[7px] rounded-full bg-muted-foreground/50" />
-        )}
-      </span>
+      {state.kind === 'idle' ? null : (
+        <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
+          {state.kind === 'working' ? (
+            <AgentWorkingSpinner size={10} />
+          ) : state.kind === 'finished' ? (
+            <Check className="size-3" />
+          ) : state.kind === 'failed' ? (
+            <CircleAlert className="size-3 text-destructive" />
+          ) : (
+            <AgentQuestionIcon className="size-3" />
+          )}
+        </span>
+      )}
       {words}
     </div>
   )

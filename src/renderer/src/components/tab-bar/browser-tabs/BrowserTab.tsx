@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { Volume2, VolumeX } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
+import { StateIndicatorTooltip } from '@/components/agent/status/StateIndicatorTooltip'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
@@ -193,12 +195,16 @@ export default function BrowserTab({
         )}
       </span>
       {hasPendingPrompt && (
-        <span
-          data-browser-tab-prompt-badge=""
-          role="img"
-          aria-label={pendingPromptLabel}
-          className="mr-1 size-1.5 shrink-0 rounded-full bg-unread"
-        />
+        <StateIndicatorTooltip label={pendingPromptLabel} side="bottom">
+          <span
+            data-browser-tab-prompt-badge=""
+            role="img"
+            aria-label={pendingPromptLabel}
+            className="mr-1 shrink-0"
+          >
+            <AgentQuestionIcon className="size-3.5" />
+          </span>
+        </StateIndicatorTooltip>
       )}
       <button
         type="button"
