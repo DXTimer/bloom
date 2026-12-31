@@ -1,6 +1,7 @@
 import {
   normalizeNativeChatAppearanceSettings,
   resolveNativeChatAppearanceSettings,
+  stepNativeChatFontSize,
   type NativeChatAppearanceSettings
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { keybindingMatchesAction } from '../../../../../shared/keybindings/matching'
@@ -23,7 +24,10 @@ export function chatFontSizeForAction(
   const { fontSize } = resolveNativeChatAppearanceSettings(appearance)
   return normalizeNativeChatAppearanceSettings({
     ...appearance,
-    fontSize: action === 'reset' ? undefined : fontSize + (action === 'increase' ? 1 : -1)
+    fontSize:
+      action === 'reset'
+        ? undefined
+        : stepNativeChatFontSize(fontSize, action === 'increase' ? 'in' : 'out')
   })
 }
 

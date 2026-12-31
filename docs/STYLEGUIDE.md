@@ -32,24 +32,25 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 
 Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/studio.css`, its panels in `looks/panels.css`, and its parts in `components/looks/studio/`. Blood draws the lists of bots and projects from `blood/sidebar/theme.blood`, `sidebar.blood` and `icons.blood`; a size that both draw has to change in both.
 
-| What                 | Value                                                                                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                                          |
-| Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                                            |
-| Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                                    |
-| Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers               |
-| Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                                |
-| Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                                             |
-| Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                                 |
-| Header buttons       | 24px with a 14px icon                                                                                                                                                 |
-| Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks                |
-| Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                                     |
-| Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                                       |
-| Message box          | ends `--look-gap` 8px above the edge of its panel; computer, folder and branch stand above it at its left edge, on the row and with the surface of the running button |
-| Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                                           |
-| Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                                   |
-| State colours        | `--agent-working`, `--agent-done`, `--agent-question` with `--agent-question-text`, `--destructive`                                                                   |
-| Text contrast        | 4.5:1 or more, light and dark                                                                                                                                         |
+| What                 | Value                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
+| Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
+| Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
+| Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
+| Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
+| Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
+| Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
+| Header buttons       | 24px with a 14px icon                                                                                                                                   |
+| Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks  |
+| Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
+| Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
+| Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
+| Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
+| Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                     |
+| State colours        | `--agent-working`, `--agent-done`, `--agent-question` with `--agent-question-text`, `--destructive`                                                     |
+| Text contrast        | 4.5:1 or more, light and dark                                                                                                                           |
 
 ## Deep dives
 

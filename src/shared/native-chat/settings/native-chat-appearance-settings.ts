@@ -102,7 +102,8 @@ export function nativeChatLinksBareGitHubReferences(
   return settings?.nativeChatLinkBareGitHubReferences !== false
 }
 
-export const MIN_NATIVE_CHAT_FONT_SIZE = 12
+/** 58% of the default, the window's own smallest zoom; every other size is a whole pixel. */
+export const MIN_NATIVE_CHAT_FONT_SIZE = 7.5
 export const MAX_NATIVE_CHAT_FONT_SIZE = 28
 export const DEFAULT_NATIVE_CHAT_FONT_SIZE = 13
 export const MIN_NATIVE_CHAT_CODE_FONT_SIZE = 10
@@ -128,7 +129,14 @@ export function clampNativeChatFontSize(value: number): number {
   if (!Number.isFinite(value)) {
     return DEFAULT_NATIVE_CHAT_FONT_SIZE
   }
-  return Math.min(MAX_NATIVE_CHAT_FONT_SIZE, Math.max(MIN_NATIVE_CHAT_FONT_SIZE, Math.round(value)))
+  return value <= MIN_NATIVE_CHAT_FONT_SIZE
+    ? MIN_NATIVE_CHAT_FONT_SIZE
+    : Math.min(MAX_NATIVE_CHAT_FONT_SIZE, Math.round(value))
+}
+
+/** One zoom step: a pixel, or the half pixel between the smallest size and the next. */
+export function stepNativeChatFontSize(size: number, direction: 'in' | 'out'): number {
+  return clampNativeChatFontSize(direction === 'in' ? Math.floor(size) + 1 : Math.ceil(size) - 1)
 }
 
 function normalizeSize(value: unknown, min: number, max: number, fallback: number): number {
@@ -153,12 +161,10 @@ export function normalizeNativeChatAppearanceSettings(
   }
   const fontFamily =
     'fontFamily' in value && typeof value.fontFamily === 'string' ? value.fontFamily.trim() : ''
-  const fontSize = normalizeSize(
-    'fontSize' in value ? value.fontSize : undefined,
-    MIN_NATIVE_CHAT_FONT_SIZE,
-    MAX_NATIVE_CHAT_FONT_SIZE,
-    DEFAULT_NATIVE_CHAT_FONT_SIZE
-  )
+  const fontSize =
+    'fontSize' in value && typeof value.fontSize === 'number'
+      ? clampNativeChatFontSize(value.fontSize)
+      : DEFAULT_NATIVE_CHAT_FONT_SIZE
   const codeFontSize = normalizeSize(
     'codeFontSize' in value ? value.codeFontSize : undefined,
     MIN_NATIVE_CHAT_CODE_FONT_SIZE,
@@ -217,7 +223,10 @@ export function resolveNativeChatFontSizes(
   const matching = appearance.matchTerminalInterface
   const terminalFontSize = settings?.terminalFontSize ?? 14
   const fontSize = matching ? terminalFontSize : appearance.fontSize
-  const codeFontSize = matching ? terminalFontSize : appearance.codeFontSize
+  // Below 12px code shrinks with the text, or it would stand larger than the words around it.
+  const codeFontSize = matching
+    ? terminalFontSize
+    : appearance.codeFontSize * Math.min(1, fontSize / 12)
   return {
     fontSize,
     codeFontSize,
