@@ -2,6 +2,7 @@ import { availableParallelism } from 'node:os'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { runnerImport } from 'vite'
 import { runProcess } from '@orca/process-host'
 import { relativizeSharedImports } from './relative-shared-imports.mjs'
 import { describeProcessFailure } from '../tool-invocation/process-failure-message.mjs'
@@ -85,6 +86,8 @@ export async function buildCli({
 if (isDirectInvocation(import.meta.url, process.argv[1])) {
   try {
     await buildCli()
+    const { module } = await runnerImport(join(ROOT, 'config/build-plugins/bloom-name-source.ts'))
+    module.putBloomNamesInCli(join(ROOT, 'out'))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1
