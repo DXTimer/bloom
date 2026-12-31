@@ -69,7 +69,8 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
         lastZoom.zoom(direction)
         return
       }
-      const { activeView, activeTabType, settings } = useAppStore.getState()
+      const store = useAppStore.getState()
+      const { activeView, activeTabType, settings } = store
       const target = resolveZoomTarget({
         activeView,
         activeTabType,

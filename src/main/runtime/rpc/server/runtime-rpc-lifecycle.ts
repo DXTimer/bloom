@@ -9,7 +9,6 @@ import {
 import { loadHostDescriptor } from '../../hosts/platform-probe/host-descriptor'
 import type { RuntimeBotsPart } from '../../agent-session/runtime-bots-part'
 import type { RuntimeHostPart } from '../../construction/runtime-host-part'
-import { isBrowserEngineSidecarLaunch } from '../callers/browser-engine-sidecar-launch'
 import type { RpcTransport } from '../transport'
 import { PinnedPortUnavailableError } from '../transports/websocket/ws-transport'
 import type { ClientSockets } from './client-sockets'

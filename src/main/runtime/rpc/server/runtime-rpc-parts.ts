@@ -144,7 +144,8 @@ export function createRuntimeRpcParts({
     longPolls,
     dispatcher,
     buildError,
-    cleanupSubscriptions: (connectionId) => runtime.cleanupSubscriptionsForConnection(connectionId),
+    cleanupSubscriptions: (connectionId) =>
+      runtime.parts.events.subscriptions.cleanupForConnection(connectionId),
     ownerPairingAdmin: () =>
       createOwnerPairingAdminContext({
         server: offers,

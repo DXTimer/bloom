@@ -100,11 +100,7 @@ export function isListRailItemActive(
   if (state.activeView !== 'terminal') {
     return false
   }
-  const showingAgents = selectSidebarShowingAgents({
-    sidebarBody: state.sidebarBody,
-    settings: state.settings ?? null,
-    appRailIntroStage: state.appRailIntroStage
-  })
+  const showingAgents = selectSidebarShowingAgents(state)
   return item === 'activity' ? showingAgents : !showingAgents
 }
 

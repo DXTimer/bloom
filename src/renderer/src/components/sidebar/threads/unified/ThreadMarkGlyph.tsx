@@ -16,6 +16,9 @@ export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Eleme
       />
     )
   }
+  if (mark === 'unread') {
+    return <></>
+  }
   if (mark === 'failed' || mark === 'limited') {
     return (
       <span aria-label={threadMarkWords(mark, t)?.[0]}>

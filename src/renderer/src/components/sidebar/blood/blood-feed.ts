@@ -11,10 +11,11 @@ import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { SidebarThread } from '../threads/thread-record'
-import { threadListTitle } from '../threads/unified/thread-list-title'
+import { threadRowTitle } from '../threads/unified/thread-list-title'
 import { threadMark, type ThreadMark } from '../threads/unified/thread-mark'
 import {
   ARCHIVED_GROUP_KEY,
+  isSectionKey,
   type ThreadListHeader,
   type ThreadListRow
 } from '../threads/unified/unified-thread-rows'
@@ -193,9 +194,12 @@ export type BloodFeed = {
 }
 
 /** A feed, and what its numbers stand for when a click comes back. */
+export type BloodPlace = Extract<ThreadListRow, { kind: 'workspace' | 'pending' }>
 export type BloodRows = {
   feed: BloodFeed
   threads: readonly (SidebarThread | null)[]
+  /** What a row without a thread opens: a workspace, or one that is being made. */
+  places: readonly (BloodPlace | null)[]
   headers: readonly ThreadListHeader[]
   reviewIds: readonly number[]
 }
@@ -245,9 +249,14 @@ export function buildBloodRows(args: {
   t: Translate
   measureName: (name: string) => number
   reviews: ReviewCaches
+  /** What a workspace that is being made is called. */
+  pendingTitle: (creationId: string) => string
+  /** Until when a thread is snoozed, in words. */
+  wakes: (thread: SidebarThread) => string
 }): BuiltRows {
   const { rows, marks, view, now, locale, t } = args
   const threads: (SidebarThread | null)[] = []
+  const places: (BloodPlace | null)[] = []
   const headers: ThreadListHeader[] = []
   const reviewIds = new Set<number>()
   const feed: BuiltRows['feed'] = {
@@ -288,10 +297,15 @@ export function buildBloodRows(args: {
     detailed: view.threadRows === 'detailed',
     open: args.open
   }
-  const addThread = (row: Omit<FeedThread, 'project'>, thread: SidebarThread | null): void => {
+  const addThread = (
+    row: Omit<FeedThread, 'project'>,
+    thread: SidebarThread | null,
+    place: BloodPlace | null = null
+  ): void => {
     feed.rows.push({ kind: 'thread', at: feed.threads.length })
     feed.threads.push({ ...row, project: feed.projects.length - 1 })
     threads.push(thread)
+    places.push(place)
   }
   headers.push({ kind: 'header', key: '', label: '', depth: 0, folded: false })
   for (const row of rows) {
@@ -299,22 +313,26 @@ export function buildBloodRows(args: {
       feed.rows.push({ kind: 'gap' })
     } else if (row.kind === 'more') {
       feed.rows.push({ kind: 'more', at: feed.projects.length - 1, open: row.open })
-    } else if (row.kind === 'workspace') {
-      const title = row.worktree.displayName?.trim() || row.worktree.branch
+    } else if (row.kind === 'workspace' || row.kind === 'pending') {
+      const title =
+        row.kind === 'pending'
+          ? args.pendingTitle(row.creationId)
+          : row.worktree.displayName?.trim() || row.worktree.branch
       addThread(
         {
           id: row.key,
           title,
           workspace: '',
           agent: '',
-          mark: '',
+          mark: row.kind === 'pending' ? 'working' : '',
           unread: false,
           time: '',
           closed: false,
           done: false,
           review: 0
         },
-        null
+        null,
+        row
       )
     } else if (row.kind === 'thread') {
       const { thread } = row
@@ -326,13 +344,16 @@ export function buildBloodRows(args: {
       addThread(
         {
           id: row.key,
-          title:
-            threadListTitle(thread.paneTitle, t) || workspace || t('threads.newChat', 'New chat'),
+          title: threadRowTitle(thread, workspace, t),
           workspace,
           agent: thread.plainTerminal ? '' : thread.agentType,
-          mark: row.archived ? '' : feedMark(threadMark(thread)),
-          unread: thread.unread === true,
-          time: view.timestamp ? formatUiShortTimeAgo(thread.latestTimestamp, locale, now) : '',
+          mark: row.archived || row.snoozed ? '' : feedMark(threadMark(thread)),
+          unread: !row.snoozed && thread.unread === true,
+          time: row.snoozed
+            ? args.wakes(thread)
+            : view.timestamp
+              ? formatUiShortTimeAgo(thread.latestTimestamp, locale, now)
+              : '',
           closed: thread.saved !== undefined,
           done: row.archived,
           review
@@ -342,6 +363,10 @@ export function buildBloodRows(args: {
     } else if (row.key === ARCHIVED_GROUP_KEY) {
       feed.rows.push({ kind: 'done', folded: row.folded, count: row.count ?? 0 })
     } else {
+      // Snoozed stands apart from the projects above it, as Done does.
+      if (isSectionKey(row.key)) {
+        feed.rows.push({ kind: 'gap' })
+      }
       const look = row.repo && marks.get(repoMarkKey(row.repo))
       const soft = look && softMarkColors(look.color, args.look.dark ? 'dark' : 'light')
       const letters = look?.icon.type === 'letters' ? look.icon.text : ''
@@ -378,5 +403,5 @@ export function buildBloodRows(args: {
     }
   }
   feed.rows.push({ kind: 'gap' })
-  return { feed, threads, headers, reviewIds: [...reviewIds] }
+  return { feed, threads, places, headers, reviewIds: [...reviewIds] }
 }

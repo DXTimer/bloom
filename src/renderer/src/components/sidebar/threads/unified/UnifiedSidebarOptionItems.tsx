@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Eye, Layers, LayoutList } from 'lucide-react'
+import { Eye, Layers, LayoutList, Rows3 } from 'lucide-react'
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuSub,
@@ -10,10 +10,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { drawsSidebarInBlood } from '#shared/settings/blood-sidebar-layout'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
 import type { WorkspaceViewSection } from '#shared/workspace-view/workspace-view-options'
 import { OptionChoiceSubmenu } from '../../worktree-list/controls/OptionChoiceSubmenu'
-import { GROUP_BY_OPTIONS } from '../../worktree-list/controls/sidebar-workspace-option-items'
+import {
+  CARD_LAYOUT_OPTIONS,
+  GROUP_BY_OPTIONS
+} from '../../worktree-list/controls/sidebar-workspace-option-items'
 import { RowDisplayItems } from '../ThreadDisplayMenu'
 import { saveUnifiedSidebarView } from './save-unified-sidebar-view'
 
@@ -152,15 +156,30 @@ export function UnifiedSidebarOptionItems({
   section: WorkspaceViewSection
   children: ReactNode
 }): React.JSX.Element {
+  const t = useTranslate()
+  const bloodDraws = useAppStoreKey('settings', drawsSidebarInBlood)
   return (
     <>
       {section === 'arrange' ? (
         <>
-          <ShowSubmenu view={view} preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
+          {/* Blood draws threads only, so there is no list to choose. */}
+          {bloodDraws ? null : (
+            <ShowSubmenu view={view} preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
+          )}
           <GroupByControl view={view} preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen} />
         </>
       ) : null}
       {children}
+      {section === 'arrange' && bloodDraws ? (
+        <OptionChoiceSubmenu
+          icon={<Rows3 />}
+          label={t('sidebar.unified.rows', 'Rows')}
+          choices={CARD_LAYOUT_OPTIONS}
+          value={view.threadRows ?? 'compact'}
+          onChange={(threadRows) => saveUnifiedSidebarView({ threadRows })}
+          preserveWorkspaceBoardOpen={preserveWorkspaceBoardOpen}
+        />
+      ) : null}
       {section === 'arrange' && !view.workspaces ? <ThreadDisplaySubmenu view={view} /> : null}
     </>
   )

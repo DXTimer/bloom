@@ -4,7 +4,7 @@ import { RightSidebarToggle } from '@/app-shell/chrome/RightSidebarToggle'
 import type { AppChromeLayout } from '@/app-shell/chrome/use-app-chrome-layout'
 import { ActivityTitlebarControls } from '@/components/activity/ActivityTitlebarControls'
 import { openWorkspaceCreationComposerWithTourHandoff } from '@/components/contextual-tours/workspace-creation-tour-handoff'
-import { threadListTitle } from '@/components/sidebar/threads/unified/thread-list-title'
+import { threadRowTitle } from '@/components/sidebar/threads/unified/thread-list-title'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -84,7 +84,7 @@ function Place(): React.JSX.Element | null {
     return null
   }
   const workspace = worktree.displayName?.trim() || worktree.branch
-  const title = session ? threadListTitle(session.paneTitle, t) : ''
+  const title = session ? threadRowTitle(session, workspace, t) : ''
   const names = [repo?.displayName ?? workspace, title || (repo ? workspace : '')].filter(Boolean)
   return (
     <div className="flex min-w-0 items-center gap-2 overflow-hidden border-l border-border pl-3 text-sm @max-2xl/bar:hidden">
@@ -176,7 +176,7 @@ export default function StudioTopBar({
             <span className="@max-4xl/bar:sr-only">{t('studio.splitView', 'Split View')}</span>
           </Button>
         ) : null}
-        <Button size="sm" onClick={openWorkspaceCreationComposerWithTourHandoff}>
+        <Button size="sm" onClick={() => openWorkspaceCreationComposerWithTourHandoff()}>
           <Plus />
           <span className="@max-4xl/bar:sr-only">{t('studio.new', 'New')}</span>
         </Button>

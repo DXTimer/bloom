@@ -6,8 +6,9 @@ import { activityThreadStatusId } from '../../../activity/threads/activity-threa
 import type { ThreadRecords } from './thread-sort'
 import type { SidebarThread } from '../thread-record'
 
-/** A state's sign, a failure that waits for usage to reset, or a thread back from a snooze. */
-export type ThreadMark = AgentListStatus | 'limited' | 'woke'
+/** A state's sign, a failure that waits for usage to reset, or a thread back from a snooze. Orca's 'unread' is
+ *  never given: only its time says so. */
+export type ThreadMark = AgentListStatus | 'limited' | 'woke' | 'unread'
 
 export function threadStarted(thread: SidebarThread): boolean {
   return Boolean(thread.latestEvent || thread.currentAgentState || thread.paneEntry)
@@ -49,8 +50,16 @@ export function threadMark(thread: SidebarThread): ThreadMark | undefined {
   return state === 'idle' || (state === 'done' && !thread.unread) ? undefined : state
 }
 
+/** The one mark a row has room for. */
+export function threadCornerMark(
+  thread: SidebarThread,
+  mark = threadMark(thread)
+): ThreadMark | undefined {
+  return mark
+}
+
 const rank = (mark: ThreadMark) =>
-  mark === 'woke'
+  mark === 'unread' || mark === 'woke'
     ? AGENT_LIST_STATUS_RANK.monitoring - 0.5
     : AGENT_LIST_STATUS_RANK[mark === 'limited' ? 'failed' : mark]
 
@@ -61,7 +70,7 @@ export function worstThreadMark(
   let worst: ThreadMark | undefined
   for (const thread of threads) {
     const mark =
-      threadMark(thread) ??
+      threadCornerMark(thread) ??
       (records?.get(thread.paneKey)?.wokeAt !== undefined ? 'woke' : undefined)
     if (mark && (!worst || rank(mark) < rank(worst))) {
       worst = mark

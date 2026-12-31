@@ -286,44 +286,45 @@ export default function PendingNativeChatCreation({
           >
             <SyntaxColorSchemeContext.Provider value={syntaxColorScheme}>
               <NativeChatComposerDetailsProvider>
-              <div className="relative flex min-h-0 flex-1 flex-col bg-chat-canvas">
-                {held || isError ? (
-                  <div
-                    data-native-chat-scroll=""
-                    className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
-                  >
-                    <div className={nativeChatTranscriptOuterClass()}>
-                      <div className={NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS}>
-                        {heldMessage !== null ? (
-                          <HeldMessageRow
-                            creationId={creationId}
-                            text={heldMessage}
-                            images={entry.heldChatAttachments}
-                            launchHostId={
-                              entry.heldChatMessage === undefined ? executionHostId : undefined
-                            }
-                          />
-                        ) : null}
-                        {steps}
-                        {/* Mounted while empty, so its text is announced when it arrives. */}
-                        <div
-                          role="status"
-                          className="flex items-center justify-center gap-2 text-xs tabular-nums text-chat-foreground-faint"
-                        >
-                          {!steps && elapsedMs >= 1_000 ? (
-                            <>
-                              <Loader2 aria-hidden className="size-3.5 shrink-0 animate-spin" />
-                              {handedOff
-                                ? t(
-                                    'auto.components.worktree.creation.PendingNativeChatCreation.openingChat',
-                                    'Opening chat…'
-                                  )
-                                : getCreationProgressLabel(entry, t)}
-                              <span aria-hidden className="opacity-70">
-                                {formatElapsedTime(elapsedMs)}
-                              </span>
-                            </>
+                <div className="relative flex min-h-0 flex-1 flex-col bg-chat-canvas">
+                  {held || isError ? (
+                    <div
+                      data-native-chat-scroll=""
+                      className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
+                    >
+                      <div className={nativeChatTranscriptOuterClass()}>
+                        <div className={NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS}>
+                          {heldMessage !== null ? (
+                            <HeldMessageRow
+                              creationId={creationId}
+                              text={heldMessage}
+                              images={entry.heldChatAttachments}
+                              launchHostId={
+                                entry.heldChatMessage === undefined ? executionHostId : undefined
+                              }
+                            />
                           ) : null}
+                          {steps}
+                          {/* Mounted while empty, so its text is announced when it arrives. */}
+                          <div
+                            role="status"
+                            className="flex items-center justify-center gap-2 text-xs tabular-nums text-chat-foreground-faint"
+                          >
+                            {!steps && elapsedMs >= 1_000 ? (
+                              <>
+                                <Loader2 aria-hidden className="size-3.5 shrink-0 animate-spin" />
+                                {handedOff
+                                  ? t(
+                                      'auto.components.worktree.creation.PendingNativeChatCreation.openingChat',
+                                      'Opening chat…'
+                                    )
+                                  : getCreationProgressLabel(entry, t)}
+                                <span aria-hidden className="opacity-70">
+                                  {formatElapsedTime(elapsedMs)}
+                                </span>
+                              </>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
                     </div>

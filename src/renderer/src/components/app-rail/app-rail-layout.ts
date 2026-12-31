@@ -98,7 +98,7 @@ export function selectSidebarFloats(
 
 /** The same, and the open page has a workspace list at all. */
 export function selectWorkspaceListShown(
-  state: AppRailPageState & Pick<UISlice, 'sidebarOpen'>
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen' | 'bloodSidebarInWindow'>
 ): boolean {
   return showsWorkspaceSidebarForView(state.activeView) && selectWorkspaceListOpen(state)
 }
@@ -108,10 +108,9 @@ export function selectLeftColumnWidth(
   state: AppRailPageState &
     Pick<UISlice, 'appRailPreview' | 'sidebarOpen' | 'sidebarWidth' | 'bloodSidebarInWindow'>
 ): number {
-  const listShown = showsWorkspaceSidebarForView(state.activeView) && selectWorkspaceListOpen(state)
   return (
     selectAppRailWidth(state) +
-    (listShown ? state.sidebarWidth : 0) +
+    (selectWorkspaceListShown(state) ? state.sidebarWidth : 0) +
     (selectSidebarFloats(state) ? 2 * FLOATING_SIDEBAR_GAP : 0)
   )
 }

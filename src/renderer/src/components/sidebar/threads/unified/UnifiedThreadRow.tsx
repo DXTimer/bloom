@@ -41,7 +41,7 @@ function rowMark(
   showsStatus: boolean
 ): ThreadMark | undefined {
   if (!showsStatus) {
-    return thread.unread ? 'unread' : undefined
+    return undefined
   }
   return mark === 'woke' ? mark : threadCornerMark(thread, mark)
 }

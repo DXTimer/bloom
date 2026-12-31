@@ -50,7 +50,7 @@ export function useThreadsEngine({
   )
   const listOpen = useAppStoreFieldsWhen(
     listsTerminals && threadListOnly,
-    ['activeView', 'appRailIntroStage', 'settings', 'sidebarOpen'],
+    ['activeView', 'appRailIntroStage', 'settings', 'sidebarOpen', 'bloodSidebarInWindow'],
     selectWorkspaceListOpen,
     false
   )

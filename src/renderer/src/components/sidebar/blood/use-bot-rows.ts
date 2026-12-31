@@ -49,8 +49,10 @@ export function useBotRows(args: {
   }, [arranged, hasPins, open, rows])
 
   // `facts` is new on every render; only what the faces say counts.
+  const own = pinned?.own
+  const pinnedFacts = facts.filter((fact) => own?.has(botSidebarEntryKey(fact.bot)))
   const ranked = JSON.stringify(
-    rankBotsForPreview(facts).map((fact) => [
+    rankBotsForPreview(facts, pinnedFacts).map((fact) => [
       botSidebarEntryKey(fact.bot),
       botPreviewSignal(fact) ?? ''
     ])
@@ -63,7 +65,6 @@ export function useBotRows(args: {
       return at === undefined ? [] : [{ at, signal }]
     })
   }, [ranked, shown])
-  const own = pinned?.own
   const inFolder = useCallback(
     (id: string) => !own?.has(id) && grouped?.byKey.get(id) !== undefined,
     [grouped, own]

@@ -3,7 +3,6 @@ import { Check, Folder, GitBranch, GitCommitHorizontal, Server } from 'lucide-re
 import { useShallow } from '@/store/shallow'
 import { toast } from 'sonner'
 import { useClipboardTextCopyFeedback } from '@/hooks/clipboard/use-clipboard-text-copy-feedback'
-import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'

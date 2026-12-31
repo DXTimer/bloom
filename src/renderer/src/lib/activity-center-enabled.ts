@@ -17,12 +17,7 @@ export function selectActivityInboxEnabled(
   )
 }
 
-/** Whether the sidebar is showing the Activity/Agents body (false when Unified sidebar hides the legacy view). */
-export function selectSidebarShowingAgents(
-  state: Pick<AppState, 'sidebarBody' | 'settings'> & Partial<Pick<AppState, 'appRailIntroStage'>>
-): boolean {
-  return (
-    state.sidebarBody === 'agents' &&
-    (state.settings?.experimentalUnifiedSidebar !== true || selectActivityInboxEnabled(state))
-  )
+/** Whether the sidebar shows the Activity/Agents body. Bloom keeps it in the Unified sidebar too. */
+export function selectSidebarShowingAgents(state: Pick<AppState, 'sidebarBody'>): boolean {
+  return state.sidebarBody === 'agents'
 }

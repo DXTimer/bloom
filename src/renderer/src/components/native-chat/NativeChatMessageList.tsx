@@ -460,7 +460,7 @@ export function NativeChatMessageList({
                   loadingEarlier={paging}
                   reading={historyRetention.reading}
                 />
-                {botChat && subagentId === null ? (
+                {transcript.botChat && subagentId === null ? (
                   <NativeChatOpenQuestions
                     slots={slots}
                     sessionId={session.sessionId}

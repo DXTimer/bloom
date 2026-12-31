@@ -1,5 +1,5 @@
 import { isEditableTarget } from '@/lib/text-input/focus/editable-target'
-import { inRowCardGraceArea, type Point } from '../sidebar/rows/bot-row-card-grace'
+import { inRowCardGraceArea, type Point } from './answer-card-grace'
 
 /** On a hover card that takes answers: it waits for the pointer on its way and for who types in it. */
 export const ANSWER_CARD_ATTRIBUTE = 'data-answer-card'

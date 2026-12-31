@@ -106,7 +106,7 @@ export default function UnifiedThreadList({
     false
   )
   const listOpen = useAppStoreFields(
-    ['activeView', 'appRailIntroStage', 'settings', 'sidebarOpen'],
+    ['activeView', 'appRailIntroStage', 'settings', 'sidebarOpen', 'bloodSidebarInWindow'],
     selectWorkspaceListOpen
   )
   const actions = useUnifiedThreadActions()

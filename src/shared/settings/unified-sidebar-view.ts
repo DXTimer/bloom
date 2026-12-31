@@ -14,6 +14,8 @@ export type UnifiedSidebarView = ThreadRowParts & {
   /** Unset follows today's `showProjectsSection`, which this never changes. */
   showProjectsSection?: boolean
   threadGroupBy: Exclude<WorktreeGroupBy, 'workspace-status'> | 'agent-status'
+  /** Only where Blood draws the list: one line a thread, or two. */
+  threadRows?: 'compact' | 'detailed'
   /** Lists terminals that run no agent. */
   plainTerminals: boolean
   /** Lists closed threads under the active workspace card. */

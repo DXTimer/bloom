@@ -80,6 +80,7 @@ function useUnifiedThreadSources() {
     [
       'activeView',
       'sidebarOpen',
+      'bloodSidebarInWindow',
       'sidebarBody',
       'settings',
       'appRailIntroStage',

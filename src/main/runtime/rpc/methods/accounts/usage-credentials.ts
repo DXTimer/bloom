@@ -192,8 +192,11 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_, { runtime }) => {
-      runtime.requireUsageRateLimits()
+    handler: async (
+      _,
+      { runtime }
+    ): Promise<RpcResultByMethod['accounts.tokenPassCredentialsStatus']> => {
+      runtime.parts.host.accounts.requireUsageRateLimits()
       return getTokenPassCredentialsStatus()
     }
   }),
@@ -203,8 +206,11 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: UsageCredentialApiKeyParams,
-    handler: async ({ apiKey }, { runtime }) => {
-      const rateLimits = runtime.requireUsageRateLimits()
+    handler: async (
+      { apiKey },
+      { runtime }
+    ): Promise<RpcResultByMethod['accounts.tokenPassSaveApiKey']> => {
+      const rateLimits = runtime.parts.host.accounts.requireUsageRateLimits()
       await assertTokenPassApiKeyOpensHere()
       return saveTokenPassApiKeyCredential(rateLimits, apiKey)
     }
@@ -215,8 +221,11 @@ export const USAGE_CREDENTIAL_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: null,
-    handler: async (_, { runtime }) => {
-      const rateLimits = runtime.requireUsageRateLimits()
+    handler: async (
+      _,
+      { runtime }
+    ): Promise<RpcResultByMethod['accounts.tokenPassClearApiKey']> => {
+      const rateLimits = runtime.parts.host.accounts.requireUsageRateLimits()
       return clearTokenPassApiKeyCredential(rateLimits)
     }
   })

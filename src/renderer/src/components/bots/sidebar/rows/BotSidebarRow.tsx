@@ -267,7 +267,6 @@ export function BotSidebarRow({
             open={hoverOpen && !renaming}
             enabled={!renaming}
             onOpenChange={answerCard.onOpenChange}
-            closeDelay={120}
             trigger={
               <div
                 className={cn(

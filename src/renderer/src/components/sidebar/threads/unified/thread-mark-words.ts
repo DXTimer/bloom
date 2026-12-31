@@ -10,6 +10,7 @@ export function threadMarkWords(
     case 'working':
     case 'monitoring':
     case 'done':
+    case 'unread':
     case 'idle':
       return null
     case 'waiting':

@@ -101,7 +101,6 @@ export function stubSessionPrompts(
       subscribeCommandsChanged: none,
       retain: none,
       activate: none,
-      retain: none,
       retainHistory: none,
       trimHistory: () => {},
       keepPageFrom: () => {},

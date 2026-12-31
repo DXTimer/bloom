@@ -134,7 +134,7 @@ export function useWslBridgeCardHostSetup(distro: string): {
   progress: string | null
 } {
   const listShown = useAppStoreFields(
-    ['activeView', 'sidebarOpen', 'settings', 'appRailIntroStage'],
+    ['activeView', 'sidebarOpen', 'settings', 'appRailIntroStage', 'bloodSidebarInWindow'],
     selectWorkspaceListShown
   )
   return useWslBridgeHostSetup(distro, listShown)

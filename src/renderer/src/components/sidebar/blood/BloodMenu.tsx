@@ -1,15 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FinishedFilterMenu } from '@/components/bots/sidebar/FinishedFilterMenu'
 import { BotSidebarNewMenu } from '@/components/bots/sidebar/BotSidebarNewMenu'
+import { useShallow } from '@/store/shallow'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getRepoExecutionHostId } from '#shared/execution-host/execution-host'
 import type { BloodMenuLine } from '#shared/blood-sidebar/blood-sidebar-window'
 import type { SidebarThread } from '../threads/thread-record'
 import { OpenThreadMenuItems } from '../threads/unified/OpenThreadMenuItems'
-import { isThreadRunning } from '../threads/unified/thread-archive-rule'
+import { isThreadRunning, placeholderTabId } from '../threads/unified/thread-archive-rule'
 import type { ThreadListHeader } from '../threads/unified/unified-thread-rows'
 import { UnifiedThreadMenu } from '../threads/unified/UnifiedThreadMenu'
-import type { UnifiedThreadActions } from '../threads/unified/unified-threads-store'
+import {
+  useUnifiedThreads,
+  type UnifiedThreadActions
+} from '../threads/unified/unified-threads-store'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
 import { ProjectGroupHeaderMenu } from '../worktree-list/rows/project-group-header-actions'
 import { RepoHeaderMenuScope } from '../worktree-list/rows/repo-header-project-actions'
@@ -144,17 +148,37 @@ function ThreadMenu({
   const running = useAppStoreKey('agentStatusByPaneKey', (status) =>
     isThreadRunning(status.projection, thread.paneKey)
   )
+  const { paneKey } = thread
+  const { pane, snoozed, bound } = useUnifiedThreads(
+    useShallow((state) => {
+      const record = state.records.get(paneKey)
+      return {
+        pane: state.threadPanes.get(paneKey),
+        snoozed: (record ?? thread.saved)?.snoozedUntil !== undefined,
+        bound: !placeholderTabId(paneKey) && !(record?.tabOnly && !record.boundPane)
+      }
+    })
+  )
+  const closing = pane === 'closing' || Boolean(thread.saved?.pendingClose)
+  const busy = !archived && (running || pane === 'waiting' || Boolean(thread.waitingWorkers))
+  const snoozable =
+    (archived || pane !== undefined || thread.saved !== undefined) && !closing && bound
   return (
     <UnifiedThreadMenu
       thread={thread}
       actions={actions}
       archived={archived}
-      archivable={!running}
-      openThreadItems={
-        thread.saved
+      doneDisabled={closing ? 'closing' : busy ? 'running' : undefined}
+      snooze={
+        thread.plainTerminal
           ? undefined
-          : (close) => <OpenThreadMenuItems thread={thread} onClose={close} />
+          : snoozed
+            ? 'snoozed'
+            : snoozable
+              ? 'available'
+              : 'unavailable'
       }
+      openThreadItems={thread.saved ? undefined : <OpenThreadMenuItems thread={thread} />}
     >
       <span />
     </UnifiedThreadMenu>
