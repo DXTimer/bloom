@@ -1,9 +1,10 @@
 import { Suspense, type ReactNode } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 
+const StudioArtifactsPanel = lazyWithRetry(() => import('./artifacts/StudioArtifactsPanel'))
 const StudioTerminalPanel = lazyWithRetry(() => import('./StudioTerminalPanel'))
 
-/** Stacks Orca's right sidebar on the terminal panel; off, it adds no box around it. */
+/** Stacks Orca's right sidebar on the artifacts and the terminal panel; off, it adds no box around it. */
 export function StudioRightColumn({
   on,
   open,
@@ -20,6 +21,11 @@ export function StudioRightColumn({
       hidden={on && !open}
     >
       {children}
+      {on && open ? (
+        <Suspense fallback={null}>
+          <StudioArtifactsPanel />
+        </Suspense>
+      ) : null}
       {on && open ? (
         <Suspense fallback={null}>
           <StudioTerminalPanel />

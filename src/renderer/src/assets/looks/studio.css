@@ -240,6 +240,48 @@
     position: relative;
   }
 
+  /* As high as what is in it, up to a part of the column that leaves Home and Terminal usable. */
+  [data-studio-artifacts] {
+    max-height: 47%;
+    transition: grid-template-rows 260ms ease-out;
+
+    &[data-view='grid'] {
+      max-height: 54%;
+    }
+  }
+
+  [data-studio-artifact-stage] {
+    --stage: clamp(88px, 19vh, 300px);
+    max-height: var(--stage);
+
+    /* The chat's own image, whole instead of as wide as it is there. */
+    > button {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      min-height: 80px;
+      align-items: center;
+      margin: 0;
+      padding: 0 8px;
+    }
+
+    > button > img {
+      max-height: var(--stage);
+    }
+  }
+
+  /* Too low for the strip; the grid still has them all. */
+  @media (max-height: 640px) {
+    [data-studio-artifact-strip] {
+      display: none;
+    }
+
+    [data-studio-artifact-caption] {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
   [data-studio-terminal-panel] {
     height: 28%;
     transition: height 260ms ease-out;
@@ -272,6 +314,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    [data-studio-artifacts],
     [data-studio-terminal-panel],
     [data-studio-terminal-slot],
     &[data-studio-terminal=''] > [data-floating-terminal-panel] {

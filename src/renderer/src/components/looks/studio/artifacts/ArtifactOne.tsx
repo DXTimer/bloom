@@ -1,0 +1,109 @@
+import { useRef, useState } from 'react'
+import { MessageSquare, SquareArrowOutUpRight } from 'lucide-react'
+import {
+  nativeChatArtifactKey,
+  type NativeChatArtifact
+} from '#shared/native-chat/artifacts/native-chat-artifact'
+import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
+import { Button } from '@/components/ui/button'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { ArtifactStage } from './ArtifactStage'
+import { ArtifactThumb } from './ArtifactThumb'
+import { openArtifactPage, showArtifactInChat } from './artifact-actions'
+import { artifactTitle } from './artifact-labels'
+import type { FrontChat } from './use-front-chat'
+
+/** The strip scrolls through this many; the grid has the rest. */
+const STRIP = 12
+
+export type ArtifactViewProps = {
+  chat: FrontChat
+  artifacts: readonly NativeChatArtifact[]
+  shown: NativeChatArtifact
+  onShow: (artifact: NativeChatArtifact) => void
+}
+
+export function ArtifactOne({
+  chat,
+  artifacts,
+  shown,
+  onShow
+}: ArtifactViewProps): React.JSX.Element {
+  const t = useTranslate()
+  const stage = useRef<HTMLDivElement>(null)
+  const time = useFinishedWorkerTime(shown.at)
+  const [path, setPath] = useState<string | null>(null)
+  const title = artifactTitle(shown, t)
+  const shownKey = nativeChatArtifactKey(shown)
+  const newest = artifacts.slice(0, STRIP)
+  // One picked from the grid can be older than the strip goes.
+  const strip = newest.includes(shown) ? newest : [...newest.slice(0, -1), shown]
+  const open = (): void => {
+    if (shown.kind === 'page') {
+      if (path) {
+        openArtifactPage(chat, shown.sessionId, path)
+      }
+    } else {
+      stage.current?.querySelector('button')?.click()
+    }
+  }
+  return (
+    <div className="flex min-h-0 flex-col overflow-y-auto p-3 scrollbar-sleek">
+      <div ref={stage} className="flex min-h-0 shrink-0 flex-col">
+        <ArtifactStage key={shownKey} chat={chat} artifact={shown} title={title} onPath={setPath} />
+      </div>
+      <div data-studio-artifact-caption="" className="mt-2 flex shrink-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
+          <span className="truncate text-[13px]">{title}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{time}</span>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            size="xs"
+            disabled={shown.kind === 'page' && !path}
+            onClick={open}
+          >
+            <SquareArrowOutUpRight />
+            {t('studio.artifacts.open', 'Open')}
+          </Button>
+          <Button variant="outline" size="xs" onClick={() => showArtifactInChat(chat, shown)}>
+            <MessageSquare />
+            {t('studio.artifacts.showInChat', 'Show in chat')}
+          </Button>
+        </div>
+      </div>
+      {strip.length > 1 ? (
+        <div
+          data-studio-artifact-strip=""
+          role="group"
+          aria-label={t('studio.artifacts.earlier', 'Earlier ones')}
+          className="-mx-1 mt-2 -mb-1 flex shrink-0 gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
+        >
+          {strip.map((artifact) => {
+            const key = nativeChatArtifactKey(artifact)
+            const active = key === shownKey
+            const name = artifactTitle(artifact, t)
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-label={name}
+                aria-pressed={active}
+                title={name}
+                className={cn(
+                  'h-11 w-[calc((100%-18px)/4)] shrink-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active && 'ring-2 ring-primary'
+                )}
+                onClick={() => onShow(artifact)}
+              >
+                <ArtifactThumb chat={chat} artifact={artifact} />
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+    </div>
+  )
+}
