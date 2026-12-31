@@ -34,6 +34,8 @@ sign_app() {
   done
   quiet codesign --force --deep --sign - "$app"
   quiet codesign --verify --deep --strict "$app"
+  # macOS keeps the icon it knew until the app's folder has another date, and ditto gave it Electron's.
+  touch "$app"
 }
 
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0
