@@ -218,6 +218,13 @@ const SESSION_GROUPS = [
     { exactNames: ['agentSession.readVisual', 'agentSession.readVisualImage'] }
   ),
   group(
+    [],
+    async () =>
+      (await import('./structured-sessions/artifacts/structured-agent-session-artifacts'))
+        .STRUCTURED_AGENT_SESSION_ARTIFACT_METHODS,
+    { exactNames: ['agentSession.artifacts'] }
+  ),
+  group(
     ['agentSession.'],
     async () =>
       (await import('./structured-sessions/structured-agent-session'))

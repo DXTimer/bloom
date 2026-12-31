@@ -17,7 +17,7 @@ import { commentMarkdownRemarkPlugins } from '../../../../../shared/markdown/com
 import { remarkChatMath } from '../../../../../shared/markdown/chat-markdown-math'
 import { remarkSpacedFileDestinations } from '../../../../../shared/markdown/remark-spaced-file-destinations'
 import { remarkWindowsPaths } from '../../../../../shared/markdown/remark-windows-paths'
-import { remarkNativeChatFileDestinations } from './native-chat-markdown-file-destinations'
+import { remarkNativeChatFileDestinations } from '../../../../../shared/native-chat/file-access/native-chat-markdown-file-destinations'
 
 const EMPTY_SOURCES: readonly string[] = Object.freeze([])
 

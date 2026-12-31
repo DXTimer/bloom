@@ -122,6 +122,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSession.artifacts': { phone: 'refused', teammate: 'refused' },
   'agentSession.backgroundCommand': {
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
