@@ -39,6 +39,7 @@ import {
 } from '../../../../../../shared/bots/sidebar/bot-collapsed-preview'
 import {
   botHomeFeedKey,
+  useServerGroupStatuses,
   useUnownedBotHomeFeedActivityFlags
 } from '../../home-chat/bot-feed-home-status'
 import { createWaitingPanesSelector, NO_WAITING_PANES } from '../../chats/bot-waiting-panes'
@@ -172,7 +173,8 @@ export function useBotHomeWorkers(homes: readonly BotHomeWorkerInput[]): BotHome
 type Entry = BotSidebarEntry<Bot, BotGroup, FolderWorkspace>
 type GroupEntry = Extract<Entry, { kind: 'group' }>
 
-type RoomStatus = NonNullable<ReturnType<typeof botGroupStatus>>
+type RoomStatus = WorktreeStatus
+const NO_GROUPS: readonly GroupEntry[] = []
 const NO_ROOM_STATUSES: ReadonlyMap<string, RoomStatus> = new Map()
 const createRoomStatusesSelector = () =>
   createAgentStatusEpochSelector(
@@ -198,11 +200,16 @@ export function useRoomStatuses(
   enabled = true
 ): ReadonlyMap<string, RoomStatus> {
   const [selectRoomStatuses] = useState(createRoomStatusesSelector)
-  return useAppStoreFieldsWhen(
+  const here = useAppStoreFieldsWhen(
     enabled && groups.length > 0,
     ['agentStatusByPaneKey', 'agentStatusEpoch'],
     useShallow((state) => selectRoomStatuses(state, groups)),
     NO_ROOM_STATUSES
+  )
+  const onServers = useServerGroupStatuses(enabled ? groups : NO_GROUPS)
+  return useMemo(
+    () => (onServers.size > 0 ? new Map([...here, ...onServers]) : here),
+    [here, onServers]
   )
 }
 

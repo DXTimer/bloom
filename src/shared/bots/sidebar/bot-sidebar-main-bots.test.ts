@@ -100,9 +100,9 @@ describe('putBehindMain', () => {
 })
 
 describe('mainBotStatus', () => {
-  it('shows a wait behind it over its own work, and work behind it over rest', () => {
+  it('shows a wait behind it over its own failure, and a failure behind it over its own work', () => {
     expect(mainBotStatus('working', ['working', 'permission'])).toBe('permission')
-    expect(mainBotStatus('failed', ['permission'])).toBe('failed')
+    expect(mainBotStatus('failed', ['permission'])).toBe('permission')
     expect(mainBotStatus('working', ['failed'])).toBe('failed')
     expect(mainBotStatus(null, ['working'])).toBe('working')
     expect(mainBotStatus('done', [])).toBe('done')

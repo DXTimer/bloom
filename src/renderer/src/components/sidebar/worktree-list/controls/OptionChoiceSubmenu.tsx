@@ -36,7 +36,7 @@ export function OptionChoiceSubmenu<Id extends string>({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
         {icon}
-        <span className={optionRowClass(icon)}>
+        <span className={optionRowClass(icon, true)}>
           <span>{label}</span>
           <OptionRowValue>{valueLabel}</OptionRowValue>
         </span>

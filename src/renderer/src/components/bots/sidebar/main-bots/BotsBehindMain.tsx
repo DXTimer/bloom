@@ -9,6 +9,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBots } from '@/lib/bot-catalog'
 import { botRefKey } from '@/lib/bot-hosts'
 import { cn } from '@/lib/class-names'
+import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import {
   EXECUTION_HOST_LABEL_FIELDS,
   selectExecutionHostDisplayLabel
@@ -29,21 +30,13 @@ const nothing = (): void => {}
 
 type Props = { hostId: ExecutionHostId; behind: RowsBehind }
 
-function useHostName(hostId: ExecutionHostId): string {
-  const t = useTranslate()
-  return useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, (state) =>
-    selectExecutionHostDisplayLabel(state, hostId, { t })
-  )
-}
-
 /** Lists every bot of the server again, from the menu of its main row. */
 export function ShowAllBotsItem({ hostId, behind }: Props): React.JSX.Element | null {
   const t = useTranslate()
-  const host = useHostName(hostId)
   return behind.entries.length > 0 ? (
     <ContextMenuItem onSelect={() => chooseMainBot(hostId, ALL_BOTS)}>
       <ListTree className="size-3.5" />
-      {t('bots.main.showAllOf', 'Show all bots of {{host}}', { host })}
+      {t('bots.main.showAllBots', 'Show all bots')}
     </ContextMenuItem>
   ) : null
 }
@@ -64,7 +57,9 @@ function rankOf(row: RowsBehind['entries'][number], behind: RowsBehind): number 
 
 export function BotsBehindMain({ hostId, behind }: Props): React.JSX.Element | null {
   const t = useTranslate()
-  const host = useHostName(hostId)
+  const host = useAppStoreFields(EXECUTION_HOST_LABEL_FIELDS, (state) =>
+    selectExecutionHostDisplayLabel(state, hostId, { t })
+  )
   // As it was when the card opened, so nothing moves under the pointer.
   const [rows] = useState(() =>
     behind.entries.toSorted((a, b) => rankOf(a, behind) - rankOf(b, behind))
@@ -114,9 +109,11 @@ function BehindRow({
     ? t('bots.row.paused', 'Paused')
     : state === 'worker-failed'
       ? t('bots.main.workerFailed', 'A worker failed')
-      : isUnread && !count && !state
-        ? t('bots.chats.unread', 'Unread')
-        : null
+      : state === 'failed' || state === 'unconfirmed'
+        ? getWorktreeStatusLabel(state)
+        : isUnread && !count && !state
+          ? t('bots.chats.unread', 'Unread')
+          : null
   return (
     <button
       type="button"

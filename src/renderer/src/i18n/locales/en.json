@@ -36585,7 +36585,7 @@
     },
     "main": {
       "title": "Bots in the list",
-      "showAllOf": "Show all bots of {{host}}",
+      "showAllBots": "Show all bots",
       "alsoOn": "Also on {{host}}",
       "showAll": "Show all",
       "workerFailed": "A worker failed",

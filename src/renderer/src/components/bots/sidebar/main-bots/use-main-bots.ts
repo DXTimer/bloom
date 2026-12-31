@@ -12,7 +12,7 @@ import {
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
-import { botGroupSessionIds, findBotGroupRoom } from '#shared/bots/groups/bot-group'
+import { botGroupSessionIds, findBotGroupRoom, type BotGroup } from '#shared/bots/groups/bot-group'
 import {
   botStatusNeedsAttention,
   type BotPreviewFacts
@@ -40,12 +40,15 @@ export type MainBots = {
   /** By the key of a row behind; a quiet one is left out. */
   states: ReadonlyMap<string, BehindState>
   permissions: BotAskPanes
+  /** Their rooms count the questions asked there. */
+  groups: readonly BotGroup[]
 }
 
 const NOTHING_BEHIND: MainBots['behind'] = new Map()
 const NO_STATES: MainBots['states'] = new Map()
 const NO_ENTRIES: readonly Entry[] = []
 const NO_ASKS: BotAskPanes = new Map()
+const NO_ROOMS: readonly BotGroup[] = []
 const NO_GROUPS: readonly Extract<Entry, { kind: 'group' }>[] = []
 
 /** Set by the provider of the Bots section, for the rows and folders in it. */
@@ -105,10 +108,12 @@ export function useMainBots(
       continue
     }
     const { status } = fact
-    if (botStatusNeedsAttention(status) || status === 'working' || status === 'monitoring') {
+    if (botStatusNeedsAttention(status)) {
       found.set(id, status)
     } else if (workerFailed.has(id)) {
       found.set(id, 'worker-failed')
+    } else if (status === 'working' || status === 'monitoring') {
+      found.set(id, status)
     }
   }
   const states = useShallow((all: MainBots['states']) => all)(found)
@@ -143,7 +148,14 @@ export function useMainBots(
     }
     return all
   }, [permissions, hidden, inRooms])
-  return useMemo(() => ({ behind, states, permissions: asks }), [behind, states, asks])
+  const allGroups = useMemo(
+    () => saved.flatMap((entry) => (entry.kind === 'group' ? [entry.group] : [])),
+    [saved]
+  )
+  return useMemo(
+    () => ({ behind, states, permissions: asks, groups: allGroups }),
+    [behind, states, asks, allGroups]
+  )
 }
 
 /** Adds the rows behind the main ones among these, so a folder or Pinned counts them too. */
@@ -157,7 +169,7 @@ export function useRowsBehind(mainId: string) {
   const t = useTranslate()
   const all = useContext(MainBotsContext)
   const entries = all?.behind.get(mainId) ?? NO_ENTRIES
-  const counts = useAttentionByRow(entries, all?.permissions ?? NO_ASKS)
+  const counts = useAttentionByRow(entries, all?.permissions ?? NO_ASKS, all?.groups ?? NO_ROOMS)
   const asking = entries.filter(({ id }) => counts.has(id))
   const [first, ...more] = asking.map((entry) =>
     entry.kind === 'bot' ? entry.bot.name : entry.group.name
@@ -165,7 +177,7 @@ export function useRowsBehind(mainId: string) {
   const unread = entries.filter(({ home }) => home.isUnread)
   const states = entries.flatMap(({ id }) => {
     const state = all?.states.get(id)
-    return state && state !== 'worker-failed' ? [state] : []
+    return state ? [state === 'worker-failed' ? 'failed' : state] : []
   })
   return {
     entries,

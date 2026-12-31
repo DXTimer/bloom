@@ -22,7 +22,7 @@ import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { botRowLineAge, BotHoverLatestLine, BotRowLineView } from './BotRowActivityLine'
 import { selectBotGroupRowLine, type BotRowLine } from './bot-row-activity-line'
 import { botGroupStatus } from '../../../../../../shared/bots/groups/bot-group-status'
-import { useMovedGroupStatus } from '../../home-chat/bot-feed-home-status'
+import { isServerRoom, useMovedGroupStatus } from '../../home-chat/bot-feed-home-status'
 import { openBotGroupFromSidebar } from './open-bot-row'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
@@ -64,16 +64,17 @@ export function useBotGroupRowFacts({
     ownershipIndex
   )
   const now = useNow(60_000)
+  const fromFeed = Boolean(windowMarkerKey) || isServerRoom(group)
   // Recompute only when agentStatusEpoch or group changes (turn/state updates and freshness ticks).
   const [selectGroupStatus] = useState(createBotGroupStatusSelector)
   const storeStatus = useAppStoreFieldsWhen(
-    !offline && !windowMarkerKey,
+    !offline && !fromFeed,
     ['agentStatusByPaneKey', 'agentStatusEpoch'],
     (state) => selectGroupStatus(state, group),
     null
   )
-  const movedStatus = useMovedGroupStatus(group, !offline && Boolean(windowMarkerKey))
-  const status = windowMarkerKey ? movedStatus : storeStatus
+  const movedStatus = useMovedGroupStatus(group, !offline && fromFeed)
+  const status = fromFeed ? movedStatus : storeStatus
   const entry = useMemo(
     () => [{ id: botSidebarEntryKey(group), kind: 'group' as const, group, home }],
     [group, home]
@@ -183,7 +184,12 @@ export function BotGroupRow({
         <BotGroupHoverDetails
           group={group}
           members={facts.listedMembers}
-          latest={<BotHoverLatestLine line={facts.latest} now={now} />}
+          // Without a post the line only names the members, who stand under it already.
+          latest={
+            group.latest || behind.entries.length === 0 ? (
+              <BotHoverLatestLine line={facts.latest} now={now} />
+            ) : null
+          }
           behind={<BotsBehindMain hostId={group.hostId} behind={behind} />}
         />
       )}
@@ -232,18 +238,20 @@ function BotGroupHoverDetails({
 }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2">
-      <div className="break-words text-[13px] font-semibold leading-snug text-foreground">
-        {group.name}
+      <div>
+        <div className="break-words text-[13px] font-semibold leading-snug text-foreground">
+          {group.name}
+        </div>
+        <div className="mt-2 flex flex-col gap-1.5 empty:hidden">
+          {members.map((bot) => (
+            <div key={botRefKey(bot)} className="flex items-center gap-2 text-xs text-foreground">
+              <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
+              <span className="min-w-0 truncate">{bot.name}</span>
+            </div>
+          ))}
+        </div>
+        {latest}
       </div>
-      <div className="flex flex-col gap-1.5 empty:hidden">
-        {members.map((bot) => (
-          <div key={botRefKey(bot)} className="flex items-center gap-2 text-xs text-foreground">
-            <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
-            <span className="min-w-0 truncate">{bot.name}</span>
-          </div>
-        ))}
-      </div>
-      {latest}
       {behind}
     </div>
   )

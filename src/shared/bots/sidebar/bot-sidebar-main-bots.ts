@@ -7,7 +7,6 @@ import {
 } from '../../execution-host/execution-host'
 import { parseRelayedWslHostEnvironmentId } from '../../remote-runtime/relay/relayed-wsl-host-id'
 import type { WorktreeStatus } from '../../worktree/row-display/worktree-status-rollup'
-import { botStatusNeedsAttention } from './bot-collapsed-preview'
 
 /** The choice that lists every bot of a server; any other one is the key of its main row. */
 export const ALL_BOTS = 'all'
@@ -130,20 +129,19 @@ export function withBehindMain<E extends { id: string }>(
     : entries
 }
 
-const isWorking = (status: WorktreeStatus): boolean =>
-  status === 'working' || status === 'monitoring'
+/** What a main row says first: a question, a failure, work of any, then what may not have ended well. */
+const PRESSING: readonly WorktreeStatus[] = [
+  'permission',
+  'failed',
+  'working',
+  'monitoring',
+  'unconfirmed'
+]
 
-/** The main row's sign: a wait or failure of its own, then one behind it, then work of any, then its own. */
+/** The main row's sign: the most pressing of its own and those behind it, else its own. */
 export function mainBotStatus<S extends WorktreeStatus | null>(
   own: S,
   behind: readonly WorktreeStatus[]
 ): S | WorktreeStatus {
-  if (own !== null && botStatusNeedsAttention(own)) {
-    return own
-  }
-  return (
-    behind.find((status) => status === 'permission') ??
-    behind.find(botStatusNeedsAttention) ??
-    (own !== null && isWorking(own) ? own : (behind.find(isWorking) ?? own))
-  )
+  return PRESSING.find((status) => status === own || behind.includes(status)) ?? own
 }

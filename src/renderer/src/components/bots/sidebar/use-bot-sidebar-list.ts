@@ -98,7 +98,7 @@ export function useBotSidebarList(
       permissions.set(botRefKey(fact.bot), asks)
     }
     const { workers, workerStatuses } = homeWorkersByHostIdentity.get(home) ?? {}
-    if (workerStatuses?.some((status) => status === 'failed' || status === 'unconfirmed')) {
+    if (workerStatuses?.includes('failed')) {
       workerFailed.add(key)
     }
     const away = botWorkspaceId !== folderWorkspaceKey(fact.home.id)

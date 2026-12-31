@@ -39,7 +39,9 @@ export type FolderReview = { bots: Bot[]; permissions: BotAskPanes; rooms: Room[
 function folderAttention(
   owners: (Bot | BotGroup)[],
   view: AppStateView,
-  ownership: WindowOwnershipSnapshot
+  ownership: WindowOwnershipSnapshot,
+  /** Groups whose rooms are counted elsewhere, on top of those among the owners. */
+  countedGroups: readonly BotGroup[]
 ) {
   const bots = new Map<string, Bot>()
   const rooms: Room[] = []
@@ -52,6 +54,19 @@ function folderAttention(
       rooms.push({ group: owner, members: owner.members })
       for (const thread of owner.threads ?? []) {
         rooms.push({ group: owner, threadId: thread.id, members: thread.members })
+      }
+    }
+  }
+
+  /** The rooms each bot is a member of. An open room's panel counts a question there for its bot too. */
+  const seatsOf = new Map<string, Room[]>()
+  for (const group of new Set([...rooms.map((room) => room.group), ...countedGroups])) {
+    for (const { members } of [group, ...(group.threads ?? [])]) {
+      for (const member of members) {
+        const key = botRefKey({ id: member.botId, hostId: group.hostId })
+        if (bots.has(key)) {
+          seatsOf.set(key, [...(seatsOf.get(key) ?? []), { group, members: [member] }])
+        }
       }
     }
   }
@@ -70,16 +85,25 @@ function folderAttention(
   }
 
   function botCount(key: string, bot: Bot, asks: BotAskPanes): number {
+    const published = readPublishedBotNeedsYou(key)
+    const inRooms = published
+      ? (seatsOf.get(key) ?? []).reduce((sum, seat) => sum + roomCount(seat), 0)
+      : 0
     return botAttentionCount(
-      readPublishedBotNeedsYou(key),
+      published && Math.max(0, published - inRooms),
       readBotItemsNeedingOwner(bot),
       readBotPairedServerAsk(bot),
       asks.get(key)?.length ?? 0
     )
   }
 
-  function roomCount(room: Room, feed = movedRoomFeed(room.group, ownership)): number {
-    const status = readBotRoomStatus(feed, room.members, view.getState().agentStatusByPaneKey)
+  function roomCount({ group, members }: Room): number {
+    const status = readBotRoomStatus(
+      group,
+      members,
+      view.getState().agentStatusByPaneKey,
+      ownership
+    )
     return Number(status === 'permission')
   }
 
@@ -109,10 +133,8 @@ function folderAttention(
       stops.push(subscribeBotAttention(refreshBot), subscribeBotNeedsYou(refreshBot))
       bots.forEach((_, key) => refreshBot(key))
     }
-    for (const room of rooms) {
-      const { members } = room
-      const feed = movedRoomFeed(room.group, ownership)
-      const refresh = () => update(room, roomCount(room, feed))
+    const follow = ({ group, members }: Room, refresh: () => void) => {
+      const feed = movedRoomFeed(group, ownership)
       if (feed) {
         stops.push(subscribeRoomFeed(feed, members, refresh))
       } else {
@@ -122,6 +144,11 @@ function folderAttention(
           )
         }
       }
+    }
+    seatsOf.forEach((seats, key) => seats.forEach((seat) => follow(seat, () => refreshBot(key))))
+    for (const room of rooms) {
+      const refresh = () => update(room, roomCount(room))
+      follow(room, refresh)
       refresh()
     }
     notify = listener
@@ -163,7 +190,8 @@ function folderAttention(
   }
 }
 
-function useAttention(members: readonly Entry[], indexed: boolean) {
+const NO_GROUPS: readonly BotGroup[] = []
+function useAttention(members: readonly Entry[], indexed: boolean, countedGroups = NO_GROUPS) {
   const view = useAppStateView()
   const hosts = useAppViewExternalStore(subscribeToBotChanges, readLiveBotHostIds)
   const live = useMemo(
@@ -175,7 +203,10 @@ function useAttention(members: readonly Entry[], indexed: boolean) {
   )
   const owners = useShallow((items: (Bot | BotGroup)[]) => items)(live)
   const ownership = useWindowOwnershipSnapshot()
-  return useMemo(() => folderAttention(owners, view, ownership), [owners, view, ownership])
+  return useMemo(
+    () => folderAttention(owners, view, ownership, countedGroups),
+    [owners, view, ownership, countedGroups]
+  )
 }
 
 /** `indexed`: for the Pinned union, which can span many bots and hosts. */
@@ -193,9 +224,10 @@ export function useFolderAttention(
 /** How many wait on the owner in each of these rows, by its key; a row with none is left out. */
 export function useAttentionByRow(
   members: readonly Entry[],
-  permissions: BotAskPanes
+  permissions: BotAskPanes,
+  countedGroups: readonly BotGroup[]
 ): ReadonlyMap<string, number> {
-  const attention = useAttention(members, false)
+  const attention = useAttention(members, false, countedGroups)
   const each = useAppViewExternalStore(attention.subscribe, () => attention.readEach(permissions))
   useLayoutEffect(() => attention.syncPermissions(permissions), [attention, permissions])
   return useMemo(() => new Map<string, number>(JSON.parse(each)), [each])

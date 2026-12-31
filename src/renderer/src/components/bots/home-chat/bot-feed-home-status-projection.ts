@@ -8,6 +8,7 @@ import {
   structuredAgentSessionTabId
 } from '../../../../../shared/agent-session/view/structured-agent-session-projection'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
+import { isAgentStatusFresh } from '../../../../../shared/agent-status/contracts/agent-status-freshness'
 import { agentMainAgentVerdict } from '../../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import {
   botGroupRoomMembers,
@@ -78,6 +79,31 @@ export function botGroupFeedStatus(
     }
   }
   return botGroupStatus(group, entries, Date.now())
+}
+
+/** The same for a room on a server, but a failed turn is no question: it has the sign of a failure. */
+export function serverGroupFeedStatus(
+  group: Pick<BotGroup, 'members' | 'threads'>,
+  snapshot: AgentSessionStatusSnapshot
+): Extract<WorktreeStatus, 'permission' | 'failed' | 'working' | 'unconfirmed'> | null {
+  const flags = createAgentPaneActivityFlags()
+  const now = Date.now()
+  for (const { sessionId } of botGroupRoomMembers(group).flat()) {
+    const summary = snapshot.get(sessionId)
+    const entry = summary && agentStatusEntryFromSessionSummary(summary)
+    if (entry && isAgentStatusFresh(entry, now)) {
+      applyAgentPaneActivityFlags(flags, entry)
+    }
+  }
+  return flags.hasPermission
+    ? 'permission'
+    : flags.hasFailed
+      ? 'failed'
+      : flags.hasLiveWorking || flags.hasLiveMonitoring
+        ? 'working'
+        : flags.hasUnconfirmed
+          ? 'unconfirmed'
+          : null
 }
 
 /** A home's flags with its panes that wait on someone, whoever they belong to. */

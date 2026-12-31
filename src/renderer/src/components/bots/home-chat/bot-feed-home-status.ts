@@ -1,6 +1,7 @@
 // React hooks reading live session-status feed entries for bots whose homes live in another window.
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { botHostTarget, type BotRef } from '@/lib/bot-hosts'
+import { useShallow } from '@/store/shallow'
 import { isWorkspaceOwnedByThisWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   getStructuredAgentSessionStatusFeed,
@@ -13,6 +14,7 @@ import type {
 import { botGroupRoomMembers, type BotGroup } from '../../../../../shared/bots/groups/bot-group'
 import { botGroupStatus } from '../../../../../shared/bots/groups/bot-group-status'
 import type { AgentSessionStatusSummary } from '../../../../../shared/agent-session/agent-session-wire'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../../../../shared/folder-workspaces/folder-workspace-types'
 import type { WindowOwnershipSnapshot } from '../../../../../shared/window-ownership/window-claims'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
@@ -25,6 +27,7 @@ import {
   rankBotFeedHomeStatus,
   sameFeedAgentStatusEntries,
   sameHomeFeedActivity,
+  serverGroupFeedStatus,
   type HomeFeedActivity
 } from './bot-feed-home-status-projection'
 import { subscribeToNothing } from '#shared/collections/subscribe-to-nothing'
@@ -111,10 +114,15 @@ export function useBotHomeFeedAgentStatusEntries(
   return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_FEED_AGENT_STATUS_ENTRIES)
 }
 
-/** The feed to read a group's rooms from while another window holds them, whose rows this store lacks. */
+/** A server's rooms: their chats never have a tab here, so this store has no rows for them. */
+export const isServerRoom = ({ hostId }: Pick<BotGroup, 'hostId'>): boolean =>
+  hostId !== LOCAL_EXECUTION_HOST_ID
+
+/** The feed to read a group's rooms from where this store lacks their rows: on a server, or while another
+ *  window holds them. */
 export function movedRoomFeed(group: BotGroup, ownership?: WindowOwnershipSnapshot) {
   const home = folderWorkspaceKey(group.folderWorkspaceId)
-  return isWorkspaceOwnedByThisWindow(home, group.hostId, ownership)
+  return !isServerRoom(group) && isWorkspaceOwnedByThisWindow(home, group.hostId, ownership)
     ? null
     : getStructuredAgentSessionStatusFeed(botHostTarget(group.hostId))
 }
@@ -131,21 +139,25 @@ export function subscribeRoomFeed(
   return () => stops.forEach((stop) => stop())
 }
 
-/** The dot of one of a group's rooms: from the feed while it is moved, else from the store. */
-export const readBotRoomStatus = (
-  feed: StructuredAgentSessionStatusFeedOwner | null,
-  members: BotGroup['members'],
-  statusByPaneKey: Parameters<typeof botGroupStatus>[1]
-): ReturnType<typeof botGroupStatus> =>
-  feed
-    ? botGroupFeedStatus({ members }, feed.getSnapshot())
-    : botGroupStatus({ members }, statusByPaneKey, Date.now())
+type RoomStatus = ReturnType<typeof serverGroupFeedStatus>
+const feedStatusOf = (group: BotGroup) =>
+  isServerRoom(group) ? serverGroupFeedStatus : botGroupFeedStatus
 
-/** A moved group's dot from its host's feed; null while its rooms are this window's. */
-export function useMovedGroupStatus(
+/** The dot of one of a group's rooms: from the feed where it has one, else from the store. */
+export function readBotRoomStatus(
   group: BotGroup,
-  moved: boolean
-): ReturnType<typeof botGroupStatus> {
+  members: BotGroup['members'],
+  statusByPaneKey: Parameters<typeof botGroupStatus>[1],
+  ownership?: WindowOwnershipSnapshot
+): RoomStatus {
+  const feed = movedRoomFeed(group, ownership)
+  return feed
+    ? feedStatusOf(group)({ members }, feed.getSnapshot())
+    : botGroupStatus({ members }, statusByPaneKey, Date.now())
+}
+
+/** A group's dot from its host's feed, for rooms `movedRoomFeed` has one for; null while `moved` is not set. */
+export function useMovedGroupStatus(group: BotGroup, moved: boolean): RoomStatus {
   const feed = useMemo(
     () => (moved ? getStructuredAgentSessionStatusFeed(botHostTarget(group.hostId)) : null),
     [moved, group.hostId]
@@ -158,10 +170,45 @@ export function useMovedGroupStatus(
     [feed, group]
   )
   const read = useCallback(
-    () => (feed ? botGroupFeedStatus(group, feed.getSnapshot()) : null),
+    () => (feed ? feedStatusOf(group)(group, feed.getSnapshot()) : null),
     [feed, group]
   )
   return useSyncExternalStore(subscribe, read, () => null)
+}
+
+const feedOf = ({ hostId }: BotGroup): StructuredAgentSessionStatusFeedOwner =>
+  getStructuredAgentSessionStatusFeed(botHostTarget(hostId))
+const NO_GROUP_STATUSES: ReadonlyMap<string, NonNullable<RoomStatus>> = new Map()
+
+/** The dots of the groups among these that are on a server, by the key of their rows; a quiet one is left out. */
+export function useServerGroupStatuses(
+  groups: readonly { id: string; group: BotGroup }[]
+): typeof NO_GROUP_STATUSES {
+  const onServers = useShallow((all: typeof groups) => all)(
+    groups.filter(({ group }) => isServerRoom(group))
+  )
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const stops = onServers.map(({ group }) =>
+        subscribeRoomFeed(feedOf(group), botGroupRoomMembers(group).flat(), listener)
+      )
+      return () => stops.forEach((stop) => stop())
+    },
+    [onServers]
+  )
+  const keep = useShallow((all: typeof NO_GROUP_STATUSES) => all)
+  const read = (): typeof NO_GROUP_STATUSES =>
+    onServers.length === 0
+      ? NO_GROUP_STATUSES
+      : keep(
+          new Map(
+            onServers.flatMap(({ id, group }) => {
+              const status = serverGroupFeedStatus(group, feedOf(group).getSnapshot())
+              return status ? [[id, status] as const] : []
+            })
+          )
+        )
+  return useSyncExternalStore(subscribe, read, () => NO_GROUP_STATUSES)
 }
 
 /** Reads a single session's live `AgentStatusState` from its host's status feed only while `enabled` is true. */
