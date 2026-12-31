@@ -1,3 +1,4 @@
+import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
 import { memo, type JSX, type ReactNode } from 'react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { GitHubIcon } from '@/components/icons/GitHubIcon'
@@ -123,19 +124,26 @@ export const TeammatePageCopy = memo(function TeammatePageCopy({
           t('featureTips.botsTeammate.alwaysOnLead', 'Always on.'),
           t('featureTips.botsTeammate.alwaysOn', 'Picks up work while you’re away.')
         ],
-        [
-          t('featureTips.botsTeammate.teamLead', 'Part of the team.'),
-          <>
-            {askInLead}{' '}
-            <FeatureTipRotatingSlot
-              // Page 1 shown again starts its names over.
-              key={slotStart}
-              items={askIn}
-              staticLabel={t('featureTips.botsTeammate.askInPlaces', 'Slack, GitHub or Linear')}
-            />
-            {finalSentenceStop(askInLead)}
-          </>
-        ],
+        ...(orcaAccountOff
+          ? []
+          : [
+              [
+                t('featureTips.botsTeammate.teamLead', 'Part of the team.'),
+                <>
+                  {askInLead}{' '}
+                  <FeatureTipRotatingSlot
+                    // Page 1 shown again starts its names over.
+                    key={slotStart}
+                    items={askIn}
+                    staticLabel={t(
+                      'featureTips.botsTeammate.askInPlaces',
+                      'Slack, GitHub or Linear'
+                    )}
+                  />
+                  {finalSentenceStop(askInLead)}
+                </>
+              ]
+            ]),
         [
           t('featureTips.botsTeammate.learnsLead', 'Learns as it goes.'),
           t('featureTips.botsTeammate.learns', 'Remembers what you teach it.')
