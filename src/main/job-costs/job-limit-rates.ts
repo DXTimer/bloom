@@ -1,5 +1,5 @@
-import { USAGE_READINGS_RETENTION_SEC } from '#shared/agent-usage/rate-limits/usage-readings-types'
 import {
+  USAGE_READINGS_RETENTION_SEC,
   buildUsageReadingSeriesKey,
   LOCAL_USAGE_READINGS_HOST_ID,
   resolveUsageReadingAccountKey,

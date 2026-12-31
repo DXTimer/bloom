@@ -41,7 +41,8 @@ export function useNativeChatJobCosts({
     const readIn = (delay: number, last: boolean): void => {
       const timer = window.setTimeout(async () => {
         timers.delete(timer)
-        const order = ++newest
+        newest += 1
+        const order = newest
         try {
           const { jobs } = await callRuntimeRpc(
             host,

@@ -21,8 +21,11 @@ export const totals = defineFixture({
         cost,
         { ...cost, jobs: 1, agentCount: 1, running: true, amounts: [], unknown: true },
         { ...cost, ownPartShared: true, unknown: true }
-      ].map((shown, index) => (
-        <dl key={index} className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-2 text-xs">
+      ].map((shown) => (
+        <dl
+          key={String(shown.jobs) + String(shown.ownPartShared)}
+          className="grid grid-cols-[84px_minmax(0,1fr)] gap-x-2 text-xs"
+        >
           <BotItemCost cost={shown} />
         </dl>
       ))}

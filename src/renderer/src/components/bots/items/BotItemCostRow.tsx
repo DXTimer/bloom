@@ -12,9 +12,9 @@ const REREAD_RUNNING_MS = 30_000
 /** Null while not read, with nothing counted yet, or from an older host. */
 function useBotItemCost({ hostId }: Bot, { uid, lastEventId }: BotItem): BotItemJobCost | null {
   const [read, setRead] = useState<{ uid: string; cost: BotItemJobCost | null } | null>(null)
+  const [reread, setReread] = useState(0)
   useEffect(() => {
     let ended = false
-    let timer: number | undefined
     const load = async (): Promise<void> => {
       try {
         const { cost } = await callRuntimeRpc(
@@ -23,12 +23,8 @@ function useBotItemCost({ hostId }: Bot, { uid, lastEventId }: BotItem): BotItem
           { itemUid: uid },
           { background: true }
         )
-        if (ended) {
-          return
-        }
-        setRead({ uid, cost })
-        if (cost?.running) {
-          timer = window.setTimeout(() => void load(), REREAD_RUNNING_MS)
+        if (!ended) {
+          setRead({ uid, cost })
         }
       } catch {
         // An older or unreachable host tells no cost; the item shows without the row.
@@ -37,9 +33,15 @@ function useBotItemCost({ hostId }: Bot, { uid, lastEventId }: BotItem): BotItem
     void load()
     return () => {
       ended = true
-      window.clearTimeout(timer)
     }
-  }, [hostId, uid, lastEventId])
+  }, [hostId, uid, lastEventId, reread])
+  useEffect(() => {
+    if (!read?.cost?.running) {
+      return
+    }
+    const timer = window.setTimeout(() => setReread((count) => count + 1), REREAD_RUNNING_MS)
+    return () => window.clearTimeout(timer)
+  }, [read])
   return read?.uid === uid ? read.cost : null
 }
 
