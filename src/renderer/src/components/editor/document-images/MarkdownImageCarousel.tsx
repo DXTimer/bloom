@@ -11,6 +11,7 @@ import {
   resolveDocumentCarouselSrc,
   type MarkdownCarouselImageContext
 } from './markdown-image-carousel-export'
+import { MediaViewerPosition } from './MediaViewerControls'
 import { PanZoomImageDialog } from './PanZoomImageDialog'
 import type { LocalImageSrcStatus } from './local-image-src-status'
 import { useLocalImageSrcResult } from './useLocalImageSrc'
@@ -234,9 +235,9 @@ function DocumentCarouselLightbox({
       onNext={multi ? () => onActiveChange((active + 1) % images.length) : undefined}
       stepStatus={
         multi ? (
-          <span className="px-1.5 text-xs text-muted-foreground tabular-nums">
+          <MediaViewerPosition>
             {active + 1} / {images.length}
-          </span>
+          </MediaViewerPosition>
         ) : undefined
       }
       loadingFallback={spinner}

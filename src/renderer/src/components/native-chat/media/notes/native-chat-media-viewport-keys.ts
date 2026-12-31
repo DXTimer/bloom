@@ -1,4 +1,4 @@
-import { IMAGE_VIEWER_ZOOM_STEP } from '@/lib/editor/view-state/image-viewer-zoom'
+import { pressViewerZoomKey } from '@/components/editor/viewer-viewport/viewer-zoom-key'
 import type {
   PanZoomCursor,
   PanZoomViewport
@@ -96,16 +96,7 @@ export function handleNativeChatMediaViewportKey(
     )
     return true
   }
-  if ((event.key === '+' || event.key === '=') && panZoom.canZoomIn) {
-    panZoom.zoomBy(IMAGE_VIEWER_ZOOM_STEP)
-    return true
-  }
-  if (event.key === '-' && panZoom.canZoomOut) {
-    panZoom.zoomBy(1 / IMAGE_VIEWER_ZOOM_STEP)
-    return true
-  }
-  if (event.key === '0') {
-    panZoom.fit()
+  if (pressViewerZoomKey(event, panZoom)) {
     return true
   }
   if (event.key === 'Enter' && annotating && !onNumber) {

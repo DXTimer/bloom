@@ -1,3 +1,8 @@
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
+import {
+  NOTIFICATIONS_PUSH_COVERAGE_RUNTIME_CAPABILITY,
+  NOTIFICATIONS_REMOTE_PUSH_RUNTIME_CAPABILITY
+} from '#shared/remote-runtime/protocol/mobile-runtime-capabilities'
 import { isWindowsProcessStartTimeAvailable } from '../../windows/windows-process-table'
 import type { RuntimeKey } from '../construction/runtime-key'
 import * as host from '../host-runtime-capabilities'
@@ -191,6 +196,10 @@ export class AdvertisedRuntimeCapabilities {
     ) {
       capabilities = RUNTIME_CAPABILITIES.filter(
         (capability) =>
+          // Without it a phone does not hand over its address for notifications.
+          (!orcaAccountOff ||
+            (capability !== NOTIFICATIONS_REMOTE_PUSH_RUNTIME_CAPABILITY &&
+              capability !== NOTIFICATIONS_PUSH_COVERAGE_RUNTIME_CAPABILITY)) &&
           // The browser engine (an orcad's sidecar app may be older) holds the profiles these clear.
           (capability !== BROWSER_GOOGLE_COOKIE_CLEAR_CAPABILITY || supportsGoogleCookieClear) &&
           (capability !== BROWSER_PROFILE_COOKIE_CLEAR_CAPABILITY || supportsProfileCookieClear) &&

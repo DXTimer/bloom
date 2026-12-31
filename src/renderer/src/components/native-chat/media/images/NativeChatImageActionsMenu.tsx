@@ -43,12 +43,14 @@ export function NativeChatImageActionsMenu({
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={label}>
-              <FileText />
+            <Button type="button" variant="media-dock-ghost" size="icon-toolbar" aria-label={label}>
+              <FileText className="size-3.5" />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>
-        <ImagePreviewTooltipContent side="bottom">{label}</ImagePreviewTooltipContent>
+        <ImagePreviewTooltipContent side="top" sideOffset={4}>
+          {label}
+        </ImagePreviewTooltipContent>
       </Tooltip>
       <DropdownMenuContent
         align="end"

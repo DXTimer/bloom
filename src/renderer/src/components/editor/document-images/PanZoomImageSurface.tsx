@@ -60,6 +60,7 @@ export function PanZoomImageSurface({
           onError={onError}
           className={cn(
             'absolute top-0 left-0 max-w-none select-none',
+            backdrop && 'shadow-floating ring-1 ring-black/10 dark:ring-white/10',
             // Hit-testable only to show the zoom cursor; presses still reach the canvas.
             imageCursor ? CURSOR_CLASS[cursor] : 'pointer-events-none',
             !offset && 'invisible'

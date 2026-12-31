@@ -20464,9 +20464,6 @@
           "title": "圖表"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "縮小",
-          "zoomIn": "放大",
-          "fit": "符合螢幕大小",
           "close": "關閉",
           "copyPng": "複製為 PNG",
           "previous": "上一張圖片",
@@ -25964,7 +25961,6 @@
         "pause": "暫停",
         "noLength": "需要已知長度的影片才能加入備註。",
         "videoControls": "影片控制項",
-        "zoomWhileAnnotating": "備註會加在整個畫面上",
         "seekValue": "{{time}} / {{duration}}",
         "movedToFrame": "正在顯示 {{time}} 的畫格。",
         "captureUnreadable": "無法讀取影片的這個時間點。",

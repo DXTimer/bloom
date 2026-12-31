@@ -1,15 +1,14 @@
 import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
-import { Check, Copy, Download, ExternalLink } from 'lucide-react'
+import { Check, Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
-import { cn } from '@/lib/class-names'
-import { Button } from '@/components/ui/button'
+import { MediaViewerButton } from '@/components/editor/document-images/MediaViewerControls'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import {
   clipboardImageCopyErrorDescription,
   imageCopyFailedMessage
 } from '@/lib/clipboard/images/clipboard-image-copy'
 import { imageClipboardPngDataUrl } from '@/components/editor/document-images/image-png-export'
-import { downloadRemoteNativeChatImageOnClick } from '../images/native-chat-image-download'
+import { MediaViewerDownloadButton } from '../images/NativeChatImageDownloadButton'
 
 /** Open in editor's name: with notes, it says they are added to the message on the way. */
 export function nativeChatOpenInEditorLabel(t: Translate, noteCount: number): string {
@@ -39,38 +38,15 @@ export function NativeChatMediaViewerFileActions({
   if (onOpenInEditor) {
     const label = nativeChatOpenInEditorLabel(t, noteCount)
     return (
-      <Button
-        type="button"
-        onClick={onOpenInEditor}
-        aria-label={label}
-        title={label}
-        variant="media-dock-ghost"
-        size="icon-toolbar"
-      >
+      <MediaViewerButton label={label} onClick={onOpenInEditor}>
         <ExternalLink className="size-3.5" />
-      </Button>
+      </MediaViewerButton>
     )
   }
   return (
     <>
       <CopyImageButton key={src} src={src} />
-      <Button
-        asChild
-        variant="media-dock-ghost"
-        size="icon-toolbar"
-        aria-disabled={!src}
-        className={cn(!src && 'pointer-events-none')}
-      >
-        <a
-          href={src ?? undefined}
-          download={downloadName}
-          onClick={(event) => downloadRemoteNativeChatImageOnClick(event, src, downloadName)}
-          aria-label={t('components.native-chat.notes.download', 'Download')}
-          title={t('components.native-chat.notes.download', 'Download')}
-        >
-          <Download className="size-3.5" />
-        </a>
-      </Button>
+      <MediaViewerDownloadButton src={src} name={downloadName} />
     </>
   )
 }
@@ -103,21 +79,17 @@ function CopyImageButton({ src }: { src: string | null }): React.JSX.Element {
   }
   return (
     <>
-      <Button
-        type="button"
+      <MediaViewerButton
+        label={message ?? t('components.native-chat.notes.copy', 'Copy image')}
+        absent={!src}
         onClick={() => void copy()}
-        aria-disabled={!src}
-        aria-label={message ?? t('components.native-chat.notes.copy', 'Copy image')}
-        title={message ?? t('components.native-chat.notes.copy', 'Copy image')}
-        variant="media-dock-ghost"
-        size="icon-toolbar"
       >
         {message ? (
           <Check className="size-3.5 text-status-success" />
         ) : (
           <Copy className="size-3.5" />
         )}
-      </Button>
+      </MediaViewerButton>
       {statusRegion}
     </>
   )

@@ -2,10 +2,15 @@ import { getOrcaPushGatewayUrl } from '../../orca-profiles/cloud-auth/profile-cl
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { mainProcessState as state } from '../main-process-state'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import { errorMessage } from '../../../shared/errors/error-message'
 
 // Push authenticates by host keypair, so accountless hosts must register phones too; shared startup state supplies the runtime in both modes.
 export function startDesktopPushService(runtimeRpc: OrcaRuntimeRpcServer): void {
+  // It needs no account, but it is a service of Orca all the same, and its messages hold text of chats.
+  if (orcaAccountOff) {
+    return
+  }
   const runtime: OrcaRuntimeService | null = state.core.runtime
   if (!runtime) {
     console.warn('[push] Background push startup skipped: runtime not started')

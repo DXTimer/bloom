@@ -2,6 +2,7 @@ import process from 'node:process'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { DesktopPushService } from '../../runtime/push/desktop-push-service'
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 
@@ -10,6 +11,9 @@ export function startOrcadDesktopPushService(
   runtime: OrcaRuntimeService,
   runtimeRpc: OrcaRuntimeRpcServer
 ): void {
+  if (orcaAccountOff) {
+    return
+  }
   const pushService = DesktopPushService.create({
     runtime,
     runtimeRpc,

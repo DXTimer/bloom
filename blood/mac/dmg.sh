@@ -108,6 +108,8 @@ cd "$work/code"
 cp blood/mac/icon.icns resources/build/icon.icns
 sed -i '' -e 's/Orca allows/Bloom allows/' -e 's/"Application requests/"Bloom requests/' \
   config/electron-builder.config.cjs config/scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs
+# Orca's services stay off, so their addresses do not get into the app at all.
+run node blood/mac/dmg/services-off.mjs
 run pnpm install --frozen-lockfile
 run env -C mobile pnpm install --frozen-lockfile
 
@@ -140,6 +142,7 @@ app=$work/dist/mac-arm64/Bloom.app dmg=$work/dist/Bloom-$version-arm64.dmg
 say "6/7 Checking the app, and that nothing of you is in the DMG"
 step="checking the app"
 quiet codesign --verify --deep --strict "$app"
+run node blood/mac/dmg/check-services.mjs "$app" "$work/code"
 if [ -n "$signed" ]; then
   quiet xcrun stapler validate "$app"
   quiet spctl --assess --type execute --verbose "$app"
