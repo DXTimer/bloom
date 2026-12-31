@@ -117,8 +117,6 @@ pub struct BotRow {
     /// The name of a folder's three dots.
     pub menu: str = ""
     pub name: str
-    /// How wide the name is by itself; 0 is not known.
-    pub name_w: f32 = 0.0
     pub line: str
     pub age: str
     /// How many wait on the user, in the time's place.
@@ -135,7 +133,7 @@ pub struct BotRow {
     pub height: f32
     pub lines: Vec<BotLine>
 }
-/// The arrow a row shows under the pointer; no name means there is nothing to fold.
+/// The arrow at a row's end; no name means there is nothing to fold.
 pub struct Fold { pub name: str, pub open: bool }
 
 /// A line under a bot, placed from the top left of the bot's row.
@@ -150,7 +148,6 @@ pub struct BotLine {
     /// Only a link has one: what stands behind its title follows it.
     pub title_w: f32
     pub title: str
-    pub name_w: f32
     pub value: str
     /// A time that says something new.
     pub loud: bool
@@ -458,6 +455,10 @@ const BOT_H: f32 = 48.0
 /// How far a bot's lines stand in from its box, BotSidebarEntry.tsx.
 const BOX_INSET: f32 = 6.0
 const ARROW_GAP: f32 = 6.0
+const FOLD_AREA: f32 = 24.0
+/// How far a bot's area runs past the edge where times and check marks end, and the empty side of its picture.
+const FOLD_PAST: f32 = 7.5
+const FOLD_INK: f32 = 3.5
 
 /// BotCollapsedPreview.tsx: the faces in the folded header, as many as there is room for.
 priv fn app_faces(mut v: ui.View<Msg>, s: State, all: Bots, room: f32) {
@@ -488,7 +489,7 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
     let fill = row_fill(mut v, s, b.active, ROW_RADIUS)
     let fade: f32 = if b.dimmed { 0.6 } else { 1.0 }
     v.row_at("bot-place", at, ui.Box { h: .Fixed(BOT_H), pad: ui.Insets { left: 4.0 + b.indent, top: 0.0, right: 4.0, bottom: 0.0 } }) { mut v =>
-        v.row("bot", ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 6.0, top: 0.0, right: 11.0, bottom: 0.0 }, gap: 4.0 }) { mut v =>
+        v.row("bot", ui.Box { h: .Fixed(BOT_H), align: .Center, style: fill, pad: ui.Insets { left: 6.0, top: 0.0, right: 11.0 - FOLD_PAST, bottom: 0.0 }, gap: 4.0 }) { mut v =>
             v.on_click(.OpenBot(at))
             // The page's picture is the 32 point face plus the 4 its corner mark sticks out.
             v.stack("picture", fixed(36.0, 36.0)) { mut v =>
@@ -501,42 +502,42 @@ priv fn app_bot_row(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
                     v.col("corner", ui.Box { pad: ui.Insets { left: 24.0, top: 26.0, right: 0.0, bottom: 0.0 } }) { mut v => spinner(mut v, s, 10.0) }
                 }
             }
-            v.stack("text", ui.Box { h: .Fixed(if b.line == "" { 20.0 } else { 36.0 }) }) { mut v =>
-                v.col("lines", ui.Box { h: .Fill }) { mut v =>
+            let folds = b.fold.name != ""
+            v.stack("text", ui.Box { h: .Fill }) { mut v =>
+                v.col("lines", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets { left: 0.0, top: 0.0, right: FOLD_PAST, bottom: 0.0 } }) { mut v =>
                     v.row("first", ui.Box { h: .Fixed(20.0), align: .Center, gap: 6.0 }) { mut v =>
                         let title = if b.active { s.look.picked } else if b.unread { s.look.title } else { s.look.settled }
-                        name_and_fold(mut v, s, b.name, b.name_w, s.look.ink(title, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }), b.fold, .FoldBot(at), true)
+                        words(mut v, "name", b.name, .Fill, s.look.ink(title, fade, 13.0, if b.unread { SEMIBOLD } else { REGULAR }))
                         if b.age != "" { words(mut v, "age", b.age, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, fade, 10.0, REGULAR) }) }
+                        if b.needs != "" { needs_pill(mut v, s, b.needs) }
                     }
-                    if b.line != "" {
+                    if b.line != "" || folds {
                         let look = s.look.ink(if b.unread { s.look.title } else { s.look.muted }, fade, 12.0, REGULAR)
-                        words(mut v, "second", b.line, .Fill, look)
+                        v.row("second", ui.Box { h: .Fixed(16.0), pad: ui.Insets { left: 0.0, top: 0.0, right: if folds { FOLD_AREA - 2.0 } else { 0.0 }, bottom: 0.0 } }) { mut v => words(mut v, "line", b.line, .Fill, look) }
                     }
                 }
+                if folds {
+                    v.col("fold-place", ui.Box { h: .Fill, align: .End, pad: ui.Insets { left: 0.0, top: 22.0, right: 0.0, bottom: 0.0 } }) { mut v => fold_button(mut v, s, b.fold, .FoldBot(at), FOLD_PAST, ui.Style {}) }
+                }
             }
-            needs_badge(mut v, s, b.needs)
         }
         v.describe(if b.active { ui.SELECTED } else { 0u8 }, "@$at")
     }
 }
 
-/// A name with its arrow right after it, where a header has one; a long name makes way for the arrow.
-priv fn name_and_fold(mut v: ui.View<Msg>, s: State, name: str, natural: f32, look: ui.Style, f: Fold, msg: Msg, at_rest: bool) {
-    v.row("name", ui.Box { h: .Fixed(20.0), align: .Center }) { mut v =>
-        v.row("text", ui.Box { h: .Fill, align: .Center, max_w: natural }) { mut v => words(mut v, "words", name, .Fill, look) }
-        if f.name == "" { return }
-        v.row("fold", ui.Box { align: .Center, style: v.style(if at_rest { ui.Style {} } else { when_hovered(true) }), pad: ui.Insets { left: ARROW_GAP, top: 0.0, right: 4.0, bottom: 0.0 }, ..fixed(ARROW_GAP + 14.0, 20.0) }) { mut v =>
-            v.on_click(msg)
-            glyph(mut v, s, "glyph", if f.open { .MoreDown } else { .MoreRight })
-        }
-        name_control(mut v, s, f.name)
+/// BotRowText.tsx: the arrow on the middle line of the check marks, in an area large enough to hit; `past` is what of it lies past their edge.
+priv fn fold_button(mut v: ui.View<Msg>, s: State, f: Fold, msg: Msg, past: f32, look: ui.Style) {
+    v.row("fold", ui.Box { align: .Center, justify: .End, style: v.style(look), pad: ui.Insets { left: 0.0, top: 0.0, right: if past > FOLD_INK { past - FOLD_INK } else { 0.0 }, bottom: 0.0 }, ..fixed(FOLD_AREA, FOLD_AREA) }) { mut v =>
+        v.on_click(msg)
+        glyph(mut v, s, "glyph", if f.open { .FoldDown } else { .FoldRight })
     }
+    name_control(mut v, s, f.name)
 }
 
 /// A line that under the pointer ends before the buttons there.
 priv fn ends_before(mut v: ui.View<Msg>, key: str, text: str, room: f32, look: ui.Style) {
     v.stack(key, ui.Box {}) { mut v =>
-        words(mut v, "line", text, .Fill, under_fold(room > 0.0, 1.0, look))
+        words(mut v, "line", text, .Fill, under_fold(room > 0.0, look))
         if room > 0.0 {
             v.row("shorter", ui.Box { pad: ui.Insets { left: 0.0, top: 0.0, right: room, bottom: 0.0 } }) { mut v =>
                 words(mut v, "line", text, .Fill, ui.Style { opacity: 0.0, hover_opacity: .Some(1.0), inherit_hover: true, ..look })
@@ -602,7 +603,7 @@ priv fn review_badge(mut v: ui.View<Msg>, s: State, at: u64, count: str) {
 }
 
 /// What stands where the arrow comes gives way to it.
-priv fn under_fold(folds: bool, rest: f32, look: ui.Style) -> ui.Style {
+priv fn under_fold(folds: bool, look: ui.Style) -> ui.Style {
     if folds { ui.Style { opacity: 1.0, hover_opacity: .Some(0.0), inherit_hover: true, ..look } } else { look }
 }
 
@@ -611,7 +612,7 @@ priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
     let link = l.title_w > 0.0
     let fade: f32 = if l.dimmed { 0.6 } else { 1.0 }
     let fill = if link { v.style(ui.Style {}) } else { row_fill(mut v, s, l.active, 6.0) }
-    v.row_at("line", l.at, ui.Box { w: if link { .Hug } else { .Fill }, h: .Fixed(l.height), align: .Center, style: fill, pad: ui.Insets { left: 0.0, top: 0.0, right: if link { 0.0 } else { 5.0 }, bottom: 0.0 } }) { mut v =>
+    v.row_at("line", l.at, ui.Box { w: if link { .Hug } else { .Fill }, h: .Fixed(l.height), align: .Center, style: fill, pad: ui.Insets { left: 0.0, top: 0.0, right: if link || l.needs == "" { 0.0 } else { 5.0 }, bottom: 0.0 } }) { mut v =>
         v.on_click(.OpenLine(l.at))
         v.stack("picture", fixed(l.text - l.left, l.height)) { mut v =>
             if l.picture > 0u32 {
@@ -623,19 +624,27 @@ priv fn bot_line(mut v: ui.View<Msg>, s: State, l: BotLine) {
             }
         }
         let ink = s.look.ink(if l.active { s.look.picked } else if l.quiet { s.look.muted } else { s.look.title }, fade, l.size, if l.bold { SEMIBOLD } else { REGULAR })
-        if !link { name_and_fold(mut v, s, l.title, l.name_w, ink, l.fold, .FoldLine(l.at), false) }
         if link {
             words(mut v, "title", l.title, .Fixed(l.title_w), ui.Style { hover_color: .Some(s.look.tint(s.look.title, fade)), inherit_hover: true, ..ink })
             if l.end > 0u32 { v.image("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }) }
             return
         }
+        words(mut v, "title", l.title, .Fill, ink)
         gap(mut v, "apart", 6.0, 1.0)
-        v.row("rest", ui.Box { w: .Hug, h: .Fill, align: .Center, justify: .End, gap: 6.0 }) { mut v =>
-            if l.value != "" { words(mut v, "value", l.value, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(if l.loud { s.look.title } else { s.look.muted }, fade, 10.0, if l.loud { MEDIUM } else { REGULAR }) }) }
-            if l.working { spinner(mut v, s, 12.0) }
-            if l.end > 0u32 {
-                v.image("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end })
-                v.decorative()
+        let folds = l.fold.name != ""
+        let inset: f32 = if l.needs == "" { 5.0 } else { 0.0 }
+        let least: f32 = if folds { FOLD_AREA } else { 0.0 }
+        v.stack("over", ui.Box { w: .Hug, h: .Fill, min_w: least }) { mut v =>
+            v.row("rest", ui.Box { w: .Hug, h: .Fill, align: .Center, justify: .End, gap: 6.0, min_w: least, pad: ui.Insets { left: 0.0, top: 0.0, right: inset, bottom: 0.0 } }) { mut v =>
+                if l.value != "" { words(mut v, "value", l.value, .Hug, under_fold(folds, ui.Style { text_align: .Some(.Right), ..s.look.ink(if l.loud { s.look.title } else { s.look.muted }, fade, 10.0, if l.loud { MEDIUM } else { REGULAR }) })) }
+                if l.working { v.row("working", ui.Box { w: .Hug, style: v.style(under_fold(folds, ui.Style {})) }) { mut v => spinner(mut v, s, 12.0) } }
+                if l.end > 0u32 {
+                    v.image_styled("end", ui.Size { w: l.end_w, h: l.height }, ui.ImageId { raw: l.end }, v.style(under_fold(folds, ui.Style {})))
+                    v.decorative()
+                }
+            }
+            if folds {
+                v.row("fold-place", ui.Box { h: .Fill, align: .Center, justify: .End }) { mut v => fold_button(mut v, s, l.fold, .FoldLine(l.at), inset, when_hovered(true)) }
             }
         }
         needs_badge(mut v, s, l.needs)

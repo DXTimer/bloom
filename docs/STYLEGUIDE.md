@@ -18,8 +18,10 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 4. **Align.** In a list, texts share one left edge, and times, counts, check marks and arrows share one right edge. Measure it.
 5. **Fold arrows.** The whole header folds, by mouse and keyboard. The arrow always shows, down while open and right while folded. The fold is remembered, and nothing stops running because of it.
    - A panel with its own box and header (Terminal): at the right edge of the header, as far from the edge as the buttons in the header of its neighbour.
-   - A section title in a list (Bots, Projects, Recent sessions) and a bot's name: right after the text, because buttons or times stand at the right.
-   - A row in a list ("6 finished"): at the right edge, under the check marks.
+   - A section title in a list (Bots, Projects, Recent sessions): right after the text, because buttons stand at the right.
+   - A bot or group in the list: at the right edge of its second line ("3 workers busy"), under the time or the count of questions, which stand on the first line. The second line ends before the arrow.
+   - A row in a list ("6 finished"): at the right edge, under the check marks. A chat's arrow comes there under the pointer, in the place of its time.
+   - All arrows at the right edge of the list have one size, line and colour, and one middle line with the check marks.
 6. **Section titles look the same:** same size, weight and softer colour, no icon.
 7. **Room follows content.** A panel or popover is as high as what is in it, up to a maximum, and then scrolls. No reserved empty space. A folded part gives its room to its neighbours, Bots first.
 8. **Spacing** is small and even. Things that belong together stand close together.
