@@ -6,6 +6,7 @@ import type { RuntimeBrowserCommandTargets } from './browser-command-targets'
 import type { RuntimeBrowserTabQueries } from '../tabs/browser-tab-queries'
 import type { RuntimeBrowserCommands } from './browser-commands'
 import { BROWSER_COMMANDS_WITHOUT_PAGE_ADMISSION } from './browser-commands-without-page-admission'
+import { runAsBrowserCommand } from '../../../browser/agent-browser/command-queue/agent-browser-step'
 import { pageAdmissionSignal } from './browser-page-admission-cancel'
 import { resolveBrowserPageReference } from '../tabs/browser-page-alias'
 
@@ -15,6 +16,17 @@ type BrowserPageCommand = (
 ) => unknown
 function isBrowserPageCommand(value: unknown): value is BrowserPageCommand {
   return typeof value === 'function'
+}
+
+/** Lets the page's queue say what the running command does. */
+function nameBrowserCommands(commands: RuntimeBrowserCommands): void {
+  for (const [name, command] of Object.entries(commands)) {
+    if (typeof command === 'function') {
+      Reflect.set(commands, name, (...args: unknown[]) =>
+        runAsBrowserCommand(name, args[0], () => Reflect.apply(command, commands, args))
+      )
+    }
+  }
 }
 
 /** Wraps each page command so it runs once its page is admitted (or directly on a page this host renders). */
@@ -30,6 +42,7 @@ export function admitBrowserPageCommands(
     queries: RuntimeBrowserTabQueries
   }
 ): void {
+  nameBrowserCommands(commands)
   for (const [name, value] of Object.entries(commands)) {
     if (BROWSER_COMMANDS_WITHOUT_PAGE_ADMISSION.has(name)) {
       continue

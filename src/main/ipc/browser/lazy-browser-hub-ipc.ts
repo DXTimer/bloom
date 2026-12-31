@@ -1,3 +1,4 @@
+import { BROWSER_PERSON_HOLD_CHANNEL } from '../../../shared/browser/automation/browser-agent-activity-contract'
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { BROWSER_PASSKEY_REQUEST_LIST_CHANNEL } from '../../../shared/browser/prompts/browser-passkey-request'
 import { BROWSER_SIGN_IN_IMPORT_OFFER_LIST_CHANNEL } from '../../../shared/browser/cookies/browser-sign-in-import-offer'
@@ -43,6 +44,7 @@ export const BROWSER_HUB_IPC_CHANNELS = [
   'browser:addWordToDictionary',
   'browser:copyImageAt',
   'browser:setViewportOverride',
+  BROWSER_PERSON_HOLD_CHANNEL,
   'browser:setAnnotationViewportBridge',
   'browser:cancelDownload',
   'browser:preparePageAttach',

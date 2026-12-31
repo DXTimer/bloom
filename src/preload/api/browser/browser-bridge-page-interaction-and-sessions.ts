@@ -14,6 +14,7 @@ import {
   BROWSER_AGENT_CURSOR_ARRIVED_CHANNEL,
   BROWSER_AGENT_CURSOR_CHANNEL,
   BROWSER_AGENT_VIEWPORT_CHANNEL,
+  BROWSER_PERSON_HOLD_CHANNEL,
   type BrowserAgentActivityEvent,
   type BrowserAgentCursorEvent,
   type BrowserAgentViewportEvent
@@ -146,6 +147,8 @@ export const browserPageInteractionAndSessionsApi = {
   agentCursorArrived: (sequence: number): void => {
     ipcRenderer.send(BROWSER_AGENT_CURSOR_ARRIVED_CHANNEL, { sequence })
   },
+  setPersonHold: (args: { browserPageId: string; held: boolean }): Promise<boolean> =>
+    ipcRenderer.invoke(BROWSER_PERSON_HOLD_CHANNEL, args),
   onPaneFocus: (
     callback: (data: { worktreeId: string | null; browserPageId: string }) => void
   ): (() => void) => {

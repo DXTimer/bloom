@@ -94,6 +94,27 @@ function updateScreencastFitTransform(viewport: BrowserPageBoxElements): void {
   reportBrowserPageFitScale(viewport.content, fitScale)
 }
 
+/** Lays the page out at its own width and scales it into the box, whose shape decides the height. */
+export function applyScaledPageStyles(viewport: BrowserPageBoxElements, pageWidth: number): void {
+  const { clientWidth, clientHeight } = viewport.scroller
+  if (clientWidth === 0 || clientHeight === 0) {
+    return
+  }
+  const scale = Math.min(1, clientWidth / pageWidth)
+  const { content, scroller } = viewport
+  content.classList.remove(BROWSER_PAGE_PRESET_VIEWPORT_CLASS_NAME)
+  content.style.width = `${Math.round(clientWidth / scale)}px`
+  content.style.height = `${Math.round(clientHeight / scale)}px`
+  scroller.style.overflow = 'hidden'
+  scroller.scrollLeft = 0
+  scroller.scrollTop = 0
+  content.style.marginLeft = '0'
+  content.style.marginRight = '0'
+  content.style.transformOrigin = 'top left'
+  content.style.transform = `scale(${scale})`
+  reportBrowserPageFitScale(content, scale)
+}
+
 function clearScreencastFitTransform(content: HTMLDivElement): void {
   content.style.removeProperty('transform')
   content.style.removeProperty('transform-origin')

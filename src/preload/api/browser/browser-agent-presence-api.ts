@@ -18,6 +18,8 @@ export type BrowserAgentPresenceApi = {
   /** Main shows the agent's pointer before its input; `agentCursorArrived` answers awaited moves. */
   onAgentCursor: (callback: (data: BrowserAgentCursorEvent) => void) => () => void
   agentCursorArrived: (sequence: number) => void
+  /** Takes the page from its agent for the person, or gives it back; false when it could not. */
+  setPersonHold?: (args: { browserPageId: string; held: boolean }) => Promise<boolean>
   /** The pane sizes its page box to an agent's viewport, as a preset does. */
   onAgentViewportApplied?: (callback: (data: BrowserAgentViewportEvent) => void) => () => void
   /** The pane sizes its webview box to an active screencast viewport so wider clients aren't cropped. */

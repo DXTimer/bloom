@@ -68,6 +68,7 @@ export function useStructuredNativeChatSubagents({
       part="chip"
       hasWork={hasWork}
       strip={strip}
+      sessionId={sessionId}
       target={target}
       party={party}
       isVisible={isVisible}
@@ -78,6 +79,7 @@ export function useStructuredNativeChatSubagents({
       part="approvals"
       hasWork={hasWork}
       strip={strip}
+      sessionId={sessionId}
       target={target}
       party={party}
       isVisible={isVisible}

@@ -37,6 +37,7 @@ import {
   setBrowserAgentPageActive,
   showBrowserAgentCursor
 } from '@/lib/browser/agent-activity/browser-agent-activity-state'
+import { recordLiveBrowserActivity } from '@/lib/browser/live-view/live-browser-pages'
 import { registerBrowserPasskeyRequestIpcBridge } from '@/components/browser-pane/assemble-chrome/feedback/browser-passkey-request-state'
 import { registerBrowserSignInImportOfferIpcBridge } from '@/components/browser-pane/assemble-chrome/feedback/browser-sign-in-import-offer-state'
 
@@ -215,18 +216,18 @@ export function registerBrowserStateIpcBridge(unsubs: (() => void)[]): void {
   }
   // Why: the bootstrap lease is fixed at creation; an agent's page in a hidden worktree must keep drawing while it drives it.
   const agentActivityPaintHolds = createMainOwnedPaintHolds()
-  const unsubscribeAgentActivity = window.api.browser.onAgentActivity?.(
-    ({ browserPageId, worktreeId, active, controllerHostLabel, agentSessionId }) => {
-      setBrowserAgentPageActive(
-        browserPageId,
-        active,
-        worktreeId,
-        controllerHostLabel,
-        agentSessionId
-      )
-      agentActivityPaintHolds.set(browserPageId, active)
-    }
-  )
+  const unsubscribeAgentActivity = window.api.browser.onAgentActivity?.((event) => {
+    const { browserPageId, worktreeId, active, controllerHostLabel, agentSessionId } = event
+    recordLiveBrowserActivity(event)
+    setBrowserAgentPageActive(
+      browserPageId,
+      active,
+      worktreeId,
+      controllerHostLabel,
+      agentSessionId
+    )
+    agentActivityPaintHolds.set(browserPageId, active)
+  })
   if (unsubscribeAgentActivity) {
     unsubs.push(() => {
       unsubscribeAgentActivity()
