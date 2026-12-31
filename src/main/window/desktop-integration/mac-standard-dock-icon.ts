@@ -7,19 +7,19 @@ import darkIcon from '../../../../resources/bloom/icon-dark.png?asset'
 let subscription: number | null = null
 
 function drawStandardDockIcon(): void {
-  // An icon style chosen in System Settings (dark, clear, tinted) is the system's to draw; only its default stays light.
-  const dark =
-    systemPreferences.getUserDefault('AppleInterfaceStyle', 'string') === 'Dark' &&
-    !systemPreferences.getUserDefault('AppleIconAppearanceTheme', 'string')
-  // Bloom's bundle holds the layered icon and its own dark picture, with DEV or TEST on it; a bare Electron has neither.
+  // Bloom's bundle holds its own two pictures, with DEV or TEST on them; a bare Electron does not.
+  const ownLight = join(process.resourcesPath, 'icon-light.png')
   const ownDark = join(process.resourcesPath, 'icon-dark.png')
-  const bundled = existsSync(ownDark)
-  if (dark) {
-    app.dock?.setIcon(nativeImage.createFromPath(bundled ? ownDark : darkIcon))
-  } else {
-    // An empty image gives the Dock back to the bundle's icon.
-    app.dock?.setIcon(bundled ? nativeImage.createEmpty() : nativeImage.createFromPath(lightIcon))
+  const bundled = existsSync(ownLight) && existsSync(ownDark)
+  // An icon style chosen in System Settings (dark, clear, tinted) is the system's to draw: an empty image leaves it to the bundle.
+  if (bundled && systemPreferences.getUserDefault('AppleIconAppearanceTheme', 'string')) {
+    app.dock?.setIcon(nativeImage.createEmpty())
+    return
   }
+  // Why always a picture: the Dock can keep showing the bundle's icon from before an update until it restarts.
+  const dark = systemPreferences.getUserDefault('AppleInterfaceStyle', 'string') === 'Dark'
+  const [light, night] = bundled ? [ownLight, ownDark] : [lightIcon, darkIcon]
+  app.dock?.setIcon(nativeImage.createFromPath(dark ? night : light))
 }
 
 /** Shows Bloom's icon in the Dock and keeps it light or dark with macOS, not with the theme of the app. */

@@ -50,7 +50,7 @@ The flower of the owner's brand kit, on a white tile in light mode and a navy on
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
 | `icon.car`                         | macOS 26 and newer; goes into the app as `Assets.car`, with `CFBundleIconName` set to `bloom` |
 | `icon.icns`                        | older systems and disk images: the light icon, with a larger tile at 16 and 32 pixels         |
-| `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
+| `icon-light.png`, `icon-dark.png`  | what an open app hands to the Dock itself, light or dark; go into the app's `Resources`       |
 
 What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
 
@@ -60,6 +60,8 @@ What the app shows inside is in `resources/bloom`, and these come straight from 
 `docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
+
+The Dock remembers the icons of the apps in it, and can show an old one after an update until it starts again, at the latest when you log in. So with the style Default, Bloom hands its icon to the Dock at every start. While Bloom is closed, or with another style, the Dock draws what it remembers.
 
 ## Update it
 

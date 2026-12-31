@@ -8,7 +8,7 @@
 # For each app in blood/mac, with -dev and -test for the other two:
 #   icon.car        the icon as macOS 26 and newer draw it themselves: light, dark, clear and tinted
 #   icon.icns       the light icon in fixed sizes, for older systems and disk images
-#   icon-dark.png   the dark icon, for the Dock while the app is open and macOS keeps its icons light
+#   icon-light.png, icon-dark.png   the icon that an open app hands to the Dock itself
 # And in resources/bloom what the app shows inside: both icons, both tiles, the flower in one colour and for the menu bar.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
@@ -69,8 +69,8 @@ for each in "bloom - - $large $raise" "bloom-dev DEV -dev 1.18 38" "bloom-test T
   for mode in light dark; do
     tile "$keep/$name.icon" "$mode" "$work/$name-$mode.png"
     "$work/art" canvas "$work/$name-$mode.png" 1024 100 "$work/$name-$mode-1024.png"
+    "$work/art" shrink "$work/$name-$mode-1024.png" 512 "$mac/icon$ending-$mode.png"
   done
-  "$work/art" shrink "$work/$name-dark-1024.png" 512 "$mac/icon$ending-dark.png"
 
   # In lists the tile takes the room of the shadow, and the label is only its shape, under a large flower.
   icon "$work/$name-small.icon" "$large" $raise "$([ "$text" = - ] && echo - || echo ' ')"
