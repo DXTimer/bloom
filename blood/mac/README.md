@@ -44,12 +44,12 @@ python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/b
 
 ## The icon
 
-The flower of the owner's brand kit, on a white tile in light mode and a navy one in dark mode. `icon-source` holds the vectors of the kit; `icon-source/make-icons.sh` makes all other files from them. It needs Xcode 26 or newer, a build does not run it.
+The flower of the owner's brand kit, on a white tile in light mode and a navy one in dark mode. `icon-source` holds the vectors of the kit; `icon-source/make-icons.sh` makes all other files from them. It needs Xcode 26 or newer, a build does not run it. The flower is 84% as wide as the tile, larger than in the kit, so it is as big as its neighbours in the Dock; with a label it is a little smaller.
 
 | File, also with `-dev` and `-test` | For                                                                                           |
 | ---------------------------------- | --------------------------------------------------------------------------------------------- |
 | `icon.car`                         | macOS 26 and newer; goes into the app as `Assets.car`, with `CFBundleIconName` set to `bloom` |
-| `icon.icns`                        | older systems and disk images: the light icon, with a larger flower at 16 and 32 pixels       |
+| `icon.icns`                        | older systems and disk images: the light icon, with a larger tile at 16 and 32 pixels         |
 | `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
 
 What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
