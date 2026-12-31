@@ -32,7 +32,7 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 
 **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-**[Download Bloom][download]**: on that page, take `Bloom-1.0.0-arm64.dmg`. If the page is still empty, the file follows soon.
+**[Download Bloom 1.0.0][download]**: on that page, take `Bloom-1.0.0-arm64.dmg`.
 
 1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
 2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
@@ -43,7 +43,7 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 > macOS warns you because Bloom has no paid Apple certificate yet. Do this only with a DMG from the download page above. You can compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can forbid Open Anyway.
 
 > [!IMPORTANT]
-> **Open only projects you trust.** A project can bring commands along in its file `.claude/settings.json`. Those can run at once when an agent starts there, without a question, also when agents ask you first. So look at that file before you open a project of someone you do not know. This is so in every Bloom: from the DMG, and built yourself.
+> **Open only projects you trust.** A project can bring its own commands along, for example in the folder `.claude` or in the file `.mcp.json`. Those can run at once when an agent starts there, without a question, also when agents ask you first. If you do not know who made a project, do not start an agent in it. This is so in every Bloom: from the DMG, and built yourself.
 
 **What agents may do.** An agent works on your Mac as you: it can run commands and change files.
 
@@ -51,6 +51,8 @@ Bloom is not made or supported by the makers of Orca. The pictures on this page 
 - **Bloom you built yourself:** agents have full access from the start, and do not ask first. You can change that in the first steps, or later in **Settings > Agents**. A bot may also look around and tidy its memory by itself, until you turn that off in its settings.
 
 A few agents, such as Pi and Auggie, cannot ask at all. In either Bloom, give more freedom only in projects you trust.
+
+**What Bloom adds.** At its first start, Bloom adds small scripts to the settings of Claude Code and Codex, to see when they work, wait or are done. Turn that off in **Settings > Agents > Agent status hooks**.
 
 **Use your own logins.** Bloom comes empty, without accounts, chats or projects of anyone else. It uses the command line tools on your Mac, such as `claude`, `codex`, `git` and `gh`. Signed in to one of those in Terminal? Then you are in Bloom too. If not, Bloom asks you to sign in. You pay for your accounts as you do now.
 
@@ -252,6 +254,6 @@ The sidebar is written in [Blood](https://github.com/anomalyco/blood), by Anomal
 
 Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That notice stays with this copy. The compiled sidebar contains Blood code, also under the MIT License; its notices are in [`resources/licenses/blood`](resources/licenses/blood). The notices of other bundled parts are in [`resources/licenses`](resources/licenses).
 
-<!-- DOWNLOAD ADDRESS: the page with all releases. Change the version under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
+<!-- DOWNLOAD ADDRESS: change the version here and under Install with every new DMG. The clone command under Build it yourself has the address of the project too. -->
 
-[download]: https://github.com/DXTimer/bloom/releases
+[download]: https://github.com/DXTimer/bloom/releases/tag/bloom-v1.0.0
