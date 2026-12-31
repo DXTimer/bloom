@@ -1,5 +1,6 @@
 export const APP_ICON_OPTIONS = [
-  { id: 'classic', label: 'Classic Orca' },
+  // Kept as an ID: it is what every profile has saved for the app's own icon.
+  { id: 'classic', label: 'Bloom' },
   { id: 'watercolor', label: 'Watercolor Orca' },
   { id: 'blue', label: 'Blue Orca' }
 ] as const
