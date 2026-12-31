@@ -276,6 +276,10 @@
       max-height: 44%;
     }
 
+    [data-studio-artifact-stage] {
+      --stage: 14vh;
+    }
+
     [data-studio-artifact-strip] {
       display: none;
     }

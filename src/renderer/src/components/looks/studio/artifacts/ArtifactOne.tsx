@@ -63,7 +63,7 @@ export function ArtifactOne({
     }
   }
   return (
-    <div className="flex min-h-0 flex-col overflow-y-auto p-3 scrollbar-sleek">
+    <div className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto py-3 pr-2 pl-4 bot-sidebar-scrollbar">
       <div ref={stage} className="flex min-h-0 shrink-0 flex-col">
         <ArtifactStage
           key={shownKey}

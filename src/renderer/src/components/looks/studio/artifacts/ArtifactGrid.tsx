@@ -16,7 +16,7 @@ export function ArtifactGrid({ chat, artifacts, onShow }: ArtifactViewProps): Re
     [artifacts, locale, t, today]
   )
   return (
-    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 scrollbar-sleek">
+    <div className="flex min-h-0 flex-col gap-3 overflow-y-auto py-3 pr-2 pl-4 bot-sidebar-scrollbar">
       {days.map((day) => (
         <section key={day.key} className="shrink-0">
           <h3 className="mb-2 text-xs text-muted-foreground">{day.name}</h3>
