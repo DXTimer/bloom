@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { PanZoomViewport } from '@/components/editor/viewer-viewport/use-pan-zoom-viewport'
-import { MEDIA_VIEWER_PAN_INSETS } from './native-chat-media-viewer-insets'
+import { MEDIA_VIEWER_PAN_INSETS } from '@/components/editor/document-images/media-viewer-layout'
 import type { NativeChatMediaNote, NativeChatNoteMark } from './native-chat-media-notes'
 
 /** The viewer's parts as laid out, all from the viewport's top left corner. */
@@ -33,7 +33,7 @@ function readStage(viewport: HTMLElement, id: string): Stage {
   const { left, top, width, height } = viewport.getBoundingClientRect()
   const picture = viewport.querySelector('[data-native-chat-note-layer]')?.getBoundingClientRect()
   const toolbar = viewport.parentElement
-    ?.querySelector('[data-native-chat-media-dock] > :not([aria-hidden])')
+    ?.querySelector('[data-media-viewer-dock] > :not([aria-hidden])')
     ?.getBoundingClientRect()
   const badge = nativeChatNoteNumber(viewport, id)?.getBoundingClientRect()
   return {

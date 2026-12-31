@@ -20465,9 +20465,6 @@
           "title": "Diyagram"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "Uzaklaştır",
-          "zoomIn": "Yakınlaştır",
-          "fit": "Ekrana sığdır",
           "close": "Kapat",
           "copyPng": "PNG olarak kopyala",
           "copiedPng": "PNG olarak kopyalandı",
@@ -25951,7 +25948,6 @@
         "pause": "Duraklat",
         "noLength": "Notlar için uzunluğu bilinen bir video gerekir.",
         "videoControls": "Video denetimleri",
-        "zoomWhileAnnotating": "Notlar karenin tamamına eklenir",
         "seekValue": "{{time}} / {{duration}}",
         "movedToFrame": "{{time}} anındaki kare gösteriliyor.",
         "captureUnreadable": "Video bu anda okunamıyor.",

@@ -19146,9 +19146,6 @@
           "title": "다이어그램"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "축소",
-          "zoomIn": "확대",
-          "fit": "화면에 맞추기",
           "close": "닫기",
           "copyPng": "PNG로 복사",
           "previous": "이전 이미지",
@@ -24635,7 +24632,6 @@
         "pause": "일시 중지",
         "noLength": "메모를 남기려면 길이를 알 수 있는 동영상이 필요합니다.",
         "videoControls": "동영상 컨트롤",
-        "zoomWhileAnnotating": "메모는 프레임 전체에 남깁니다",
         "seekValue": "{{time}} / {{duration}}",
         "movedToFrame": "{{time}}의 프레임을 표시하는 중입니다.",
         "captureUnreadable": "이 시점의 동영상을 읽을 수 없습니다.",

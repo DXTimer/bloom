@@ -21149,9 +21149,6 @@
           "title": "Диаграмма"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "Уменьшить",
-          "zoomIn": "Увеличить",
-          "fit": "По размеру экрана",
           "close": "Закрыть",
           "copyPng": "Копировать как PNG",
           "copiedPng": "Скопировано как PNG",
@@ -26867,7 +26864,6 @@
         "pause": "Пауза",
         "noLength": "Для заметок нужно видео известной длины.",
         "videoControls": "Управление видео",
-        "zoomWhileAnnotating": "Заметки делаются на всём кадре",
         "seekValue": "{{time}} из {{duration}}",
         "movedToFrame": "Показан кадр на {{time}}.",
         "captureUnreadable": "Не удаётся прочитать видео в этот момент.",

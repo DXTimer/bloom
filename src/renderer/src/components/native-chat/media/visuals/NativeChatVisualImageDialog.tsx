@@ -1,3 +1,4 @@
+import { MediaViewerPosition } from '@/components/editor/document-images/MediaViewerControls'
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -43,12 +44,9 @@ export function NativeChatVisualImageDialog({
       onPrevious={step(-1)}
       onNext={step(1)}
       stepStatus={
-        <span
-          aria-hidden
-          className="px-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-        >
+        <MediaViewerPosition aria-hidden>
           {position} / {count}
-        </span>
+        </MediaViewerPosition>
       }
       liveContent={
         count > 1 ? (

@@ -17912,9 +17912,6 @@
           "title": "Diagrama"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "Diminuir zoom",
-          "zoomIn": "Aumentar zoom",
-          "fit": "Ajustar à tela",
           "close": "Fechar",
           "copyPng": "Copiar como PNG",
           "copiedPng": "Copiado como PNG",
@@ -27273,7 +27270,6 @@
         "pause": "Pausar",
         "noLength": "As notas precisam de um vídeo com duração conhecida.",
         "videoControls": "Controles de vídeo",
-        "zoomWhileAnnotating": "As notas vão no quadro inteiro",
         "seekValue": "{{time}} de {{duration}}",
         "movedToFrame": "Mostrando o quadro em {{time}}.",
         "captureUnreadable": "Não é possível ler o vídeo neste ponto.",

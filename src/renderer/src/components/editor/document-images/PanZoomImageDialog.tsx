@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import React, { useImperativeHandle, useRef, useState } from 'react'
 import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
-import { Check, ChevronLeft, ChevronRight, Copy } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import type { DialogContent } from '@/components/ui/dialog'
 import { translate } from '@/i18n/i18n'
@@ -14,12 +14,16 @@ import type { PanZoomSize } from '../../../../../shared/document-preview/pan-zoo
 import { PanZoomImageSurface } from './PanZoomImageSurface'
 import { usePanZoomViewport } from '../viewer-viewport/use-pan-zoom-viewport'
 import { useViewerZoomCommands } from '../viewer-viewport/use-viewer-zoom-commands'
+import { MediaViewerDialog } from './MediaViewer'
 import {
-  MediaViewerBar,
   MediaViewerButton,
-  MediaViewerDialog,
-  MediaViewerZoomButtons
-} from './MediaViewer'
+  MediaViewerSteps,
+  MediaViewerTop,
+  MediaViewerZoomButton
+} from './MediaViewerControls'
+import { MediaViewerDock } from './MediaViewerDock'
+import { MEDIA_VIEWER_FIT_PADDING, MEDIA_VIEWER_PAN_INSETS } from './media-viewer-layout'
+import { pressViewerZoomKey } from '../viewer-viewport/viewer-zoom-key'
 
 type PanZoomImageDialogProps = Omit<
   React.ComponentProps<typeof DialogContent>,
@@ -48,7 +52,7 @@ type PanZoomImageDialogProps = Omit<
   onNext?: (() => void) | null
   /** Identifies the image shown when its source can repeat: two equal URLs still start fitted. */
   imageKey?: string
-  /** Beside the arrows, e.g. the set's position. */
+  /** Between the arrows, the set's position. */
   stepStatus?: React.ReactNode
   /** Stays mounted while images change, e.g. a live region that announces each step. */
   liveContent?: React.ReactNode
@@ -101,6 +105,7 @@ export function PanZoomImageDialog({
   busy,
   ...contentProps
 }: PanZoomImageDialogProps): React.JSX.Element {
+  const zoomKey = useRef<((event: React.KeyboardEvent) => boolean) | null>(null)
   return (
     <MediaViewerDialog
       open={open}
@@ -110,6 +115,10 @@ export function PanZoomImageDialog({
       {...contentProps}
       onKeyDown={(event) => {
         onKeyDown?.(event)
+        if (!event.defaultPrevented && zoomKey.current?.(event)) {
+          event.preventDefault()
+          return
+        }
         const step =
           event.key === 'ArrowLeft' ? onPrevious : event.key === 'ArrowRight' ? onNext : undefined
         if (step && !event.defaultPrevented && !event.altKey && !event.metaKey && !event.ctrlKey) {
@@ -118,9 +127,9 @@ export function PanZoomImageDialog({
         }
       }}
     >
-      {/* Mount with dialog content, and again per image, so each starts fitted. */}
-      <PanZoomImageCanvas
-        key={imageKey ?? src ?? title}
+      <PanZoomImageBody
+        imageKey={imageKey ?? src ?? title}
+        zoomKey={zoomKey}
         src={src}
         size={size}
         title={title}
@@ -144,25 +153,7 @@ export function PanZoomImageDialog({
   )
 }
 
-function PanZoomImageCanvas({
-  src,
-  size,
-  title,
-  showTitle,
-  background,
-  fallback,
-  loadingFallback,
-  leadingToolbarActions,
-  toolbarActions,
-  onPrevious,
-  onNext,
-  stepStatus,
-  canCopy,
-  onImageError,
-  onImageLoad,
-  onClose,
-  closeOnBackdrop
-}: Pick<
+type ViewerProps = Pick<
   PanZoomImageDialogProps,
   | 'src'
   | 'size'
@@ -179,7 +170,57 @@ function PanZoomImageCanvas({
   | 'canCopy'
   | 'onImageError'
   | 'onImageLoad'
-> & { onClose: () => void; closeOnBackdrop: boolean }): React.JSX.Element {
+> & {
+  zoomKey: React.RefObject<((event: React.KeyboardEvent) => boolean) | null>
+  onClose: () => void
+  closeOnBackdrop: boolean
+}
+
+/** What stays while the images change: Close, and the bar's place under the pointer. */
+function PanZoomImageBody({
+  imageKey,
+  ...props
+}: ViewerProps & { imageKey: string }): React.JSX.Element {
+  const [heldDockTop, setHeldDockTop] = useState<number | null>(null)
+  return (
+    <>
+      <MediaViewerTop onClose={props.onClose} />
+      {/* Mounted again per image, so each starts fitted. */}
+      <PanZoomImageCanvas
+        key={imageKey}
+        {...props}
+        heldDockTop={heldDockTop}
+        onHoldDockTop={setHeldDockTop}
+      />
+    </>
+  )
+}
+
+function PanZoomImageCanvas({
+  src,
+  size,
+  title,
+  showTitle,
+  background,
+  fallback,
+  loadingFallback,
+  leadingToolbarActions,
+  toolbarActions,
+  onPrevious,
+  onNext,
+  stepStatus,
+  canCopy,
+  onImageError,
+  onImageLoad,
+  zoomKey,
+  onClose,
+  closeOnBackdrop,
+  heldDockTop,
+  onHoldDockTop
+}: ViewerProps & {
+  heldDockTop: number | null
+  onHoldDockTop: (top: number | null) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const { beginCopy, message, statusRegion } = useCopyConfirmation()
   const [loaded, setLoaded] = useState<{ src: string; size: PanZoomSize } | null>(null)
@@ -189,96 +230,96 @@ function PanZoomImageCanvas({
   const imageSrc = src && src !== failedSrc ? src : null
   const loading = loadingFallback !== undefined && imageSrc !== null && imageSrc !== settledSrc
   const content = size ?? (loaded && loaded.src === imageSrc ? loaded.size : null)
-  // Fitted images stay clear of the native window controls.
   const panZoom = usePanZoomViewport({
     content,
-    fitPadding: 48,
+    contain: true,
+    fitPadding: MEDIA_VIEWER_FIT_PADDING,
+    insets: MEDIA_VIEWER_PAN_INSETS,
+    metaWheelZooms: true,
     actualSizeClickZoom: 2,
     zoomedDragPans: true,
     onClickOutsideContent: closeOnBackdrop ? onClose : undefined
   })
   useViewerZoomCommands(panZoom, 'popup')
+  useImperativeHandle(zoomKey, () => (event) => pressViewerZoomKey(event, panZoom), [panZoom])
+  const { offset, scale, viewport } = panZoom
+  // Nothing of this image can be copied or zoomed; while it only loads, their room stays.
+  const lost = !imageSrc && failedSrc !== null
 
   return (
-    <div className="absolute inset-0 flex flex-col">
-      <div className="relative min-h-0 flex-1">
-        <PanZoomImageSurface
-          panZoom={panZoom}
-          src={imageSrc}
-          alt={title}
-          content={content}
-          className="absolute inset-0"
-          background={background}
-          backdrop
-          fallback={fallback}
-          onLoad={(event) => {
-            const { naturalWidth: width, naturalHeight: height } = event.currentTarget
-            const intrinsic = width > 0 && height > 0 ? { width, height } : undefined
-            if (imageSrc && intrinsic) {
-              setLoaded({ src: imageSrc, size: intrinsic })
-            }
-            if (imageSrc) {
-              setSettledSrc(imageSrc)
-              onImageLoad?.(intrinsic)
-            }
-          }}
-          onError={() => {
+    <div className="absolute inset-0">
+      <PanZoomImageSurface
+        panZoom={panZoom}
+        src={imageSrc}
+        alt={title}
+        content={content}
+        className="absolute inset-0"
+        background={background}
+        backdrop
+        fallback={fallback}
+        onLoad={(event) => {
+          const { naturalWidth: width, naturalHeight: height } = event.currentTarget
+          const intrinsic = width > 0 && height > 0 ? { width, height } : undefined
+          if (imageSrc && intrinsic) {
+            setLoaded({ src: imageSrc, size: intrinsic })
+          }
+          if (imageSrc) {
             setSettledSrc(imageSrc)
-            setFailedSrc(imageSrc)
-            onImageError?.()
-          }}
-        />
-        {loading ? (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            {loadingFallback}
-          </div>
-        ) : null}
-      </div>
-      <MediaViewerBar
-        title={title}
-        showTitle={showTitle}
-        onClose={onClose}
-        closeOnBackdrop={closeOnBackdrop}
+            onImageLoad?.(intrinsic)
+          }
+        }}
+        onError={() => {
+          setSettledSrc(imageSrc)
+          setFailedSrc(imageSrc)
+          onImageError?.()
+        }}
+      />
+      {loading ? (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          {loadingFallback}
+        </div>
+      ) : null}
+      <MediaViewerDock
+        name={showTitle ? title : null}
+        label={t('components.native-chat.notes.controls', 'Image controls')}
+        pictureBottom={content && offset ? offset.y + content.height * scale : null}
+        stageHeight={viewport?.height ?? null}
+        heldTop={heldDockTop}
+        onHoldTop={onHoldDockTop}
       >
         {onPrevious !== undefined || onNext !== undefined ? (
-          <>
-            <MediaViewerButton
-              label={t('auto.components.editor.PanZoomImageDialog.previous', 'Previous image')}
-              data-image-step="previous"
-              disabled={!onPrevious}
-              onClick={() => onPrevious?.()}
-            >
-              <ChevronLeft />
-            </MediaViewerButton>
-            <MediaViewerButton
-              label={t('auto.components.editor.PanZoomImageDialog.next', 'Next image')}
-              data-image-step="next"
-              disabled={!onNext}
-              onClick={() => onNext?.()}
-            >
-              <ChevronRight />
-            </MediaViewerButton>
+          <MediaViewerSteps
+            previous={onPrevious ?? null}
+            next={onNext ?? null}
+            atStart={!onPrevious}
+            atEnd={!onNext}
+          >
             {stepStatus}
-            <span aria-hidden className="mx-0.5 h-4 w-px bg-border" />
-          </>
+          </MediaViewerSteps>
         ) : null}
-        <MediaViewerZoomButtons {...panZoom} />
+        {lost ? null : <MediaViewerZoomButton panZoom={panZoom} />}
         {leadingToolbarActions}
-        <MediaViewerButton
-          label={message ?? t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
-          disabled={!canCopy || !imageSrc || !content}
-          onClick={() =>
-            canCopy &&
-            imageSrc &&
-            content &&
-            void copyImageAsPng(imageSrc, content, background, beginCopy())
-          }
-        >
-          {message ? <Check className="text-status-success" /> : <Copy />}
-        </MediaViewerButton>
+        {lost ? null : (
+          <MediaViewerButton
+            label={message ?? t('auto.components.editor.PanZoomImageDialog.copyPng', 'Copy as PNG')}
+            absent={!canCopy || !imageSrc || !content}
+            onClick={() =>
+              canCopy &&
+              imageSrc &&
+              content &&
+              void copyImageAsPng(imageSrc, content, background, beginCopy())
+            }
+          >
+            {message ? (
+              <Check className="size-3.5 text-status-success" />
+            ) : (
+              <Copy className="size-3.5" />
+            )}
+          </MediaViewerButton>
+        )}
         {canCopy && imageSrc && content ? statusRegion : null}
         {toolbarActions}
-      </MediaViewerBar>
+      </MediaViewerDock>
     </div>
   )
 }

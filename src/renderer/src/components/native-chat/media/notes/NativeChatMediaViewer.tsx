@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { ImagePreviewEscapeContext } from '@/components/ui/image-preview-escape-context'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import { usePanZoomViewport } from '@/components/editor/viewer-viewport/use-pan-zoom-viewport'
@@ -65,6 +66,14 @@ function ViewerDialogShell(props: Viewer.NativeChatMediaViewerProps): React.JSX.
   const [frozenDockTop, setFrozenDockTop] = useState<number | null>(null)
   const focusMedia = useCallback(() => actionsRef.current?.focusMedia(), [])
   const focusHandlers = useNativeChatMediaViewerFocus(focusSession, focusMedia)
+  // Escape while a button's tooltip shows does what it does without one.
+  const pressEscape = useCallback(
+    () =>
+      actionsRef.current?.onEscapeKeyDown(
+        new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+      ),
+    []
+  )
 
   return (
     <DialogContent
@@ -86,14 +95,16 @@ function ViewerDialogShell(props: Viewer.NativeChatMediaViewerProps): React.JSX.
       onKeyDown={(event) => actionsRef.current?.onKeyDown(event)}
     >
       <DialogTitle className="sr-only">{props.title}</DialogTitle>
-      <ViewerBody
-        key={mediaKey}
-        {...props}
-        actionsRef={actionsRef}
-        picture={picture}
-        frozenDockTop={frozenDockTop}
-        onFreezeDockTop={setFrozenDockTop}
-      />
+      <ImagePreviewEscapeContext value={pressEscape}>
+        <ViewerBody
+          key={mediaKey}
+          {...props}
+          actionsRef={actionsRef}
+          picture={picture}
+          frozenDockTop={frozenDockTop}
+          onFreezeDockTop={setFrozenDockTop}
+        />
+      </ImagePreviewEscapeContext>
     </DialogContent>
   )
 }
@@ -422,14 +433,20 @@ function ViewerBody({
           noteCount={editor.notes.length}
           step={step}
           annotateReason={annotateReason}
-          annotateHidden={phone || annotateHidden}
+          // Where notes can't be made there is no button for them; while the image only loads it stays.
+          annotateHidden={
+            phone ||
+            annotateHidden ||
+            (!annotating && annotateReason !== null && (Boolean(loaded) || failed || !annotatable))
+          }
           pictureBottom={pictureBottom}
           frozenTop={frozenDockTop}
           onFreezeTop={onFreezeDockTop}
           onAnnotate={() => (annotating ? finishAnnotating() : startAnnotatingNow())}
           onToggleList={listOpen ? () => setPanelHidden(true) : showList}
           onOpenInEditor={onOpenInEditor ? () => void close(onOpenInEditor) : undefined}
-          zoomLockedReason={still.zoomLockedReason}
+          zoomLocked={still.zoomLocked}
+          pictureLost={!loaded && (failed || broken)}
           transport={isVideo && loaded ? <NativeChatVideoTransport video={video} /> : null}
           notice={isVideo ? videoNotice : placementReason}
           status={nativeChatNotesStatusLine({
