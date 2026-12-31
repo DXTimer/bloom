@@ -219,6 +219,23 @@
     height: 14px;
   }
 
+  /* Short of room, both split buttons go into the menu beside them; without a menu the tabs give way instead. */
+  [data-studio-tab-row] [data-strip-menu-slot] {
+    display: contents;
+  }
+
+  @container tab-strip (max-width: 260px) {
+    :is(
+        [data-strip-menu='split'],
+        [data-strip-menu='single']:has([data-pane-actions-menu-trigger]):not(
+            :has([data-quick-commands-trigger])
+          )
+      )
+      [data-chat-split-buttons] {
+      display: none;
+    }
+  }
+
   [data-right-sidebar-panel-column] [data-activity-item-id][aria-current='page'] {
     color: var(--studio-accent-ink);
   }
