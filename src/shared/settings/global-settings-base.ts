@@ -166,7 +166,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     experimentalUnifiedSidebar?: boolean
     /** Blood draws the Unified sidebar's thread list, in the Studio look. On unless turned off. */
     experimentalBloodSidebar?: boolean
-    /** Experimental: braille dots replace the ring on agents at work. On unless switched off;
+    /** Experimental: braille dots replace the ring on agents at work. Off unless switched on;
      *  read it through newAgentLoaderEnabled. */
     experimentalNewAgentLoader?: boolean
     /** Absent until a choice is made in the Unified sidebar. */

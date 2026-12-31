@@ -1,3 +1,4 @@
+import { drawsSidebarInBlood } from '#shared/settings/blood-sidebar-layout'
 import { useCallback, useEffect, useMemo } from 'react'
 import {
   showsWorkspaceCreateControl,
@@ -131,8 +132,11 @@ export function useTerminalWorkspaceProjection(controller: TerminalWorkspaceStor
     selectHasPromptedAgent
   )
   const startPageShown = useAppStoreFields(['activeView', 'startPages'], selectStartPageShown)
+  // The tour points at Orca's own list, which is not there while Blood draws the sidebar.
+  const bloodDraws = useAppStoreKey('settings', drawsSidebarInBlood)
   const sidebarTourEnabled =
     unifiedSidebar &&
+    !bloodDraws &&
     sidebarOpen &&
     showsCreateControl &&
     (startPageShown || (showsAgentSurface && hasPromptedAgent))

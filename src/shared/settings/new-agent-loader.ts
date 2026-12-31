@@ -1,8 +1,8 @@
 import type { GlobalSettings } from './global-settings-types'
 
-/** On unless switched off; an unset choice follows the default. */
+/** Off unless switched on: Bloom's one sign for working is the ring (docs/STYLEGUIDE.md). */
 export function newAgentLoaderEnabled(
   settings: Pick<GlobalSettings, 'experimentalNewAgentLoader'> | null | undefined
 ): boolean {
-  return settings?.experimentalNewAgentLoader !== false
+  return settings?.experimentalNewAgentLoader === true
 }
