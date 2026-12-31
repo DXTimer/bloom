@@ -29,7 +29,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
 12. **Buttons of a panel** stand in its header or tab row, never loose over the content. A button never changes its meaning by itself: Split Right and Split Down each have their own place, and in a narrow row they go into the ... menu together.
-13. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+13. **A split is separate cards.** Each part has its own border and rounded corners, with the same space between the parts as around them, and no line. That space resizes the parts: a resize pointer and a short grip show it under the pointer. Splits inside a terminal tab, and in the Terminal panel, keep their line: no card in a card.
 14. **Watching an agent work.** What an agent does outside its chat, now in the built-in browser and later in Mac apps, shows the same way:
     - Nothing opens by itself. A label ("Browser, live") comes in the row above the message box, right of the running button, and leaves by itself.
     - A click opens a window over the chat, never over the whole app. It first leaves the message box free, keeps its place and size, and stays inside the chat. Escape makes it small.
@@ -37,6 +37,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - One line says what the agent does, in words. It names the field, never what is typed.
     - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
+15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 
 ### Signs for states
 
@@ -62,6 +63,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | What                 | Value                                                                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Panels               | `--look-gap` 8px between them, `--look-radius` 10px, 1px `--look-line`, on `--studio-ground`                                                            |
+| Split                | cards as Panels, `--look-gap` 8px apart; grab area 12px (10px beside a tab row); grip 3px by 32px in the muted colour, a full line on keyboard focus    |
 | Panel header         | `--app-header-height` 36px, `px-3`, 13px semibold title, 1px line under it                                                                              |
 | Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
 | Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
