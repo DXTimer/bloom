@@ -287,11 +287,6 @@
     [data-studio-artifact-strip] {
       display: none;
     }
-
-    [data-studio-artifact-caption] {
-      flex-direction: row;
-      align-items: center;
-    }
   }
 
   [data-studio-terminal-panel] {

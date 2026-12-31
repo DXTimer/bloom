@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { orcaItself } from '../../src/shared/bloom/bloom-name'
+import { orcaItself, withBloomName } from '../../src/shared/bloom/bloom-name'
 
 type Catalog = { [key: string]: string | Catalog }
 
 const LOCALES_DIR = resolve('src/renderer/src/i18n/locales')
-const CATALOG = /[\\/]src[\\/]i18n[\\/]locales[\\/]([A-Za-z-]+)\.json$/
+const CATALOG = /[\\/]src[\\/]i18n[\\/](?:locales[\\/])?([A-Za-z-]+)\.json$/
 
-/** The locale a translated catalog is for; English is rewritten where the texts stand, in the code. */
+/** The locale a catalog is for. */
 export function catalogLocale(id: string): string | null {
   return CATALOG.exec(id.replace(/\?.*$/, ''))?.[1] ?? null
 }
@@ -105,6 +105,9 @@ export function translatedBloomName(
   english: string | undefined,
   text: string
 ): string {
+  if (locale.startsWith('en')) {
+    return withBloomName(text)
+  }
   if (!text.includes('Orca')) {
     return text
   }
@@ -130,13 +133,13 @@ function rewrite(locale: string, english: Catalog, catalog: Catalog): Catalog {
   )
 }
 
-/** A whole translated catalog, as it goes into the app. */
+/** A whole catalog, as it goes into the app. */
 export function withBloomNames(locale: string, catalog: Catalog): Catalog {
   const english: Catalog = JSON.parse(readFileSync(resolve(LOCALES_DIR, 'en.json'), 'utf8'))
-  return locale === 'en' ? catalog : rewrite(locale, english, catalog)
+  return rewrite(locale, english, catalog)
 }
 
-/** Gives the translated catalogs Bloom's name: as modules in the main process, as files for the window. */
+/** Gives the catalogs Bloom's name: as modules in the main process, as files for the window. */
 export function createBloomNameCatalogsPlugin(): Plugin {
   return {
     name: 'bloom-name-catalogs',

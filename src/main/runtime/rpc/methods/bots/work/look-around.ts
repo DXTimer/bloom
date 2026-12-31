@@ -16,6 +16,7 @@ import {
 } from '../../../../../../shared/bots/look-around/bot-look-around'
 import type { Bot } from '../../../../../../shared/bot-types'
 import { resolve } from '../../../../../bots/look-around/bot-look-around-state'
+import { settleBotSuggestions } from '../../../../../bots/look-around/bot-suggestion-subject-reads'
 import { suggestFromLook } from '../../../../../bots/look-around/bot-look-around-suggest'
 import {
   markUpNextSeen,
@@ -97,10 +98,10 @@ export const BOT_LOOK_AROUND_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'refused' },
     params: BotSuggest,
-    handler: (params, context) => {
+    handler: async (params, context) => {
       const { callerSessionId, ...input } = params
-      const outcome = suggestFromLook(
-        context.runtime.lookAround,
+      const outcome = await suggestFromLook(
+        context.runtime,
         callerOf(callerSessionId, context) ?? '',
         input
       )
@@ -116,8 +117,9 @@ export const BOT_LOOK_AROUND_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: BotSuggestionAct,
-    handler: (params, context) => {
-      botById(context, params.botId)
+    handler: async (params, context) => {
+      // Refused, never handed out, when what it is about was done since the list was drawn.
+      await settleBotSuggestions(context.runtime, botById(context, params.botId))
       const outcome = context.runtime.lookAround.update(params.botId, (state) => {
         const next = resolve(state, params.suggestionId, 'started', Date.now())
         return { state: next.state, result: next.outcome }

@@ -29,7 +29,7 @@ export function botChatHostDeps(
       bots.botItems.owedCommentAttachmentUploads(stateDirectory, root),
     ...wired,
     suggestFromLook: (sessionId: string, input: SuggestInput) =>
-      suggestFromLook(bots.lookAround, sessionId, input),
+      suggestFromLook(host.service, sessionId, input),
     resolveSessionEnv: async (record: AgentSessionRecord, launch?: SessionEnvLaunch) => {
       if (wired.isBotHome(record.location.workspaceId) || wired.readOnlySession(record.sessionId)) {
         return wired.resolveSessionEnv(record, launch)

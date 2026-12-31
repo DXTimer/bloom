@@ -141,16 +141,22 @@ The part for a README of a repository.
 >
 > Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
 
-## The name in the texts
-
-Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean this app, in every language; the texts in the code stay as Orca wrote them, so a newer Orca merges without trouble. `src/shared/bloom/bloom-name.ts` holds the one rule, and what keeps the name Orca: the account and cloud, the server on another computer, the app for the phone, the command `orca` with its skills and plugins, another Orca, the company. `config/build-plugins/bloom-name-catalogs.ts` does the same for the translations while building, with the English text as its guide. What a person or an agent writes is never changed.
-
 ## Two services of Orca
 
 `blood/services.json` says whether builds of Bloom use them; both are on. Change one to `false`, commit and build.
 
 - `feedback`: Send Feedback and sending a crash report, which both go to the people of Orca at `orca.dev`. Off, the menu item is gone and nothing is sent.
 - `orcaAccount`: signing in to Orca at `login.onorca.dev`, with what needs it: the relay for phones, publishing, shared skills and connections to Slack, GitHub and others through Orca Cloud. Off, the app says that signing in is not set up.
+
+## The name in the texts
+
+Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean this app, in every language and in the help of the command `orca`. The texts in the code stay as Orca wrote them, so a newer Orca merges without trouble; the names change while building.
+
+- `src/shared/bloom/bloom-name.ts` holds the one rule, and what keeps the name Orca: the account and cloud, the server on another computer, the app for the phone, the command `orca` with its skills and plugins, another Orca, the company.
+- `config/build-plugins/bloom-name-source.ts` applies it to the texts in the code. It leaves paths, keys, scripts and every text the code looks for by its words.
+- `config/build-plugins/bloom-name-catalogs.ts` applies it to the translations, with the English text as its guide.
+
+What a person or an agent writes is never changed.
 
 ## If it stops
 

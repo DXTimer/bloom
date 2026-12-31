@@ -5,12 +5,10 @@
  * "Chrome Web Store" name stays.
  */
 export function adaptChromeWebStoreWordingForOrca(): void {
-  // Filled in while building, because nothing from outside this function comes along.
-  const app = typeof BLOOM_NAMES !== 'undefined' && BLOOM_NAMES ? 'Bloom' : 'Orca'
   const replacements: [RegExp, string][] = [
-    [/\bAdd to Chrome\b/g, `Add to ${app}`],
-    [/\bRemove from Chrome\b/g, `Remove from ${app}`],
-    [/ has been removed from Chrome\./g, ` has been removed from ${app}.`]
+    [/\bAdd to Chrome\b/g, 'Add to Orca'],
+    [/\bRemove from Chrome\b/g, 'Remove from Orca'],
+    [/ has been removed from Chrome\./g, ' has been removed from Orca.']
   ]
   const SWITCH_BANNER_TEXT = 'Switch to Chrome to install extensions and themes'
   const HIDDEN_BANNER_ATTRIBUTE = 'data-orca-hidden-switch-banner'

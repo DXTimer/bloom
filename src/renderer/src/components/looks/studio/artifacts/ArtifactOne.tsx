@@ -5,10 +5,11 @@ import {
   type NativeChatArtifact
 } from '#shared/native-chat/artifacts/native-chat-artifact'
 import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
-import { Button } from '@/components/ui/button'
+import { TruncatedSidebarLabel } from '@/components/ui/truncated-sidebar-label'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { ArtifactStage } from './ArtifactStage'
+import { ArtifactAction } from './ArtifactAction'
+import { ArtifactStage, type ArtifactRead } from './ArtifactStage'
 import { ArtifactThumb } from './ArtifactThumb'
 import { openArtifactPage, showArtifactInChat } from './artifact-actions'
 import { artifactTitle } from './artifact-labels'
@@ -35,8 +36,7 @@ export function ArtifactOne({
   const t = useTranslate()
   const stage = useRef<HTMLDivElement>(null)
   const time = useFinishedWorkerTime(shown.at)
-  const [path, setPath] = useState<string | null>(null)
-  const [imageOpens, setImageOpens] = useState(false)
+  const [read, setRead] = useState<ArtifactRead>({ path: null, lost: false })
   const title = artifactTitle(shown, t)
   const shownKey = nativeChatArtifactKey(shown)
   const newest = artifacts.slice(0, STRIP)
@@ -55,8 +55,8 @@ export function ArtifactOne({
   }, [place])
   const open = (): void => {
     if (shown.kind === 'page') {
-      if (path) {
-        openArtifactPage(chat, shown.sessionId, path)
+      if (read.path) {
+        openArtifactPage(chat, shown.sessionId, read.path)
       }
     } else {
       stage.current?.querySelector('button')?.click()
@@ -65,34 +65,31 @@ export function ArtifactOne({
   return (
     <div className="flex min-h-0 flex-col overflow-x-hidden overflow-y-auto py-3 pr-2 pl-4 bot-sidebar-scrollbar">
       <div ref={stage} className="flex min-h-0 shrink-0 flex-col">
-        <ArtifactStage
-          key={shownKey}
-          chat={chat}
-          artifact={shown}
-          title={title}
-          onPath={setPath}
-          onOpens={setImageOpens}
-        />
+        <ArtifactStage key={shownKey} chat={chat} artifact={shown} title={title} onRead={setRead} />
       </div>
-      <div data-studio-artifact-caption="" className="mt-2 flex shrink-0 flex-col gap-2">
-        <div className="flex min-w-0 flex-1 items-baseline justify-between gap-2">
-          <span className="truncate text-[13px]">{title}</span>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{time}</span>
+      <div className="mt-2 flex h-6 shrink-0 items-center gap-2">
+        <div className="min-w-0 flex-1 text-[13px]">
+          <TruncatedSidebarLabel text={title} tooltipSide="top" tooltipSideOffset={4} />
         </div>
-        <div className="flex shrink-0 gap-2">
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={shown.kind === 'page' ? !path : !imageOpens}
-            onClick={open}
-          >
-            <SquareArrowOutUpRight />
-            {t('studio.artifacts.open', 'Open')}
-          </Button>
-          <Button variant="outline" size="xs" onClick={() => showArtifactInChat(chat, shown)}>
-            <MessageSquare />
-            {t('studio.artifacts.showInChat', 'Show in chat')}
-          </Button>
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{time}</span>
+        {/* The icon, not the button around it, stands on the panel's edge. */}
+        <div className="-mr-1.25 flex shrink-0 gap-0.5">
+          <ArtifactAction
+            icon={<SquareArrowOutUpRight className="size-3.5" />}
+            name={t('studio.artifacts.open', 'Open')}
+            reason={
+              read.lost
+                ? t('studio.artifacts.unavailable', 'This one can no longer be shown.')
+                : undefined
+            }
+            off={read.lost || (shown.kind === 'page' && !read.path)}
+            onPress={open}
+          />
+          <ArtifactAction
+            icon={<MessageSquare className="size-3.5" />}
+            name={t('studio.artifacts.showInChat', 'Show in chat')}
+            onPress={() => showArtifactInChat(chat, shown)}
+          />
         </div>
       </div>
       {strip.length > 1 ? (

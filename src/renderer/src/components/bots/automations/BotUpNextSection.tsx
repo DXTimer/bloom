@@ -22,6 +22,7 @@ import { BotPanelSection } from '../panel/BotPanelSection'
 import { BotRowHoverCard } from '../panel/BotPanelRow'
 import { useBotPanelFold } from '@/lib/bots/panel/use-bot-panel-fold'
 import { dismissSuggestion, lookNow, startSuggestion } from './bot-up-next-actions'
+import { useHeldSuggestions } from './use-held-suggestions'
 import { BotLookSteps } from '../look-around/BotLookSteps'
 import { markBotUpNextSeen } from '@/lib/bot-up-next-unseen'
 import { useBotHostOffline } from '@/lib/bot-host-views'
@@ -141,7 +142,15 @@ const REVEALED_POINTER =
 const ROW_ACTIONS_CLASS_NAME =
   "flex shrink-0 items-center self-stretch pr-1.5 pl-1 can-hover:pointer-events-none can-hover:absolute can-hover:inset-y-0 can-hover:right-0 can-hover:rounded-r-sm can-hover:bg-accent can-hover:text-accent-foreground can-hover:opacity-0 can-hover:transition-opacity can-hover:before:absolute can-hover:before:inset-y-0 can-hover:before:right-full can-hover:before:w-6 can-hover:before:bg-linear-to-r can-hover:before:from-transparent can-hover:before:to-accent group-hover/upnext:opacity-100 [[class~='group/upnext']:has(:focus-visible)_&]:opacity-100"
 
-function UpNextRow({ bot, item }: { bot: Bot; item: Suggestion }): React.JSX.Element {
+function UpNextRow({
+  bot,
+  item,
+  onAct
+}: {
+  bot: Bot
+  item: Suggestion
+  onAct: (id: string) => void
+}): React.JSX.Element {
   const t = useTranslate()
   const Icon = item.source ? SOURCE_ICONS[item.source] : null
   const link = item.link
@@ -166,7 +175,10 @@ function UpNextRow({ bot, item }: { bot: Bot; item: Suggestion }): React.JSX.Ele
         className={cn(!offline && REVEALED_POINTER)}
         disabled={offline}
         aria-describedby={offline ? offlineId : undefined}
-        onClick={() => void startSuggestion(bot, item.id)}
+        onClick={() => {
+          onAct(item.id)
+          void startSuggestion(bot, item.id)
+        }}
       >
         {t('bots.upNext.start', 'Start')}
       </Button>
@@ -177,7 +189,10 @@ function UpNextRow({ bot, item }: { bot: Bot; item: Suggestion }): React.JSX.Ele
         disabled={offline}
         aria-label={t('bots.upNext.dismiss', 'Dismiss')}
         aria-describedby={offline ? offlineId : undefined}
-        onClick={() => void dismissSuggestion(bot, item.id)}
+        onClick={() => {
+          onAct(item.id)
+          void dismissSuggestion(bot, item.id)
+        }}
       >
         <X />
       </Button>
@@ -266,7 +281,8 @@ export function BotUpNextSection({
   // Folded, they stay unseen until opened (the sidebar doesn't count them).
   const { open } = fold
   const newCount = useNewSuggestions(bot, upNext, open)
-  if (items.length === 0 && !looking) {
+  const { shown, acted, listProps } = useHeldSuggestions(items)
+  if (shown.length === 0 && !looking) {
     return null
   }
   const lookButton = (
@@ -297,7 +313,7 @@ export function BotUpNextSection({
       summary={
         open ? null : (
           <>
-            {items.length}
+            {shown.length}
             {newCount > 0 ? (
               <span className="text-foreground">
                 {' · '}
@@ -311,9 +327,11 @@ export function BotUpNextSection({
       live={looking ? lookButton : null}
     >
       {runSessionId && stepsOpen ? <BotLookSteps bot={bot} sessionId={runSessionId} /> : null}
-      {items.map((item) => (
-        <UpNextRow key={item.id} bot={bot} item={item} />
-      ))}
+      <div className="contents" {...listProps}>
+        {shown.map((item) => (
+          <UpNextRow key={item.id} bot={bot} item={item} onAct={acted} />
+        ))}
+      </div>
     </BotPanelSection>
   )
 }

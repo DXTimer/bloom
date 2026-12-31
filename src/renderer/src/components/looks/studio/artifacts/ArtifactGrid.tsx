@@ -29,7 +29,7 @@ export function ArtifactGrid({ chat, artifacts, onShow }: ArtifactViewProps): Re
                   onClick={() => onShow(artifact)}
                 >
                   <span className="block h-21">
-                    <ArtifactThumb chat={chat} artifact={artifact} mayRun />
+                    <ArtifactThumb chat={chat} artifact={artifact} />
                   </span>
                   <span className="mt-1 flex items-baseline justify-between gap-2 text-xs">
                     <span className="truncate">{artifactTitle(artifact, t)}</span>

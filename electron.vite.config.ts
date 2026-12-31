@@ -21,6 +21,7 @@ import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/su
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
 import { createBloomNameCatalogsPlugin } from './config/build-plugins/bloom-name-catalogs'
+import { createBloomNameSourcePlugin } from './config/build-plugins/bloom-name-source'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
@@ -38,7 +39,6 @@ import {
 } from './config/build-plugins/rollup-warning-filter'
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
 import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
-import bloomServices from './blood/services.json'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.
@@ -59,11 +59,11 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
 
-// Bloom's own builds: its name in the texts, and whether they use two services of Orca (blood/services.json).
+// The DMG for others leaves out two services of Orca; the owner's own builds keep them (blood/mac/README.md).
+const without = new Set((process.env.BLOOM_WITHOUT ?? '').split(',').filter(Boolean))
 const BLOOM_DEFINES = {
-  BLOOM_NAMES: 'true',
-  BLOOM_FEEDBACK_OFF: JSON.stringify(!bloomServices.feedback),
-  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(!bloomServices.orcaAccount)
+  BLOOM_FEEDBACK_OFF: JSON.stringify(without.has('feedback')),
+  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(without.has('orca-account'))
 }
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
@@ -192,7 +192,11 @@ const mainChunkGrouping = createMainChunkGrouping()
 export const electronViteConfig: UserConfig = {
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
-    plugins: [createSucraseUnusedTransformersPlugin(), createBloomNameCatalogsPlugin()],
+    plugins: [
+      createBloomNameSourcePlugin(),
+      createBloomNameCatalogsPlugin(),
+      createSucraseUnusedTransformersPlugin()
+    ],
     build: {
       // Use Rolldown’s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
       minify: MAIN_MINIFY,
@@ -258,6 +262,7 @@ export const electronViteConfig: UserConfig = {
     }
   },
   preload: {
+    plugins: [createBloomNameSourcePlugin()],
     define: { ...BLOOM_DEFINES, ...DARK_BUILD_DEFINES },
     build: {
       minify: MAIN_MINIFY,
@@ -283,6 +288,7 @@ export const electronViteConfig: UserConfig = {
       }
     },
     plugins: [
+      createBloomNameSourcePlugin(),
       react(reactPluginOptions()),
       tailwindcss(),
       createRendererCssSupportedFallbacksPlugin(),
@@ -299,7 +305,11 @@ export const electronViteConfig: UserConfig = {
     ],
     worker: {
       format: 'es',
-      plugins: () => [createInlinedWasmAssetsPlugin(), createPierreDiffsShikiStubPlugin()],
+      plugins: () => [
+        createBloomNameSourcePlugin(),
+        createInlinedWasmAssetsPlugin(),
+        createPierreDiffsShikiStubPlugin()
+      ],
       rollupOptions: {
         output: { charset: 'ascii' }
       }
