@@ -79,7 +79,9 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Opening flower       | the flower opens once in 1.8s when its window opens (`BloomFlower.tsx`), as in the README; never a loop, a splash or while motion is reduced            |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
-In the Artifacts panel the title, its time, Open and Show in chat share one 24px row: the title gives way first, and the two actions are header buttons with their name in a tooltip.
+In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.
+
+A picture opens large in the picture viewer, wherever it stands: the pointer is a magnifier, and nothing is drawn over the picture. A page a bot shows opens in the same viewer with the enlarge sign (`Maximize2`) in its header. Buttons, links and foldable parts of a page never enlarge it.
 
 ## Deep dives
 
