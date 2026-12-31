@@ -106,14 +106,14 @@ export function useWorkerDockHoverIntent({
     opener.current = null
     onClose()
   })
-  const settle = useLatestHandler(() => {
+  const settle = useLatestHandler(function settleNow(): void {
     timer.current = null
     const element = root.current
     if (!element || inside()) {
       return
     }
     if (isCrossingToWorkerCard()) {
-      timer.current = setTimeout(settle, WORKER_DOCK_CLOSE_DELAY)
+      timer.current = setTimeout(settleNow, WORKER_DOCK_CLOSE_DELAY)
       return
     }
     const card = openAnswerCard()

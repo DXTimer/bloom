@@ -19,6 +19,10 @@ import { useTitleEditingHold } from './use-title-editing-hold'
 export const loadWorktreeCardHoverContent = (): Promise<typeof WorktreeCardHoverContentModule> =>
   import('./WorktreeCardHoverContent')
 
+function preloadWorkerCard(): void {
+  void import('@/components/bots/answer-card/WorkerCard').catch(() => {})
+}
+
 export const LazyWorktreeCardHoverContent = lazyWithRetry(
   () =>
     loadWorktreeCardHoverContent().then((module) => ({
@@ -130,7 +134,7 @@ export function WorktreeCardDetailsHover({
           }
           void loadWorktreeCardHoverContent().catch(() => {})
           if (summary) {
-            void import('@/components/bots/answer-card/WorkerCard').catch(() => {})
+            preloadWorkerCard()
           }
           if (hasComment(comment)) {
             preloadCommentMarkdown()
