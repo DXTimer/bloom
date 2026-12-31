@@ -13,7 +13,7 @@ import {
   type NativeChatVisualDocument
 } from '@/components/native-chat/media/visuals/native-chat-visual-read-client'
 import { readNativeChatVisualTheme } from '@/components/native-chat/media/visuals/use-native-chat-visual-theme'
-import { inStillLine, takeArtifactStill } from './artifact-stills'
+import { drawnFrame, inStillLine, takeArtifactStill } from './artifact-stills'
 import { ARTIFACT_PAGE_WIDTH } from './artifact-page-width'
 import { useArtifactImage } from './use-artifact-image'
 import { useArtifactStill, useStillKey } from './use-artifact-still'
@@ -26,6 +26,10 @@ const RUN_AFTER_MS = 1000
 const SCRIPTS = /<script\b[\s\S]*?<\/script\s*>/gi
 const LOAD_LIMIT_MS = 6000
 const IDLE_LIMIT_MS = 4000
+/** A page can be slow to draw; a blank picture of it is not kept. */
+const AGAIN_AFTER_MS = [500, 1000, 2000]
+/** Pages that stayed blank, not tried again until Bloom is started again. */
+const stayedBlank = new Set<string>()
 
 type ThumbProps = {
   chat: FrontChat
@@ -50,6 +54,7 @@ function PageDrawing({
   const [srcDoc, setSrcDoc] = useState<string | null>(null)
   const channel = useMemo(() => newNativeChatVisualChannel(), [])
   const done = useRef(onDone)
+  const limit = useRef<ReturnType<typeof setTimeout>>(undefined)
   const runs = needsScripts(page)
   useEffect(() => {
     done.current = onDone
@@ -61,9 +66,28 @@ function PageDrawing({
       allowExternalOrigins: page.hasLocalImages === false
     })
     setSrcDoc(runs ? built : built.replace(SCRIPTS, ''))
-    const limit = setTimeout(() => done.current(), LOAD_LIMIT_MS)
-    return () => clearTimeout(limit)
+    limit.current = setTimeout(() => done.current(), LOAD_LIMIT_MS)
+    return () => clearTimeout(limit.current)
   }, [channel, onDone, page, runs])
+  const take = async (): Promise<void> => {
+    clearTimeout(limit.current)
+    let result: Awaited<ReturnType<typeof takeArtifactStill>> = 'blank'
+    for (const wait of [runs ? RUN_AFTER_MS : DRAWN_AFTER_MS, ...AGAIN_AFTER_MS]) {
+      await drawnFrame()
+      await new Promise((waited) => setTimeout(waited, wait))
+      if (!box.current) {
+        return
+      }
+      result = await takeArtifactStill(box.current, { key: stillKey, revision: page.revision })
+      if (result === 'taken') {
+        break
+      }
+    }
+    if (result === 'blank') {
+      stayedBlank.add(stillKey + page.revision)
+    }
+    done.current()
+  }
   return (
     <div ref={box} className="size-full overflow-hidden bg-background">
       {srcDoc && zoom ? (
@@ -80,19 +104,7 @@ function PageDrawing({
             referrerPolicy="no-referrer"
             scrolling="no"
             className="pointer-events-none block size-full border-0"
-            onLoad={() =>
-              setTimeout(
-                () => {
-                  if (box.current) {
-                    void takeArtifactStill(box.current, {
-                      key: stillKey,
-                      revision: page.revision
-                    }).finally(() => done.current())
-                  }
-                },
-                runs ? RUN_AFTER_MS : DRAWN_AFTER_MS
-              )
-            }
+            onLoad={() => void take()}
           />
         </div>
       ) : null}
@@ -133,7 +145,7 @@ function PageThumb({
         { target, sessionId, file },
         { signal: wanted.signal }
       )
-      if (!read.ok) {
+      if (!read.ok || stayedBlank.has(key + read.document.revision)) {
         return
       }
       if (needsScripts(read.document)) {
@@ -149,10 +161,10 @@ function PageThumb({
       setDrawing(null)
     })
     return () => wanted.abort()
-  }, [file, missing, near, sessionId, looking, taken, target])
+  }, [file, key, missing, near, sessionId, looking, taken, target])
   return (
     <div ref={box} className="relative size-full">
-      {still?.url ? (
+      {still ? (
         <img src={still.url} alt="" className="size-full object-cover object-top" />
       ) : drawing ? null : (
         <ThumbIcon page />
