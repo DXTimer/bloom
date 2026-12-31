@@ -147,6 +147,7 @@ export class BotItemsStore {
     this.reads.activeCleanupHolds(...args)
   nextWaitingCheckBackAt: BotItemsReads['nextWaitingCheckBackAt'] = (...args) =>
     this.reads.nextWaitingCheckBackAt(...args)
+  touchedByChat: BotItemsReads['touchedByChat'] = (...args) => this.reads.touchedByChat(...args)
   itemsLinking: BotItemsReads['itemsLinking'] = (...args) => this.reads.itemsLinking(...args)
   reportFact: BotItemsReads['reportFact'] = (...args) => this.reads.reportFact(...args)
   titleWhen: BotItemsReads['titleWhen'] = (...args) => this.reads.titleWhen(...args)

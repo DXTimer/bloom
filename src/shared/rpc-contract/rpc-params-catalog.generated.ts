@@ -772,6 +772,11 @@ import {
 import { JiraQuickFilterStateParam } from './jira/jira-quick-filter-params'
 import { JiraSavedFilterMutationParam } from './jira/jira-saved-filter-params'
 import {
+  JobCostsChatParams,
+  JobCostsItemParams,
+  JobCostsWorkerParams
+} from './job-costs/job-costs-params'
+import {
   AgentIssueContext,
   AgentSearchIssues,
   LinearCommentDelete,
@@ -2282,6 +2287,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'jira.status': null,
   'jira.testConnection': SiteSelection,
   'jira.updateIssue': IssueUpdate,
+  'jobCosts.chat': JobCostsChatParams,
+  'jobCosts.item': JobCostsItemParams,
+  'jobCosts.worker': JobCostsWorkerParams,
   'layout.apply': LayoutApplyParams,
   'layout.getRemoteSnapshots': null,
   'layout.reopenHeldPanes': LayoutReopenHeldPanesParams,

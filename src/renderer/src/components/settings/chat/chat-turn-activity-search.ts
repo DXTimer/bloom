@@ -5,6 +5,7 @@ import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { NATIVE_CHAT_TURN_DIFF_SETTING_SECTION_ID } from './native-chat-turn-diff-setting-target'
 import { NATIVE_CHAT_OPENED_PULL_REQUESTS_SETTING_SECTION_ID } from './native-chat-opened-pull-requests-setting-target'
+import { NATIVE_CHAT_JOB_COST_SETTING_SECTION_ID } from './native-chat-job-cost-setting-target'
 import { NATIVE_CHAT_MCP_APPS_SETTING_SECTION_ID } from './native-chat-mcp-apps-setting-target'
 import { NATIVE_CHAT_CI_RESULT_LINES_SETTING_SECTION_ID } from './native-chat-ci-result-lines-setting-target'
 
@@ -51,6 +52,21 @@ export const getChatTurnActivityEntriesByKey = createLocalizedCatalog(
         keywords: searchKeywords([
           ['components.settings.nativeChat.ciResultLinesSearchChecks', 'checks'],
           ['components.settings.nativeChat.ciResultLinesSearchPr', 'PR']
+        ])
+      },
+      jobCosts: {
+        targetSectionId: NATIVE_CHAT_JOB_COST_SETTING_SECTION_ID,
+        title: translate('components.settings.nativeChat.jobCostsTitle', 'What a job used'),
+        description: translate(
+          'components.settings.nativeChat.jobCostsCopy',
+          'Show one line under a finished job with its agents, time and cost. Jobs under 2 minutes without other agents show none.'
+        ),
+        keywords: searchKeywords([
+          ['components.settings.nativeChat.jobCostsSearchCost', 'cost'],
+          ['components.settings.nativeChat.jobCostsSearchLimit', '5-hour limit'],
+          ['components.settings.nativeChat.jobCostsSearchWeekly', 'weekly limit'],
+          ['components.settings.nativeChat.jobCostsSearchTokens', 'tokens'],
+          ['components.settings.nativeChat.jobCostsSearchWorkers', 'workers']
         ])
       },
       mcpApps: {

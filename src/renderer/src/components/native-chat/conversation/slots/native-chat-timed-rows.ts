@@ -5,7 +5,14 @@ import { timedSlotMessages } from './native-chat-timed-slot-messages'
 import type { NativeChatTranscriptSlot } from './native-chat-transcript-slots'
 import { anchorNativeChatTimedRows } from '../../../../../../shared/native-chat/transcript/native-chat-timed-row-anchors'
 
-export type NativeChatTimedRow = { key: string; at: number; node: React.ReactNode }
+export type NativeChatTimedRow = {
+  key: string
+  at: number
+  node: React.ReactNode
+  /** The turn it closes, by any name its turn key may have: a message queued during that turn is
+   *  dated before its end, so time alone would put the row below it. */
+  closesTurn?: readonly string[]
+}
 
 export type NativeChatTimedRowPlacement = {
   /** Keyed by message id: the rows drawn after that message, oldest first. */
@@ -18,6 +25,21 @@ export type NativeChatTimedRowPlacement = {
 const FIELD = '\u0000'
 const ROW = '\u0001'
 
+function anchorsOf(
+  slots: readonly NativeChatTranscriptSlot[],
+  rows: readonly NativeChatTimedRow[]
+): [key: string, messageId: string | null][] {
+  const closing = rows.flatMap((row): [string, string][] => {
+    const last = slots.findLast(
+      (slot) => slot.kind === 'message' && slot.turnKey && row.closesTurn?.includes(slot.turnKey)
+    )
+    return last?.kind === 'message' ? [[row.key, last.message.id]] : []
+  })
+  const placed = new Set(closing.map(([key]) => key))
+  const dated = rows.filter((row) => !placed.has(row.key))
+  return [...anchorNativeChatTimedRows(timedSlotMessages(slots), dated), ...closing]
+}
+
 /** Stable while no row changes the message it follows, so streaming text does not redraw every row. */
 export function useNativeChatTimedRows(
   slots: readonly NativeChatTranscriptSlot[],
@@ -29,7 +51,7 @@ export function useNativeChatTimedRows(
   const anchors = useMemo(
     () =>
       rows?.length
-        ? anchorNativeChatTimedRows(timedSlotMessages(laidOut), rows)
+        ? anchorsOf(laidOut, rows)
             .map(([key, messageId]) => `${key}${FIELD}${messageId ?? ''}`)
             .join(ROW)
         : '',

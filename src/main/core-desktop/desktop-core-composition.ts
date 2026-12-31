@@ -1,3 +1,4 @@
+import { watchJobCosts } from '../job-costs/watch-job-costs'
 import { sweepOrphanedAgentBrowserSessionsIfPresent } from '../browser/agent-browser/helper-process/sweep-orphaned-sessions'
 import { registerAgentCliConsent } from '../runtime/host-runtime-capabilities'
 import { agentCliAutoUpdate } from '../runtime/construction/runtime-agent-cli-auto-update'
@@ -231,6 +232,7 @@ export async function composeDesktopCore(
       ? undefined
       : createAutomationRunsDailyOutcomeReporter(store)
   })
+  watchJobCosts(runtime)
   configureRuntimeServices(core, runtime, {
     store,
     userDataPath: paths.userData,

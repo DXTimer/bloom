@@ -49,6 +49,8 @@ export type NativeChatGlobalSettings = {
   nativeChatTurnDiffSummary?: boolean
   /** Lines saying how CI went on a pull request the chat opened or pushed to. Absent means on. */
   nativeChatCiResultLines?: boolean
+  /** The line saying what a finished job used. Off only hides it; counting goes on. Absent means on. */
+  nativeChatJobCostLine?: boolean
   /** MCP Apps open under the tool calls that return them; off leaves each a press away. Absent means on. */
   nativeChatMcpApps?: boolean
   /** MCP servers whose apps the person hid: their calls start without the app. */

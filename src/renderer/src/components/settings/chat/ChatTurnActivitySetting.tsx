@@ -34,6 +34,7 @@ export function ChatTurnActivitySetting({
   const turnDiffsShown = nativeChatShowsTurnDiffSummary(settings)
   const openedPullRequestsShown = settings.nativeChatOpenedPullRequests !== false
   const ciResultLinesShown = nativeChatShowsCiResultLines(settings)
+  const jobCostsShown = settings.nativeChatJobCostLine !== false
   return (
     <SettingsGroup id="chat-turn-activity" title={getChatTurnActivityTitle(t)}>
       <SearchableSetting
@@ -78,6 +79,20 @@ export function ChatTurnActivitySetting({
           checked={ciResultLinesShown}
           ariaLabel={entries.ciResultLines.title}
           onChange={() => updateSettings({ nativeChatCiResultLines: !ciResultLinesShown })}
+        />
+      </SearchableSetting>
+      <SearchableSetting
+        {...entries.jobCosts}
+        id={entries.jobCosts.targetSectionId}
+        forceVisible={forceVisible}
+        className="max-w-none"
+      >
+        <SettingsSwitchRow
+          label={entries.jobCosts.title}
+          description={entries.jobCosts.description}
+          checked={jobCostsShown}
+          ariaLabel={entries.jobCosts.title}
+          onChange={() => updateSettings({ nativeChatJobCostLine: !jobCostsShown })}
         />
       </SearchableSetting>
       <SearchableSetting

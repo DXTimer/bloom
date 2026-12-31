@@ -94,6 +94,24 @@ export class BotItemsReads {
     return rows.map((row) => String(row.item_uid))
   }
 
+  /** Items this chat itself changed in that time, newest events first until the time is passed. */
+  touchedByChat(chatId: string, from: number, to: number): string[] {
+    const uids = new Set<string>()
+    for (const row of this.db
+      .prepare(`SELECT item_uid, created_at, json_extract(actor, '$.kind') AS kind,
+        json_extract(actor, '$.chatId') AS chat FROM item_events ORDER BY id DESC`)
+      .iterate()) {
+      const at = Number(row.created_at)
+      if (at < from) {
+        break
+      }
+      if (at <= to && row.kind === 'bot' && row.chat === chatId) {
+        uids.add(String(row.item_uid))
+      }
+    }
+    return [...uids]
+  }
+
   private madeField = (uid: string, path: '$.startedIn' | '$.actsFor'): unknown =>
     this.db
       .prepare(
