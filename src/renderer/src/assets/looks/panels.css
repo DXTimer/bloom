@@ -152,6 +152,13 @@
       opacity: 1;
     }
 
+    @media (forced-colors: active) {
+      &:is(:hover, .is-dragging, :focus-visible) > .panel-drag-handle-band::before {
+        background-color: Highlight;
+        opacity: 1;
+      }
+    }
+
     &.is-vertical > .panel-drag-handle-band::before {
       top: calc(50% - 16px);
       bottom: auto;
