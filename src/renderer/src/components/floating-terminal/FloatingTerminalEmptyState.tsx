@@ -1,9 +1,15 @@
+import { useLayoutEffect, useRef } from 'react'
 import { FileText, Globe, Minus, TerminalSquare } from 'lucide-react'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Button } from '@/components/ui/button'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useTranslate } from '@/i18n/use-translate'
 import { PaneCard } from '@/components/tab-group/panel/PaneCard'
+
+// As studio.css draws the list.
+const STUDIO_ROW = 32
+const STUDIO_LIST_PADDING = 12
+const STUDIO_PANEL_BORDER = 2
 
 type FloatingTerminalEmptyStateProps = {
   onNewTerminal: () => void
@@ -35,6 +41,19 @@ export function FloatingTerminalEmptyState({
   closeShortcut
 }: FloatingTerminalEmptyStateProps): React.JSX.Element {
   const t = useTranslate()
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    // The list lies over the Studio look's panel, which is as high as it.
+    const layout = list.current?.closest<HTMLElement>('.app-layout')
+    const height = (showNewBrowser ? 4 : 3) * STUDIO_ROW + STUDIO_LIST_PADDING + STUDIO_PANEL_BORDER
+    layout?.style.setProperty(
+      '--studio-terminal-empty',
+      `calc(var(--app-header-height) + ${height}px)`
+    )
+    return () => {
+      layout?.style.removeProperty('--studio-terminal-empty')
+    }
+  }, [showNewBrowser])
   return (
     <PaneCard
       className="absolute inset-0"
@@ -45,7 +64,12 @@ export function FloatingTerminalEmptyState({
       data-floating-terminal-shortcut-surface=""
       onPointerDown={onFocusPanel}
     >
-      <div className="flex w-[360px] flex-col items-center gap-1.5" data-floating-terminal-no-drag>
+      <div
+        ref={list}
+        className="flex w-[360px] flex-col items-center gap-1.5"
+        data-floating-terminal-empty-list=""
+        data-floating-terminal-no-drag
+      >
         <Button
           type="button"
           variant="ghost"
@@ -114,6 +138,7 @@ export function FloatingTerminalEmptyState({
           type="button"
           variant="ghost"
           className="grid h-8 w-full grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-3 py-0 text-sm font-normal text-foreground hover:bg-muted/40 hover:text-foreground"
+          data-floating-terminal-minimize=""
           onClick={onClose}
         >
           <Minus className="size-3.5 opacity-90" />

@@ -220,6 +220,41 @@
     display: none;
   }
 
+  /* Nothing open: only the list, on the edges of the header. Its plus and its Minimize are the list
+     itself and the header's arrow. */
+  &[data-studio-terminal='']
+    > [data-floating-terminal-panel]:has([data-floating-terminal-empty-list]) {
+    [data-floating-terminal-drag-handle],
+    [data-floating-terminal-minimize] {
+      display: none;
+    }
+
+    [data-pane-card] {
+      border: 0;
+      justify-content: flex-start;
+      overflow-y: auto;
+      scroll-padding-block: 6px;
+    }
+
+    [data-floating-terminal-empty-list] {
+      width: 100%;
+      flex-shrink: 0;
+      gap: 0;
+      padding: 6px 7px;
+    }
+
+    /* The icon in the middle of the header's, the text on the 40px edge, the keys 16px from the side. */
+    [data-floating-terminal-empty-list] > button {
+      column-gap: 11px;
+      padding: 0 8px 0 5px;
+      font-size: 13px;
+
+      > svg {
+        justify-self: center;
+      }
+    }
+  }
+
   /* No terminal panel on this page: the open terminal waits for it. */
   &[data-studio-terminal='away'] > [data-floating-terminal-panel] {
     display: none !important;
@@ -289,8 +324,13 @@
     }
   }
 
+  /* With nothing open as high as its list, which scrolls when that is over a third of the column. */
+  [data-studio-right] {
+    --studio-terminal-height: min(35%, var(--studio-terminal-empty, 28%));
+  }
+
   [data-studio-terminal-panel] {
-    height: 28%;
+    height: var(--studio-terminal-height);
     transition: height 260ms ease-out;
   }
 
@@ -299,7 +339,7 @@
     anchor-name: --studio-terminal;
     position: absolute;
     width: calc(100% - 2px);
-    height: calc(28% - var(--app-header-height) - 2px);
+    height: calc(var(--studio-terminal-height) - var(--app-header-height) - 2px);
   }
 
   /* Both hang from the header; what slides out at the bottom is cut off. */
