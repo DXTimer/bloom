@@ -13,6 +13,6 @@ export function usePercentText(): (usedPercent: number) => string {
     const percent = getDisplayedUsagePercentage(usedPercent, display)
     return display === 'used'
       ? `${percent}%`
-      : t('studio.usage.left', '{{percent}}% left', { percent })
+      : t('statusBar.usage.left', '{{percent}}% left', { percent })
   }
 }

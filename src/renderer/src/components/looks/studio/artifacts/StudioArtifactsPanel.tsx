@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ChevronDown, GalleryVerticalEnd, Image as ImageIcon, LayoutGrid } from 'lucide-react'
 import {
   nativeChatArtifactKey,
@@ -16,15 +16,32 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { useBodyDrawn } from '../use-body-drawn'
 import { ArtifactGrid } from './ArtifactGrid'
 import { ArtifactOne } from './ArtifactOne'
 import { artifactTitle } from './artifact-labels'
 import { useArtifacts, type ArtifactList } from './use-artifacts'
 import { useFrontChat, type FrontChat } from './use-front-chat'
 
+// As long as the slide in studio.css.
+const SLIDE_MS = 260
+
 /** The older artifact looked at in each place, so a new one or another tab never takes it away. */
 const lookedAt = new Map<string, string>()
+
+/** False once the panel rests folded: then nothing of it is drawn or runs. */
+function useBodyDrawn(folded: boolean): boolean {
+  const [resting, setResting] = useState(folded)
+  useEffect(() => {
+    if (!folded) {
+      setResting(false)
+      return
+    }
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const timer = setTimeout(() => setResting(true), still ? 0 : SLIDE_MS)
+    return () => clearTimeout(timer)
+  }, [folded])
+  return !folded || !resting
+}
 
 function Panel({ chat, list }: { chat: FrontChat; list: ArtifactList }): React.JSX.Element {
   const t = useTranslate()
