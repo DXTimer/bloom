@@ -81,16 +81,16 @@ It makes `Bloom-VERSION-arm64.dmg` from the last commit and puts it, with its SH
 
 How it is put together comes from Orca's own `config/electron-builder.config.cjs`; `dmg/electron-builder.cjs` holds only what makes it Bloom, and `dmg/start.cjs` gives the app its own name and folders.
 
-| Thing       | The Bloom from the DMG                                                                               |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| App ID      | `blood.bloom.app`                                                                                    |
-| Data        | `~/Library/Application Support/blood.bloom.app`; keys and connections in `~/.bloom`                  |
-| Home folder | the person's own, so their shell, git, ssh and signed-in agents work                                 |
-| Shared      | `~/.orca/agent-hooks`: the small scripts in the agents' settings are one set for every Orca on a Mac |
-| Links       | none; `orca://` stays with an installed Orca                                                         |
-| Port, phone | 6749                                                                                                 |
-| Command     | `orca` in its own terminals; Settings can add it as `bloom` for others                               |
-| Updates     | off: it never looks for, fetches or installs an Orca                                                 |
+| Thing       | The Bloom from the DMG                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| App ID      | `blood.bloom.app`                                                                               |
+| Data        | `~/Library/Application Support/blood.bloom.app`; keys and connections in `~/.bloom`             |
+| Home folder | the person's own, so their shell, git, ssh and signed-in agents work                            |
+| Shared      | `~/.orca/agent-hooks`: one set of scripts for every Orca on a Mac; Bloom leaves those of others |
+| Links       | none; `orca://` stays with an installed Orca                                                    |
+| Port, phone | 6749                                                                                            |
+| Command     | `orca` in its own terminals; Settings can add it as `bloom` for others                          |
+| Updates     | off: it never looks for, fetches or installs an Orca                                            |
 
 **Version.** `dmg/version.txt` holds Bloom's own version, three numbers: the first for a big change, the second for something new, the third for repairs. Raise it before each DMG you share. Orca's version stays inside the app, because servers and phones compare it; About shows both.
 
@@ -121,7 +121,7 @@ Keep the file and passwords out of this checkout. This path has not been tried, 
 
 The part for a README of a repository.
 
-> **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.4 or newer. For the agents: Claude Code, Codex or another one, with your own account.
+> **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.5 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 >
 > **Install**
 >
@@ -136,19 +136,25 @@ The part for a README of a repository.
 >
 > **Start.** Four short steps ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
 >
+> **What agents may do.** An agent works on your Mac as you: it can run commands and change files. On a new install agents ask you first, in terminals, chats and bots; the question stands in the chat, and the sidebar shows who waits for you. You can give an agent, or all of them, more freedom in Settings, Agents ("Yolo mode" in the first steps is the same); do that only for projects you trust. An agent that you set up yourself to run without asking may still do so, and a few, such as Pi and Auggie, cannot ask at all; New bot says so before you make one. A new bot does nothing by itself: Look around and Memory upkeep are off until you turn them on in its settings, and its work costs from your own account.
+>
+> **What it changes for your agents.** To see when an agent works, waits or is done, Bloom adds small scripts to the settings of the agents you have, at its first start. For Claude Code these are hooks in `~/.claude/settings.json` (your old file stays beside it as `.bak`), a key in `~/.claude/keybindings.json` and `~/.claude/orca-agent-view.json`; for Codex `~/.codex/hooks.json` and lines in `~/.codex/config.toml`, which also trust the folders you open in Bloom; other agents get the like in their own folder. The scripts themselves stand in `~/.orca/agent-hooks`, which an installed Orca uses too: Bloom adds what is missing there and leaves scripts alone that it did not write. Turn it off in Settings, Agents, Agent status hooks.
+>
 > **What it leaves out.** There is no Orca account in this Bloom, so nothing that needs one: no public links for pages, bots or skills, no bots in Slack, Discord, Linear or GitHub through Orca Cloud, and no reaching your Mac from the phone outside your own Wi-Fi or Tailscale, nor notifications on it. Bloom sends no feedback, crash reports or usage data. It does fetch the list of plugins, rules for reading agents and their newest versions from the internet. The agents themselves talk to their own makers, as in Terminal.
 >
 > **In Terminal.** Bloom's own terminals have the command `orca`. Settings can add it to your other terminals under the name `bloom`.
 >
 > **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS asks steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. Both end when Bloom has an Apple certificate.
 >
-> **Remove.** In Bloom, Settings, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Quit Bloom, move it from Applications to the Trash, and delete these folders; your chats are in the first:
+> **Remove.** In Bloom, Settings, General, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Then choose Quit Completely in the menu Bloom, because a plain Quit leaves your terminals running. Move Bloom from Applications to the Trash, and delete these folders; your chats are in the first:
 >
 > ```sh
 > rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
 > ```
 >
-> Your projects stay where they are; `~/orca` holds the ones made in Bloom.
+> Your projects stay where they are. `~/orca/projects` and `~/orca/workspaces` hold the ones made in Bloom, but also those of an installed Orca: look before you delete anything there.
+>
+> **Questions.** Docs, Changelog, GitHub, Discord and X in the menu Resources belong to Orca. The people there do not know Bloom, so ask about Bloom where you got it.
 >
 > Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
 
@@ -172,6 +178,19 @@ Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean
 - `config/build-plugins/bloom-name-catalogs.ts` applies it to the translations, with the English text as its guide.
 
 What a person or an agent writes is never changed.
+
+## Careful from the start
+
+`BLOOM_FOR_OTHERS=1`, set by `dmg.sh` only, is for people who do not know Bloom yet. Bloom and Bloom Dev are built without it and keep their defaults.
+
+- Agents ask first (`agentPermissionDefault: 'ask'`), also OpenCode and Goose, which run without asking by default.
+- Look around and Memory upkeep of a new bot are off, and New bot says in words what the bot may do.
+- A script in `~/.orca/agent-hooks` that Bloom did not write stays as it is. What Bloom wrote stands in `~/.bloom/agent-hooks-written.json`.
+- The switch for the Bun AOT runtime is gone, because `dmg/start.cjs` turns that off, and the links to Orca's pages say Orca.
+
+**Terminals.** An app without an Apple certificate runs its terminals from itself, and the log says `macOS terminal host fallback`. The separate terminal host has to have the same identity as the app, so that what you allow Bloom in macOS counts in terminals too. Without a certificate an identity is one exact program, so the two can never match. With a certificate the host starts by itself.
+
+**Fonts.** `dmg/FONT-LICENSES.txt` names every font in the app with its licence. A new font belongs there too.
 
 ## Two services of Orca
 

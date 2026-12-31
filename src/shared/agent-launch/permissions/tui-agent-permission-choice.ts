@@ -1,3 +1,4 @@
+import { forOthers } from '../../bloom/bloom-build'
 import { savableChatPermissionModes } from './agent-chat-permission-support'
 import type { AgentChatPermissionMode } from './agent-chat-permission-mode'
 import { isTuiAgent, TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
@@ -56,11 +57,20 @@ export function agentPermissionArgs(agent: TuiAgent, choice: AgentPermissionChoi
   return choice === 'own' ? '' : (ARGS_BY_CHOICE[choice][agent] ?? '')
 }
 
+/** These two run without asking unless told otherwise, and have no flag for it (tried with OpenCode 1.19.6). */
+const ASK_TUI_AGENT_ENV: Partial<Record<TuiAgent, Record<string, string>>> = {
+  goose: { GOOSE_MODE: 'approve' },
+  opencode: { OPENCODE_PERMISSION: '{"edit":"ask","bash":"ask","webfetch":"ask"}' }
+}
+
 /** The environment Orca adds for this choice (Goose's bypass is an env var). */
 export function agentPermissionEnv(
   agent: TuiAgent,
   choice: AgentPermissionChoice
 ): Record<string, string> {
+  if (forOthers && choice === 'ask') {
+    return { ...ASK_TUI_AGENT_ENV[agent] }
+  }
   return choice === 'full-access' ? { ...YOLO_TUI_AGENT_ENV[agent] } : {}
 }
 

@@ -294,11 +294,18 @@ export function withBloomNamesInSource(
   return edits.length > 0 ? applyEdits(code, edits) : null
 }
 
-/** The compiled command line, which Vite does not build: rewrites its files in place. */
+/**
+ * The compiled command line, which Vite does not build: rewrites its files in place. The app loads some of them too,
+ * from folders in out/main; what stands in out/main itself and in its chunks comes from Vite.
+ */
 export function putBloomNamesInCli(outDir: string): void {
   const compared = allComparedTexts()
-  for (const part of ['cli', 'shared']) {
-    for (const file of sourceFiles(join(outDir, part), /\.js$/)) {
+  const main = join(outDir, 'main')
+  const loadedByApp = readdirSync(main, { withFileTypes: true })
+    .filter((each) => each.isDirectory() && each.name !== 'chunks')
+    .map((each) => join(main, each.name))
+  for (const folder of [join(outDir, 'cli'), join(outDir, 'shared'), ...loadedByApp]) {
+    for (const file of sourceFiles(folder, /\.js$/)) {
       const code = readFileSync(file, 'utf8')
       const source = relative(outDir, file).split(sep).join('/')
       const edits = bloomSourceEdits(`src/${source.replace(/\.js$/, '.ts')}`, code, compared)

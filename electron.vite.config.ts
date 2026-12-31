@@ -20,6 +20,7 @@ import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
+import { BLOOM_DEFINES } from './config/build-plugins/bloom-defines'
 import { createBloomNameCatalogsPlugin } from './config/build-plugins/bloom-name-catalogs'
 import { createBloomNameSourcePlugin } from './config/build-plugins/bloom-name-source'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
@@ -59,13 +60,6 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
 
-// The DMG for others leaves out two services of Orca; the owner's own builds keep them (blood/mac/README.md).
-const without = new Set((process.env.BLOOM_WITHOUT ?? '').split(',').filter(Boolean))
-const BLOOM_DEFINES = {
-  BLOOM_FEEDBACK_OFF: JSON.stringify(without.has('feedback')),
-  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(without.has('orca-account')),
-  BLOOM_FOR_OTHERS: JSON.stringify(process.env.BLOOM_FOR_OTHERS === '1')
-}
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
 )('./config/dark-build-switches.cjs')
