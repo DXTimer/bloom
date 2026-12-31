@@ -222,14 +222,13 @@
 
   /* Nothing open: only the list, on the edges of the header. Its plus and its Minimize are the list
      itself and the header's arrow. */
-  &[data-studio-terminal='']
-    > [data-floating-terminal-panel]:has([data-floating-terminal-empty-list]) {
-    [data-floating-terminal-drag-handle],
+  &[data-studio-terminal=''] > [data-floating-terminal-panel] {
+    > * > [data-floating-terminal-drag-handle],
     [data-floating-terminal-minimize] {
       display: none;
     }
 
-    [data-pane-card] {
+    [data-floating-terminal-empty-state] > [data-pane-card] {
       border: 0;
       justify-content: flex-start;
       overflow-y: auto;
