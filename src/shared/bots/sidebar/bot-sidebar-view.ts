@@ -1,6 +1,7 @@
 import type { WorkerRowDisplay } from '../../settings/thread-row-display'
 import type { WorkspaceViewChoice } from '../../workspace-view/workspace-view-options'
 import { botPreviewSignalPriority, type BotPreviewSignal } from './bot-collapsed-preview'
+import { normalizeMainBotChoices, type MainBotChoices } from './bot-sidebar-main-bots'
 
 // Ids and meanings match the projects' Sort by; desktop and phone localize the labels.
 export const BOT_SIDEBAR_SORT_CHOICES = [
@@ -53,6 +54,8 @@ export type BotSidebarView = {
   finishedWorkers: FinishedWorkerFilter
   /** What worker lines show; a display choice, not a filter. */
   workerDisplay: WorkerRowDisplay
+  /** Per server, whether every bot lists or only its main one; a display choice, not a filter. */
+  mainBots: MainBotChoices
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -69,7 +72,8 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
     agentIcon: true,
     timestamp: true,
     status: true
-  }
+  },
+  mainBots: {}
 }
 
 function normalizeWorkerDisplay(value: unknown): WorkerRowDisplay {
@@ -99,7 +103,8 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
     finishedWorkers:
       FINISHED_WORKER_FILTERS.find((filter) => filter === saved.finishedWorkers) ??
       DEFAULT_BOT_SIDEBAR_VIEW.finishedWorkers,
-    workerDisplay: normalizeWorkerDisplay(saved.workerDisplay)
+    workerDisplay: normalizeWorkerDisplay(saved.workerDisplay),
+    mainBots: normalizeMainBotChoices(saved.mainBots)
   }
 }
 
