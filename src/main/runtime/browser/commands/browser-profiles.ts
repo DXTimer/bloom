@@ -125,6 +125,7 @@ export class RuntimeBrowserProfiles {
       throw new BrowserError('browser_no_tab', 'No browser tab open in this worktree')
     }
 
+    browserManager.control.assertNotHeldFromAgent(browserPageId)
     // No-op switches must not tear down/remount the webview.
     const currentProfileId = browserManager.getSessionProfileIdForTab(browserPageId) ?? 'default'
     if (currentProfileId === profile.id) {

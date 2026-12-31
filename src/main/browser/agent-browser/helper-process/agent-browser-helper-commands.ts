@@ -168,7 +168,7 @@ export class AgentBrowserHelperCommands {
     if (agentBrowserResultMintsRefs(translated.result)) {
       const browserPageId = this.host.pages.resolveTabIdSafe(session.webContentsId)
       if (browserPageId) {
-        this.host.refPages.recordRefPage(browserPageId)
+        this.host.refPages.recordRefPage(browserPageId, translated.result)
       }
     }
 

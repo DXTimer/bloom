@@ -6,6 +6,7 @@ import { recordWindowPageAudioMuted } from '../../browser/guest-lifecycle/manage
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 import { replaceFrameMisspelling } from '../../browser/guest-lifecycle/input/browser-guest-context-menu'
 import { registerBrowserSiteDisplayHandlers } from './browser-site-display-ipc'
+import { BROWSER_PERSON_HOLD_CHANNEL } from '../../../shared/browser/automation/browser-agent-activity-contract'
 import type { BrowserViewportOverride } from '../../../shared/browser/workspaces/browser-workspace-types'
 import {
   isBrowserViewportDimension,
@@ -139,6 +140,15 @@ export function registerBrowserGuestViewHandlers(registrar: IpcHandleRegistrar):
       guest.copyImageAt(args.point.x, args.point.y)
       return true
     }
+  )
+
+  registrar.handle(
+    BROWSER_PERSON_HOLD_CHANNEL,
+    (event, args: { browserPageId: unknown; held: unknown }): boolean =>
+      isTrustedBrowserRenderer(event.sender) &&
+      typeof args?.browserPageId === 'string' &&
+      typeof args.held === 'boolean' &&
+      browserManager.control.setPersonHold(args.browserPageId, args.held)
   )
 
   registrar.handle(

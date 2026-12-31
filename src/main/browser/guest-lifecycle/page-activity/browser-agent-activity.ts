@@ -12,7 +12,8 @@ import {
   BROWSER_AGENT_CURSOR_CHANNEL,
   type BrowserAgentActivityEvent,
   type BrowserAgentCursorEvent,
-  type BrowserAgentPointerPoint
+  type BrowserAgentPointerPoint,
+  type BrowserAgentStep
 } from '../../../../shared/browser/automation/browser-agent-activity-contract'
 import {
   getActiveRpcAgentSessionId,
@@ -70,6 +71,8 @@ export class BrowserAgentActivity {
     string,
     Set<(point: BrowserAgentPointerPoint) => void>
   >()
+  /** The chat each page was taken from. */
+  private readonly heldFor = new Map<string, string | undefined>()
   private sequence = 0
   private activitySeq = 0
   private readonly instanceToken = Math.random().toString(36).slice(2, 10)
@@ -82,7 +85,7 @@ export class BrowserAgentActivity {
   }
 
   /** Marks the page as agent-driven for one command; people's relayed input never counts. */
-  beginCommand(browserPageId: string): AgentCommandLease {
+  beginCommand(browserPageId: string, step?: BrowserAgentStep): AgentCommandLease {
     if (!isAgentRpcCaller(getActiveRpcCaller())) {
       return NOT_AN_AGENT
     }
@@ -118,15 +121,44 @@ export class BrowserAgentActivity {
       run: async (execute) => {
         owned.generation += 1
         owned.executing = true
+        this.publishStep(browserPageId, owned, step)
         try {
           return await execute()
         } finally {
           // Settles before the page queue starts its next command, which may be a person's input.
           owned.executing = false
+          this.publishStep(browserPageId, owned, undefined)
           end()
         }
       },
       end
+    }
+  }
+
+  private publishStep(
+    browserPageId: string,
+    page: PageActivity,
+    step: BrowserAgentStep | undefined
+  ): void {
+    if (page.step !== step && this.pages.get(browserPageId) === page) {
+      page.step = step
+      this.publish(browserPageId, true, page)
+    }
+  }
+
+  /** The person took the page or gave it back. Its chat stays named, so the page stays findable. */
+  publishHold(browserPageId: string, held: boolean): void {
+    const page = this.pages.get(browserPageId)
+    if (held && page) {
+      this.heldFor.set(browserPageId, page.agentSessionId)
+    }
+    const agentSessionId = this.heldFor.get(browserPageId)
+    if (held) {
+      this.end(browserPageId)
+      this.publish(browserPageId, false, { agentSessionId }, true)
+    } else {
+      this.heldFor.delete(browserPageId)
+      this.publish(browserPageId, false, { agentSessionId })
     }
   }
 
@@ -309,7 +341,8 @@ export class BrowserAgentActivity {
   private publish(
     browserPageId: string,
     active: boolean,
-    { controller, agentSessionId, activityId }: Partial<PageActivity> = {}
+    { controller, agentSessionId, activityId, step }: Partial<PageActivity> = {},
+    held = false
   ): void {
     const renderer = this.deps.rendererForPage(browserPageId)
     if (renderer && !renderer.isDestroyed()) {
@@ -319,7 +352,9 @@ export class BrowserAgentActivity {
         active,
         ...(controller ? { controllerHostLabel: controller.hostLabel } : {}),
         ...(agentSessionId ? { agentSessionId } : {}),
-        ...(active && activityId ? { activityId } : {})
+        ...(active && activityId ? { activityId } : {}),
+        ...(active && step ? { step } : {}),
+        ...(held ? { held } : {})
       }
       renderer.send(BROWSER_AGENT_ACTIVITY_CHANNEL, event)
     }

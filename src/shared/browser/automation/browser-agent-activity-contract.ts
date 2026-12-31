@@ -6,6 +6,35 @@ export const BROWSER_AGENT_CURSOR_CHANNEL = 'browser:agentCursor'
 export const BROWSER_AGENT_CURSOR_ARRIVED_CHANNEL = 'browser:agentCursorArrived'
 export const BROWSER_AGENT_VIEWPORT_CHANNEL = 'browser:agentViewportApplied'
 
+/** Takes a page from its agent for the person, or gives it back. */
+export const BROWSER_PERSON_HOLD_CHANNEL = 'browser:setPersonHold'
+
+/** What an agent's command does, for a person. It never holds text the agent types. */
+export type BrowserAgentStep = {
+  kind:
+    | 'open'
+    | 'back'
+    | 'forward'
+    | 'reload'
+    | 'click'
+    | 'type'
+    | 'choose'
+    | 'tick'
+    | 'untick'
+    | 'press'
+    | 'scroll'
+    | 'point'
+    | 'drag'
+    | 'upload'
+    | 'download'
+    | 'look'
+    | 'read'
+    | 'wait'
+    | 'work'
+  /** The label of the element, the site that opens, or the name of the key. */
+  target?: string
+}
+
 export type BrowserAgentActivityEvent = {
   browserPageId: string
   worktreeId: string | null
@@ -16,6 +45,10 @@ export type BrowserAgentActivityEvent = {
   agentSessionId?: string
   /** Host-scoped activity identifier for this active window; absent when inactive or from older hosts. */
   activityId?: string
+  /** The command that runs now; absent while none does. */
+  step?: BrowserAgentStep
+  /** The person took the page over: the agent's commands wait until they give it back. */
+  held?: true
 }
 
 /** Where the agent is about to act, in the page's CSS px. */
