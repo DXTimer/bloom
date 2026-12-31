@@ -1,6 +1,7 @@
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
 import { subscribeAppStoreKeys, useAppStoreKey } from '@/store/use-app-store-keys'
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { BrowserInWindowContext } from './browser-in-window-context'
 import { useAppStore } from '@/store/index'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { isClientHostedBrowserPageHandle } from '@/store/slices/browser/hosts/browser-host-state'
@@ -43,14 +44,11 @@ export default function BrowserPane({
   browserTab,
   isActive,
   isWorktreeActive = true,
-  inWindow = false,
   chromeShortcutScope
 }: {
   browserTab: BrowserWorkspaceState
   isActive: boolean
   isWorktreeActive?: boolean
-  /** Drawn in the window over a chat, which has controls of its own. */
-  inWindow?: boolean
   chromeShortcutScope?: BrowserChromeShortcutScope
 }): React.JSX.Element {
   const resolvedChromeShortcutScope = chromeShortcutScope ?? (isActive ? 'focused' : 'inactive')
@@ -113,6 +111,7 @@ export default function BrowserPane({
     }
   }, [inferredRuntimeEnvironmentId, browserPages, runtimeEnvironmentActive])
 
+  const inWindow = useContext(BrowserInWindowContext)
   const localBrowserPageVisible =
     isActive && activeBrowserPage !== null && !runtimeEnvironmentActive
   useContextualTour('browser', localBrowserPageVisible && !inWindow, 'browser_visible')

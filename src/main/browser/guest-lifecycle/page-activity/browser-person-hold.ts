@@ -105,8 +105,12 @@ export class BrowserPersonHold {
   /** Admits an agent's command on a free page. The signal aborts when the person takes the page. */
   begin(browserTabId: string, actsOnPage: boolean): AbortSignal {
     this.assertFree(browserTabId)
-    if (this.unseen.delete(browserTabId) && actsOnPage) {
-      throw givenBack()
+    if (this.unseen.has(browserTabId)) {
+      // Until it looks: element refs from before can name other elements now.
+      if (actsOnPage) {
+        throw givenBack()
+      }
+      this.unseen.delete(browserTabId)
     }
     let takeover = this.takeovers.get(browserTabId)
     if (!takeover) {

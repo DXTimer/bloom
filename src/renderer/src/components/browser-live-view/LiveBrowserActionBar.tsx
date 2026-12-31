@@ -49,7 +49,9 @@ export function LiveBrowserActionBar({
     : active
       ? stepShown && live.step
         ? liveBrowserStepWords(t, live.step)
-        : t('components.browserLiveView.thinking', 'Deciding what to do next')
+        : working
+          ? t('components.browserLiveView.thinking', 'Deciding what to do next')
+          : t('components.browserLiveView.idle', 'The agent is not using this page now')
       : t('components.browserLiveView.idle', 'The agent is not using this page now')
   const setHeld = (next: boolean): void => {
     void window.api.browser.setPersonHold?.({ browserPageId: pageId, held: next }).then((done) => {

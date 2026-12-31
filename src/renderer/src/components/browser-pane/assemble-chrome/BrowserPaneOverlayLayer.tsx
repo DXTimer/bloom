@@ -14,6 +14,7 @@ import { resolveBrowserWorkspaceOwner } from '@/lib/browser/workspace/browser-wo
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { Tab, TabGroup } from '../../../../../shared/workspace-layout/tab-groups/tab-types'
 import BrowserPane from './browser-workspace-pane'
+import { BrowserInWindowContext } from './browser-in-window-context'
 import {
   DeferredBrowserContent,
   DeferredBrowserWorkspace,
@@ -161,13 +162,14 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
           <div ref={setSlotViewportRef} className="absolute inset-0 flex min-h-0 flex-col" />
           <BrowserExtensionSidePanelDock workspace={browserTab} isPaintable={isPaintable} />
           <DeferredBrowserWorkspace mountEligible={isPaintable} retainMounted={isWorktreeActive}>
-            <BrowserPane
-              browserTab={browserTab}
-              isWorktreeActive={isWorktreeActive}
-              isActive={isShown}
-              inWindow={windowAnchor !== null}
-              chromeShortcutScope={windowAnchor ? 'inactive' : chromeShortcutScope}
-            />
+            <BrowserInWindowContext value={windowAnchor !== null}>
+              <BrowserPane
+                browserTab={browserTab}
+                isWorktreeActive={isWorktreeActive}
+                isActive={isShown}
+                chromeShortcutScope={windowAnchor ? 'inactive' : chromeShortcutScope}
+              />
+            </BrowserInWindowContext>
           </DeferredBrowserWorkspace>
         </div>
         {isActive ? <LiveBrowserSplitBar pageId={browserTab.activePageId ?? null} /> : null}

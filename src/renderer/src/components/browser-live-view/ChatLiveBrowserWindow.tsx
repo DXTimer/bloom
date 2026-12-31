@@ -80,7 +80,7 @@ function OpenWindow({
     const root = marker.current?.closest('[data-native-chat-root]')
     setLiveBrowserWindow(sessionId, view && { view, pageId: shown.pageId })
     if (refocus) {
-      requestAnimationFrame(() =>
+      window.setTimeout(() =>
         root
           ?.querySelector<HTMLElement>('[data-live-browser-label]')
           ?.focus({ preventScroll: true })

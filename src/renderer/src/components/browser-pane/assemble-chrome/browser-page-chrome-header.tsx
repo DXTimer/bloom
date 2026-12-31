@@ -1,3 +1,5 @@
+import { useContext } from 'react'
+import { BrowserInWindowContext } from './browser-in-window-context'
 import type { MutableRefObject, RefObject } from 'react'
 import { CollapsePresence } from '@/components/ui/collapse'
 import type { BrowserPage as BrowserPageState } from '../../../../../shared/browser/workspaces/browser-workspace-types'
@@ -75,6 +77,8 @@ export function BrowserPageChromeHeader({
   setResourceNotice: (notice: string | BrowserResourceNotice | null) => void
 }): React.JSX.Element {
   const { visibleDownloads } = nav
+  // Its hints and menus would open from a toolbar nobody sees.
+  const inWindow = useContext(BrowserInWindowContext)
 
   return (
     <div ref={chromeHeaderRef} className="pointer-events-auto shrink-0">
@@ -85,7 +89,7 @@ export function BrowserPageChromeHeader({
           worktreeId={worktreeId}
           sessionProfileId={sessionProfileId}
           viewportPresetId={browserTab.viewportPresetId ?? null}
-          isActive={isActive}
+          isActive={isActive && !inWindow}
           canGoBack={browserTab.canGoBack}
           canGoForward={browserTab.canGoForward}
           convertedFrom={browserTab.convertedFrom ?? null}

@@ -1,7 +1,8 @@
 import { useBrowserCertificateFailure } from '../navigate/use-browser-certificate-failure'
 import { useWebviewInputLock } from '../host-guest/input/use-webview-input-lock'
 import { useBrowserPageAnnotateTools } from '../annotate/palette/use-browser-page-annotate-tools'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BrowserInWindowContext } from './browser-in-window-context'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/class-names'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
@@ -132,10 +133,11 @@ export function BrowserPagePane({
 
   const zoom = useBrowserPageZoomFeedback(browserTab.id)
   // Why: presets, agent viewports and remote viewers override the guest's metrics, so the box no longer is its viewport.
+  const inWindow = useContext(BrowserInWindowContext)
   const hasFixedViewport = useHasFixedPageViewport(browserTab.id, browserTab.viewportPresetId)
   useBrowserPageViewportSizeFeedback(
     pageViewport?.content ?? null,
-    isActive && !hasFixedViewport && !isMobileDriven && !isRemotelyViewed,
+    isActive && !inWindow && !hasFixedViewport && !isMobileDriven && !isRemotelyViewed,
     webviewRef,
     zoom
   )
