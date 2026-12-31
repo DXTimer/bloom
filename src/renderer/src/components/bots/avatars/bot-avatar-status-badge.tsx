@@ -21,6 +21,8 @@ import type { UsageLimitStopBadgeTip } from '../core/BotUsageLimitMark'
 
 // Drawn as 12px icons; every other status is an 8px dot.
 const ICON_STATUSES = new Set<WorktreeStatus | null>([
+  'failed',
+  'interrupted',
   'monitoring',
   'permission',
   'unconfirmed',
@@ -145,6 +147,8 @@ export function BotAvatarStatusBadge({
       <Moon className="size-3 text-muted-foreground" />
     ) : status === 'working' ? (
       <AgentWorkingSpinner size={10} />
+    ) : status === 'inactive' ? (
+      <span className="size-2 rounded-full bg-muted-foreground/40" />
     ) : (
       <StatusIndicator status={status} showTooltip={false} />
     )

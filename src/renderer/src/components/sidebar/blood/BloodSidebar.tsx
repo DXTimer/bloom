@@ -1,5 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
+import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { unifiedSidebarView, type UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -32,6 +33,9 @@ export default function BloodSidebar({ covered }: { covered: boolean }): React.J
   const view = useMemo(() => unifiedSidebarView(settings), [settings])
   return actions && view ? <Blood actions={actions} view={view} covered={covered} /> : null
 }
+
+/** Where the texts of the rows start, behind their signs. */
+const SIGN_END = 40
 
 const ROW_MENU = {
   thread: BLOOD_TOLD.rowMenu,
@@ -83,6 +87,12 @@ function Blood({
     [host, sessions.height]
   )
 
+  const [bell, setBell] = useState({ attention: 0, summary: '' })
+  const onBell = useCallback(
+    (attention: number, summary: string) => setBell({ attention, summary }),
+    []
+  )
+
   const t = useTranslate()
   const feed = useMemo(() => {
     const words = { ...shown.feed.words, threads: t('studio.projects', 'Projects') }
@@ -96,9 +106,10 @@ function Blood({
       },
       bots: botRows.feed,
       sessions: sessions.feed,
+      attention: bell.attention > 0 ? String(bell.attention) : '',
       words
     }
-  }, [shown, botRows, sessions.feed, t])
+  }, [shown, botRows, sessions.feed, bell.attention, t])
   const openMenu = (told: BloodTold, x: number, y: number): boolean => {
     const subject = bots.current?.menuOf(told) ?? menuOf(told)
     if (subject) {
@@ -145,7 +156,6 @@ function Blood({
     return () => canvas?.removeEventListener('wheel', onWheel)
   }, [handle])
 
-  const [bell, setBell] = useState<HTMLSpanElement | null>(null)
   const bellId = useId()
   const onKeyDown = useBloodArrowKeys({ mirror, controls, handle, names: feed.words })
 
@@ -200,17 +210,34 @@ function Blood({
     const item = row.kind === 'bot' ? feed.bots.items[row.at] : undefined
     return item && item.kind !== 'bot' ? item.open : undefined
   }
+  const needsYou = (count: string): string => count && `${feed.words.needsYou}: ${count}`
+  /** A folded project's sign in words. */
+  const headingState = (at: number): string => {
+    const heading = feed.rows.find((each) => each.kind === 'heading' && each.at === at)
+    return heading?.kind === 'heading' && heading.folded && heading.mark
+      ? {
+          working: t('dashboardPopout.bucket.working', 'Working'),
+          needsYou: feed.words.needsYou,
+          failed: feed.words.failed,
+          done: feed.words.done
+        }[heading.mark]
+      : ''
+  }
   const nameOf = ({ name, row: subject }: BloodControl): string => {
     if (!subject) {
       return name
     }
     if (subject.kind === 'bot') {
       const bot = feed.bots.items[subject.at]
-      return bot ? [bot.name, bot.line, bot.age].filter(Boolean).join(', ') : ''
+      return bot
+        ? [bot.name, bot.line, needsYou(bot.needs), bot.age].filter(Boolean).join(', ')
+        : ''
     }
     if (subject.kind === 'line') {
       const line = lineAt(subject.at)
-      return line ? [line.title, line.needs, line.value].filter(Boolean).join(', ') : ''
+      return line
+        ? [line.title, line.state, needsYou(line.needs), line.value].filter(Boolean).join(', ')
+        : ''
     }
     if (subject.kind === 'session') {
       const session = feed.sessions.items[subject.at]
@@ -219,12 +246,30 @@ function Blood({
         : ''
     }
     if (subject.kind === 'project') {
-      return shown.feed.projects[subject.at]?.name ?? ''
+      return [shown.feed.projects[subject.at]?.name, headingState(subject.at)]
+        .filter(Boolean)
+        .join(', ')
     }
     const row = shown.feed.threads[subject.at]
-    const { words } = shown.feed
-    const state = row?.mark === 'needsYou' || row?.mark === 'failed' ? words[row.mark] : ''
+    const thread = shown.threads[subject.at]
+    const state = row?.mark && thread ? threadAgentStateLabel(thread, t) : ''
     return row ? [row.title, state, row.workspace, row.time].filter(Boolean).join(', ') : ''
+  }
+
+  /** A sign in words, where no hover card says it. */
+  const tipAt = ({ clientX, clientY, currentTarget }: React.PointerEvent): string => {
+    const box = currentTarget.getBoundingClientRect()
+    const [x, y] = [clientX - box.left, clientY - box.top]
+    const inside = ({ rect: [left, top, width, height] }: BloodControl): boolean =>
+      x >= left && x < left + width && y >= top && y < top + height
+    if (controls.some((control) => isBell(control) && inside(control))) {
+      return [feed.words.bell, bell.summary].filter(Boolean).join(' · ')
+    }
+    const row = controls.findLast((control) => control.row && inside(control))?.row
+    if (row?.kind === 'session') {
+      return x < SIGN_END && feed.sessions.items[row.at]?.mark ? sessions.stateOf(row.at) : ''
+    }
+    return row?.kind === 'project' ? headingState(row.at) : ''
   }
 
   return (
@@ -249,6 +294,10 @@ function Blood({
           handle.current?.send(BLOOD_EVENT.move, event.clientX, event.clientY)
           const row = handle.current?.bare(event.clientX, event.clientY)
           cards.current?.over(row ?? null, event)
+          const tip = tipAt(event)
+          if (event.currentTarget.title !== tip) {
+            event.currentTarget.title = tip
+          }
         }}
         onPointerLeave={(event) => {
           handle.current?.leave()
@@ -342,7 +391,9 @@ function Blood({
             }}
           >
             {isBell(control) ? (
-              <span ref={setBell} id={bellId} className="absolute inset-0" />
+              <span id={bellId} className="sr-only">
+                {bell.summary}
+              </span>
             ) : null}
           </button>
         ))}
@@ -356,7 +407,7 @@ function Blood({
         botTrigger={(control) => bots.current?.cardTrigger(control) ?? null}
         onLeft={() => bots.current?.left()}
       />
-      {covered ? null : <BloodBellMark target={bell} />}
+      {covered ? null : <BloodBellMark onBell={onBell} />}
       <BloodBots
         ref={bots}
         look={look}

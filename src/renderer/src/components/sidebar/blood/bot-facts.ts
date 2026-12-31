@@ -25,6 +25,8 @@ export type LineFacts = FeedFold & {
   value: string
   loud: boolean
   needs: string
+  /** Its signs in words, for who does not see them. */
+  state: string
   marks: LineMark[]
   /** What stands at its end, from there on. */
   endMarks: LineMark[]

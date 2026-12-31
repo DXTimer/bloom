@@ -69,12 +69,8 @@ export function useLooking(
   }
 }
 
-/** Suggestions newer than the owner had seen when this panel opened, marked seen only while shown. */
-function useNewSuggestions(
-  bot: Bot,
-  upNext: BotUpNext,
-  shown: boolean
-): { newCount: number; seenWhenOpened: number } {
+/** How many suggestions are newer than the owner had seen when this panel opened, marked seen only while shown. */
+function useNewSuggestions(bot: Bot, upNext: BotUpNext, shown: boolean): number {
   const { state, items } = upNext
   const [seenWhenOpened] = useState(state.seenAt)
   const hostUnseen = items.some((item) => item.createdAt > state.seenAt)
@@ -84,10 +80,7 @@ function useNewSuggestions(
       void markBotUpNextSeen({ hostId, id })
     }
   }, [hostId, id, hostUnseen, items, shown])
-  return {
-    newCount: items.filter((item) => item.createdAt > seenWhenOpened).length,
-    seenWhenOpened
-  }
+  return items.filter((item) => item.createdAt > seenWhenOpened).length
 }
 
 /** The header's Look now: a spinner while looking (it opens the steps when there are some), else a
@@ -148,15 +141,7 @@ const REVEALED_POINTER =
 const ROW_ACTIONS_CLASS_NAME =
   "flex shrink-0 items-center self-stretch pr-1.5 pl-1 can-hover:pointer-events-none can-hover:absolute can-hover:inset-y-0 can-hover:right-0 can-hover:rounded-r-sm can-hover:bg-accent can-hover:text-accent-foreground can-hover:opacity-0 can-hover:transition-opacity can-hover:before:absolute can-hover:before:inset-y-0 can-hover:before:right-full can-hover:before:w-6 can-hover:before:bg-linear-to-r can-hover:before:from-transparent can-hover:before:to-accent group-hover/upnext:opacity-100 [[class~='group/upnext']:has(:focus-visible)_&]:opacity-100"
 
-function UpNextRow({
-  bot,
-  item,
-  unseen
-}: {
-  bot: Bot
-  item: Suggestion
-  unseen: boolean
-}): React.JSX.Element {
+function UpNextRow({ bot, item }: { bot: Bot; item: Suggestion }): React.JSX.Element {
   const t = useTranslate()
   const Icon = item.source ? SOURCE_ICONS[item.source] : null
   const link = item.link
@@ -241,9 +226,6 @@ function UpNextRow({
               </span>
             ) : null}
           </span>
-          {unseen ? (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground" />
-          ) : null}
         </button>
       </BotRowHoverCard>
       <span className={ROW_ACTIONS_CLASS_NAME}>
@@ -283,7 +265,7 @@ export function BotUpNextSection({
   const fold = useBotPanelFold(bot.id, 'suggestions')
   // Folded, they stay unseen until opened (the sidebar doesn't count them).
   const { open } = fold
-  const { newCount, seenWhenOpened } = useNewSuggestions(bot, upNext, open)
+  const newCount = useNewSuggestions(bot, upNext, open)
   if (items.length === 0 && !looking) {
     return null
   }
@@ -330,7 +312,7 @@ export function BotUpNextSection({
     >
       {runSessionId && stepsOpen ? <BotLookSteps bot={bot} sessionId={runSessionId} /> : null}
       {items.map((item) => (
-        <UpNextRow key={item.id} bot={bot} item={item} unseen={item.createdAt > seenWhenOpened} />
+        <UpNextRow key={item.id} bot={bot} item={item} />
       ))}
     </BotPanelSection>
   )

@@ -48,7 +48,6 @@ export function ResourceUsagePopoverPanel({
     memoryUnavailable,
     serverEnvironmentId,
     serverProblem,
-    spaceScanReady,
     unifiedRepos,
     teammateRows,
     orphanCount,
@@ -106,8 +105,6 @@ export function ResourceUsagePopoverPanel({
                 <span className="rounded-full bg-status-warning-background px-1.5 py-0.5 text-[10px] leading-none font-semibold text-status-warning-text tabular-nums">
                   {orphanCount}
                 </span>
-              ) : spaceScanReady ? (
-                <span className="size-1.5 rounded-full bg-theme-accent" aria-hidden />
               ) : null}
             </TabsTrigger>
           </TabsList>

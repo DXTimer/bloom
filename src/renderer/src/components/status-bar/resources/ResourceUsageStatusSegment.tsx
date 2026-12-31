@@ -36,7 +36,6 @@ export const ResourceUsageStatusSegment = React.memo(
       pinned,
       setPinned,
       killConfirm,
-      spaceScanReady,
       recordFeatureInteraction,
       orphanCount,
       triggerSessionCount,
@@ -77,7 +76,6 @@ export const ResourceUsageStatusSegment = React.memo(
         <ResourceUsageStatusTrigger
           daemonUnreachable={daemonUnreachable}
           resourceManagerAriaLabel={resourceManagerAriaLabel}
-          spaceScanReady={spaceScanReady}
           commitToneClass={commitToneClass}
           triggerSessionCount={triggerSessionCount}
           orphanCount={orphanCount}

@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { threadAgentStateLabel } from '@/components/activity/threads/activity-thread-presentation'
-import { threadTone } from '@/components/looks/studio/thread-tone'
 import { useRecentSessions } from '@/components/looks/studio/use-recent-sessions'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -9,7 +8,8 @@ import { appStoreActions } from '@/store/actions'
 import { RECENT_SESSIONS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import { threadListTitle } from '../threads/unified/thread-list-title'
 import type { UnifiedThreadActions } from '../threads/unified/unified-threads-store'
-import type { FeedSessions } from './blood-feed'
+import { threadMark } from '../threads/unified/thread-mark'
+import { feedMark, type FeedSessions } from './blood-feed'
 import { BLOOD_TOLD, type BloodTold } from './blood-surface'
 
 /** From blood/sidebar/sidebar.blood: a header, a row, and the room under the last one. */
@@ -22,7 +22,7 @@ export function useBloodSessions(actions: UnifiedThreadActions): {
   feed: FeedSessions
   /** The room it takes; the low-window rule in studio.css adds it. */
   height: number
-  /** What a row's dot means, in words. */
+  /** What a row's sign means, in words. */
   stateOf: (at: number) => string
   /** Whether the click was for a session. */
   answer: (told: BloodTold) => boolean
@@ -37,7 +37,7 @@ export function useBloodSessions(actions: UnifiedThreadActions): {
       items: recent.map((thread) => ({
         title: threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat'),
         time: formatUiShortTimeAgo(thread.latestTimestamp, locale, now),
-        tone: threadTone(thread),
+        mark: feedMark(threadMark(thread)),
         active: thread.paneKey === frontKey
       }))
     }),

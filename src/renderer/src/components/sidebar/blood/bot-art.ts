@@ -50,7 +50,6 @@ export type LineMark =
       /** The small box around an SSH host that can be connected. */
       box?: 'quiet' | 'failed'
     }
-  | { kind: 'dot'; x: number; size: number; ink: string }
   | { kind: 'chat'; icon: string; x: number; live: string }
   | { kind: 'project'; x: number; look: RepoMarkAppearance }
 

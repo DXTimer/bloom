@@ -1,5 +1,5 @@
 import React from 'react'
-import { Activity } from 'lucide-react'
+import { Activity, Check, CircleAlert, CircleStop } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
@@ -64,7 +64,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
         {...rest}
       >
-        <span className="block size-1.5 rounded-full bg-red-500" />
+        <CircleAlert className="size-3 text-destructive" aria-hidden="true" />
       </span>
     )
   } else if (status === 'interrupted') {
@@ -74,7 +74,7 @@ const StatusIndicator = React.memo(function StatusIndicator({
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
         {...rest}
       >
-        <span className="block size-1.5 rounded-full bg-muted-foreground" />
+        <CircleStop className="size-3 text-muted-foreground/75" aria-hidden="true" />
       </span>
     )
   } else if (status === 'unconfirmed') {
@@ -102,15 +102,10 @@ const StatusIndicator = React.memo(function StatusIndicator({
         className={cn('inline-flex h-3 w-3 shrink-0 items-center justify-center', className)}
         {...rest}
       >
-        <span
-          className={cn(
-            'block size-2 rounded-full',
-            status === 'done' || status === 'active'
-              ? // Quiet active terminals share the completed-session dot.
-                'bg-emerald-500'
-              : 'bg-neutral-500/40'
-          )}
-        />
+        {/* A quiet terminal has no sign; its empty box keeps the titles on one edge. */}
+        {status === 'done' ? (
+          <Check className="size-3 text-muted-foreground" aria-hidden="true" />
+        ) : null}
       </span>
     )
   }

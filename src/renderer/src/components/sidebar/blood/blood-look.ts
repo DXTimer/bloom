@@ -13,8 +13,6 @@ const COLORS = {
   settled: ['color-mix(in srgb, var(--foreground) 25%, var(--muted-foreground))'],
   muted: ['var(--muted-foreground)'],
   destructive: ['var(--destructive)'],
-  doneDot: ['var(--agent-done)'],
-  working: ['var(--agent-working)'],
   question: ['var(--agent-question)'],
   questionText: ['var(--agent-question-text)'],
   // main.css, the [data-worktree-card-v2] rules

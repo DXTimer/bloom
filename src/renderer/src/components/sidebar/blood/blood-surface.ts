@@ -218,6 +218,7 @@ export async function openBloodSurface(width: number, height: number): Promise<B
         news.length === 0 &&
         front === feed.front &&
         fed?.open === feed.open &&
+        fed.attention === feed.attention &&
         fed.detailed === feed.detailed
       fed = feed
       if (same) {

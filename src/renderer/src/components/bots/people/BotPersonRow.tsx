@@ -141,11 +141,9 @@ export function PersonRow({
       trailing={
         <>
           {fresh ? (
-            <span
-              role="img"
-              aria-label={t('bots.people.newSinceLooked', 'New since you looked')}
-              className="size-1.5 shrink-0 rounded-full bg-foreground"
-            />
+            <span className="sr-only">
+              {t('bots.people.newSinceLooked', 'New since you looked')}
+            </span>
           ) : null}
           {changedAt > 0 ? (
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

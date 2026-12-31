@@ -123,32 +123,28 @@ export function createBotFigures(brushes: BotBrushes) {
           ? ['question', 'var(--agent-question)']
           : status === 'unconfirmed'
             ? ['dashed', 'var(--color-amber-500)']
-            : ['', '']
+            : status === 'failed'
+              ? ['failed', 'var(--destructive)']
+              : status === 'interrupted'
+                ? ['stopped', 'var(--muted-foreground)']
+                : ['', '']
     // The turning ring is Blood's.
     hole(context, x, y, name || status === 'working' ? 8 : 6)
     if (name) {
       icon(context, name, color, { x: x - 6, y: y - 6, size: 12 })
-    } else if (status === 'failed') {
-      disc(context, x, y, 3, 'var(--color-red-500)')
-    } else if (status === 'interrupted') {
-      disc(context, x, y, 3, 'var(--muted-foreground)')
     } else if (status === 'inactive') {
       disc(context, x, y, 4, 'color-mix(in srgb, var(--color-neutral-500) 40%, transparent)')
     }
   }
   const mark = (context: Context, one: LineMark, middle: number): void => {
-    if (one.kind === 'dot') {
-      disc(context, one.x + one.size / 2, middle, one.size / 2, one.ink)
-      return
-    }
     if (one.kind === 'chat') {
       const box = { x: one.x, y: middle - 6, size: 12 }
       icon(context, one.icon, 'var(--muted-foreground)', box)
       if (one.live) {
         const [x, y] = [box.x + 11.5, box.y + 11.5]
-        hole(context, x, y, 4.5)
+        hole(context, x, y, one.live === 'needs-you' ? 5.5 : 4.5)
         if (one.live === 'needs-you') {
-          disc(context, x, y, 3.5, 'var(--agent-question)')
+          icon(context, 'question', 'var(--agent-question)', { x: x - 4.5, y: y - 4.5, size: 9 })
         }
       }
       return

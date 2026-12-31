@@ -7,17 +7,6 @@ import { threadMarkWords } from './thread-mark-words'
 
 export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Element {
   const t = useTranslate()
-  // Only an unread finish has a mark.
-  if (mark === 'unread' || mark === 'done') {
-    return (
-      <span
-        aria-label={t('sidebar.cardSlot.unread', 'Unread result')}
-        className="flex size-3.5 items-center justify-center"
-      >
-        <span className="size-2 rounded-full bg-agent-done" />
-      </span>
-    )
-  }
   if (mark === 'failed' || mark === 'limited') {
     return (
       <span aria-label={threadMarkWords(mark, t)?.[0]}>
@@ -27,5 +16,5 @@ export function ThreadMarkGlyph({ mark }: { mark: ThreadMark }): React.JSX.Eleme
       </span>
     )
   }
-  return <AgentStateDot state={mark} size="lg" title={null} />
+  return <AgentStateDot state={mark} size="lg" unread={mark === 'done'} title={null} />
 }

@@ -1,4 +1,5 @@
 import React from 'react'
+import { AgentStateDot } from '@/components/agent/status/AgentStateDot'
 import { cn } from '@/lib/class-names'
 import type { AutomationRunStatus } from '../../../../../shared/automations/history/automation-run'
 import { useTranslate } from '@/i18n/use-translate'
@@ -27,6 +28,25 @@ export function AutomationRunStatusDot({
         className
       )}
     />
+  )
+}
+
+const SIGNS = { failed: 'failed', succeeded: 'done', running: 'working' } as const
+
+/** A run's outcome where no word may stand beside it. */
+export function AutomationRunStatusSign({
+  status
+}: {
+  status: AutomationRunStatus
+}): React.JSX.Element {
+  const t = useTranslate()
+  const tone = getToneForAutomationRunStatus(status)
+  return tone === 'failed' || tone === 'succeeded' || tone === 'running' ? (
+    <AgentStateDot state={SIGNS[tone]} size="md" title={getAutomationRunStatusLabel(status, t)} />
+  ) : (
+    <span className="flex size-3 shrink-0 items-center justify-center">
+      <AutomationRunStatusDot status={status} />
+    </span>
   )
 }
 

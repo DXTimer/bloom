@@ -1,5 +1,5 @@
 import React from 'react'
-import { Activity, Check, CircleCheck, CircleDashed, CircleStop } from 'lucide-react'
+import { Activity, Check, CircleAlert, CircleDashed, CircleStop } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { agentStateLabel } from '@/lib/agent-status/presentation/agent-state-label'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,15 +16,15 @@ import {
 } from '@/components/agent/status/StateIndicatorTooltip'
 import type { AgentListStatus } from '../../../../../shared/agent-status/presentation/agent-list-status'
 
-// Share state glyphs across agent surfaces. Keep the agent identity icon separate; completion uses a check while sidebar StatusIndicator uses an emerald dot/tooltip.
+// The one sign per state (docs/STYLEGUIDE.md, "Signs for states"), shared with StatusIndicator and drawn by Blood too.
 
 export type AgentDotState = AgentListStatus
 
 // The ring fills the box like the check and question glyphs; smaller it read as a blob.
 const SIZES = {
-  sm: { box: 'h-2.5 w-2.5', inner: 'size-1.5', spinnerPx: 10, icon: 'size-2.5' },
-  md: { box: 'h-3 w-3', inner: 'size-2', spinnerPx: 12, icon: 'size-3' },
-  lg: { box: 'h-3.5 w-3.5', inner: 'size-2', spinnerPx: 12, icon: 'size-3.5' }
+  sm: { box: 'h-2.5 w-2.5', spinnerPx: 10, icon: 'size-2.5' },
+  md: { box: 'h-3 w-3', spinnerPx: 12, icon: 'size-3' },
+  lg: { box: 'h-3.5 w-3.5', spinnerPx: 12, icon: 'size-3.5' }
 }
 
 type Props = {
@@ -36,7 +36,7 @@ type Props = {
   tooltipSide?: StateIndicatorTooltipSide
   /** Program-reported 0–100; live states then draw a filling ring instead of the spinner/glyph. */
   progress?: number
-  /** Unread completion uses an emerald CircleCheck and announces unread; read completions settle to a neutral Check. */
+  /** Said to screen readers and in the tooltip; the check looks the same. */
   unread?: boolean
 }
 
@@ -79,7 +79,7 @@ export const AgentStateDot = React.memo(function AgentStateDot({
   unread = false
 }: Props): React.JSX.Element {
   const t = useTranslate()
-  const { box, inner, spinnerPx, icon } = SIZES[size]
+  const { box, spinnerPx, icon } = SIZES[size]
   const ring = progressRing(state, progress)
   const announceUnread = unread && state === 'done'
   // Pass t: React Compiler caches these on their inputs, so module translate() would keep the old language.
@@ -123,17 +123,12 @@ export const AgentStateDot = React.memo(function AgentStateDot({
       </span>
     )
   } else if (state === 'done') {
-    // Unread completions stand out in emerald; read completions settle quietly.
     indicator = (
       <span
         className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
         aria-label={label}
       >
-        {unread ? (
-          <CircleCheck className={cn('text-emerald-500', icon)} aria-hidden="true" />
-        ) : (
-          <Check className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
-        )}
+        <Check className={cn('text-muted-foreground', icon)} aria-hidden="true" />
       </span>
     )
   } else if (state === 'interrupted') {
@@ -166,23 +161,18 @@ export const AgentStateDot = React.memo(function AgentStateDot({
         <AgentQuestionIcon className={icon} />
       </span>
     )
-  } else {
+  } else if (state === 'failed') {
     indicator = (
       <span
         className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
         aria-label={stateLabel}
       >
-        <span
-          className={cn(
-            'block rounded-full',
-            inner,
-            state === 'failed'
-              ? 'bg-destructive'
-              : 'border border-muted-foreground/60 bg-transparent'
-          )}
-        />
+        <CircleAlert className={cn('text-destructive', icon)} aria-hidden="true" />
       </span>
     )
+  } else {
+    // Idle has no sign; its empty box keeps the texts of a list on one edge.
+    return <span aria-hidden className={cn('inline-block shrink-0', box, className)} />
   }
 
   return (

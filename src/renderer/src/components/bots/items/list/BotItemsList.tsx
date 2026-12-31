@@ -341,7 +341,6 @@ function BotItemGroup({
       stale={id === 'stale'}
       snoozed={id === 'snoozed'}
       snoozing={snoozing}
-      unseen={isBotItemUnseen(item, owner.seenOf(item))}
       selected={selected.has(item.uid)}
       selecting={selected.size > 0}
       now={now}

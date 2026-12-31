@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react'
+import React, { useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
 import { SidebarActivityBadge, useSidebarActivitySummary } from './sidebar-activity-badge'
@@ -39,12 +39,15 @@ export type SidebarAgentsListProps = {
   badgeTooltipTarget?: HTMLElement | null
   optionsTarget?: HTMLElement | null
   scrollTopRef?: React.MutableRefObject<number>
+  /** Told how many things need the owner, and that in words, by who draws the bell itself. */
+  onBell?: (attention: number, summary: string) => void
 }
 
 export default function SidebarAgentsList({
   active,
   badgeTarget,
   badgeTooltipTarget,
+  onBell,
   ...listProps
 }: SidebarAgentsListProps & { visible: boolean }): React.JSX.Element | null {
   useUiLanguageRevision()
@@ -77,6 +80,8 @@ export default function SidebarAgentsList({
   }
 
   const summary = useSidebarActivitySummary(counts)
+  const { attention } = counts
+  useEffect(() => onBell?.(attention, summary ?? ''), [onBell, attention, summary])
   const badge = (
     <>
       {badgeTarget

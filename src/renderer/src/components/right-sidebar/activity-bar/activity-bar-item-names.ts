@@ -24,18 +24,32 @@ export function activityItemStatus(
   return item.statusIndicator ?? (item.id === 'checks' ? (checksStatus ?? null) : null)
 }
 
-/** The status word announced after the name; empty when the status needs no word. */
+/** A status in words; empty when it needs none. */
+export function activityItemStatusWord(
+  status: ActivityItemStatus | null | undefined,
+  t: Translate = translate
+): string {
+  switch (status) {
+    case 'failure':
+      return t('auto.components.right.sidebar.activityBar.error', 'Error')
+    case 'cancelled':
+      return t('auto.components.editor.CheckRunDetailsPanel.91a4c7e2b0', 'Cancelled')
+    case 'pending':
+      return t('auto.components.right.sidebar.activityBar.running', 'Running')
+    case 'success':
+      return t('auto.components.right.sidebar.activityBar.passed', 'Passed')
+    default:
+      return ''
+  }
+}
+
+/** The status word announced after the name. */
 export function activityItemStatusSuffix(
   status: ActivityItemStatus | null | undefined,
   t: Translate = translate
 ): string {
-  if (status === 'failure') {
-    return ` — ${t('auto.components.right.sidebar.activityBar.error', 'Error')}`
-  }
-  if (status === 'cancelled') {
-    return ` — ${t('auto.components.editor.CheckRunDetailsPanel.91a4c7e2b0', 'Cancelled')}`
-  }
-  return ''
+  const word = activityItemStatusWord(status, t)
+  return word && ` — ${word}`
 }
 
 export function activityItemAriaLabel(

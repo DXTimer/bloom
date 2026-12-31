@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, Download, Loader2, RotateCcw } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -275,17 +276,8 @@ function OpenablePill({
               className="-ms-1 inline-flex h-[18px] shrink-0 cursor-pointer items-center gap-1 rounded-full bg-foreground/[0.06] px-1.5 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring data-[state=open]:bg-foreground/10"
               aria-label={aria}
             >
-              <span className="relative inline-flex">
-                {headlineIcon(headline)}
-                {dot ? (
-                  // Why: warning-text, not warning, keeps 3:1 against the light bar.
-                  <span
-                    aria-hidden
-                    data-attention-dot=""
-                    className="pointer-events-none absolute -end-0.5 -top-0.5 size-1.5 rounded-full bg-status-warning-text ring-1 ring-background"
-                  />
-                ) : null}
-              </span>
+              {headlineIcon(headline)}
+              {dot ? <AgentQuestionIcon data-attention-dot="" className="size-3" /> : null}
               <span className="text-2xs tabular-nums text-foreground">
                 {headlineLabel(headline)}
               </span>
@@ -293,7 +285,7 @@ function OpenablePill({
           </PopoverTrigger>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6}>
-          {tooltip}
+          {dot ? aria : tooltip}
         </TooltipContent>
       </Tooltip>
       <PopoverContent
