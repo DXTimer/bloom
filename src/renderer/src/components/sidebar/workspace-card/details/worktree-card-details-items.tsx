@@ -22,6 +22,14 @@ const LazyWorkerCard = lazyWithRetry(
   { reloadKey: 'worker-card' }
 )
 
+const LazyWorkerCardResources = lazyWithRetry(
+  () =>
+    import('@/components/bots/answer-card/WorkerCard').then((module) => ({
+      default: module.WorkerCardResources
+    })),
+  { reloadKey: 'worker-card' }
+)
+
 const EMPTY_ATTACHMENTS: readonly WorkspaceAttachment[] = []
 
 /** Ports and linked-item badges; the new card style keeps reviews beside the title.
@@ -331,6 +339,14 @@ export function identityHoverContent(
   }: { branchName: string | undefined; workspaceTitle: string | undefined }
 ) {
   const { worktree, repo, affiliateListMode, hoverIssue, hoverReview, workspacePorts } = card
+  const worker = {
+    worktreeId: worktree.id,
+    executionHostId: worktree.hostId ?? ('local' as const),
+    runtimeOwnerEnvironmentId: worktree.runtimeOwnerEnvironmentId,
+    task: card.lineTask,
+    done: card.lineDone === true,
+    doneAt: card.lineDoneAt
+  }
   return {
     workspace: worktree,
     referenceDetails: card.referenceDetails,
@@ -352,13 +368,8 @@ export function identityHoverContent(
     summary: card.compactLine ? (
       <React.Suspense fallback={null}>
         <LazyWorkerCard
-          worktreeId={worktree.id}
-          executionHostId={worktree.hostId ?? 'local'}
-          runtimeOwnerEnvironmentId={worktree.runtimeOwnerEnvironmentId}
+          {...worker}
           title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
-          task={card.lineTask}
-          done={card.lineDone === true}
-          doneAt={card.lineDoneAt}
           onOpenWorkspace={card.activateCard}
           onClose={card.detailsHoverControl.closeHover}
         />
@@ -381,6 +392,11 @@ export function identityHoverContent(
               ports={workspacePorts}
               runtimeTarget={card.workspacePortTarget}
             />
+          ) : null}
+          {card.compactLine ? (
+            <React.Suspense fallback={null}>
+              <LazyWorkerCardResources {...worker} />
+            </React.Suspense>
           ) : null}
         </>
       ) : null,
