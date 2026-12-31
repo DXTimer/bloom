@@ -45,12 +45,6 @@ export function NativeChatMediaViewerTopBar({
       )}
     >
       {reserveMacTrafficLights ? <div className="titlebar-traffic-light-pad" aria-hidden /> : null}
-      <div
-        className="pointer-events-auto min-w-0 truncate rounded-md bg-media-surface px-2 py-1 text-xs font-medium text-media-paper-foreground"
-        title={title}
-      >
-        {title}
-      </div>
       <div className="flex-1" />
       {retryImage ? (
         <div
