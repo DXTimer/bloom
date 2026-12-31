@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
+import { forOthers } from '#shared/bloom/bloom-build'
 import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { LINUX_CLI_COMMAND_NAME } from '../packaged-assets/bundled-cli-launcher-path'
 import { samePathEntry } from '../command-paths/cli-install-path-format'
@@ -63,7 +64,7 @@ function resolveCommandName(
   isPackaged: boolean,
   commandPathOverride: string | null
 ): string {
-  if (process.env.ORCA_BLOOD_COPY && commandPathOverride) {
+  if (forOthers && commandPathOverride) {
     return basename(commandPathOverride)
   }
   if (!isPackaged && !commandPathOverride) {
