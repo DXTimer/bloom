@@ -25,12 +25,11 @@ const DRAWN_AFTER_MS = 350
 const RUN_AFTER_MS = 1000
 const SCRIPTS = /<script\b[\s\S]*?<\/script\s*>/gi
 const LOAD_LIMIT_MS = 6000
+const IDLE_LIMIT_MS = 4000
 
 type ThumbProps = {
   chat: FrontChat
   artifact: NativeChatArtifact
-  /** No page runs beside these, so one that needs its scripts may run for its still. */
-  mayRun?: boolean
 }
 
 /** Beside pictures of this computer no script of the page runs in the chat either. */
@@ -72,6 +71,8 @@ function PageDrawing({
           <iframe
             name={`${NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX}${channel}`}
             aria-hidden
+            // Nothing in it may take the focus.
+            inert
             tabIndex={-1}
             srcDoc={srcDoc}
             // Never more than the chat allows, and no scripts where the page draws without them.
@@ -102,8 +103,7 @@ function PageDrawing({
 function PageThumb({
   chat,
   artifact,
-  near,
-  mayRun = false
+  near
 }: ThumbProps & { near: boolean }): React.JSX.Element | null {
   const key = useStillKey(chat, artifact)
   const still = useArtifactStill(key, near)
@@ -133,7 +133,13 @@ function PageThumb({
         { target, sessionId, file },
         { signal: wanted.signal }
       )
-      if (!read.ok || wanted.signal.aborted || (needsScripts(read.document) && !mayRun)) {
+      if (!read.ok) {
+        return
+      }
+      if (needsScripts(read.document)) {
+        await new Promise((idle) => requestIdleCallback(idle, { timeout: IDLE_LIMIT_MS }))
+      }
+      if (wanted.signal.aborted) {
         return
       }
       await new Promise<void>((done) => {
@@ -143,7 +149,7 @@ function PageThumb({
       setDrawing(null)
     })
     return () => wanted.abort()
-  }, [file, mayRun, missing, near, sessionId, looking, taken, target])
+  }, [file, missing, near, sessionId, looking, taken, target])
   return (
     <div ref={box} className="relative size-full">
       {still?.url ? (
@@ -183,7 +189,7 @@ function ThumbIcon({ page = false }: { page?: boolean }): React.JSX.Element {
 }
 
 /** A still picture, read or taken only once its place comes near. */
-export function ArtifactThumb({ chat, artifact, mayRun }: ThumbProps): React.JSX.Element {
+export function ArtifactThumb({ chat, artifact }: ThumbProps): React.JSX.Element {
   const box = useRef<HTMLSpanElement>(null)
   const [near, setNear] = useState(false)
   useEffect(() => (box.current ? observeTranscriptVisibility(box.current, setNear) : undefined), [])
@@ -193,7 +199,7 @@ export function ArtifactThumb({ chat, artifact, mayRun }: ThumbProps): React.JSX
       className="relative block size-full overflow-hidden rounded-md bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-md after:border after:border-border"
     >
       {artifact.kind === 'page' ? (
-        <PageThumb chat={chat} artifact={artifact} near={near} mayRun={mayRun} />
+        <PageThumb chat={chat} artifact={artifact} near={near} />
       ) : (
         <ImageThumb artifact={artifact} near={near} />
       )}
