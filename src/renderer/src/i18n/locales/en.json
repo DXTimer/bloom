@@ -27630,6 +27630,10 @@
         "searchAgentsAndFiles": "Search agents and files",
         "searchShort": "Search",
         "terminal": "Terminal"
+      },
+      "split": {
+        "tooNarrow": "Too narrow to split side by side",
+        "tooLow": "Too low to split top and bottom"
       }
     },
     "toastFallbacks": {

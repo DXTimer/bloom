@@ -22,6 +22,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import { splitPart } from '@/components/tab-group/split-part'
 import { LOOK_APP_NAME } from '../look-app-name'
 import { BloomFlower } from './BloomFlower'
 import { StudioDot } from './StudioDot'
@@ -104,11 +105,10 @@ function Place(): React.JSX.Element | null {
 }
 
 function splitRight(): void {
-  const { activeWorktreeId, activeGroupIdByWorktree, createEmptySplitGroup } =
-    useAppStore.getState()
+  const { activeWorktreeId, activeGroupIdByWorktree } = useAppStore.getState()
   const groupId = activeWorktreeId ? activeGroupIdByWorktree[activeWorktreeId] : undefined
   if (activeWorktreeId && groupId) {
-    createEmptySplitGroup(activeWorktreeId, groupId, 'right', { landing: true, activate: true })
+    splitPart(activeWorktreeId, groupId, 'right')
   }
 }
 

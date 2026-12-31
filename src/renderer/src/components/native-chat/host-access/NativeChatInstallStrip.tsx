@@ -27,6 +27,8 @@ export function NativeChatInstallStrip(props: {
   return (
     <div
       data-native-chat-install="strip"
+      // The dock folds the queue, then scrolls, before it cuts this off.
+      data-native-chat-dock-pinned=""
       className="flex items-center gap-3 rounded-xl border border-input bg-card px-3.5 py-3 text-sm shadow-xs"
     >
       <NativeChatInstallTile

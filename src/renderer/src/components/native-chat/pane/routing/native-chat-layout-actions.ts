@@ -5,6 +5,7 @@ import { useAppStore } from '@/store'
 import { requestActiveTerminalPaneSplit } from '@/components/tab-bar/pane-actions/request-active-terminal-pane-split'
 import { openNewTerminalTabInWorkspace } from '@/store/terminals/tabs/creation/terminal-active-workspace-creation'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { splitPart } from '@/components/tab-group/split-part'
 import type { NativeChatSplitDirection } from './native-chat-pane-shortcut'
 
 export type NativeChatSplitTarget =
@@ -87,13 +88,10 @@ export function runNativeChatSplitTarget(
         )
       )
     })
+    useAppStore.getState().recordFeatureInteraction('tab-splits')
   } else {
-    // The new pane shows the split landing so the user picks what opens there.
-    useAppStore
-      .getState()
-      .createEmptySplitGroup(source.worktreeId, target.groupId, direction, { landing: true })
+    splitPart(source.worktreeId, target.groupId, direction)
   }
-  useAppStore.getState().recordFeatureInteraction('tab-splits')
   return true
 }
 

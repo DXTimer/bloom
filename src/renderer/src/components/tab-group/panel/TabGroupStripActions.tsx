@@ -6,6 +6,7 @@ import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/i
 import { cn } from '@/lib/class-names'
 import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
 import { PaneActionsSlot } from './pane-actions-slot'
+import { PartSplitButtons } from './PartSplitButtons'
 import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
 
 const QUICK_COMMANDS_SLOT_CLASS =
@@ -60,7 +61,12 @@ export function TabGroupStripActions({
       data-strip-menu={hasSplitGroups ? 'split' : 'single'}
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
-      {holdsPaneActions ? <PaneActionsSlot groupId={groupId} /> : null}
+      {holdsPaneActions ? (
+        <>
+          <PaneActionsSlot groupId={groupId} />
+          <PartSplitButtons worktreeId={worktreeId} groupId={groupId} isFocused={isFocused} />
+        </>
+      ) : null}
       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
       {repoCandidate !== null ? (
         <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>

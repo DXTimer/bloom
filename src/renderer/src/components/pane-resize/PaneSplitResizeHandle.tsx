@@ -3,6 +3,7 @@ import { acquireWebviewsDragPassthrough } from '@/lib/browser/guest/webview-drag
 import { holdPtyResizesForPanelDrag } from '@/lib/pane-manager/pane-layout/pty-resize-hold-for-drag'
 import { useTranslate } from '@/i18n/use-translate'
 import {
+  clampRatioToSideSizes,
   getDraggedSplitRatio,
   getSecondPaneMinRatioCap,
   MAX_SPLIT_RATIO,
@@ -152,6 +153,7 @@ export function ResizeHandle({
   gutter = false,
   avoidTabRows = false,
   secondPaneMinWidth,
+  minSideSizes,
   layoutKey,
   onResizeStart,
   onResizeEnd,
@@ -166,6 +168,8 @@ export function ResizeHandle({
   avoidTabRows?: boolean
   /** Px the second pane keeps (its CSS min-width), so the seam tracks the pointer and commits the painted ratio. */
   secondPaneMinWidth?: number
+  /** Px along the split that each side keeps while it is resized; absent, only the ratio clamps. */
+  minSideSizes?: { first: number; second: number }
   /** Changes when the layout beside the seam changes, so tab rows are found again. */
   layoutKey?: unknown
   onResizeStart: () => void
@@ -238,10 +242,11 @@ export function ResizeHandle({
         if (dragged === null) {
           return
         }
+        const sized = clampRatioToSideSizes(dragged, startRatio, minSideSizes, availablePx)
         const clamped =
           secondPaneMinWidth === undefined
-            ? dragged
-            : Math.min(dragged, getSecondPaneMinRatioCap(secondPaneMinWidth, availablePx))
+            ? sized
+            : Math.min(sized, getSecondPaneMinRatioCap(secondPaneMinWidth, availablePx))
         draggedRatio = clamped
         // The read-out follows the drag; the store commits once on release.
         handle.setAttribute('aria-valuenow', String(Math.round(clamped * 100)))
@@ -344,7 +349,7 @@ export function ResizeHandle({
       window.addEventListener('pointerdown', onNextPointerDown, true)
       activeResizeCleanupRef.current = cleanup
     },
-    [isHorizontal, onRatioChange, onResizeStart, onResizeEnd, secondPaneMinWidth]
+    [isHorizontal, minSideSizes, onRatioChange, onResizeStart, onResizeEnd, secondPaneMinWidth]
   )
 
   const onKeyDown = useCallback(
@@ -394,12 +399,17 @@ export function ResizeHandle({
       }
       event.preventDefault()
       event.stopPropagation()
-      const next = Math.min(max, Math.max(min, target))
+      const next = clampRatioToSideSizes(
+        Math.min(max, Math.max(min, target)),
+        current,
+        minSideSizes,
+        getAvailableSplitPx(handle, isHorizontal)
+      )
       if (next !== current) {
         onRatioChange(next)
       }
     },
-    [isHorizontal, onRatioChange, secondPaneMinWidth]
+    [isHorizontal, minSideSizes, onRatioChange, secondPaneMinWidth]
   )
 
   const tabRowSegments = useTabRowGrabSegments(

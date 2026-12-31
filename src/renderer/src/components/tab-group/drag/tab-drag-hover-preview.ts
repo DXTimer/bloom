@@ -10,12 +10,31 @@ import {
   type ActivePaneColumnSplitTarget,
   type TabGroupPanelGeometrySnapshot
 } from './tab-group-panel-split-target'
-import { isTabDragData, type TabDragItemData, type TabDropZone } from './tab-drag-data'
+import {
+  isPaneDropData,
+  isTabDragData,
+  type TabDragItemData,
+  type TabDropZone
+} from './tab-drag-data'
 
 export type HoveredTabDropTarget = {
   groupId: string
   zone: TabDropZone
   panelRect?: DOMRect
+}
+
+/** The part a tab moves into when it is dropped on its content, away from the edges. */
+function otherPartUnderDrag(
+  event: DragMoveEvent | DragOverEvent,
+  geometry: TabGroupPanelGeometrySnapshot | null
+): HoveredTabDropTarget | null {
+  const dragged = event.active.data.current
+  const over = event.over?.data.current
+  if (!isTabDragData(dragged) || !isPaneDropData(over) || over.groupId === dragged.groupId) {
+    return null
+  }
+  const panelRect = geometry?.byGroupId.get(over.groupId)?.bodyRect
+  return panelRect ? { groupId: over.groupId, zone: 'center', panelRect } : null
 }
 
 /** Derive preview activation and pane-column targeting; keep insertion policy in the injected tabInsertion. */
@@ -76,8 +95,8 @@ export function useTabDragHoverPreview({
     [preDragActivationSnapshotRef, worktreeId]
   )
 
-  const updateHoveredDropTargetFromSplit = useCallback(
-    (splitTarget: ActivePaneColumnSplitTarget | null) => {
+  const updateHoveredDropTarget = useCallback(
+    (splitTarget: ActivePaneColumnSplitTarget | HoveredTabDropTarget | null) => {
       if (!splitTarget) {
         setHoveredDropTarget((prev) => (prev === null ? prev : null))
         return
@@ -114,7 +133,10 @@ export function useTabDragHoverPreview({
             getDragPointer,
             geometry: dragGeometryRef.current
           })
-      updateHoveredDropTargetFromSplit(splitTarget)
+      updateHoveredDropTarget(
+        splitTarget ??
+          (isTabOutsideRef.current ? null : otherPartUnderDrag(event, dragGeometryRef.current))
+      )
       if (splitTarget || isTabOutsideRef.current) {
         tabInsertion.clear()
       } else {
@@ -126,7 +148,7 @@ export function useTabDragHoverPreview({
       isTabOutsideRef,
       tabInsertion,
       updateDragPreviewActivation,
-      updateHoveredDropTargetFromSplit,
+      updateHoveredDropTarget,
       worktreeId
     ]
   )

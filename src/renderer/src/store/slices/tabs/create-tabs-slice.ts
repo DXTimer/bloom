@@ -13,12 +13,16 @@ import { createTabsDropActions } from './tabs-drop-actions'
 import { createTabsSplitRatioActions } from './tabs-split-ratio-actions'
 import { createTabsDragPreviewActions } from './tabs-drag-preview-actions'
 import { createTabsSessionActions } from './tabs-session-actions'
-import { pruneSplitLandingGroupsOnGroupRemoval } from './split-landing-groups'
+import {
+  keepSplitLandingGroupsThroughReload,
+  pruneSplitLandingGroupsOnGroupRemoval
+} from './split-landing-groups'
 import { refusingBotSideChats } from './bot-side-chat-pin-rule'
 import { runtimeStatusSubscriptionsFor } from '../runtime-status/views/runtime-status-subscriptions'
 
 export const createTabsSlice: StateCreator<AppState, [], [], TabsSlice> = (set, get, api) => {
   pruneSplitLandingGroupsOnGroupRemoval(api)
+  keepSplitLandingGroupsThroughReload(api)
   const { invalidateGroupFocus, ...focusActions } = createTabsFocusActions(set, get)
   const pinActions = createTabPinActions(set, get)
   return {
