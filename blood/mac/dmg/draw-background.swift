@@ -25,7 +25,7 @@ for scale in [1, 2] {
   arrow.lineWidth = 2.5
   arrow.lineCapStyle = .round
   arrow.lineJoinStyle = .round
-  colour(0xB15624, 0.75).setStroke()
+  colour(0xBF382B, 0.75).setStroke()
   arrow.stroke()
   let middle = NSMutableParagraphStyle()
   middle.alignment = .center
