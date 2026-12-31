@@ -241,7 +241,8 @@ You do not need Blood to build Bloom, because the compiled sidebar is in the rep
 ## Good to know
 
 - Bloom is made for a Mac with an Apple chip. There is no version for an Intel Mac, Windows or Linux.
-- It was not tested with remote computers or with Orca's phone app.
+- It was not tested with remote computers, or with Orca's phone app on a real phone.
+- **Notifications on a phone:** while Orca's phone app is connected to your Mac, over your own Wi-Fi or Tailscale, Bloom sends it notifications with the start of the answer. They go straight from your Mac to your phone, encrypted. In Bloom from the DMG, nothing goes through Orca's notification service. Bloom you built yourself does use that service, once a phone is paired and allows notifications.
 - In the sidebar you cannot select several bots at once, or drag projects to another place.
 - **Speed:** on 29 December 2026 an earlier version was about as fast as Orca on the same Mac. Much has changed since, and it was not measured again.
 - The translated pages in [`docs/readme`](docs/readme) are Orca's, and describe Orca.
