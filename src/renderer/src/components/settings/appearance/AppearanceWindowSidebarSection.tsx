@@ -5,10 +5,11 @@ import { TilingModeRestartBanner } from './TilingModeRestartBanner'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroupDisclosure } from '../section-layout/SettingsGroupDisclosure'
 import { useTranslate } from '@/i18n/use-translate'
+import { windowLook } from '#shared/settings/blood-sidebar-layout'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { getLayoutEntries } from './appearance-search'
-import { getSidebarEntries } from './appearance-sidebar-search'
+import { getSidebarEntries, getUsagePanelEntry } from './appearance-sidebar-search'
 
 import { LeftSidebarAppearanceSetting } from './LeftSidebarAppearanceSetting'
 import { AppearanceFileExplorerSettings } from './AppearanceFileExplorerSettings'
@@ -51,6 +52,7 @@ export function AppearanceWindowSidebarSection({
   const isSearching = normalizeSettingsSearchQuery(searchQuery).length > 0
   const sidebarEntries = getSidebarEntries(t)
   const layoutEntries = getLayoutEntries(t)
+  const usagePanelEntry = getUsagePanelEntry()
   const sidebarAdvancedMatches = matchesSettingsSearch(searchQuery, [
     ...(workspaceCardLayoutEntry ? [workspaceCardLayoutEntry] : []),
     ...sidebarEntries
@@ -112,6 +114,17 @@ export function AppearanceWindowSidebarSection({
           updateSettings={updateSettings}
           forceVisible={forceVisiblePrimary}
         />
+      ) : null}
+
+      {windowLook(settings) === 'studio' ? (
+        <SearchableSetting {...usagePanelEntry} forceVisible={forceVisiblePrimary}>
+          <SettingsSwitchRow
+            label={usagePanelEntry.title}
+            description={usagePanelEntry.description}
+            checked={settings.showUsagePanel !== false}
+            onChange={() => updateSettings({ showUsagePanel: settings.showUsagePanel === false })}
+          />
+        </SearchableSetting>
       ) : null}
 
       <AppearanceStatusBarSetting forceVisible={forceVisiblePrimary} />

@@ -5,8 +5,8 @@ import { DropdownMenuLateItemsFocus } from '@/components/ui/dropdown-menu-late-i
 import { cn } from '@/lib/class-names'
 import { useResetCountdownClock } from '@/components/status-bar/usage/useResetCountdownClock'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import type { ProviderRateLimits } from '../../../../../shared/agent-usage/rate-limits/rate-limit-types'
-import type { UsagePercentageDisplay } from '../../../../../shared/agent-usage/display/usage-percentage-display'
 import { formatCompactExtraUsage } from './format-compact-extra-usage'
 import { ProviderIcon } from './provider-usage-labels'
 import { UsageRefreshButton } from './UsageRefreshButton'
@@ -18,30 +18,24 @@ import {
   hasUsageData
 } from '../../../../../shared/agent-usage/display/usage-provider-windows'
 import { usageAfterReset } from '../../../../../shared/agent-usage/display/usage-after-reset'
-import { createPoolGroupLabelIndex } from '../../../../../shared/agent-usage/display/grouped-usage-pool'
 import { formatPlanLabel } from '@/lib/provider-accounts/usage-roster-formatting'
 import { getUsageRowProviderName } from './usage-chip-title'
 import { getUsageRosterRowState, type UsageRosterRowState } from './usage-roster-row-state'
 import type { StatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
-import { shortUsageLabel, sortUsageRosterProviders, usedSections } from './usage-headline-sections'
-import { soonestResetLabel } from './usage-reset-caption'
-import { formatScopedUsageTitle } from './usage-percentage-label'
+import { sortUsageRosterProviders } from './usage-headline-sections'
 import { UsageHeaderRefreshButton, UsageOptionsMenu } from './UsageOptionsMenu'
 import type { UsageMachineView } from './use-usage-host-options'
 import { UsageMachineSwitcher } from './UsageMachineSwitcher'
-import { DetailMetric } from './usage-roster-metrics'
-import { formatBlockedUsageReason } from './usage-blocked-reason'
-import { getBlockedUsageWindows } from '../../../../../shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { PlanCreditRosterSummary } from './PlanCreditDetails'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
-import { UsageRosterRowSummary } from './UsageRosterRowSummary'
 import { UsageNoteInfo } from './UsageNoteInfo'
+import { UsageLimitRows } from './limits/UsageLimitRows'
+import { readingLimits } from './limits/usage-limits'
 
 type ProviderId = ProviderRateLimits['provider']
 
 export function UsageRow({
   p,
-  display,
   state,
   showSignInAction,
   now,
@@ -52,177 +46,85 @@ export function UsageRow({
   action
 }: {
   p: ProviderRateLimits
-  display: UsagePercentageDisplay
   noteId?: string
   state: UsageRosterRowState
   showSignInAction: boolean
   now: number
+  /** Detailed also lists the limits of a single model or tool. */
   mode?: StatusBarUsageMode
   onRefresh?: () => void
   isRefreshing?: boolean
   action?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
-  const intlLocale = useIntlLocale()
-  const sections = usedSections(p, t)
-  const showSpend = isSpendWithoutLimit(p.extraUsage)
-  const hasUsage = sections.length > 0 || Boolean(p.prepaidBalance || p.planCredit) || showSpend
+  const locale = useIntlLocale()
+  const hourCycle = useSystemHourCycle()
+  const { limits, note } = readingLimits(p, { now, locale, hourCycle }, t, mode !== 'compact')
   const name = getUsageRowProviderName(p)
   const plan = formatPlanLabel(p.planType, p.provider)
-  const isCompact = mode === 'compact'
-  // Why: Detailed lists every window below, so a top-right summary would repeat one of them.
-  const showDetails = hasUsage && !isCompact
-  const blocked = showDetails ? getBlockedUsageWindows(p) : null
-  const soonestReset = showDetails ? soonestResetLabel(sections, now, intlLocale, t, blocked) : null
-  const poolContext = showDetails
-    ? {
-        poolLabels: createPoolGroupLabelIndex(p.buckets ?? []),
-        bucketNames: p.buckets?.length ? new Set(p.buckets.map((bucket) => bucket.name)) : undefined
-      }
-    : undefined
   const pulseClass = isRefreshing ? 'animate-pulse motion-reduce:animate-none' : undefined
-  const statusContent = !hasUsage ? (
-    <>
-      {state.statusLabel ? (
-        <span
-          title={isCompact ? state.statusLabel : undefined}
-          className={cn(
-            'min-w-0 text-[11px] text-muted-foreground',
-            isCompact ? 'truncate text-right' : 'break-words',
-            pulseClass
-          )}
-        >
-          {state.statusLabel}
-        </span>
-      ) : null}
-      {state.note ? (
-        <>
-          <UsageNoteInfo note={state.note} />
-          <span id={noteId} hidden>
-            {state.note}
-          </span>
-        </>
-      ) : null}
-      {p.provider === 'antigravity' && !p.usageMetadata?.chatBilledMethod ? (
-        <span
-          data-usage-placeholder=""
-          className={cn(
-            'w-9 shrink-0 text-right text-[12px] font-medium tabular-nums text-muted-foreground',
-            !isCompact && 'ml-auto',
-            pulseClass
-          )}
-        >
-          --
-        </span>
-      ) : null}
-      {showSignInAction ? (
-        <span
-          className={cn(
-            'shrink-0 rounded-md border border-border bg-secondary px-2.5 py-0.5 text-xs text-foreground',
-            !isCompact && p.provider !== 'antigravity' && 'ml-auto'
-          )}
-        >
-          {t('auto.components.status.bar.StatusBar.c35af53b73', 'Sign in')}
-        </span>
-      ) : null}
-    </>
-  ) : null
-
+  const words = hasUsageData(p)
+    ? note
+    : // Never read is not "loading": an agent that is never asked would keep saying so.
+      state.kind === 'loading' && p.updatedAt === 0
+      ? t('auto.components.status.bar.UsageRosterPanel.notChecked', 'No reading yet')
+      : state.statusLabel
   return (
-    <div data-usage-mode={mode} className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-md border border-border bg-secondary">
-          <ProviderIcon provider={p.provider} />
+    <div data-usage-mode={mode} className="min-w-0 flex-1 text-[13px]">
+      <div className="flex min-h-5 min-w-0 items-center gap-1.5">
+        <span className="flex shrink-0" aria-hidden>
+          <ProviderIcon provider={p.provider} size={14} />
         </span>
-        <span
-          className={cn(
-            'flex shrink items-center gap-0.5 text-[13px] font-medium text-foreground',
-            // Why: a fixed minimum would leave a gap before the reset that follows a short name.
-            showDetails ? 'min-w-0' : 'min-w-14'
-          )}
-        >
-          <span className="truncate">
-            {name}
-            {plan ? <span className="font-normal text-muted-foreground"> · {plan}</span> : null}
-          </span>
-          {onRefresh ? (
-            <UsageRefreshButton
-              providerName={name}
-              isRefreshing={isRefreshing}
-              onRefresh={onRefresh}
-              stopRowEvents
-            />
+        <span className="min-w-0 truncate font-semibold text-foreground">
+          {name}
+          {plan ? <span className="font-normal text-muted-foreground"> · {plan}</span> : null}
+        </span>
+        {onRefresh ? (
+          <UsageRefreshButton
+            providerName={name}
+            isRefreshing={isRefreshing}
+            onRefresh={onRefresh}
+            stopRowEvents
+          />
+        ) : null}
+        <span className="ml-auto flex min-w-0 items-center justify-end gap-2">
+          {words ? (
+            <span
+              title={words}
+              className={cn('truncate text-xs text-muted-foreground', pulseClass)}
+            >
+              {words}
+            </span>
           ) : null}
+          {state.note ? (
+            <>
+              <UsageNoteInfo note={state.note} />
+              <span id={noteId} hidden>
+                {state.note}
+              </span>
+            </>
+          ) : null}
+          {isSpendWithoutLimit(p.extraUsage) ? (
+            <span className="shrink-0 font-medium tabular-nums">
+              {formatCompactExtraUsage(p.extraUsage, t)}
+            </span>
+          ) : null}
+          {showSignInAction ? (
+            <span className="shrink-0 rounded-md border border-border bg-secondary px-2.5 py-0.5 text-xs text-foreground">
+              {t('auto.components.status.bar.StatusBar.c35af53b73', 'Sign in')}
+            </span>
+          ) : null}
+          {action}
         </span>
-        {!hasUsage ? (
-          isCompact ? (
-            <span className="ml-auto flex min-w-0 items-center justify-end gap-2">
-              {statusContent}
-            </span>
-          ) : (
-            statusContent
-          )
-        ) : showDetails ? (
-          <>
-            {soonestReset ? (
-              <span
-                data-usage-reset
-                className={cn('shrink-0 text-[11px] text-muted-foreground', pulseClass)}
-              >
-                {soonestReset}
-              </span>
-            ) : null}
-            {showSpend ? (
-              <span className="ml-auto shrink-0 text-[12px] font-medium tabular-nums">
-                {formatCompactExtraUsage(p.extraUsage, t)}
-              </span>
-            ) : null}
-            {action ? <span className="ml-auto shrink-0">{action}</span> : null}
-          </>
-        ) : (
-          // Why the huge shrink: the window name gives way before the provider name truncates.
-          <span className="ml-auto flex shrink-9999 items-center gap-2 whitespace-nowrap">
-            {action}
-            <span className={pulseClass}>
-              <UsageRosterRowSummary p={p} display={display} now={now} />
-            </span>
-          </span>
-        )}
       </div>
       {state.detail ? (
-        <span className="pl-[30px] text-[11px] break-words text-muted-foreground">
-          {state.detail}
-        </span>
+        <div className="text-xs break-words text-muted-foreground">{state.detail}</div>
       ) : null}
-      {showDetails && sections.length > 0 ? (
-        <div className={cn('flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px]', pulseClass)}>
-          {sections.map((section) => {
-            const label = shortUsageLabel(p, section, false, t, poolContext)
-            const blocker = blocked?.get(section.window)
-            const title = formatScopedUsageTitle(p, { ...section, label }, display, t)
-            const reason = formatBlockedUsageReason(p, blocker, now, t)
-            return (
-              <DetailMetric
-                key={section.label}
-                section={section}
-                label={label}
-                display={display}
-                title={title && reason ? `${title}. ${reason}` : (reason ?? title)}
-                blocked={blocker !== undefined}
-              />
-            )
-          })}
-        </div>
-      ) : showDetails && p.prepaidBalance ? (
-        <div className={pulseClass}>
-          <PrepaidBalanceRosterSummary balance={p.prepaidBalance} />
-        </div>
-      ) : null}
-      {showDetails && p.planCredit ? (
-        <div className={pulseClass}>
-          <PlanCreditRosterSummary credit={p.planCredit} now={now} />
-        </div>
-      ) : null}
+      <div className={cn('empty:hidden', limits.length > 0 && 'mt-1', pulseClass)}>
+        <UsageLimitRows limits={limits} />
+        {p.prepaidBalance ? <PrepaidBalanceRosterSummary balance={p.prepaidBalance} /> : null}
+        {p.planCredit ? <PlanCreditRosterSummary credit={p.planCredit} now={now} /> : null}
+      </div>
     </div>
   )
 }
@@ -230,7 +132,6 @@ export function UsageRow({
 /** Render one usage row per provider; hosts can wrap rows with account controls or detail menus. */
 export function UsageRosterPanel({
   providers,
-  display,
   statusBarUsageMode,
   isRefreshing,
   onRefresh,
@@ -246,7 +147,6 @@ export function UsageRosterPanel({
   renderRow
 }: {
   providers: ProviderRateLimits[]
-  display: UsagePercentageDisplay
   machine?: UsageMachineView
   statusBarUsageMode: StatusBarUsageMode
   isRefreshing: boolean
@@ -303,7 +203,7 @@ export function UsageRosterPanel({
 
   return (
     <div className="@container w-full text-xs">
-      <div className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3">
+      <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 text-muted-foreground">
           <span className="shrink-0 text-[13px] font-semibold text-foreground">
             {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
@@ -344,7 +244,6 @@ export function UsageRosterPanel({
           <UsageRow
             noteId={noteId}
             p={p}
-            display={display}
             state={state}
             showSignInAction={showSignInAction}
             now={now}
@@ -360,7 +259,7 @@ export function UsageRosterPanel({
             <DropdownMenuItem
               key={p.provider}
               onSelect={() => onSignIn(p.provider)}
-              className="w-full cursor-pointer rounded-none px-3.5 py-2.5"
+              className="w-full cursor-pointer rounded-none px-4 py-2.5"
             >
               {rowNode}
             </DropdownMenuItem>
@@ -380,7 +279,7 @@ export function UsageRosterPanel({
             aria-describedby={noteId}
             disabled={!actionsAvailable}
             onSelect={() => onOpenProvider(p.provider)}
-            className="w-full cursor-pointer rounded-none px-3.5 py-2.5"
+            className="w-full cursor-pointer rounded-none px-4 py-2.5"
           >
             {rowNode}
           </DropdownMenuItem>
@@ -390,7 +289,7 @@ export function UsageRosterPanel({
       <DropdownMenuItem
         disabled={!actionsAvailable}
         onSelect={onUsageDetails}
-        className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-[13px] text-foreground"
+        className="w-full cursor-pointer justify-between rounded-none px-4 py-2.5 text-[13px] text-foreground"
       >
         {t('auto.components.status.bar.UsageRosterPanel.usageDetails', 'Usage details & history')}
         <ChevronRight size={14} className="text-muted-foreground" />
@@ -398,7 +297,7 @@ export function UsageRosterPanel({
       <DropdownMenuItem
         disabled={!actionsAvailable}
         onSelect={onManageAccounts}
-        className="w-full cursor-pointer justify-between rounded-none px-3.5 py-2.5 text-[13px] text-foreground"
+        className="w-full cursor-pointer justify-between rounded-none px-4 py-2.5 text-[13px] text-foreground"
       >
         {t('auto.components.status.bar.StatusBar.75ded02687', 'Manage Accounts…')}
         <ChevronRight size={14} className="text-muted-foreground" />
