@@ -18,22 +18,6 @@ export function useShowBotHomeOverview(onShow: (() => void) | null): void {
 // By panel, for the session: it unmounts when another tab shows.
 const scrolledTo = new Map<string, number>()
 
-// How many rows each of its groups showed: an item opened from under Show more comes back there.
-const shownRows = new Map<string, number>()
-
-/** Says how many rows `group` shows now, for `keptGroupRows` once the overview draws again. */
-export function useKeptGroupRows(group: string, rows: number, enabled: boolean): void {
-  useEffect(() => {
-    if (enabled) {
-      shownRows.set(group, rows)
-    }
-  }, [group, rows, enabled])
-}
-
-export function keptGroupRows(group: string): number {
-  return shownRows.get(group) ?? 0
-}
-
 export function useBotHomeOverviewScroll(
   key: string,
   itemOpen: boolean,

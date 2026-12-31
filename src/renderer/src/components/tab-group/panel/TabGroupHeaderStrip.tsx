@@ -33,8 +33,6 @@ type TabGroupHeaderStripProps = {
   reserveCollapsedSidebarHeaderSpace: boolean
   leading?: React.ReactNode
   trailing?: React.ReactNode
-  /** Unified sidebar: the place of the start page's tab, which is then the selected one. */
-  draftTab?: React.ReactNode
   hoveredTabInsertion: HoveredTabInsertion | null
 }
 
@@ -56,7 +54,6 @@ export function TabGroupHeaderStrip({
   reserveCollapsedSidebarHeaderSpace,
   leading,
   trailing,
-  draftTab,
   hoveredTabInsertion
 }: TabGroupHeaderStripProps): React.JSX.Element {
   const rightSidebarOpen = useAppStoreKey('rightSidebarOpen')
@@ -67,7 +64,7 @@ export function TabGroupHeaderStrip({
   const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
-    activeTab: groupActiveTab,
+    activeTab,
     agentSessionItems,
     browserItems,
     commands,
@@ -75,7 +72,6 @@ export function TabGroupHeaderStrip({
     tabBarOrder,
     terminalTabs
   } = model
-  const activeTab = draftTab ? undefined : groupActiveTab
   // Why: one strip owns the worktree's client-hosted rows, or every split repeats them.
   const ownsClientHostedRows = useAppStoreKey(
     'groupsByWorktree',
@@ -119,7 +115,6 @@ export function TabGroupHeaderStrip({
         <div className="@container/tab-strip group/tab-strip-row flex h-pill min-w-0 flex-1 items-stretch self-center overflow-hidden">
           <div className="min-w-0 flex-1 h-full overflow-hidden">
             <TabBar
-              draftTab={draftTab}
               tabs={terminalTabs}
               activeTabId={
                 activeTab?.contentType === 'terminal'

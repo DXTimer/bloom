@@ -1,3 +1,4 @@
+import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
 import type { ReactNode, Ref } from 'react'
 import { cn } from '@/lib/class-names'
 import { NATIVE_CHAT_TRANSCRIPT_COLUMN_CLASS } from './appearance/native-chat-appearance-style'
@@ -29,7 +30,9 @@ export function NativeChatTranscriptColumn({
         className
       )}
     >
-      {children}
+      <NativeChatBotFindUnfoldedContext value={botFindUnfolded}>
+        {children}
+      </NativeChatBotFindUnfoldedContext>
     </div>
   )
 }

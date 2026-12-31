@@ -1,9 +1,12 @@
-import { useMemo } from 'react'
-import { useStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
+import { useMemo, useState } from 'react'
+import { selectWorkspaceListOpen } from '@/components/app-rail/app-rail-layout'
+import { useAppStoreFieldsWhen, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAllAgentPaneThreads } from '../../activity/threads/use-agent-pane-threads'
-import { sidebarThreads } from './sidebar-threads'
+import { useActivityThreadInputs } from '../../activity/threads/use-agent-pane-threads'
+import { createSidebarThreadSelector } from './thread-inventory'
+import { bindTitlePane, createPlainTerminalSelector } from './unified/plain-terminal-threads'
 import { useThreadHistory } from './thread-history'
+import { isLaunchRow, type DirectHosts } from './thread-record'
 import { useBotWorkspaceCheck } from './use-bot-workspace-check'
 import { useDeleteThread } from './use-delete-thread'
 import { useThreadOpening } from './use-thread-opening'
@@ -13,27 +16,77 @@ const nothing = () => {}
 /** Every thread this window knows, its saved history, and how to open or delete one. */
 export function useThreadsEngine({
   onOpen,
-  keepOpenThreads = false
+  visible,
+  threadListOnly,
+  listsTerminals,
+  keepOpenThreads = false,
+  directHosts
 }: {
   onOpen: () => void
+  visible: boolean
+  threadListOnly: boolean
+  listsTerminals: boolean
   /** Only closed threads settle on their own. */
   keepOpenThreads?: boolean
+  /** Relayed WSL hosts also paired directly; a thread keeps one record across both routes. */
+  directHosts?: DirectHosts
 }) {
   const t = useTranslate()
-  const { allThreads, storeData } = useAllAgentPaneThreads({ inbox: true })
-  const isBotWorkspace = useBotWorkspaceCheck()
-  const names = useStructuredChatTabNames()
-  const live = useMemo(
-    () =>
-      sidebarThreads(
-        { allThreads, storeData },
-        names,
-        t('threads.untitled', 'New thread'),
-        isBotWorkspace
-      ),
-    [allThreads, storeData, names, t, isBotWorkspace]
+  const hidden = useAppStoreFieldsWhen(
+    !visible,
+    ['pendingRevealWorktree', 'pendingRevealSidebarRow'],
+    (state) => !state.pendingRevealWorktree && !state.pendingRevealSidebarRow,
+    false
   )
-  const history = useThreadHistory(live, storeData, isBotWorkspace, allThreads, keepOpenThreads)
+  // Workspace cards already read live agents from their own projection.
+  const historyOnly = hidden || !threadListOnly
+  const inputs = useActivityThreadInputs(historyOnly ? 'history' : 'all', !historyOnly)
+  const { storeData } = inputs
+  const isBotWorkspace = useBotWorkspaceCheck()
+  const [sidebarThreads] = useState(createSidebarThreadSelector)
+  const { rows, workers, workerIndexes, handles, attentionIndex, layout, present } = useMemo(
+    () => sidebarThreads(inputs, t('threads.untitled', 'New thread'), isBotWorkspace, historyOnly),
+    [inputs, historyOnly, t, isBotWorkspace, sidebarThreads]
+  )
+  const listOpen = useAppStoreFieldsWhen(
+    listsTerminals && threadListOnly,
+    ['activeView', 'appRailIntroStage', 'settings', 'sidebarOpen'],
+    selectWorkspaceListOpen,
+    false
+  )
+  // A folded thread list keeps its number keys, so its terminals must stay counted.
+  const plainTerminalThreads = useMemo(
+    () => createPlainTerminalSelector({ cardsShown: !threadListOnly, listsTerminals }),
+    [listsTerminals, threadListOnly]
+  )
+  // An inactive split's title updates the live projection without replacing Activity's snapshot.
+  const terminalTitle = t('threads.terminal', 'Terminal')
+  // A launch without a hook still needs its real pane for notification routing.
+  const bindLaunch = useMemo(
+    () => keepOpenThreads && rows.some((thread) => thread.tab.launchAgent && isLaunchRow(thread)),
+    [keepOpenThreads, rows]
+  )
+  const terminals = useAppStoreKeyWhen(
+    !hidden || listOpen || bindLaunch,
+    'agentStatusByPaneKey',
+    () => plainTerminalThreads(storeData, isBotWorkspace, terminalTitle),
+    null
+  )
+  const live = useMemo(() => {
+    const all = terminals?.rows.length ? [...rows, ...terminals.rows] : rows
+    if (!terminals?.titlePanes.size) {
+      return all
+    }
+    return all.map((thread) => bindTitlePane(thread, terminals))
+  }, [rows, terminals])
+  const history = useThreadHistory(
+    live,
+    storeData,
+    isBotWorkspace,
+    workers,
+    keepOpenThreads,
+    directHosts
+  )
   const { open, cancelReopen } = useThreadOpening({
     visible: true,
     folded: false,
@@ -43,5 +96,17 @@ export function useThreadsEngine({
     unacknowledgeAgents: storeData.unacknowledgeAgents
   })
   const { deleteThread } = useDeleteThread(history, cancelReopen)
-  return { storeData, isBotWorkspace, history, deleteThread, open, cancelReopen }
+  return {
+    handles,
+    attentionIndex,
+    workerIndexes,
+    layout,
+    present,
+    storeData,
+    isBotWorkspace,
+    history,
+    deleteThread,
+    open,
+    cancelReopen
+  }
 }

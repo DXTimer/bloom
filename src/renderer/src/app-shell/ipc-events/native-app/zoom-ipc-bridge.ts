@@ -31,6 +31,7 @@ import {
   isZoomBubbleFocused,
   resolveZoomTarget
 } from '@/app-shell/chrome/resolve-zoom-target'
+import { selectStartPageShown } from '@/store/slices/ui/start-page-state'
 import { dispatchBrowserPageZoom } from '@/components/browser-pane/host-guest/viewport/browser-page-zoom'
 import {
   requestFrontDialogViewerZoom,
@@ -72,7 +73,8 @@ export function registerZoomIpcBridge(unsubs: (() => void)[]): void {
       const target = resolveZoomTarget({
         activeView,
         activeTabType,
-        activeElement: document.activeElement
+        activeElement: document.activeElement,
+        startPageShown: selectStartPageShown(store)
       })
       if (target === 'chat' && nativeChatOwnsFontZoom(settings?.nativeChatAppearance)) {
         zoomNativeChatFontSize(direction)

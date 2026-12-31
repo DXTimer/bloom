@@ -3,10 +3,11 @@ import {
   type AgentListStatus
 } from '#shared/agent-status/presentation/agent-list-status'
 import { activityThreadStatusId } from '../../../activity/threads/activity-thread-presentation'
+import type { ThreadRecords } from './thread-sort'
 import type { SidebarThread } from '../thread-record'
 
-/** A state's sign, or a failure that waits for usage to reset. */
-export type ThreadMark = AgentListStatus | 'limited'
+/** A state's sign, a failure that waits for usage to reset, or a thread back from a snooze. */
+export type ThreadMark = AgentListStatus | 'limited' | 'woke'
 
 export function threadStarted(thread: SidebarThread): boolean {
   return Boolean(thread.latestEvent || thread.currentAgentState || thread.paneEntry)
@@ -26,19 +27,45 @@ function hitUsageLimit(thread: SidebarThread): boolean {
   )
 }
 
+export function threadAgentStatus(thread: SidebarThread): AgentListStatus | 'closed' | 'open' {
+  if (thread.waitingWorkers) {
+    return 'waiting'
+  }
+  if (thread.saved) {
+    return 'closed'
+  }
+  return threadStarted(thread) ? activityThreadStatusId(thread) : 'open'
+}
+
 /** What a thread says about itself; a read finish, a closed thread and one that is only unread say nothing. */
 export function threadMark(thread: SidebarThread): ThreadMark | undefined {
-  const state = threadStarted(thread) && !thread.saved ? activityThreadStatusId(thread) : 'idle'
+  const state = threadAgentStatus(thread)
+  if (state === 'closed' || state === 'open') {
+    return undefined
+  }
   if (state === 'failed' && hitUsageLimit(thread)) {
     return 'limited'
   }
   return state === 'idle' || (state === 'done' && !thread.unread) ? undefined : state
 }
 
-const rank = (mark: ThreadMark) => AGENT_LIST_STATUS_RANK[mark === 'limited' ? 'failed' : mark]
+const rank = (mark: ThreadMark) =>
+  mark === 'woke'
+    ? AGENT_LIST_STATUS_RANK.monitoring - 0.5
+    : AGENT_LIST_STATUS_RANK[mark === 'limited' ? 'failed' : mark]
 
-export function worstThreadMark(threads: readonly SidebarThread[]): ThreadMark | undefined {
-  return threads
-    .flatMap((thread) => threadMark(thread) ?? [])
-    .toSorted((a, b) => rank(a) - rank(b))[0]
+export function worstThreadMark(
+  threads: readonly SidebarThread[],
+  records: ThreadRecords | undefined
+): ThreadMark | undefined {
+  let worst: ThreadMark | undefined
+  for (const thread of threads) {
+    const mark =
+      threadMark(thread) ??
+      (records?.get(thread.paneKey)?.wokeAt !== undefined ? 'woke' : undefined)
+    if (mark && (!worst || rank(mark) < rank(worst))) {
+      worst = mark
+    }
+  }
+  return worst
 }

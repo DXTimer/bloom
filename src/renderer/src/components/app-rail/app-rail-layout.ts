@@ -96,6 +96,13 @@ export function selectSidebarFloats(
   )
 }
 
+/** The same, and the open page has a workspace list at all. */
+export function selectWorkspaceListShown(
+  state: AppRailPageState & Pick<UISlice, 'sidebarOpen'>
+): boolean {
+  return showsWorkspaceSidebarForView(state.activeView) && selectWorkspaceListOpen(state)
+}
+
 /** Width the rail and the workspace list take from the window together. */
 export function selectLeftColumnWidth(
   state: AppRailPageState &

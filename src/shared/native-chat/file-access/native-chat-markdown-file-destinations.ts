@@ -1,5 +1,8 @@
-import { createNativeChatFileHref, routeNativeChatHref } from './native-chat-href-routing'
-import { formatFileLinkLocation } from '../../file-links/file-link-location'
+import {
+  createNativeChatFileHref,
+  nativeChatLocationHref,
+  routeNativeChatHref
+} from './native-chat-href-routing'
 import { filePreviewForPath } from '../../file-preview/file-preview-kind'
 import {
   authoredNativeChatLinkUrl,
@@ -116,7 +119,7 @@ function fileRewrite(url: string | undefined): FileRewrite | null {
   const route = url && SCHEME_PREFIX_PATTERN.test(url) ? routeNativeChatHref(url) : null
   return route?.kind === 'file'
     ? {
-        link: createNativeChatFileHref(formatFileLinkLocation(route)),
+        link: nativeChatLocationHref(route),
         image: createNativeChatFileHref(route.pathText, 'literal')
       }
     : null

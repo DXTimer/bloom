@@ -17,6 +17,7 @@ import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-compo
 import type { NativeChatStructuredComposerTransport } from '../native-chat/composer/submit/native-chat-structured-composer-transport'
 import type { NativeChatComposerDraftImage } from '@/store/native-chat/drafts/native-chat-composer-draft-storage'
 import type { NativeChatComposerNotice } from '../native-chat/composer/controls/native-chat-composer-notice'
+import { nativeChatLocalAttachmentUnsupportedNotice } from '../native-chat/attachments/intake/native-chat-attachment-notices'
 import { useNativeChatComposerError } from '../native-chat/composer/controls/use-native-chat-composer-notice'
 import {
   currentDraftScope,
@@ -59,6 +60,8 @@ type LaunchPromptProps = {
   composerRef: Ref<NativeChatComposerHandle>
   disabled?: boolean
   onUploadingChange?: (uploading: boolean) => void
+  /** The files did not get through, so nothing was launched; the box says why. */
+  onUploadFailed?: () => void
   /** Fixes what the launch runs and where it opens, so an upload cannot change either.
    *  Images come only to a page's box; `[Image #N]` in the prompt is the Nth of them. */
   captureLaunch: () => (
@@ -72,6 +75,8 @@ export function LaunchPromptComposer({
   scopeKey,
   agent,
   worktreeId,
+  skillHostId,
+  skillRepoId,
   hostId,
   holdsFiles = false,
   placeholder,
@@ -79,12 +84,16 @@ export function LaunchPromptComposer({
   composerRef,
   disabled,
   onUploadingChange,
+  onUploadFailed,
   captureLaunch
 }: LaunchPromptProps & {
   scopeKey: string
   agent: TuiAgent
   /** Whose files and skills the prompt can name. */
   worktreeId: string | undefined
+  /** Whose skills the prompt can name while there is no worktree. */
+  skillHostId?: ExecutionHostId | null
+  skillRepoId?: string
   /** Attaches files to the draft while no workspace on this machine is known yet. */
   holdsFiles?: boolean
   hostId?: ExecutionHostId | null
@@ -118,12 +127,19 @@ export function LaunchPromptComposer({
   const keptByPage = useRef(false)
   const onPage = toolbar !== undefined
   const pageHoldsFiles = holdsFiles || Boolean(onPage && hostId === 'local' && worktreeId)
+  // Ephemeral VMs and direct SSH hosts cannot read local client paths before launch.
+  const attachmentUnsupported =
+    onPage && (host?.kind === 'ssh' || (!remote && !pageHoldsFiles && !worktreeId))
   const transport = useMemo(
     (): NativeChatStructuredComposerTransport => ({
       capturePresentation: () => () => true,
       // Commands go to the agent in its first prompt, as typed.
       dispatchCommand: async () => ({ handled: false, accepted: false, error: null }),
       send: (typed, attachments, request) => {
+        if (disabled || uploading) {
+          keptByPage.current = onPage
+          return false
+        }
         const text =
           typed.trim() || !onPage ? typed : attachments.map((_, i) => `[Image #${i + 1}]`).join(' ')
         // Launches carry text only; name the exact selected files instead of losing skill identity.
@@ -149,16 +165,24 @@ export function LaunchPromptComposer({
           keptByPage.current = onPage && result === false
           return result instanceof Promise ? result : result !== false
         }
-        if (!remote) {
+        if (!remote && !attachmentUnsupported) {
           return launch(input)
         }
-        const staged = getNativeChatStagedFilePaths(currentDraftScope(scopeKey))
-        if (!staged.length) {
+        const staged = new Set(getNativeChatStagedFilePaths(currentDraftScope(scopeKey)))
+        for (const attachment of input.attachments) {
+          if (!attachment.connectionId && attachment.path) {
+            staged.add(attachment.path)
+          }
+        }
+        if (!staged.size) {
           return launch(input)
         }
-        const paths = stagedInputPaths(new Set(staged), input)
+        const paths = stagedInputPaths(staged, input)
         if (!paths.length) {
           return launch(input)
+        }
+        if (attachmentUnsupported) {
+          return Promise.reject(new Error(nativeChatLocalAttachmentUnsupportedNotice()))
         }
         const showUploading = (next: boolean): void => {
           setUploading(next)
@@ -172,7 +196,10 @@ export function LaunchPromptComposer({
           runtimeEnvironmentId,
           () => active.current === destination
         )
-          .then(launch)
+          .then(launch, (error: unknown) => {
+            onUploadFailed?.()
+            throw error
+          })
           .finally(() => showUploading(false))
       },
       optionsSurface: NO_OPTIONS_SURFACE,
@@ -181,10 +208,17 @@ export function LaunchPromptComposer({
       acceptsImages: onPage,
       preserveImageReferences: !onPage,
       ...(worktreeId ? { worktreeId } : {}),
-      keepDraftUntilAccepted: remote,
+      ...(skillHostId ? { skillHostId } : {}),
+      ...(skillRepoId ? { skillRepoId } : {}),
+      keepDraftUntilAccepted: remote || attachmentUnsupported,
       ...(pageHoldsFiles
         ? { attachmentStagingScope: currentDraftScope(scopeKey) }
-        : launchPromptFileStaging(runtimeEnvironmentId, scopeKey)),
+        : attachmentUnsupported
+          ? {
+              sessionPending: true,
+              sessionPendingNotice: nativeChatLocalAttachmentUnsupportedNotice()
+            }
+          : launchPromptFileStaging(runtimeEnvironmentId, scopeKey, worktreeId)),
       onError: (message, detail) => {
         if (keptByPage.current) {
           keptByPage.current = false
@@ -192,21 +226,27 @@ export function LaunchPromptComposer({
         }
         reportComposerError(message, detail)
       },
-      runtime: runtimeEnvironmentId ? 'remote' : 'local',
+      runtime: runtimeEnvironmentId || attachmentUnsupported ? 'remote' : 'local',
       sessionId: scopeKey,
       runtimeEnvironmentId
     }),
     [
+      disabled,
+      uploading,
       destination,
       remote,
       pageHoldsFiles,
+      attachmentUnsupported,
       captureLaunch,
       onUploadingChange,
+      onUploadFailed,
       onPage,
       reportComposerError,
       runtimeEnvironmentId,
       scopeKey,
-      worktreeId
+      worktreeId,
+      skillHostId,
+      skillRepoId
     ]
   )
   const notices = useMemo(
@@ -217,6 +257,9 @@ export function LaunchPromptComposer({
   const launchPrompt = useMemo(
     () => ({
       onEmptySubmit: () => {
+        if (disabled || uploading) {
+          return
+        }
         const submitted = readNativeChatComposerDraft(scopeKey)
         if (captureLaunch()('', []) !== false) {
           clearNativeChatComposerDraftIfUnchanged(scopeKey, submitted)
@@ -225,7 +268,7 @@ export function LaunchPromptComposer({
       placeholder,
       ...(toolbar ? { toolbar } : {})
     }),
-    [captureLaunch, placeholder, scopeKey, toolbar]
+    [disabled, uploading, captureLaunch, placeholder, scopeKey, toolbar]
   )
   return (
     <NativeChatComposer
@@ -235,7 +278,8 @@ export function LaunchPromptComposer({
       draftScopeKey={scopeKey}
       targetPtyId={null}
       agent={agent}
-      canSend={!disabled && !uploading}
+      // On a page only the send is blocked, so the task can still be written.
+      canSend={!uploading && (onPage || !disabled)}
       structuredTransport={transport}
       notices={notices}
       launchPrompt={launchPrompt}

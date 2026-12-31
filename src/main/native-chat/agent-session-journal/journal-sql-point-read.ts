@@ -146,6 +146,7 @@ function read(
     case 'operation-sent':
     case 'accepted-send-of-row':
     case 'first-submitted-prompt':
+    case 'usage-limited-workflows':
       return readJournalDomainConsumer(scope, operation)
     case 'bot-asks':
       return { kind: operation.kind, asks: readJournalDomainBotAsks(scope, operation.limit) }
@@ -212,7 +213,10 @@ function read(
     case 'observer':
       return {
         kind: 'observer',
-        observation: readJournalSqlObserver(new JournalSqlStatusContext(scope), operation.input)
+        observation: readJournalSqlObserver(
+          new JournalSqlStatusContext(scope, 'status'),
+          operation.input
+        )
       }
     case 'status-indicators': {
       const state = new JournalSqlStatusContext(scope)
@@ -222,7 +226,7 @@ function read(
       }
     }
     case 'status-state': {
-      const state = new JournalSqlStatusContext(scope)
+      const state = new JournalSqlStatusContext(scope, 'status')
       return {
         kind: 'status-state',
         status: readJournalSqlStatusState(state, operation.currentFence)
@@ -292,6 +296,7 @@ function read(
     case 'item':
     case 'item-detail':
     case 'item-launch-account':
+    case 'handoff-carrier':
     case 'submission':
     case 'submission-body':
     case 'acceptance':

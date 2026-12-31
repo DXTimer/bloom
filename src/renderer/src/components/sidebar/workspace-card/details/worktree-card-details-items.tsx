@@ -236,6 +236,7 @@ export function WorktreeCardReferenceDetailsHover({
   return (
     <WorktreeCardDetailsHover
       workspace={worktree}
+      repo={repo}
       linkedItems={linkedItems}
       referenceDetails={card.referenceDetails}
       onManageLinks={affiliateListMode ? undefined : card.handleManageLinks}
@@ -280,6 +281,7 @@ export function WorktreeCardMetaDetailsHover({
   return (
     <WorktreeCardDetailsHover
       workspace={worktree}
+      repo={repo}
       referenceDetails={card.referenceDetails}
       onManageLinks={affiliateListMode ? undefined : card.handleManageLinks}
       issue={metaIssue}
@@ -333,6 +335,7 @@ export function identityHoverContent(
   const { worktree, repo, affiliateListMode, hoverIssue, hoverReview, workspacePorts } = card
   return {
     workspace: worktree,
+    repo,
     referenceDetails: card.referenceDetails,
     // A worker's card names links it has; adding one is for the row's menu.
     onManageLinks: affiliateListMode || card.compactLine ? undefined : card.handleManageLinks,
@@ -364,6 +367,7 @@ export function identityHoverContent(
         />
       </React.Suspense>
     ) : undefined,
+    titleTab: card.tab?.tab,
     workspaceTitleRenameDisabled: card.isDeleting || affiliateListMode,
     detailsAfter:
       card.compactLine || workspacePorts.length > 0 ? (
@@ -384,7 +388,9 @@ export function identityHoverContent(
           ) : null}
         </>
       ) : null,
-    onRenameWorkspaceTitle: affiliateListMode ? undefined : card.handleRenameTitle,
+    // A rename would name the whole shared folder after one of its tabs.
+    onRenameWorkspaceTitle:
+      affiliateListMode || card.tab?.inSharedFolder ? undefined : card.handleRenameTitle,
     onEditIssue: affiliateListMode ? undefined : card.handleEditIssue,
     onEditComment: affiliateListMode ? undefined : card.handleEditComment,
     onOpenGitHubIssueInOrca:
@@ -425,7 +431,6 @@ export function WorktreeCardIdentityHover({
   return (
     <WorktreeCardDetailsHover
       {...identityHoverContent(card, { branchName, workspaceTitle })}
-      openDelay={100}
       hoverControl={{
         ...hoverControl,
         handleHoverOpenChange: (open) => {

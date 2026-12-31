@@ -13,7 +13,8 @@ import type { AppState } from '@/store/types'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { openBotGroup, selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../../../shared/bot-types'
-import type { BotGroup } from '../../../../../../shared/bots/groups/bot-group'
+import type { BotGroup } from '#shared/bots/groups/bot-group'
+import { useGroupItemCount } from './use-group-item-count'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { BotAvatar } from '../../avatars/BotAvatar'
@@ -43,7 +44,6 @@ const createBotGroupStatusSelector = () =>
     ) => botGroupStatus(group, state.agentStatusByPaneKey, Date.now())
   )
 
-// Only bots have counts of their own; a group's rooms are read live.
 const NO_ASKS: BotAskPanes = new Map()
 
 /** All a group's row says, for the row itself and for a sidebar that draws it another way. */
@@ -80,6 +80,7 @@ export function useBotGroupRowFacts({
     [group, home]
   )
   const { count: asks } = useFolderAttention(entry, NO_ASKS)
+  const needsYou = asks + useGroupItemCount(group, members, now)
   const line: BotRowLine = {
     kind: 'activity',
     place: null,
@@ -92,10 +93,10 @@ export function useBotGroupRowFacts({
     windowMarkerKey,
     now,
     status,
-    asks,
+    needsYou,
     line,
     isActive: isActive && !windowMarkerKey,
-    age: offline || windowMarkerKey || asks ? null : botRowLineAge(line, now, intlLocale)
+    age: offline || windowMarkerKey || needsYou ? null : botRowLineAge(line, now, intlLocale)
   }
 }
 
@@ -141,7 +142,7 @@ export function BotGroupRow({
   selection?: BotSidebarRowSelection
 }): React.JSX.Element {
   const t = useTranslate()
-  const { down, offline, workspaceId, windowMarkerKey, now, asks, line, ...facts } =
+  const { down, offline, workspaceId, windowMarkerKey, now, needsYou, line, ...facts } =
     useBotGroupRowFacts({ group, home, members, isActive })
   return (
     <BotSidebarRow
@@ -175,7 +176,7 @@ export function BotGroupRow({
         }
       }}
       age={facts.age}
-      needsYou={asks ? <BotNeedsYouBadge count={asks} /> : null}
+      needsYou={needsYou ? <BotNeedsYouBadge count={needsYou} /> : null}
       line={
         windowMarkerKey ? null : (
           <BotRowLineView line={line} unread={home.isUnread} now={now} down={down} />

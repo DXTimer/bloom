@@ -1,7 +1,7 @@
 const CHANNEL = 'orca-start-pages'
 const ANSWER_WAIT_MS = 400
 
-type Message = { wanted?: string; taken?: string; from: string }
+type Message = { wanted?: string; taken?: string; to?: string; from: string }
 
 const self = `${Date.now()}-${Math.random()}`
 /** Pages this window has, each with what gives it up again. */
@@ -25,8 +25,20 @@ export function claimStartPage(key: string): Promise<boolean> {
 
 /** Claims a page this window made, which no other can have. */
 export function ownStartPage(key: string): void {
-  if (locks()) {
-    void claimStartPage(key)
+  if (held.has(key)) {
+    return
+  }
+  const manager = locks()
+  if (manager) {
+    // Closing before the lock callback runs resolves its lifetime immediately.
+    const lifetime = new Promise<void>((release) => held.set(key, release))
+    void manager
+      .request(`orca:start-page:${key}`, { ifAvailable: true }, (lock) => lock && lifetime)
+      .catch(() => {
+        if (held.has(key)) {
+          openChannel()
+        }
+      })
   } else {
     openChannel()
     held.set(key, () => {})
@@ -68,7 +80,7 @@ function claimByAsking(key: string): Promise<boolean> {
       resolve(free)
     }
     const onAnswer = ({ data }: MessageEvent<Message>): void => {
-      if (data.taken === key) {
+      if (data.to === self && data.taken === key) {
         settle(false)
       }
     }
@@ -87,7 +99,7 @@ function openChannel(): BroadcastChannel | null {
     const { wanted, from } = data
     // Of two windows that ask at once, one has to give way.
     if (wanted !== undefined && (held.has(wanted) || (asking.has(wanted) && self < from))) {
-      opened.postMessage({ taken: wanted, from: self } satisfies Message)
+      opened.postMessage({ taken: wanted, to: from, from: self } satisfies Message)
     }
   })
   channel = opened
