@@ -32,8 +32,9 @@ const buttonVariants = cva(
         default: 'bg-primary text-primary-foreground hover:bg-primary/90',
         'composer-primary': `bg-primary text-primary-foreground hover:bg-primary/90 ${composerDisabledButtonClasses}`,
         'composer-secondary': `bg-secondary text-secondary-foreground hover:bg-secondary/80 ${composerDisabledButtonClasses}`,
+        // Tinted, never filled: the filled button is the main one, and coral stands close to red.
         destructive:
-          'bg-destructive text-white hover:bg-destructive/90 focus-visible:border-destructive focus-visible:ring-destructive/40 dark:bg-destructive/60 dark:focus-visible:ring-destructive/50',
+          'border border-destructive/40 bg-destructive/10 text-destructive hover:border-destructive/70 hover:bg-destructive/12 focus-visible:border-destructive focus-visible:ring-destructive/40',
         // A solid affirmative action; the green flips with the theme, so take the surface ink.
         success:
           'bg-status-success text-background hover:bg-status-success/90 focus-visible:border-status-success focus-visible:ring-status-success/40',

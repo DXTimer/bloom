@@ -18,7 +18,7 @@ import {
 } from './blood-surface'
 import geminiUrl from '../../../../../shared/agent-icons/gemini.png?url'
 
-const ICON_SLOTS = 27
+const ICON_SLOTS = 30
 // The one agent icon that is a picture, not a drawing; its slot is in blood/sidebar/icons.blood.
 const GEMINI_SLOT = 22
 const POINTS = 16

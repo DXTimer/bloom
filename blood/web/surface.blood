@@ -6,7 +6,7 @@ struct Held { model: State, surface: ui.web.Surface<Msg> }
 
 /// The page paints images itself, by the number an icon has in `Images.ids`, plus one.
 priv fn page_images() -> Images {
-    Images { ids: [ui.ImageId { raw: i.to_u32() + 1u32 } for i in 0u64..27u64] }
+    Images { ids: [ui.ImageId { raw: i.to_u32() + 1u32 } for i in 0u64..30u64] }
 }
 
 @export("open_surface")

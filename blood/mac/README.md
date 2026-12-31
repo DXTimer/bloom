@@ -20,7 +20,7 @@ The folder, the app ID and the link scheme keep the names of the first copy, whi
 
 ## Work on it: Bloom Dev
 
-Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second app with a blue icon and its own folder `~/Applications/BloomDev`, with its own data, home folder, app ID, port and links. Both can be open at the same time. The source is one checkout at `~/bloom`; in Bloom, add that folder as a project.
+Bloom stays as it is while you work on it. Changes go to **Bloom Dev**, a second app with DEV on its icon and its own folder `~/Applications/BloomDev`, with its own data, home folder, app ID, port and links. Both can be open at the same time. The source is one checkout at `~/bloom`; in Bloom, add that folder as a project.
 
 ```sh
 git clone ~/Applications/OrcaBlood/code ~/bloom && cd ~/bloom && git remote remove origin && git checkout -b bloom-dev
@@ -41,6 +41,20 @@ python3 ~/bloom/blood/mac/bloom.py setup      # makes the commands in ~/.local/b
 ## Try things in a test copy
 
 `blood/mac/build.sh --test ~/.cache/orca-blood-test` makes "Bloom Test" from any checkout, with its own folders and app ID. `blood/tools/app/mac.mjs` starts it without showing a window. `blood/mac/undo.sh --test ~/.cache/orca-blood-test` removes it.
+
+## The icon
+
+The flower of the owner's brand kit, on a white tile in light mode and a navy one in dark mode. `icon-source` holds the vectors of the kit; `icon-source/make-icons.sh` makes all other files from them. It needs Xcode 26 or newer, a build does not run it.
+
+| File, also with `-dev` and `-test` | For                                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `icon.car`                         | macOS 26 and newer; goes into the app as `Assets.car`, with `CFBundleIconName` set to `bloom` |
+| `icon.icns`                        | older systems and disk images: the light icon, with a larger flower at 16 and 32 pixels       |
+| `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
+
+What the app shows inside is in `resources/bloom`.
+
+macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
 
 ## Update it
 

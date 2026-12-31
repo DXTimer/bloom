@@ -11,7 +11,7 @@ import {
   School,
   ScrollText
 } from 'lucide-react'
-import logo from '../../../../../../resources/logo.svg'
+import logo from '../../../../../../resources/bloom/flower.svg'
 import { DiscordIcon } from '../../icons/DiscordIcon'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'

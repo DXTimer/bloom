@@ -8,13 +8,15 @@ make_app() {
   local app=$1 code=$2 pair plist=$1/Contents/Info.plist
   rm -rf "$app"
   ditto "$code/node_modules/electron/dist/Electron.app" "$app"
-  for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood; do
+  for pair in "CFBundleIdentifier=$id" "CFBundleName=$name" "CFBundleDisplayName=$name" CFBundleExecutable=orca-blood CFBundleIconName=bloom; do
     plutil -replace "${pair%%=*}" -string "${pair#*=}" "$plist"
   done
-  plutil -remove CFBundleIconName "$plist" 2> /dev/null || true
   plutil -replace CFBundleURLTypes -json "[{\"CFBundleURLName\":\"$name\",\"CFBundleURLSchemes\":[\"$scheme\"]}]" "$plist"
   plutil -replace CFBundleIdentifier -string "$id.helper" "$app/Contents/Frameworks/Electron Helper.app/Contents/Info.plist"
+  # macOS 26 and newer draw the icon from the catalog, older ones from the .icns; the dark picture is for an open app.
   cp "$here/$icon" "$app/Contents/Resources/electron.icns"
+  cp "$here/${icon%.icns}.car" "$app/Contents/Resources/Assets.car"
+  cp "$here/${icon%.icns}-dark.png" "$app/Contents/Resources/icon-dark.png"
   ditto "$here/app" "$app/Contents/Resources/app"
   plutil -replace productName -string "$name" "$app/Contents/Resources/app/package.json"
   quiet clang -O2 -Wall -Wextra "-DAPP_ID=\"$id\"" "-DAPP_NAME=\"$name\"" "-DPHONE_PORT=\"$port\"" ${test:+-DTEST_COPY} "$here/start.c" -o "$app/Contents/MacOS/orca-blood"
@@ -32,6 +34,8 @@ sign_app() {
   done
   quiet codesign --force --deep --sign - "$app"
   quiet codesign --verify --deep --strict "$app"
+  # macOS keeps the icon it knew until the app's folder has another date, and ditto gave it Electron's.
+  touch "$app"
 }
 
 [ "${BASH_SOURCE[0]}" = "$0" ] || return 0

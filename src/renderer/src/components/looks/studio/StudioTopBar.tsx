@@ -16,16 +16,22 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStore } from '@/store'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRepoById } from '@/store/repos/use-repository-catalog'
 import { useActiveWorktree } from '@/store/workspaces/selection/use-selected-worktree'
+import flowerDark from '../../../../../../blood/mac/icon-source/flower-dark.svg'
+import flowerLight from '../../../../../../blood/mac/icon-source/flower-light.svg'
 import { LOOK_APP_NAME } from '../look-app-name'
 import { StudioDot } from './StudioDot'
 import { useStudioComputers } from './studio-computers'
 import { useFrontSession } from './use-front-session'
+
+/** As high as the letters. The app icon's own drawing, without the empty room around it. */
+const FLOWER = 'h-[17px] w-[22px] [object-view-box:inset(24.9%_17.8%_24.9%_17.8%)]'
 
 function ComputerMenu(): React.JSX.Element | null {
   const t = useTranslate()
@@ -139,8 +145,10 @@ export default function StudioTopBar({
     >
       {/* The sidebar button has 8px of its own around its icon; without them the gaps on both sides of the name are equal. */}
       <div className="-mr-2 flex h-full shrink-0 items-center">{leftControls}</div>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="h-5 w-1 rounded-full bg-primary" aria-hidden />
+      {/* The flower stands where the sidebar button's own box ends. */}
+      <div className="-ml-1 flex shrink-0 items-center gap-1">
+        <img src={flowerLight} alt="" className={cn(FLOWER, 'dark:hidden')} />
+        <img src={flowerDark} alt="" className={cn(FLOWER, 'hidden dark:block')} />
         <span data-studio-name="" className="text-2xl leading-none">
           {LOOK_APP_NAME}
         </span>

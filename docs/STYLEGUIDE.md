@@ -18,8 +18,10 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 4. **Align.** In a list, texts share one left edge, and times, counts, check marks and arrows share one right edge. Measure it.
 5. **Fold arrows.** The whole header folds, by mouse and keyboard. The arrow always shows, down while open and right while folded. The fold is remembered, and nothing stops running because of it.
    - A panel with its own box and header (Terminal): at the right edge of the header, as far from the edge as the buttons in the header of its neighbour.
-   - A section title in a list (Bots, Projects, Recent sessions) and a bot's name: right after the text, because buttons or times stand at the right.
-   - A row in a list ("6 finished"): at the right edge, under the check marks.
+   - A section title in a list (Bots, Projects, Recent sessions): right after the text, because buttons stand at the right.
+   - A bot or group in the list: at the right edge of its second line ("3 workers busy"), under the time or the count of questions, which stand on the first line. The second line ends before the arrow.
+   - A row in a list ("6 finished"): at the right edge, under the check marks. A chat's arrow comes there under the pointer, in the place of its time.
+   - All arrows at the right edge of the list have one size, line and colour, and one middle line with the check marks.
 6. **Section titles look the same:** same size, weight and softer colour, no icon.
 7. **Room follows content.** A panel or popover is as high as what is in it, up to a maximum, and then scrolls. No reserved empty space. A folded part gives its room to its neighbours, Bots first.
 8. **Spacing** is small and even. Things that belong together stand close together.
@@ -32,14 +34,14 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.
 
-| State              | Sign                                                                            |
-| ------------------ | ------------------------------------------------------------------------------- |
-| Working            | the spinner, `AgentWorkingSpinner`                                              |
-| Finished           | the check mark, `Check` in the muted colour                                     |
-| Failed             | the red exclamation mark, `CircleAlert` in `--destructive`                      |
-| Needs the owner    | the orange question sign, `AgentQuestionIcon`, or a number (`BotNeedsYouBadge`) |
-| Only new or unread | nothing: the time says it                                                       |
-| Idle               | nothing; in a list its place stays empty, so the texts keep one edge            |
+| State              | Sign                                                                           |
+| ------------------ | ------------------------------------------------------------------------------ |
+| Working            | the spinner, `AgentWorkingSpinner`                                             |
+| Finished           | the check mark, `Check` in the muted colour                                    |
+| Failed             | the red exclamation mark, `CircleAlert` in `--destructive`                     |
+| Needs the owner    | the amber question sign, `AgentQuestionIcon`, or a number (`BotNeedsYouBadge`) |
+| Only new or unread | nothing: the time says it                                                      |
+| Idle               | nothing; in a list its place stays empty, so the texts keep one edge           |
 
 - `AgentStateDot` and `StatusIndicator` draw these signs; use one of them instead of a dot of your own. Blood draws the same ones: `mark` in `sidebar.blood`, `bot-icons.tsx` for the bots.
 - A dot stays where its words stand right beside it (the green one at Local Mac), and for unsaved files, label colours and chart legends.
@@ -67,9 +69,13 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
-| Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                     |
-| State colours        | `--agent-working`, `--agent-question` with `--agent-question-text`, `--destructive`; a check mark is muted                                              |
-| Text contrast        | 4.5:1 or more, light and dark                                                                                                                           |
+| Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |
+| Selected row         | `--worktree-sidebar-accent` `#ffe9e5` with `#a92f23`, dark `#43241f` with `#ff9d90`; that ink is also `--studio-accent-ink` and `--text-link`           |
+| Needs the owner      | amber, `--agent-question`: `#c96a00`, dark `#ffa034`; its text `--agent-question-text` `#944a00`, dark `#ffc27d`                                        |
+| Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                         |
+| Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                |
+| Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
+| Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
 ## Deep dives
 

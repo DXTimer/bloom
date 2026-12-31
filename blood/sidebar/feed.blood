@@ -114,7 +114,6 @@ priv fn read_line(l: std.json.Cursor) -> BotLine fails { std.json.Bad } {
         text: l.f64_or("text", 0.0)?.to_f32()
         title_w: l.f64_or("titleWidth", 0.0)?.to_f32()
         title: l.str_or("title", "")?
-        name_w: l.f64_or("nameWidth", 0.0)?.to_f32()
         value: l.str_or("value", "")?
         loud: l.bool_or("loud", false)?
         needs: l.str_or("needs", "")?
@@ -151,7 +150,6 @@ priv fn read_bots(c: std.json.Cursor) -> Bots fails { std.json.Bad } {
             indent: b.f64_or("indent", 0.0)?.to_f32()
             menu: b.str_or("menuName", "")?
             name: b.str_or("name", "")?
-            name_w: b.f64_or("nameWidth", 0.0)?.to_f32()
             line: b.str_or("line", "")?
             age: b.str_or("age", "")?
             needs: b.str_or("needs", "")?
