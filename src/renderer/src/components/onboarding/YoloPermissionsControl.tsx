@@ -1,3 +1,4 @@
+import { forOthers } from '#shared/bloom/bloom-build'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { useId, useState } from 'react'
@@ -128,10 +129,15 @@ export function YoloPermissionsControl({
               'components.onboarding.yoloPermissions.overridePrecedence',
               'Individual agent permissions can override this switch.'
             )
-          : t(
-              'components.onboarding.yoloPermissions.ownSettingsDescription',
-              'Off uses each agent’s own settings. Individual agent permissions can override this switch.'
-            )}
+          : forOthers
+            ? t(
+                'bloom.onboarding.yoloOff',
+                'Off, agents ask you before they run commands or edit files. A few, such as Pi, cannot ask.'
+              )
+            : t(
+                'components.onboarding.yoloPermissions.ownSettingsDescription',
+                'Off uses each agent’s own settings. Individual agent permissions can override this switch.'
+              )}
       </p>
     </div>
   )
