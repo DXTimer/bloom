@@ -1,3 +1,4 @@
+import { agentPermissionEnv } from '#shared/agent-launch/permissions/tui-agent-permission-choice'
 import {
   antigravityChatAuthEnvironment,
   launchAntigravityChatAuth
@@ -228,7 +229,11 @@ export function acpStructuredLaunchPart(
       afterSkill,
       process.platform,
       instructions?.env,
-      fullAccess ? spec.fullAccessEnv : undefined
+      fullAccess
+        ? spec.fullAccessEnv
+        : basis.permissionMode === 'own' || !isTuiAgent(spec.agent)
+          ? undefined
+          : agentPermissionEnv(spec.agent, 'ask')
     )
     const launched = withOpenCodeBackgroundCompactionEnv(withInstructions, {
       agent: spec.agent,

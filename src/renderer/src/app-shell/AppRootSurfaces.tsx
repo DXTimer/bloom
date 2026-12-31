@@ -1,3 +1,4 @@
+import { feedbackOff } from '../../../shared/bloom/bloom-build'
 import { ModalBoundary, OverlayBoundary } from './root-surfaces/app-root-surface-boundaries'
 import { LazyBackgroundService } from './LazyBackgroundService'
 import { OnboardingLanguageLoading } from '../components/onboarding/OnboardingLanguageLoading'
@@ -367,7 +368,7 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           'Use the Help menu after retrying if you still need diagnostics.'
         )}
       >
-        <CrashReportDialog />
+        {feedbackOff ? null : <CrashReportDialog />}
       </ModalBoundary>
       {onboardingGate.onboarding && onboardingGate.shouldRender
         ? createPortal(

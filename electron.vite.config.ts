@@ -20,6 +20,7 @@ import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
+import { BLOOM_DEFINES } from './config/build-plugins/bloom-defines'
 import { createBloomNameCatalogsPlugin } from './config/build-plugins/bloom-name-catalogs'
 import { createBloomNameSourcePlugin } from './config/build-plugins/bloom-name-source'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
@@ -240,6 +241,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ...BLOOM_DEFINES,
       ...DARK_BUILD_DEFINES
     },
     resolve: {
@@ -256,7 +258,7 @@ export const electronViteConfig: UserConfig = {
   },
   preload: {
     plugins: [createBloomNameSourcePlugin()],
-    define: DARK_BUILD_DEFINES,
+    define: { ...BLOOM_DEFINES, ...DARK_BUILD_DEFINES },
     build: {
       minify: MAIN_MINIFY,
       externalizeDeps: false,
@@ -270,6 +272,7 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ...BLOOM_DEFINES,
       ...DARK_BUILD_DEFINES
     },
     resolve: {

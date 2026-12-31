@@ -33,6 +33,7 @@ import {
   TabletSmartphone
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 export function buildWorkflowSettingsSections(
   {
@@ -57,19 +58,23 @@ export function buildWorkflowSettingsSections(
       searchEntries: getAutomationsSettingsSearchEntries(),
       group: 'workflows'
     },
-    {
-      id: 'artifacts',
-      title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
-      description: t(
-        'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
-        'Share HTML and Markdown files with your team and manage their public links.'
-      ),
-      icon: Files,
-      searchEntries: getArtifactsSettingsSearchEntries(),
-      group: 'workflows',
-      badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
-    },
-    ...(skillsPageAvailable
+    ...(orcaAccountOff
+      ? []
+      : [
+          {
+            id: 'artifacts',
+            title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),
+            description: t(
+              'auto.hooks.useSettingsNavigationMetadata.artifactsDescription',
+              'Share HTML and Markdown files with your team and manage their public links.'
+            ),
+            icon: Files,
+            searchEntries: getArtifactsSettingsSearchEntries(),
+            group: 'workflows' as const,
+            badge: t('auto.hooks.useSettingsNavigationMetadata.40d80bad8a', 'Beta')
+          }
+        ]),
+    ...(skillsPageAvailable && !orcaAccountOff
       ? [
           {
             id: 'share-skills',
@@ -91,7 +96,7 @@ export function buildWorkflowSettingsSections(
       : []),
     // Bots run on this computer, so their links are managed here, beside skill links.
     // Skill links show without bots; the pane explains bot links when bots are off.
-    ...(!isWebClient
+    ...(!isWebClient && !orcaAccountOff
       ? [
           {
             id: 'shared-links',

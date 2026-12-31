@@ -1,3 +1,4 @@
+import { feedbackOff } from '../../../../shared/bloom/bloom-build'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useLanguageReadiness } from '@/i18n/language-readiness'
@@ -267,7 +268,9 @@ export function LanguageBrowser({
       }}
       requesting={requestDraft !== null}
       requestDraft={requestDraft ?? undefined}
-      onRequest={isWebClientLocation() ? undefined : (draft = '') => setRequestDraft(draft)}
+      onRequest={
+        isWebClientLocation() || feedbackOff ? undefined : (draft = '') => setRequestDraft(draft)
+      }
       onRequestBack={() => setRequestDraft(null)}
       onManagePlugins={
         onboarding || !catalogSupported

@@ -4,6 +4,8 @@ export const LOCAL_BUILD_COMPATIBILITY_FILENAME = 'orca-local-build.json'
 export const LOCAL_BUILD_COMPATIBILITY_FORMAT_VERSION =
   LOCAL_BUILD_COMPATIBILITY_CONTRACT.formatVersion
 export const ORCA_APP_ID = LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId
+/** The ID macOS knows the running app by; Bloom and development builds name their own. */
+export const runningAppId = (): string => process.env.ORCA_DEV_MACOS_BUNDLE_ID || ORCA_APP_ID
 
 export type LocalBuildArchitecture = 'arm64' | 'x64'
 

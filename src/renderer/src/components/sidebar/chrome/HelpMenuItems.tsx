@@ -26,12 +26,15 @@ import {
 import { openHelpLink } from './help-link-open'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
+import { feedbackOff, forOthers } from '#shared/bloom/bloom-build'
 
 const DOCS_URL = 'https://orca.dev/docs'
 const CHANGELOG_URL = 'https://orca.dev/changelog'
 const GITHUB_URL = 'https://github.com/stablyai/orca'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
 const X_URL = 'https://x.com/orca_build'
+// These pages are Orca's, whose people do not know Bloom; the DMG says so.
+const PAGES_OF = 'Orca'
 const NO_UPDATE_CHECK_MODIFIERS = {
   altKey: false,
   ctrlKey: false,
@@ -59,7 +62,7 @@ function ExternalMenuItem({
   return (
     <DropdownMenuItem onSelect={() => openHelpLink(url)}>
       {icon}
-      {label}
+      {forOthers ? `${PAGES_OF} ${label}` : label}
       <ExternalLink className="ml-auto size-3 text-muted-foreground" />
     </DropdownMenuItem>
   )
@@ -203,10 +206,12 @@ export function HelpMenuItems({
         {t('auto.components.sidebar.SidebarSettingsHelpMenu.e565171a7c', 'Keyboard Shortcuts')}
       </DropdownMenuItem>
       {innerSeparator}
-      <DropdownMenuItem onSelect={onOpenFeedback}>
-        <MessageSquareText className="size-3.5" />
-        {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
-      </DropdownMenuItem>
+      {feedbackOff ? null : (
+        <DropdownMenuItem onSelect={onOpenFeedback}>
+          <MessageSquareText className="size-3.5" />
+          {t('auto.components.sidebar.SidebarSettingsHelpMenu.4cf5b868d7', 'Send Feedback')}
+        </DropdownMenuItem>
+      )}
       {milestones ? <MilestonesMenuItemContent milestones={milestones} /> : null}
       <DropdownMenuItem
         className="whitespace-nowrap"

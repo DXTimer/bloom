@@ -4,6 +4,7 @@ import type {
   FeedbackImageAttachment,
   FeedbackRequestFailure
 } from '#shared/feedback/feedback-submit-contract'
+import { feedbackOff } from '#shared/bloom/bloom-build'
 import { errorMessage } from '#shared/errors/error-message'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
@@ -39,6 +40,9 @@ export async function postFeedback(
   timeoutMs = FEEDBACK_REQUEST_TIMEOUT_MS,
   readResponse?: (response: Response) => Promise<void>
 ): Promise<Response> {
+  if (feedbackOff) {
+    throw new Error('Sending feedback is switched off in this build.')
+  }
   const controller = new AbortController()
   // Bound IPC even when the endpoint stays silent.
   const timeout = setTimeout(() => controller.abort(), timeoutMs)

@@ -35,7 +35,7 @@ import {
 } from './keybinding-file-parser'
 
 export function getUserKeybindingsPath(homePath: string): string {
-  return join(homePath, '.orca', 'keybindings.json')
+  return join(process.env.ORCA_BLOOD_USER_DIR || join(homePath, '.orca'), 'keybindings.json')
 }
 
 export type KeybindingReadOptions = {

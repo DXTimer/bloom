@@ -1,6 +1,7 @@
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { toast } from 'sonner'
 import { errorMessage } from '#shared/errors/error-message'
+import { orcaAccountOff } from '#shared/bloom/bloom-build'
 import type { ReactNode } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { botQueueFollowUps } from '../../../../../shared/bots/settings/bot-follow-up-behavior'
@@ -136,7 +137,7 @@ export function BotsSettingsPane({
           />
         </div>
       ) : null}
-      {enabled
+      {enabled && !orcaAccountOff
         ? accounts.map((account) => <BotAccountGroup key={account.email ?? ''} account={account} />)
         : null}
       {enabled

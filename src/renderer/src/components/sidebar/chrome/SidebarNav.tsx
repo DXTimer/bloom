@@ -24,6 +24,7 @@ import { selectAppRailVisible } from '../../app-rail/app-rail-layout'
 import { useCurrentWindowProjectClaim } from '@/lib/workspace/ownership/window-ownership-client'
 import { findProjectWindowRepo } from '@/lib/workspace/creation/project-window-create-target'
 import { appStoreActions } from '@/store/actions'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 export function shouldShowMobileButton(
   settings: Partial<Pick<GlobalSettings, 'showMobileButton'>> | null | undefined
@@ -41,7 +42,7 @@ export function shouldShowAutomationsButton(
 export function shouldShowArtifactsButton(
   settings: Partial<Pick<GlobalSettings, 'showArtifactsButton'>> | null | undefined
 ): boolean {
-  return settings?.showArtifactsButton === true
+  return !orcaAccountOff && settings?.showArtifactsButton === true
 }
 
 export function shouldShowSkillsButton(

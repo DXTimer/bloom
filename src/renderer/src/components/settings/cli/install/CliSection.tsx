@@ -1,3 +1,4 @@
+import { forOthers } from '#shared/bloom/bloom-build'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { FolderOpen, RefreshCw } from 'lucide-react'
@@ -189,10 +190,15 @@ export function CliSection({
                   : showDiagnostics
                     ? formatCliUserFacingDetail(status?.detail) ||
                       getInstallDescription(currentPlatform, t)
-                    : t(
-                        'settings.general.cli.description',
-                        'Orca’s own terminals already have it.'
-                      )}
+                    : forOthers
+                      ? t(
+                          'bloom.cli.ownTerminals',
+                          'In Bloom’s own terminals the same command is called orca.'
+                        )
+                      : t(
+                          'settings.general.cli.description',
+                          'Orca’s own terminals already have it.'
+                        )}
               </p>
               {statusRegion}
             </div>

@@ -4,6 +4,7 @@ import {
 } from '../../../shared/network/cloud-service-url'
 import { resolvePushGatewayOrigin } from '../../runtime/push/push-gateway-origin'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { orcaAccountOff } from '../../../shared/bloom/bloom-build'
 import { isDeviceManaged } from '../managed-policy/managed-policy-state'
 
 export type OrcaCloudAuthConfig = {
@@ -57,7 +58,7 @@ export function getOrcaCloudAuthConfig(
       : null
   const clientId =
     effectiveEnv.ORCA_CLOUD_CLIENT_ID?.trim() || (packaged ? PRODUCTION_CLIENT_ID : undefined)
-  if (!apiBaseUrl || !clientId) {
+  if (orcaAccountOff || !apiBaseUrl || !clientId) {
     return {
       configured: false,
       setupMessage: 'Orca Cloud sign-in is not configured for this build.'

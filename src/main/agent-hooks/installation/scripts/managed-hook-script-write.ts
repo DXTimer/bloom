@@ -12,6 +12,7 @@ import { grantDirAcl } from '../../../windows/windows-directory-acl'
 import { rethrowFileWriteError } from '../../../filesystem/file-write-error'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTarget } from './locked-executable-rename'
+import { belongsToOthers, rememberWritten } from './others-hook-scripts'
 
 // Atomic replacement protects scripts being read by in-flight hooks.
 export function writeManagedScript(
@@ -24,8 +25,10 @@ export function writeManagedScript(
     mkdirSync(dir, { recursive: true })
 
     if (existsSync(scriptPath)) {
+      let existing: Buffer | null = null
       try {
-        if (readFileSync(scriptPath).equals(Buffer.from(content))) {
+        existing = readFileSync(scriptPath)
+        if (existing.equals(Buffer.from(content))) {
           // chmod bumps ctime, so only repair the mode when it is actually wrong.
           if (process.platform !== 'win32' && (statSync(scriptPath).mode & 0o7777) !== 0o755) {
             chmodSync(scriptPath, 0o755)
@@ -34,6 +37,9 @@ export function writeManagedScript(
         }
       } catch {
         // Fall through to the atomic write path.
+      }
+      if (belongsToOthers(scriptPath, existing)) {
+        return
       }
     }
 
@@ -46,6 +52,7 @@ export function writeManagedScript(
       }
       renameOverLockedTarget(tmpPath, scriptPath, options.moveLockedTargetAside === true)
       observeFilePublication(scriptPath, content)
+      rememberWritten(scriptPath, content)
     } finally {
       if (existsSync(tmpPath)) {
         try {

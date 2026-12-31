@@ -1,3 +1,4 @@
+import { feedbackOff } from '../../../../../shared/bloom/bloom-build'
 import { DeveloperPermissionsPane } from '../developer-permissions/DeveloperPermissionsPane'
 import { PrivacyPane } from '../privacy/PrivacyPane'
 import { RuntimeEnvironmentsPane } from '../runtime-environments/catalog/RuntimeEnvironmentsPane'
@@ -92,8 +93,11 @@ export function renderDeveloperPermissionsSettingsSection(
 export function renderPrivacySettingsSection(
   context: SettingsRenderContext,
   t: Translate = translate
-): React.JSX.Element {
+): React.JSX.Element | null {
   const { model, navigation, view } = context
+  if (feedbackOff) {
+    return null
+  }
   return (
     <SettingsSection
       id="privacy"

@@ -28,6 +28,7 @@ import { joinSentences } from '../../../../../shared/text/sentence-joining'
 import { useBotHostLabel } from '../hosts/use-bot-host-label'
 import { BotHostSignInBlocked, useBotHostSignInFromHere } from '../hosts/bot-host-sign-in-from-here'
 import { openBotConnectorsTab } from '@/lib/bots/settings/bot-settings-open'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 /** What the notice says for a server bot; null says nothing. */
 export type BotHostNoticeState =
@@ -249,7 +250,7 @@ function ServerNotice({
   const t = useTranslate()
   const signInFromHere = useBotHostSignInFromHere(hostId)
   const { state } = useServerNoticeState(hostId, bot)
-  if (!state || (!bot && state.kind === 'update-needed')) {
+  if (orcaAccountOff || !state || (!bot && state.kind === 'update-needed')) {
     return null
   }
   const name = bot?.name ?? ''

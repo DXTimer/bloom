@@ -1,5 +1,6 @@
 // `orca bot connectors --offer`: a bot that needs Slack, Linear, GitHub or Google asks Orca to put a
 // Connect card in its chat, instead of telling its owner where to click.
+import { orcaAccountOff } from '../../../../../../shared/bloom/bloom-build'
 import { noWindowAnswersGoogleCards } from '../../../../../google/google-card-reach'
 import { randomUUID } from 'node:crypto'
 import type { Bot } from '../../../../../../shared/bot-types'
@@ -144,6 +145,11 @@ export const BOT_CONNECTOR_OFFER_METHOD = defineMethod({
   handler: async ({ callerSessionId, source, workspace }, { runtime, pairedDeviceId }) => {
     runtime.parts.bots.records.assertEnabled()
     const bot = offeringBot(runtime, callerSessionId, pairedDeviceId)
+    if (orcaAccountOff && source !== 'google') {
+      throw new InvalidArgumentError(
+        'Bloom has no such connection: it would go through Orca Cloud, which this build leaves out. Use an MCP server, Composio or a command such as gh.'
+      )
+    }
     const signIn = signInOfferReply(
       bot,
       source,

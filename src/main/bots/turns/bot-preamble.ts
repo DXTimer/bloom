@@ -1,4 +1,5 @@
 // What every session in a bot's home is told before its first message: how it works, who it is, and what it remembers.
+import { orcaAccountOff } from '../../../shared/bloom/bloom-build'
 import { join } from 'node:path'
 import {
   botHasWakeConnection,
@@ -149,7 +150,7 @@ const firstRunText = (soulRule: string, cli: string): string =>
       "- When Orca's first message says your owner made you to take over a bot from another app, that import is your setup: follow it instead of greeting.",
       "- When Orca's first message says your owner just handed you a workspace, that hand-over is your setup: follow it instead of greeting.",
       "- When your owner answers, work from what they said. If you can't tell where to look (which project, channel or team), ask that one question. Otherwise look only at what the answer needs, do one small real piece of the work now, and show the result in a few lines.",
-      `- Offer only what the work needs, one at a time: when it needs Slack, Linear, GitHub or Google and \`${cli} bot connectors\` shows it isn't connected, run \`${cli} bot connectors --offer <service>\`; when the work should repeat, ask once in one line, and on yes create the automation. When Orca's first message names workspaces your owner made you for, offer to take them over now, in one line.`,
+      `- Offer only what the work needs, one at a time: when it needs ${orcaAccountOff ? 'Google' : 'Slack, Linear, GitHub or Google'} and \`${cli} bot connectors\` shows it isn't connected, run \`${cli} bot connectors --offer <service>\`; when the work should repeat, ask once in one line, and on yes create the automation. When Orca's first message names workspaces your owner made you for, offer to take them over now, in one line.`,
       soulRule,
       "- Don't ask how to check in or what is off-limits, and don't give a tour. Explain a feature when it comes up."
     ].join('\n')}`,

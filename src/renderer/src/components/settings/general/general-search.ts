@@ -1,3 +1,4 @@
+import { forOthers } from '#shared/bloom/bloom-build'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { getGeneralConfirmationSearchEntries } from './general-confirmations-search'
 import { getSettingsFileSearchEntry } from './settings-file-search'
@@ -145,7 +146,7 @@ export const getGeneralNavigationSearchEntries = createLocalizedCatalog(() => [
 export const getGeneralCliSearchEntries = createLocalizedCatalog(() => [
   {
     title: translate('settings.general.cli.otherTerminals', '{{command}} in other terminals', {
-      command: 'orca'
+      command: forOthers ? 'bloom' : 'orca'
     }),
     description: translate(
       'auto.components.settings.general.search.ca529079bf',

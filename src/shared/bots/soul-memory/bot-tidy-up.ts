@@ -1,5 +1,6 @@
 // Tidy-up: a bot tidies its own memory overnight. The setting lives on the bot; absent means on,
 // each night. A run's summary and the Home Chat line it leaves are read by desktop and phone alike.
+import { forOthers } from '../../bloom/bloom-build'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import type {
@@ -90,7 +91,7 @@ export function botTidyUp(bot: { tidyUp?: z.infer<typeof BotTidyUpSchema> }): Bo
   const at = bot.tidyUp?.at
   const atSince = bot.tidyUp?.atSince
   return {
-    on: bot.tidyUp?.on ?? true,
+    on: bot.tidyUp?.on ?? !forOthers,
     every: bot.tidyUp?.every ?? 'night',
     at: at && TIDY_UP_TIME_PATTERN.test(at) ? at : TIDY_UP_DEFAULT_AT,
     ...(since !== undefined ? { since } : {}),

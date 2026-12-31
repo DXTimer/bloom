@@ -1,3 +1,4 @@
+import { NEW_INSTALL_PERMISSION } from '../bloom/bloom-build'
 import type { GlobalSettings } from './global-settings-types'
 import { DEFAULT_NATIVE_CHAT_IDLE_STOP_MINUTES } from '../native-chat/settings/native-chat-idle-stop'
 
@@ -22,6 +23,6 @@ export function getDefaultNativeChatSettings() {
     nativeChatShellEnvironmentVariables: [],
     nativeChatSessionOptions: {},
     // New chats of agents on their own settings; others start in their agent permission.
-    nativeChatPermissionMode: 'full-access'
+    nativeChatPermissionMode: NEW_INSTALL_PERMISSION
   } satisfies Partial<GlobalSettings>
 }

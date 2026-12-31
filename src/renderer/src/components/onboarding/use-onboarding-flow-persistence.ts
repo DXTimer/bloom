@@ -1,3 +1,4 @@
+import { forOthers } from '#shared/bloom/bloom-build'
 import { useCallback, useRef } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -61,7 +62,7 @@ export function onboardingPermissionSettingsUpdate(
   }
   return {
     // Omit agentPermissionOverrides: a copy from render could undo an override save still in flight.
-    agentPermissionDefault: yolo ? 'full-access' : 'own',
+    agentPermissionDefault: yolo ? 'full-access' : forOthers ? 'ask' : 'own',
     ...onboardingChatPermissionSetting(settings.nativeChatPermissionMode, yolo, chosen)
   }
 }

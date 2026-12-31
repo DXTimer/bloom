@@ -4,7 +4,10 @@ import { execFileSync } from 'node:child_process'
 export function resolveBuildSourceCommit() {
   let commit = ''
   try {
-    commit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    // A changed copy of Orca names the public commit it came from: its own is not on GitHub.
+    commit =
+      process.env.ORCA_SOURCE_COMMIT ||
+      execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   } catch (error) {
     throw new Error(
       `Could not read the source commit with \`git rev-parse HEAD\`: ${

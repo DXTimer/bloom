@@ -86,8 +86,11 @@ export async function buildCli({
 if (isDirectInvocation(import.meta.url, process.argv[1])) {
   try {
     await buildCli()
-    const { module } = await runnerImport(join(ROOT, 'config/build-plugins/bloom-name-source.ts'))
-    module.putBloomNamesInCli(join(ROOT, 'out'))
+    const plugins = join(ROOT, 'config/build-plugins')
+    const names = await runnerImport(join(plugins, 'bloom-name-source.ts'))
+    names.module.putBloomNamesInCli(join(ROOT, 'out'))
+    const defines = await runnerImport(join(plugins, 'bloom-defines.ts'))
+    defines.module.putBloomDefinesInCli(join(ROOT, 'out'))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

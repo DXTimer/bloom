@@ -1,7 +1,9 @@
 // A new bot's record before its home exists: its id, defaults, and what an import made it from.
+import { forOthers } from '#shared/bloom/bloom-build'
 import { randomUUID } from 'node:crypto'
 import { randomMascotAvatar } from '../../../shared/bot-avatar'
 import type { Bot } from '../../../shared/bot-types'
+import { LOOK_AROUND_DEFAULTS } from '#shared/bots/look-around/bot-look-around'
 import type { BotImportedFrom } from '../../../shared/bots/create/bot-import'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import type { BotCreateParams } from '../../../shared/rpc-contract/bots-params'
@@ -30,6 +32,8 @@ export function newBotRecord(
     ...(input.avatarOutfit ? { avatarOutfit: input.avatarOutfit } : {}),
     ...(input.projectId ? { projectId: input.projectId } : {}),
     paused: false,
+    // Written out, because the phone app reads a missing setting as on.
+    ...(forOthers ? { lookAround: LOOK_AROUND_DEFAULTS, tidyUp: { on: false } } : {}),
     notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
     members: [],
     slack: null,

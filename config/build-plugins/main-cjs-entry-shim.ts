@@ -28,7 +28,7 @@ export function createMainCompileCacheEnableBanner(): string {
       const version = typeof app.getVersion === 'function' ? app.getVersion().trim() : ''
       if (!home || !version || /[\\\\/]/.test(version) || version === '.' || version === '..') return
       const result = mod.enableCompileCache({
-        directory: path.join(home, 'Library', 'Caches', ${JSON.stringify(MACOS_COMPILE_CACHE_APP_ID)}, ${JSON.stringify(MAIN_COMPILE_CACHE_DIRNAME)}, version),
+        directory: path.join(home, 'Library', 'Caches', process.env.ORCA_DEV_MACOS_BUNDLE_ID || ${JSON.stringify(MACOS_COMPILE_CACHE_APP_ID)}, ${JSON.stringify(MAIN_COMPILE_CACHE_DIRNAME)}, version),
         portable: true
       })
       if (result.status !== mod.constants.compileCacheStatus.ENABLED) return

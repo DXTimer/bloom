@@ -1,3 +1,4 @@
+import { forOthers } from '#shared/bloom/bloom-build'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { SettingsSearchEntry } from '../search/settings-search'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
@@ -16,7 +17,8 @@ export function sharedCodexServersSettingAvailable(): boolean {
 
 /** Desktop-only: web clients lack the native preload runtime bridge. */
 export function bunAotRuntimeSettingAvailable(): boolean {
-  return !isWebClientLocation()
+  // The DMG's start file turns the runtime off for good.
+  return !isWebClientLocation() && !forOthers
 }
 
 /** Changes this Mac's own terminals, which a web client does not have. */

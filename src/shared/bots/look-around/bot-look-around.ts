@@ -1,5 +1,6 @@
 // Look around: a bot reads what it can a few times a day and lists next steps under Up next.
 // The setting lives on the bot; absent means on with the defaults, so existing bots get it too.
+import { forOthers } from '../../bloom/bloom-build'
 import type { BotFailure } from '../core/bot-failure-copy'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -56,7 +57,7 @@ export const BotLookAroundSchema = lazyZodSchema(() =>
 export type BotLookAround = z.infer<typeof BotLookAroundSchema>
 
 export const LOOK_AROUND_DEFAULTS: BotLookAround = {
-  on: true,
+  on: !forOthers,
   every: 'every-4h',
   weekdaysOnly: true,
   focus: ''

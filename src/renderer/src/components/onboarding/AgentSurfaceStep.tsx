@@ -3,11 +3,13 @@ import {
   ArrowUp,
   Check,
   FilePen,
+  Info,
   MessagesSquare,
   SquareTerminal,
   type LucideIcon
 } from 'lucide-react'
 import { Trans } from 'react-i18next'
+import { forOthers } from '#shared/bloom/bloom-build'
 import { cn } from '@/lib/class-names'
 import { Badge } from '@/components/ui/badge'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -95,6 +97,15 @@ export function AgentSurfaceStep({
           />
         </span>
       </p>
+      {forOthers ? (
+        <p className="flex items-start gap-2 px-1 text-xs text-muted-foreground">
+          <Info className="mt-px size-3.5 shrink-0" />
+          {t(
+            'bloom.onboarding.agentFiles',
+            'To see when your agents work or wait, Bloom adds small scripts to their settings on this Mac, in folders such as ~/.claude, ~/.codex and ~/.orca. You can turn this off in Settings, Agents.'
+          )}
+        </p>
+      ) : null}
     </div>
   )
 }

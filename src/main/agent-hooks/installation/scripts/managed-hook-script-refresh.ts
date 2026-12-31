@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { grantDirAclAsync } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTargetAsync } from './locked-executable-rename'
+import { belongsToOthers, rememberWritten } from './others-hook-scripts'
 import { isFileMissing } from '../../../../shared/errors/errno-code'
 
 type ExistingScript = { exists: false } | { exists: true; content: Buffer | null }
@@ -105,6 +106,9 @@ async function writeManagedScriptAtomically(
     }
     return true
   }
+  if (existing.exists && belongsToOthers(scriptPath, existing.content)) {
+    return true
+  }
 
   const tmpPath = join(dirname(scriptPath), `.${Date.now()}-${randomUUID()}.tmp`)
   try {
@@ -116,6 +120,7 @@ async function writeManagedScriptAtomically(
       return false
     }
     await renameOverLockedTargetAsync(tmpPath, scriptPath, moveLockedTargetAside)
+    rememberWritten(scriptPath, content)
     return true
   } finally {
     await rm(tmpPath, { force: true }).catch(() => undefined)

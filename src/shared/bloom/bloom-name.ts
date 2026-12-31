@@ -31,6 +31,9 @@ const NAMES_ORCA_ITSELF = new RegExp(
     `\\b(?<=owner of this bot has to update )Orca\\b`,
     `\\b(?<=(?: its|projects need the|run only in the|there and open the) )Orca(?= app\\b)`,
     // The project and its makers.
+    `\\b(?<=based on )Orca\\b`,
+    // Its version, in About.
+    `(?<=\\()Orca(?= \\{\\{value\\}\\}\\))`,
     `\\bOrca(?= official$)`,
     `\\bOrca(?= is open source| on GitHub)`,
     `\\b(?<=(?:improve|star|support|contribute to) )Orca\\b`

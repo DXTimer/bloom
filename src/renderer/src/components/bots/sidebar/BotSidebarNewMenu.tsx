@@ -16,6 +16,7 @@ import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { openBotShareLink } from '../sharing/bot-share-receive-open'
 import { openBotTemplates } from '../templates/bot-templates-open'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 export function BotSidebarNewMenu({
   open,
@@ -102,10 +103,12 @@ export function BotSidebarNewMenu({
           <LayoutTemplate />
           {t('bots.templates.browse', 'Browse templates')}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => openBotShareLink(null)}>
-          <Link2 />
-          {t('bots.share.receive.fromLinkMenu', 'From a link…')}
-        </DropdownMenuItem>
+        {orcaAccountOff ? null : (
+          <DropdownMenuItem onSelect={() => openBotShareLink(null)}>
+            <Link2 />
+            {t('bots.share.receive.fromLinkMenu', 'From a link…')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onSelect={onImport}>
           <Download />
           {t('bots.import.menu', 'Import from another app…')}

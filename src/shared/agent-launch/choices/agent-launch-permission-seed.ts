@@ -1,3 +1,4 @@
+import { NEW_INSTALL_PERMISSION } from '../../bloom/bloom-build'
 import { isTuiAgent } from '../catalog/tui-agent-config'
 import {
   agentPermissionChoices,
@@ -17,7 +18,7 @@ export type AgentPermissionSeed = {
 export function isUntouchedAgentPermission(settings: AgentPermissionGlobalSettings): boolean {
   return (
     hasTypedAgentPermission(settings) &&
-    settings.agentPermissionDefault === 'full-access' &&
+    settings.agentPermissionDefault === NEW_INSTALL_PERMISSION &&
     Object.keys(settings.agentPermissionOverrides ?? {}).length === 0
   )
 }

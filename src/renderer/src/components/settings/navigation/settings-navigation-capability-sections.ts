@@ -29,6 +29,7 @@ import {
   UserCog
 } from 'lucide-react'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 export function buildCapabilitySettingsSections(
   {
@@ -163,7 +164,7 @@ export function buildSetupSettingsSections(
 ): SettingsNavSection[] {
   const showDesktopOnlySettings = !isWebClient
   return [
-    ...(showDesktopOnlySettings
+    ...(showDesktopOnlySettings && !orcaAccountOff
       ? [
           {
             id: 'orca-account',
