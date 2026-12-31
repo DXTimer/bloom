@@ -4,7 +4,7 @@ import { UPDATES_OFF } from '../updater/updates-off'
 
 /** A private copy goes by a name of its own, in every language. Only for our own texts, not for a person's titles. */
 export const ownAppName = (text: string): string =>
-  UPDATES_OFF ? text.replace('Orca', app.name) : text
+  UPDATES_OFF ? text.replace(/Orca|Bloom/, app.name) : text
 
 export function ownWindowTitle(title: string | undefined): string {
   if (!title) {

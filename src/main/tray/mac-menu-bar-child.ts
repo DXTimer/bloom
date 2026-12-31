@@ -1,6 +1,15 @@
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
+
+function menuBarProgram(): string {
+  const resources = join(dirname(process.execPath), '..', 'Resources')
+  const [bloom, orca] = ['Bloom', 'Orca'].map((app) =>
+    join(resources, `${app} Menu Bar.app`, 'Contents', 'MacOS', 'orca-menu-bar')
+  )
+  return existsSync(bloom) ? bloom : orca
+}
 
 export function spawnMenuBarChild(
   spawn = spawnProcess,
@@ -8,17 +17,7 @@ export function spawnMenuBarChild(
   executable?: string
 ): ChildProcessWithoutNullStreams {
   return spawn({
-    program:
-      executable ??
-      join(
-        dirname(process.execPath),
-        '..',
-        'Resources',
-        'Orca Menu Bar.app',
-        'Contents',
-        'MacOS',
-        'orca-menu-bar'
-      ),
+    program: executable ?? menuBarProgram(),
     args: qa ? ['--qa'] : [],
     stdio: 'pipe'
   })

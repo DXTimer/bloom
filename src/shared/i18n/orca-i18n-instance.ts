@@ -10,6 +10,7 @@ import { withEnglishPluralDefault } from './i18n-plural-family'
 import { installKoreanParticles } from './korean-particles'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
+import { installBloomName, namedCatalog } from '../bloom/bloom-name-i18n'
 import type { PluginLanguagePackRegistration } from '../plugins/artifacts/plugin-language-pack-artifact'
 import { replacePluginLanguagePackResources } from '../plugins/plugin-language-pack-i18n-resources'
 
@@ -62,13 +63,14 @@ export function createOrcaI18n(options: {
     load: 'currentOnly',
     // Serve eager English from resources while the backend lazily supplies other languages.
     partialBundledLanguages: true,
-    resources: { [DEFAULT_UI_LOCALE]: { translation: options.englishResources } },
+    resources: { [DEFAULT_UI_LOCALE]: { translation: namedCatalog(options.englishResources) } },
     // An empty catalog value falls back to English instead of rendering blank.
     returnEmptyString: false,
     interpolation: { escapeValue: false },
     ...options.initOptions
   })
   installKoreanParticles(i18n)
+  installBloomName(i18n)
 
   return {
     i18n,

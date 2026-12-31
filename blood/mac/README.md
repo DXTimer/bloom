@@ -141,6 +141,10 @@ The part for a README of a repository.
 >
 > Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
 
+## The name in the texts
+
+Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean this app, in every language; the texts in the code stay as Orca wrote them, so a newer Orca merges without trouble. `src/shared/bloom/bloom-name.ts` holds the one rule, and what keeps the name Orca: the account and cloud, the server on another computer, the app for the phone, the command `orca` with its skills and plugins, another Orca, the company. `config/build-plugins/bloom-name-catalogs.ts` does the same for the translations while building, with the English text as its guide. What a person or an agent writes is never changed.
+
 ## If it stops
 
 The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The folder `code` has to stay where it is, because the app runs from it.

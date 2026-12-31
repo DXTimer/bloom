@@ -20,6 +20,7 @@ import { createMainEnglishSourceGuardPlugin } from './config/build-plugins/main-
 import { createSucraseUnusedTransformersPlugin } from './config/build-plugins/sucrase-unused-transformers'
 import { createKatexWoff2OnlyPlugin } from './config/build-plugins/katex-woff2-only'
 import { createRendererCssSupportedFallbacksPlugin } from './config/build-plugins/renderer-css-supported-fallbacks'
+import { createBloomNameCatalogsPlugin } from './config/build-plugins/bloom-name-catalogs'
 import { createMinifyLocaleJsonPlugin } from './config/build-plugins/minify-locale-json'
 import { createPdfjsViewerAssetsPlugin } from './config/build-plugins/pdfjs-viewer-assets'
 import { createInlinedWasmAssetsPlugin } from './config/build-plugins/inlined-wasm-assets'
@@ -37,6 +38,7 @@ import {
 } from './config/build-plugins/rollup-warning-filter'
 import { reactPluginOptions } from './config/build-plugins/react-compiler'
 import { BUNDLED_MAIN_DEPENDENCIES } from './config/build-plugins/bundled-main-dependencies'
+import bloomServices from './blood/services.json'
 import { resolveBuildSourceCommit } from './config/scripts/build-identity/build-source-commit.mjs'
 
 // Official CI alone injects ORCA_BUILD_IDENTITY (stable|rc) and ORCA_POSTHOG_WRITE_KEY secrets; other builds substitute literal null.
@@ -57,6 +59,12 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
     ? JSON.stringify(orcaDiagnosticsTokenUrl)
     : 'null'
 
+// Bloom's own builds: its name in the texts, and whether they use two services of Orca (blood/services.json).
+const BLOOM_DEFINES = {
+  BLOOM_NAMES: 'true',
+  BLOOM_FEEDBACK_OFF: JSON.stringify(!bloomServices.feedback),
+  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(!bloomServices.orcaAccount)
+}
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url
 )('./config/dark-build-switches.cjs')
@@ -184,7 +192,7 @@ const mainChunkGrouping = createMainChunkGrouping()
 export const electronViteConfig: UserConfig = {
   main: {
     // A Vite `pre` plugin: Rollup-level plugins only see ids Vite's resolver leaves unresolved.
-    plugins: [createSucraseUnusedTransformersPlugin()],
+    plugins: [createSucraseUnusedTransformersPlugin(), createBloomNameCatalogsPlugin()],
     build: {
       // Use Rolldown’s in-process oxc minifier; esbuild mode depends on an undeclared hoisted package.
       minify: MAIN_MINIFY,
@@ -234,6 +242,7 @@ export const electronViteConfig: UserConfig = {
       ORCA_POSTHOG_WRITE_KEY: ORCA_POSTHOG_WRITE_KEY_LITERAL,
       ORCA_DIAGNOSTICS_TOKEN_URL: ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL,
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ...BLOOM_DEFINES,
       ...DARK_BUILD_DEFINES
     },
     resolve: {
@@ -249,7 +258,7 @@ export const electronViteConfig: UserConfig = {
     }
   },
   preload: {
-    define: DARK_BUILD_DEFINES,
+    define: { ...BLOOM_DEFINES, ...DARK_BUILD_DEFINES },
     build: {
       minify: MAIN_MINIFY,
       externalizeDeps: false,
@@ -263,6 +272,7 @@ export const electronViteConfig: UserConfig = {
     cacheDir: resolve('.cache/vite/renderer'),
     define: {
       ORCA_BUILD_COMMIT: ORCA_BUILD_COMMIT_LITERAL,
+      ...BLOOM_DEFINES,
       ...DARK_BUILD_DEFINES
     },
     resolve: {
@@ -277,6 +287,7 @@ export const electronViteConfig: UserConfig = {
       tailwindcss(),
       createRendererCssSupportedFallbacksPlugin(),
       createKatexWoff2OnlyPlugin(),
+      createBloomNameCatalogsPlugin(),
       createMinifyLocaleJsonPlugin(),
       createPdfjsViewerAssetsPlugin(),
       // The 6.5 KB emitter stays inlined: a .wasm loader needs a top-level await, which splits every renderer chunk.

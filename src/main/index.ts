@@ -39,6 +39,7 @@ import {
   type SecondInstanceLaunchKind
 } from './startup/profile-startup/single-instance-lock'
 import type { DeepLink } from './startup/deep-link-state'
+import { ownText } from '../shared/bloom/bloom-name'
 import { resolveOsOpenedDocuments } from './startup/open-routing/os-opened-documents'
 import {
   formatProfileStateStartupFailure,
@@ -273,7 +274,8 @@ if (preflightReady) {
     } catch (error) {
       const detail = errorMessage(error)
       const message =
-        formatProfileStateStartupFailure(error) ?? `Orca could not finish starting: ${detail}`
+        formatProfileStateStartupFailure(error) ??
+        `${ownText('Orca')} could not finish starting: ${detail}`
       const failureClass = profileStateStartupFailureClass(error)
       if (failureClass !== undefined) {
         recordDurableCrashBreadcrumb(
