@@ -1,6 +1,8 @@
 import { useCallback } from 'react'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { CollapsedSidebarHeaderSpacer } from '@/app-shell/chrome/CollapsedSidebarHeaderSpacer'
+import { useWindowLook } from '@/components/looks/use-window-look'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import TabBar from '../../tab-bar/TabBar'
 import { TabGroupStripActions } from './TabGroupStripActions'
 import { TabWindowStripChips } from './TabWindowStripChips'
@@ -64,7 +66,10 @@ export function TabGroupHeaderStrip({
     ['sidebarOpen', 'bloodSidebarInWindow'],
     (state) => state.sidebarOpen && !state.bloodSidebarInWindow
   )
-  const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen
+  // The Terminal panel in the right column keeps its own row.
+  const studio = useWindowLook() === 'studio' && worktreeId !== FLOATING_TERMINAL_WORKTREE_ID
+  // Studio opens the right sidebar from the top bar.
+  const reserveRightTitlebarSpace = reserveClosedExplorerToggleSpace && !rightSidebarOpen && !studio
   const model = useTabGroupWorkspaceModel({ groupId, worktreeId })
   const {
     activeTab: groupActiveTab,
@@ -103,6 +108,7 @@ export function TabGroupHeaderStrip({
     <div
       className={`flex shrink-0 items-stretch border-b border-sidebar-border ${isTopEdge ? 'h-(--app-header-height)' : 'h-(--split-tab-strip-height)'}`}
       data-tab-group-strip-id={groupId}
+      data-studio-tab-row={studio ? '' : undefined}
       data-shell-top-strip={isShellTopStrip ? '' : undefined}
       data-worktree-id={worktreeId}
       onPointerDownCapture={holdTabStripPointerGesture}
@@ -235,6 +241,7 @@ export function TabGroupHeaderStrip({
             groupId={groupId}
             isFocused={isFocused}
             hasSplitGroups={hasSplitGroups}
+            holdsPaneActions={studio}
             onCloseGroup={commands.closeGroup}
           />
         </div>

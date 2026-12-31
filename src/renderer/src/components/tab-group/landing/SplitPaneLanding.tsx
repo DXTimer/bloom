@@ -41,6 +41,7 @@ import { LandingAgentResults, LandingDefaultAgentItem } from './split-pane-landi
 import { LandingFileResults } from './split-pane-landing-files'
 import { LandingItemShortcut, landingQueryMatches } from './split-pane-landing-item'
 import { PaneCard } from '../panel/PaneCard'
+import { PaneActions } from '../panel/pane-actions-slot'
 import { keepFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 
 /** Fills an empty split pane so the user picks what opens there; each action creates into this group. */
@@ -326,52 +327,54 @@ export function SplitPaneLanding({
         </div>
       </div>
       {onClosePane ? (
-        <div className="order-1 flex h-6 shrink-0 items-center justify-end pr-0.5">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost-muted-inset"
-                size="icon-xs"
-                aria-label={closePaneLabel}
-                // Why: focusing this pane first would hand focus to its sibling, not the pane the user was in.
-                {...keepFocusPressProps}
-                onClick={onClosePane}
-                // Why: guard IME composition and key repeats so Enter/Space closes once.
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    if (isImeCompositionKeyDown(event)) {
+        <PaneActions groupId={groupId}>
+          <div className="order-1 flex h-6 shrink-0 items-center justify-end pr-0.5">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost-muted-inset"
+                  size="icon-xs"
+                  aria-label={closePaneLabel}
+                  // Why: focusing this pane first would hand focus to its sibling, not the pane the user was in.
+                  {...keepFocusPressProps}
+                  onClick={onClosePane}
+                  // Why: guard IME composition and key repeats so Enter/Space closes once.
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      if (isImeCompositionKeyDown(event)) {
+                        event.stopPropagation()
+                        return
+                      }
+                      event.preventDefault()
                       event.stopPropagation()
-                      return
+                      if (!event.repeat) {
+                        onClosePane()
+                      }
                     }
-                    event.preventDefault()
-                    event.stopPropagation()
-                    if (!event.repeat) {
-                      onClosePane()
-                    }
-                  }
-                }}
-              >
-                <X className="size-3" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" align="end" sideOffset={4}>
-              <span className="inline-flex items-center gap-1.5">
-                <span>{closePaneLabel}</span>
-                {closePaneShortcutCombos.map((shortcut, index) => (
-                  <Fragment key={JSON.stringify([shortcut.keys, shortcut.doubleTap])}>
-                    {index > 0 ? <span>{', '}</span> : null}
-                    <ShortcutKeyCombo
-                      keys={shortcut.keys}
-                      doubleTap={shortcut.doubleTap}
-                      size="compact"
-                    />
-                  </Fragment>
-                ))}
-              </span>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+                  }}
+                >
+                  <X className="size-3" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" align="end" sideOffset={4}>
+                <span className="inline-flex items-center gap-1.5">
+                  <span>{closePaneLabel}</span>
+                  {closePaneShortcutCombos.map((shortcut, index) => (
+                    <Fragment key={JSON.stringify([shortcut.keys, shortcut.doubleTap])}>
+                      {index > 0 ? <span>{', '}</span> : null}
+                      <ShortcutKeyCombo
+                        keys={shortcut.keys}
+                        doubleTap={shortcut.doubleTap}
+                        size="compact"
+                      />
+                    </Fragment>
+                  ))}
+                </span>
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        </PaneActions>
       ) : null}
     </PaneCard>
   )

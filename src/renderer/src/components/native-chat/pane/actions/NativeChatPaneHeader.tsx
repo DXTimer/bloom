@@ -19,6 +19,7 @@ import { isHostedBotChatTab } from '../../../../../../shared/bots/chats/bot-home
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
+import { PaneActions } from '../../../tab-group/panel/pane-actions-slot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 
 const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string> = {
@@ -90,24 +91,27 @@ export function NativeChatPaneHeader({
       {homeOf !== null && bot ? (
         <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
       ) : null}
-      <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
-        {continueInTerminalShown &&
-        !onBotPage &&
-        nativeChat.agent &&
-        agentForksConversations(nativeChat.agent) ? (
-          <NativeChatResumeInCliButton
-            tabId={tabId}
-            worktreeId={worktreeId}
-            nativeChat={nativeChat}
+      <PaneActions groupId={groupId}>
+        <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
+          {continueInTerminalShown &&
+          !onBotPage &&
+          nativeChat.agent &&
+          agentForksConversations(nativeChat.agent) ? (
+            <NativeChatResumeInCliButton
+              tabId={tabId}
+              worktreeId={worktreeId}
+              nativeChat={nativeChat}
+            />
+          ) : null}
+          <NativeChatPaneSplitButton
+            groupId={groupId}
+            focused={focused}
+            onSplitRight={actions.onSplitRight}
+            onSplitDown={actions.onSplitDown}
           />
-        ) : null}
-        <NativeChatPaneSplitButton
-          focused={focused}
-          onSplitRight={actions.onSplitRight}
-          onSplitDown={actions.onSplitDown}
-        />
-        <NativeChatSettingsButton />
-      </div>
+          <NativeChatSettingsButton />
+        </div>
+      </PaneActions>
     </div>
   )
 }

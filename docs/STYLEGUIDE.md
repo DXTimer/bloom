@@ -28,7 +28,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot, and bold is not a signal on its own. A state has the one sign of the table below, everywhere, and what needs the owner always stays visible.
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
-12. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+12. **Buttons of a panel** stand in its header or tab row, never loose over the content.
+13. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 
 ### Signs for states
 
