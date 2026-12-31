@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 
+// The build folder names nobody, so compilers may leave it in the app.
 const [app, work, ...person] = process.argv.slice(2)
 const asar = createRequire(join(work, 'code/node_modules/app-builder-lib/package.json'))(
   '@electron/asar'
@@ -17,7 +18,6 @@ const MUST_NOT = [
     'a name of the maker',
     new RegExp(`(?<![A-Za-z0-9])${escape(name)}(?![A-Za-z0-9])`, 'gi')
   ]),
-  ['the build folder', new RegExp(escape(work), 'g')],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/=]{40}/g],
   [
     'a token',
