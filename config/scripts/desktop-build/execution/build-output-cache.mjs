@@ -33,7 +33,7 @@ const SESSION_VARIABLES = new Set([
   'ORCA_PANE_KEY',
   'ORCA_TERMINAL_HANDLE'
 ])
-const VARIABLE = /\b(?:ORCA|VITE|NODE_ENV)[A-Z0-9_]*\b/g
+const VARIABLE = /\b(?:ORCA|VITE|NODE_ENV|BLOOM)[A-Z0-9_]*\b/g
 
 function git(root, args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: GIT_BUFFER })
