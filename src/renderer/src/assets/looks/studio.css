@@ -165,10 +165,10 @@
     font-weight: 900;
   }
 
-  /* The files panel takes what the terminal panel leaves. */
+  /* The files panel takes what the others leave; Artifacts and Usage shrink before it gets too small. */
   [data-studio-right] > [data-right-sidebar-open] {
     flex: 1 1 0;
-    min-height: 0;
+    min-height: max(19%, 96px);
   }
 
   /* The bar has the name in large already. */
@@ -254,6 +254,28 @@
     }
   }
 
+  [data-studio-usage] {
+    max-height: 47%;
+    transition: grid-template-rows 260ms ease-out;
+  }
+
+  /* Usage scrolls well, so it gives way first; neither gets less than its header and a piece of what is in it. */
+  [data-studio-artifacts] {
+    flex-shrink: 1;
+  }
+
+  [data-studio-usage] {
+    flex-shrink: 4;
+  }
+
+  :is([data-studio-artifacts], [data-studio-usage]):has(> h2 > [aria-expanded='true']) {
+    min-height: calc(var(--app-header-height) + 32px);
+  }
+
+  :is([data-studio-artifacts], [data-studio-usage]):has(> h2 > [aria-expanded='false']) {
+    flex-shrink: 0;
+  }
+
   [data-studio-artifact-stage] {
     --stage: clamp(88px, 19vh, 300px);
     max-height: var(--stage);
@@ -271,6 +293,19 @@
 
     > button > img {
       max-height: var(--stage);
+    }
+  }
+
+  /* With all four open, a smaller picture keeps its title and buttons in view. */
+  &:not([data-studio-terminal-folded])
+    [data-studio-right]:has(> [data-studio-usage] > h2 > [aria-expanded='true'])
+    [data-studio-artifact-stage] {
+    --stage: clamp(48px, 8.5vh, 160px);
+  }
+
+  @media (max-height: 480px) {
+    [data-studio-right] > [data-right-sidebar-open] {
+      min-height: 64px;
     }
   }
 
@@ -322,6 +357,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     [data-studio-artifacts],
+    [data-studio-usage],
     [data-studio-terminal-panel],
     [data-studio-terminal-slot],
     &[data-studio-terminal=''] > [data-floating-terminal-panel] {

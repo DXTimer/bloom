@@ -3630,6 +3630,10 @@
       "lastWorkspace": "Last workspace",
       "blood": "Draw the thread list with Blood",
       "bloodDescription": "A private test. Always lists threads, and is dark only."
+    },
+    "usagePanel": {
+      "title": "Usage panel",
+      "description": "The limits of your agents' plans, the open chat and this computer, in the right column."
     }
   },
   "menu": {
@@ -37183,6 +37187,24 @@
       "stepStopped": "Stopped",
       "stepRunning": "Running",
       "noOutputYet": "No output yet"
+    },
+    "usage": {
+      "closest": "{{agent}} {{percent}} {{period}}",
+      "nearlyUsedUp": "nearly used up",
+      "title": "Usage",
+      "hide": "Hide Usage",
+      "hideNote": "Show it again in Settings, under Appearance",
+      "thisChat": "This chat",
+      "thisMac": "This Mac",
+      "passed": "{{percent}}% of the time has passed",
+      "session": "Session",
+      "thisSession": "this session",
+      "week": "Week",
+      "thisWeek": "this week",
+      "resetPassed": "reset {{time}}, no reading since",
+      "resets": "resets {{time}}",
+      "oldReading": "reading from {{time}}",
+      "left": "{{percent}}% left"
     }
   }
 }
