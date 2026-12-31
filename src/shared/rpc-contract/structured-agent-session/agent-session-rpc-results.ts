@@ -3,6 +3,7 @@ import type { AgentSessionWorkflowAgentTranscript } from '../../agent-session/ba
 import type { AgentSessionAutoReviewApprovalResult } from '../../agent-session/requests/approvals/agent-session-auto-review-approval'
 import type { AgentSessionItemResult } from '../../agent-session/view/agent-session-item-result'
 import type { AgentSessionConversationOutline } from '../../agent-session/view/messages/agent-session-conversation-outline'
+import type { AgentSessionArtifactsResult } from './agent-session-artifacts-params'
 import type {
   AgentSessionReadVisualImageResult,
   AgentSessionReadVisualResult
@@ -15,6 +16,7 @@ export type AgentSessionRevealReply =
 export type AgentSessionRpcResults = {
   'agentSession.acknowledgeAttention': { acknowledged: boolean }
   'agentSession.approveAutoReviewDenial': AgentSessionAutoReviewApprovalResult
+  'agentSession.artifacts': AgentSessionArtifactsResult
   'agentSession.close': { ok: true }
   'agentSession.conversationOutline': AgentSessionConversationOutline
   'agentSession.history': AgentSessionHistoryResult

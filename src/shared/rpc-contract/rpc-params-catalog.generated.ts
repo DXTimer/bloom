@@ -1092,6 +1092,7 @@ import {
   SshTargetAdd,
   SshTargetUpdate
 } from './ssh/ssh-params'
+import { SessionArtifactsParams } from './structured-agent-session/agent-session-artifacts-params'
 import {
   AttachmentReadParams,
   AttachmentTextReadParams,
@@ -1424,6 +1425,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.adoptCodexThreadNames': AdoptCodexThreadNamesParams,
   'agentSession.agents': AgentsParams,
   'agentSession.approveAutoReviewDenial': AutoReviewApprovalParams,
+  'agentSession.artifacts': SessionArtifactsParams,
   'agentSession.backgroundCommand': BackgroundCommandParams,
   'agentSession.cancel': CancelParams,
   'agentSession.cancelUsageLimitContinue': CancelUsageLimitContinueParams,

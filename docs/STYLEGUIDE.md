@@ -57,6 +57,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
 | Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
 | Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
+| Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
 | Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
 | Header buttons       | 24px with a 14px icon                                                                                                                                   |

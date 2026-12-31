@@ -57,6 +57,10 @@ import type {
 } from './store/journal-sql-queued-messages'
 import type { JournalSqlItemRead, JournalSqlItemReadResult } from './history/journal-sql-item-reads'
 import type {
+  JournalArtifactsRead,
+  JournalArtifactsResult
+} from './artifacts/journal-artifact-reads'
+import type {
   JournalFindRowsRead,
   JournalFindRowsResult,
   JournalFindTextsRead,
@@ -77,6 +81,7 @@ export type JournalSqlPointRead = {
   operation:
     | JournalFindRowsRead
     | JournalFindTextsRead
+    | JournalArtifactsRead
     | { kind: 'mail-observation'; attempt: JournalMailAttempt }
     | {
         kind: 'fork-boundary'
@@ -142,6 +147,7 @@ export type JournalSqlPointRead = {
 export type JournalSqlPointReadResult =
   | JournalFindRowsResult
   | JournalFindTextsResult
+  | JournalArtifactsResult
   | { kind: 'mail-observation'; observation: JournalMailObservation }
   | { kind: 'rewind-cut'; cut: JournalRewindCut | null }
   | { kind: 'fork-boundary'; boundary: JournalForkBoundary }

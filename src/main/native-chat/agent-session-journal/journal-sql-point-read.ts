@@ -39,6 +39,10 @@ import { readJournalSqlStatusIndicators } from './status/journal-sql-status-indi
 import { readJournalSqlQueue } from './queued-messages/journal-sql-queue-read'
 import { readJournalDomainItems } from './history/journal-sql-item-reads'
 import { readJournalFindRows } from './find/journal-domain-find'
+import type {
+  JournalArtifactsRead,
+  JournalArtifactsResult
+} from './artifacts/journal-artifact-reads'
 import type { JournalFindTextsRead, JournalFindTextsResult } from './find/journal-find-reads'
 import {
   readJournalDomainAcpHistory,
@@ -60,6 +64,18 @@ export async function readJournalSqlFindTexts(
   return readJournalSqlProjection(db, sessionId, (scope) => readJournalFindTexts(scope, operation))
 }
 
+/** Loads its Markdown steps only when asked, as Find does. */
+export async function readJournalSqlArtifacts(
+  db: Database.Database,
+  sessionId: string,
+  operation: JournalArtifactsRead
+): Promise<JournalArtifactsResult> {
+  const { readJournalDomainArtifacts } = await import('./artifacts/journal-domain-artifacts')
+  return readJournalSqlProjection(db, sessionId, (scope) =>
+    readJournalDomainArtifacts(scope, operation)
+  )
+}
+
 /** Point procedures decode only the named entity and its captured incarnations. */
 export function readJournalSqlPoint(
   db: Database.Database,
@@ -77,6 +93,8 @@ function read(
       return readJournalFindRows(scope, operation)
     case 'find-texts':
       throw new Error('find-texts must be dispatched via readJournalSqlFindTexts')
+    case 'artifacts':
+      throw new Error('artifacts must be dispatched via readJournalSqlArtifacts')
     case 'mail-observation':
       return {
         kind: operation.kind,
