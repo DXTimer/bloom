@@ -134,6 +134,10 @@ The part for a README of a repository.
 >
 > **Start.** Four short steps ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
 >
+> **What it leaves out.** There is no Orca account in this Bloom, so nothing that needs one: no public links for pages, bots or skills, no bots in Slack, Discord, Linear or GitHub through Orca Cloud, and no reaching your Mac from the phone outside your own Wi-Fi or Tailscale, nor notifications on it. Bloom sends no feedback, crash reports or usage data. It does fetch the list of plugins, rules for reading agents and their newest versions from the internet. The agents themselves talk to their own makers, as in Terminal.
+>
+> **In Terminal.** Bloom's own terminals have the command `orca`. Settings can add it to your other terminals under the name `bloom`.
+>
 > **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS asks steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. Both end when Bloom has an Apple certificate.
 >
 > **Remove.** In Bloom, Settings, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Quit Bloom, move it from Applications to the Trash, and delete these folders; your chats are in the first:
@@ -145,13 +149,6 @@ The part for a README of a repository.
 > Your projects stay where they are; `~/orca` holds the ones made in Bloom.
 >
 > Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
-
-## Two services of Orca
-
-`blood/services.json` says whether builds of Bloom use them; both are on. Change one to `false`, commit and build.
-
-- `feedback`: Send Feedback and sending a crash report, which both go to the people of Orca at `orca.dev`. Off, the menu item is gone and nothing is sent.
-- `orcaAccount`: signing in to Orca at `login.onorca.dev`, with what needs it: the relay for phones, publishing, shared skills and connections to Slack, GitHub and others through Orca Cloud. Off, the app says that signing in is not set up.
 
 ## The name in the texts
 
