@@ -6,7 +6,7 @@ import type { NativeChatTabSession } from '../../../tab-bar/session-actions/tab-
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
 import { NativeChatResumeInCliButton } from './NativeChatResumeInCliButton'
-import { NativeChatPaneSplitButton } from './NativeChatPaneSplitButton'
+import { NativeChatPaneSplitButton, NativeChatPaneSplitButtons } from './NativeChatPaneSplitButton'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import { useViewedTeammateName, useViewerHome } from '../../../bots/people/use-viewed-teammate-name'
@@ -21,6 +21,7 @@ import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-worksp
 import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
+import { PaneActions, usePaneActionsSlot } from '../../../tab-group/panel/pane-actions-slot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
 import { PaneHandOffButton } from '../../../pane-header/PaneHandOffButton'
@@ -54,6 +55,9 @@ export function NativeChatPaneHeader({
   handOff?: NativeChatHeaderHandOff
 }): React.JSX.Element {
   const t = useTranslate()
+  const SplitControl = usePaneActionsSlot(groupId)
+    ? NativeChatPaneSplitButtons
+    : NativeChatPaneSplitButton
   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
   const tabHostId = useAppStoreEntry(
     'unifiedTabsByWorktree',
@@ -122,26 +126,32 @@ export function NativeChatPaneHeader({
       {homeOf !== null && bot ? (
         <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
       ) : null}
-      <PaneHeaderButtons surface="chat" available={availableButtons} className="ml-auto gap-0">
-        {handOffShown && handOff && focused ? (
-          <PaneHandOffButton surface="chat" disabled={handOff.disabled} onHandOff={handOff.open} />
-        ) : null}
-        {continueInTerminalShown && canContinueInTerminal ? (
-          <NativeChatResumeInCliButton
-            tabId={tabId}
-            worktreeId={worktreeId}
-            nativeChat={nativeChat}
-          />
-        ) : null}
-        {splitShown ? (
-          <NativeChatPaneSplitButton
-            focused={focused}
-            onSplitRight={actions.onSplitRight}
-            onSplitDown={actions.onSplitDown}
-          />
-        ) : null}
-        <NativeChatSettingsButton />
-      </PaneHeaderButtons>
+      <PaneActions groupId={groupId}>
+        <PaneHeaderButtons surface="chat" available={availableButtons} className="ml-auto gap-0">
+          {handOffShown && handOff && focused ? (
+            <PaneHandOffButton
+              surface="chat"
+              disabled={handOff.disabled}
+              onHandOff={handOff.open}
+            />
+          ) : null}
+          {continueInTerminalShown && canContinueInTerminal ? (
+            <NativeChatResumeInCliButton
+              tabId={tabId}
+              worktreeId={worktreeId}
+              nativeChat={nativeChat}
+            />
+          ) : null}
+          {splitShown ? (
+            <SplitControl
+              focused={focused}
+              onSplitRight={actions.onSplitRight}
+              onSplitDown={actions.onSplitDown}
+            />
+          ) : null}
+          <NativeChatSettingsButton />
+        </PaneHeaderButtons>
+      </PaneActions>
     </div>
   )
 }

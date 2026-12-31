@@ -147,7 +147,7 @@ export function ProviderDetailsMenu({
   if (asSubmenu) {
     return (
       <DropdownMenuSub open={open} onOpenChange={handleOpenChange}>
-        <DropdownMenuSubTrigger className="w-full items-center gap-3 px-3.5 py-2.5">
+        <DropdownMenuSubTrigger className="w-full items-center gap-3 px-4 py-2.5">
           {triggerContent}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent

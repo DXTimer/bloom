@@ -183,7 +183,6 @@ function renderRowPreview(
     <div className="px-3.5 py-2">
       <UsageRow
         p={p}
-        display="used"
         state={{ kind: 'usage', statusLabel: '', detail: null, note: null }}
         showSignInAction={false}
         now={NOW}

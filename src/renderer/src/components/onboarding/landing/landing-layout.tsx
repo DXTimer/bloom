@@ -1,7 +1,7 @@
 import { LOOK_APP_NAME } from '@/components/looks/look-app-name'
 import { ShortcutKeyCombo } from '../../ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
-import { BloomTile } from '@/components/looks/BloomTile'
+import { BloomNameTile, BloomTile } from '@/components/looks/BloomTile'
 
 export type LandingShortcutItem = {
   id: string
@@ -15,8 +15,12 @@ export const LANDING_ACTION_BUTTON_CLASS =
 export function LandingBrand(): React.JSX.Element {
   return (
     <>
-      <BloomTile className="size-20 @max-xs:size-12" />
-      <h1 className="text-4xl @max-xs:text-xl font-bold text-foreground tracking-tight">
+      {/* The drawing has a tenth of its size around the tile, for its shadow. */}
+      <BloomNameTile className="-my-3 size-40 @max-xs:hidden!" />
+      <span className="hidden @max-xs:contents">
+        <BloomTile className="size-12" />
+      </span>
+      <h1 className="sr-only @max-xs:not-sr-only @max-xs:text-xl font-bold text-foreground tracking-tight">
         {LOOK_APP_NAME}
       </h1>
     </>

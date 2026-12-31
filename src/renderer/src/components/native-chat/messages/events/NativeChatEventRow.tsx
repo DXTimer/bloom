@@ -42,13 +42,11 @@ export type NativeChatEventBadge =
 export function NativeChatEventIcon({
   children,
   badge,
-  badgeClassName,
-  staticWorkingBadge = false
+  badgeClassName
 }: {
   children: React.ReactNode
   badge?: NativeChatEventBadge | null
   badgeClassName?: string
-  staticWorkingBadge?: boolean
 }): React.JSX.Element {
   return (
     <span className="relative flex size-3.5 items-center justify-center">
@@ -63,11 +61,7 @@ export function NativeChatEventIcon({
           )}
         >
           {badge === 'running' || badge === 'working' ? (
-            staticWorkingBadge ? (
-              <span className="size-1.5 rounded-full bg-agent-working-text" />
-            ) : (
-              <AgentWorkingSpinner size={7} />
-            )
+            <AgentWorkingSpinner size={7} />
           ) : badge === 'failed' ? (
             <span className="flex size-2 items-center justify-center rounded-full bg-destructive text-chat-pane">
               <X className="size-1.5" strokeWidth={4} aria-hidden />
@@ -220,7 +214,6 @@ export function NativeChatEventRow({
   detailsAreRows = false,
   chevronInline = false,
   chevronAtRest = false,
-  staticWorkingBadge = false,
   onOpen,
   hoverFill = true,
   className
@@ -229,8 +222,6 @@ export function NativeChatEventRow({
   icon?: React.ReactNode
   /** Its state on the mark; screen readers hear it with the row's words. */
   badge?: NativeChatEventBadge | null
-  /** Render a static amber dot instead of a spinner for running/working badges. */
-  staticWorkingBadge?: boolean
   /** The row's words; may hold links and chips. */
   children: React.ReactNode
   /** The words as plain text: the row button's name, with the time. */
@@ -334,9 +325,7 @@ export function NativeChatEventRow({
                 'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto'
             )}
           >
-            <NativeChatEventIcon badge={badge} staticWorkingBadge={staticWorkingBadge}>
-              {icon}
-            </NativeChatEventIcon>
+            <NativeChatEventIcon badge={badge}>{icon}</NativeChatEventIcon>
           </span>
         )}
         {/* Always one line: its parts sit side by side and the ones that can shrink (chips, names)

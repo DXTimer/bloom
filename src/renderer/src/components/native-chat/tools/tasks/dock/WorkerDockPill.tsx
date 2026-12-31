@@ -1,3 +1,4 @@
+import { isInAnswerCard } from '@/components/bots/answer-card/answer-card'
 import { useTranslate } from '@/i18n/use-translate'
 import { useEffect, useLayoutEffect, type KeyboardEvent, type RefObject } from 'react'
 import { ChevronUp } from 'lucide-react'
@@ -138,7 +139,11 @@ export function useWorkerDockOutsidePress(
     }
     const press = (event: PointerEvent) => {
       const target = event.target
-      if (!(target instanceof Element) || root.current?.contains(target)) {
+      if (
+        !(target instanceof Element) ||
+        root.current?.contains(target) ||
+        isInAnswerCard(target)
+      ) {
         return
       }
       // Folding under a row's dialog would unmount the row it returns focus to. This pane's Jump to

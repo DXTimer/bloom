@@ -110,6 +110,9 @@ export function getUsageRosterRowState(
       ? { kind: 'unavailable', statusLabel: chatBilling.name, detail: chatBilling.detail }
       : { kind: 'unavailable', statusLabel: chatBilling.label }
   }
+  if (provider.usageMetadata?.failureKind === 'no-subscription') {
+    return { kind: 'empty', statusLabel: t('statusBar.usage.noPlanLimits', 'No plan limits') }
+  }
   if (provider.status === 'idle' || provider.status === 'fetching') {
     return {
       kind: 'loading',
@@ -136,6 +139,6 @@ export function getUsageRosterRowState(
   }
   return {
     kind: 'empty',
-    statusLabel: t('auto.components.status.bar.UsageRosterPanel.noUsageData', 'No usage data')
+    statusLabel: t('statusBar.usage.noPlanLimits', 'No plan limits')
   }
 }

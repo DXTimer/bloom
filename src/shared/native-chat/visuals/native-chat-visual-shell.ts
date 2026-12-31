@@ -25,6 +25,7 @@ const NATIVE_CHAT_VISUAL_THEME_TYPE = 'orca-visual-theme'
 const NATIVE_CHAT_VISUAL_PING_TYPE = 'orca-visual-ping'
 const NATIVE_CHAT_VISUAL_PONG_TYPE = 'orca-visual-pong'
 const NATIVE_CHAT_VISUAL_READER_SCROLL_TYPE = 'orca-visual-reader-scroll'
+const NATIVE_CHAT_VISUAL_READER_ESCAPE_TYPE = 'orca-visual-reader-escape'
 /** Visuals' own wait for an answer: at 1 s, a busy visual in WebKit answered too late. */
 export const NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS = 5_000
 
@@ -34,8 +35,22 @@ const MAX_LINK_LENGTH = 2048
 // Shown smaller than this on both sides, an image is an icon.
 export const NATIVE_CHAT_VISUAL_MIN_OPENABLE_IMAGE_SIDE = 64
 
-/** Images the host can open large: their places in `document.images`, and the name of that action. */
-export type NativeChatVisualOpenableImages = { places: readonly number[]; label: string }
+/** A press on these already means something else, so it never enlarges. */
+export const NATIVE_CHAT_VISUAL_CONTROLS = [
+  'a,button,label,summary,input,select,textarea,audio,video,[onclick],[contenteditable]',
+  ...['button', 'link', 'tab', 'option', 'menuitem', 'checkbox', 'radio', 'switch', 'slider'].map(
+    (role) => `[role=${role}]`
+  )
+].join()
+
+/** What the host can open large, and the name of that action. */
+export type NativeChatVisualOpenableImages = {
+  /** Places among all elements of the page's body. */
+  places: readonly number[]
+  label: string
+  /** Which press opens the page itself: the host's last picture, after those of the page. */
+  page?: 'click' | 'dblclick'
+}
 
 /** Theme variables a visual may style against: the plugin panel set plus the chart series. */
 export const NATIVE_CHAT_VISUAL_THEME_TOKENS = [
@@ -60,7 +75,7 @@ function visualBaseCss(fitFrame: boolean): string {
     ? '}html:not(.orca-visual-capped){scrollbar-width:none}html:not(.orca-visual-capped)::-webkit-scrollbar{display:none}'
     : '}'
   const gutter = fitFrame ? '' : ';padding:16px;box-sizing:border-box'
-  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0${gutter}}code,pre,kbd,samp{font-family:var(--font-mono)}img[data-orca-visual-open]{cursor:zoom-in}`
+  return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0${gutter}}code,pre,kbd,samp{font-family:var(--font-mono)}[data-orca-visual-open]{cursor:zoom-in}[data-orca-visual-open]:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}:where(html.orca-visual-open-page){cursor:zoom-in}:where(html.orca-visual-open-page) :where(${NATIVE_CHAT_VISUAL_CONTROLS}){cursor:auto}:where(html.orca-visual-open-page) :where(a[href],summary){cursor:pointer}`
 }
 
 export const nativeChatVisualGuestTheme = (
@@ -70,7 +85,11 @@ export const nativeChatVisualGuestTheme = (
   colorScheme: theme.colorScheme
 })
 
-function bootstrapScript(channel: string, images?: NativeChatVisualOpenableImages): string {
+function bootstrapScript(
+  channel: string,
+  images?: NativeChatVisualOpenableImages,
+  forwardEscape = false
+): string {
   const constants = JSON.stringify({
     channel,
     size: NATIVE_CHAT_VISUAL_SIZE_TYPE,
@@ -78,6 +97,9 @@ function bootstrapScript(channel: string, images?: NativeChatVisualOpenableImage
     image: NATIVE_CHAT_VISUAL_OPEN_IMAGE_TYPE,
     imagePlaces: images?.places ?? [],
     imageLabel: images?.label ?? '',
+    openPage: images?.page ?? '',
+    controls: NATIVE_CHAT_VISUAL_CONTROLS,
+    escape: forwardEscape ? NATIVE_CHAT_VISUAL_READER_ESCAPE_TYPE : '',
     minImageSide: NATIVE_CHAT_VISUAL_MIN_OPENABLE_IMAGE_SIDE,
     theme: NATIVE_CHAT_VISUAL_THEME_TYPE,
     ping: NATIVE_CHAT_VISUAL_PING_TYPE,
@@ -131,39 +153,75 @@ document.addEventListener('click', function (event) {
 // Images the host can open: it gets only a place in its own list, never a source.
 var images = [], opened = null
 document.addEventListener('DOMContentLoaded', function () {
+  var all = document.body ? document.body.querySelectorAll('*') : []
   for (var i = 0; i < C.imagePlaces.length; i++) {
-    var img = document.images[C.imagePlaces[i]]
-    if (img) images.push({ el: img, place: i, open: false })
+    var el = all[C.imagePlaces[i]]
+    if (el) images.push({ el: el, place: i, open: false, own: null })
   }
+  if (C.openPage === 'click') document.documentElement.classList.add('orca-visual-open-page')
   markImages()
 })
 function markImages() {
   for (var i = 0; i < images.length; i++) {
     var image = images[i], el = image.el, box = el.getBoundingClientRect()
-    var open = el.complete && el.naturalWidth > 0 && Math.max(box.width, box.height) >= C.minImageSide
+    var drawn = el.tagName !== 'IMG' || (el.complete && el.naturalWidth > 0)
+    var open = drawn && Math.max(box.width, box.height) >= C.minImageSide
     if (open === image.open) continue
     image.open = open
     if (open) {
-      el.setAttribute('data-orca-visual-open', '')
-      el.setAttribute('role', 'button')
-      el.setAttribute('tabindex', '0')
-      el.setAttribute('aria-label', C.imageLabel + (el.alt ? ': ' + el.alt : ''))
+      var name = el.getAttribute('alt') || el.getAttribute('aria-label') || ''
+      var label = C.imageLabel + (name ? ': ' + name : '')
+      // A button hides what stands in it from a screen reader.
+      var marks = el.firstElementChild || (el.textContent || '').trim()
+        ? { 'aria-description': label } : { role: 'button', 'aria-label': label }
+      marks['data-orca-visual-open'] = ''
+      marks.tabindex = '0'
+      image.own = {}
+      for (var key in marks) { image.own[key] = el.getAttribute(key); el.setAttribute(key, marks[key]) }
     } else {
-      var names = ['data-orca-visual-open', 'role', 'tabindex', 'aria-label']
-      for (var n = 0; n < names.length; n++) el.removeAttribute(names[n])
+      for (var had in image.own) {
+        if (image.own[had] === null) el.removeAttribute(had)
+        else el.setAttribute(had, image.own[had])
+      }
     }
   }
 }
+function isPlainPress(event) {
+  return event.isTrusted && !event.defaultPrevented && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
 function openImage(event) {
-  if (!event.isTrusted || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (!isPlainPress(event)) return false
   for (var i = 0; i < images.length; i++) {
     if (images[i].el !== event.target || !images[i].open) continue
     event.preventDefault()
     opened = images[i].el
-    return send({ type: C.image, image: images[i].place })
+    send({ type: C.image, image: images[i].place })
+    return true
   }
+  return false
 }
-window.addEventListener('click', openImage)
+// The page itself is the host's last picture. Selecting text, or a press the page may use, never opens it.
+function openPage(event) {
+  var node = event.target, selection = window.getSelection()
+  if (!isPlainPress(event) || !node || !node.closest || node.closest(C.controls)) return
+  if (selection && !selection.isCollapsed) {
+    // A double press beside text selects the nearest word too; only one on the word was meant for it.
+    var words = selection.getRangeAt(0).getClientRects()
+    for (var w = 0; w < words.length; w++) {
+      if (event.clientX >= words[w].left && event.clientX <= words[w].right && event.clientY >= words[w].top && event.clientY <= words[w].bottom) return
+    }
+    if (event.type === 'click') return
+    selection.removeAllRanges()
+  }
+  if (window.getComputedStyle(node).cursor === 'pointer') return
+  for (; node; node = node.parentElement) if (node.onclick || node.onmousedown || node.onpointerdown || node.ondblclick) return
+  send({ type: C.image, image: C.imagePlaces.length })
+}
+if (C.openPage === 'dblclick') window.addEventListener('dblclick', openPage)
+if (C.escape) window.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && event.isTrusted && !event.defaultPrevented) send({ type: C.escape })
+})
+window.addEventListener('click', function (event) { if (!openImage(event) && C.openPage === 'click') openPage(event) })
 // The host's viewer takes focus out of this document, which forgets where it was.
 window.addEventListener('focus', function () {
   if (opened) opened.focus({ preventScroll: true })
@@ -277,6 +335,8 @@ export function buildNativeChatVisualDocument(args: {
   allowExternalOrigins?: boolean
   /** Left out where nothing can open an image. */
   images?: NativeChatVisualOpenableImages
+  /** In a viewer, which Escape closes also while the page has the keyboard. */
+  forwardEscape?: boolean
 }): string {
   const scheme = args.theme.colorScheme === 'dark' ? 'dark' : 'light'
   const allowExternal = args.allowExternalOrigins === true
@@ -294,7 +354,7 @@ ${INERT_BASE}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
 <style>${visualBaseCss(true)}</style>
-${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel, args.images)}</script>
+${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel, args.images, args.forwardEscape)}</script>
 </head>
 ${args.html}`
 }
@@ -302,12 +362,13 @@ ${args.html}`
 type NativeChatVisualFrameMessage =
   | { kind: 'size'; height: number }
   | { kind: 'open-link'; url: string }
-  /** A place in the host's own list of the page's images; the host decides whether it exists. */
+  /** A place in the host's own list of pictures; the host decides whether it exists. */
   | { kind: 'open-image'; image: number }
   /** Forwarded input; the host checks whether the transcript actually moved. */
   | { kind: 'reader-scroll'; input: 'wheel'; deltaY: number }
   | { kind: 'reader-scroll'; input: 'touch' }
   | { kind: 'reader-scroll'; input: 'press' }
+  | { kind: 'reader-escape' }
 
 /** A message from a visual's shell, validated; null for anything else. */
 export function readNativeChatVisualFrameMessage(
@@ -338,6 +399,9 @@ export function readNativeChatVisualFrameMessage(
       deltaY !== 0
       ? { kind: 'reader-scroll', input, deltaY }
       : null
+  }
+  if (data.type === NATIVE_CHAT_VISUAL_READER_ESCAPE_TYPE) {
+    return { kind: 'reader-escape' }
   }
   if (data.type === NATIVE_CHAT_VISUAL_OPEN_IMAGE_TYPE) {
     const image = 'image' in data ? data.image : undefined

@@ -6,7 +6,7 @@ import { loadClaudeAgentSdk } from '../../claude-agent-sdk-loader'
 
 /** Runs in Orca over the session's own pipe, so a Bash sandbox that blocks Orca's socket can stay on. */
 export async function claudeLookAroundSuggestServer(
-  suggest: (input: SuggestInput) => SuggestOutcome
+  suggest: (input: SuggestInput) => Promise<SuggestOutcome>
 ): Promise<Record<string, McpSdkServerConfigWithInstance>> {
   const { createSdkMcpServer, tool } = await loadClaudeAgentSdk()
   const suggestTool = tool(
@@ -14,7 +14,7 @@ export async function claudeLookAroundSuggestServer(
     'Add one next step to the Suggestions list of the owner of this bot.',
     BotSuggestion.shape,
     async (input) => {
-      const outcome = suggest(input)
+      const outcome = await suggest(input)
       const text = outcome.ok ? `Suggested: ${outcome.suggestion.title}` : outcome.refusal
       return { content: [{ type: 'text', text }], isError: !outcome.ok }
     }

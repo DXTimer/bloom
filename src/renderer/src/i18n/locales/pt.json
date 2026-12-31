@@ -7201,8 +7201,6 @@
             "notChecked": "Ainda sem dados de uso",
             "earlierReading": "Leitura anterior de {{time}}",
             "modelWeeklyLimit": "Limite semanal do {{model}}: {{usage}}",
-            "resetsIn": "Redefinição em {{duration}}",
-            "resetAt": "Redefinido: {{time}}",
             "refreshProvider": "Atualizar uso de {{provider}}",
             "refreshing": "Atualizando…",
             "apiSpendTokens": "{{tokens}} tok",

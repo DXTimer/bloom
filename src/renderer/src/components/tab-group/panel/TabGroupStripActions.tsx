@@ -5,6 +5,7 @@ import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { cn } from '@/lib/class-names'
 import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
+import { PaneActionsSlot } from './pane-actions-slot'
 import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
 
 const QUICK_COMMANDS_SLOT_CLASS =
@@ -18,6 +19,8 @@ type TabGroupStripActionsProps = {
   groupId: string
   isFocused: boolean
   hasSplitGroups: boolean
+  /** Studio: the pane's own buttons stand here, before the group's menu. */
+  holdsPaneActions?: boolean
   onCloseGroup?: () => void
 }
 
@@ -26,6 +29,7 @@ export function TabGroupStripActions({
   groupId,
   isFocused,
   hasSplitGroups,
+  holdsPaneActions = false,
   onCloseGroup
 }: TabGroupStripActionsProps): React.JSX.Element {
   const quickCommandsSlotRef = useRef<HTMLDivElement>(null)
@@ -44,13 +48,19 @@ export function TabGroupStripActions({
   return (
     <div
       className={cn(
-        'group/strip-actions my-auto flex min-w-0 items-center gap-0.5 overflow-hidden pl-1.5 pr-0.5 transition-opacity duration-150 motion-reduce:transition-none',
+        'group/strip-actions my-auto flex items-center pl-1.5 transition-opacity duration-150 motion-reduce:transition-none',
+        // Studio's last icon, not the button around it, stands 16px from the panel's edge.
+        holdsPaneActions
+          ? 'shrink-0 gap-1 pr-1.75'
+          : 'min-w-0 gap-0.5 overflow-hidden pr-0.5 empty:hidden',
         hasSplitGroups &&
           !isFocused &&
           'opacity-(--strip-unfocused-actions-opacity) hover:opacity-100 focus-within:opacity-100'
       )}
+      data-strip-menu={hasSplitGroups ? 'split' : 'single'}
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
+      {holdsPaneActions ? <PaneActionsSlot groupId={groupId} /> : null}
       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
       {repoCandidate !== null ? (
         <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>
@@ -67,6 +77,7 @@ export function TabGroupStripActions({
       {hasSplitGroups || hasQuickCommandsTarget ? (
         <div
           ref={paneActionsSlotRef}
+          data-strip-menu-slot=""
           className="contents @max-[114px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[154px]/tab-strip:hidden"
         >
           <div className={hasSplitGroups ? 'contents' : PANE_ACTIONS_SINGLE_SLOT_CLASS}>

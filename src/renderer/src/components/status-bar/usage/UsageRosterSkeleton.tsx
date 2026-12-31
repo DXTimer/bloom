@@ -69,7 +69,7 @@ function SkeletonRow({
       aria-hidden="true"
       data-usage-waiting-row={shape?.provider ?? ''}
       // The loaded row's own classes, so its icon keeps the same size and color.
-      className={cn(menuItemVariants(), 'w-full gap-3 rounded-none px-3.5 py-2.5')}
+      className={cn(menuItemVariants(), 'w-full gap-3 rounded-none px-4 py-2.5')}
       style={{ height }}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -161,7 +161,7 @@ export function UsageRosterRest({
   return isEmpty ? (
     <div
       data-usage-empty=""
-      className="flex h-10 items-center px-3.5 text-[11px] text-muted-foreground"
+      className="flex h-10 items-center px-4 text-[11px] text-muted-foreground"
     >
       {t('auto.components.status.bar.UsageRosterPanel.noUsageData', 'No usage data')}
     </div>

@@ -11,6 +11,8 @@ import {
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { isKeyboardOrVirtualFocus } from '@/lib/keyboard/keyboard-input-modality'
+import { MENU_PEEK_ATTRIBUTE } from '@/components/ui/menu-item-focus-guard'
+import { useStatusBarPeek } from './composition/use-status-bar-peek'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from './composition/status-bar-context-menu-policy'
 import { StatusBarUsageEmptyCta } from './usage/StatusBarUsageEmptyCta'
 import { UsagePreviewDescription } from './usage/usage-preview-description'
@@ -66,7 +68,7 @@ function UsageRosterChunkFallback({
         {t('auto.components.status.bar.UsageRosterPanel.loadingUsage', 'Loading usage…')}
       </span>
       <div aria-hidden="true" className="animate-pulse motion-reduce:animate-none">
-        <div className="flex items-center justify-between gap-2 px-3.5 pb-2 pt-3">
+        <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
           <div className="flex items-center gap-1.5">
             <div className="h-4 w-12 rounded bg-muted-foreground/15" />
             <div className="h-3 w-16 rounded bg-muted-foreground/15" />
@@ -79,7 +81,7 @@ function UsageRosterChunkFallback({
         <div className="border-t border-border/70" />
         <div>
           {Array.from({ length: rowCount }, (_, index) => (
-            <div key={index} className="flex flex-col gap-1 px-3.5 py-2.5">
+            <div key={index} className="flex flex-col gap-1 px-4 py-2.5">
               <div className="flex items-center gap-2.5">
                 <span className="size-5 shrink-0 rounded-md bg-muted-foreground/15" />
                 <span className="h-3 w-20 rounded bg-muted-foreground/15" />
@@ -103,11 +105,11 @@ function UsageRosterChunkFallback({
           ))}
         </div>
         <div className="border-t border-border/70" />
-        <div className="flex items-center justify-between px-3.5 py-2.5">
+        <div className="flex items-center justify-between px-4 py-2.5">
           <div className="h-3.5 w-32 rounded bg-muted-foreground/15" />
           <div className="size-3.5 rounded bg-muted-foreground/15" />
         </div>
-        <div className="flex items-center justify-between px-3.5 py-2.5">
+        <div className="flex items-center justify-between px-4 py-2.5">
           <div className="h-3.5 w-28 rounded bg-muted-foreground/15" />
           <div className="size-3.5 rounded bg-muted-foreground/15" />
         </div>
@@ -200,6 +202,23 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
   const compactBar = statusBarUsageMode === 'compact'
   const usageTriggerRef = useRef<HTMLButtonElement>(null)
   const lastMenuInputWasPointerRef = useRef(false)
+  const menuContentRef = useRef<HTMLDivElement>(null)
+  const menuOpen = menu?.usageMenuOpen ?? false
+  const [menuPinned, setMenuPinned] = useState(false)
+  const pinMenu = (pinned: boolean): void => {
+    if (pinned && !(menuOpen && menuPinned)) {
+      menu?.recordFeatureInteraction('usage-tracking')
+    }
+    setMenuPinned(pinned)
+  }
+  const peek = useStatusBarPeek({
+    open: menuOpen,
+    setOpen: (open) => menu?.handleUsageMenuOpenChange(open),
+    pinned: menuPinned,
+    setPinned: pinMenu,
+    focusContent: () => menuContentRef.current?.focus({ preventScroll: true }),
+    clickTakesFocus: true
+  })
 
   // Why: usage gives way first, but keeps enough width to stay clickable; its popover holds
   // every provider. Its form is chosen from widths measured off-layout (see useUsageRowWidths).
@@ -224,7 +243,7 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
           ) : null
         ) : usageSurface === 'menu' ? (
           <DropdownMenu
-            open={menu ? menu.usageMenuOpen : false}
+            open={menuOpen}
             onOpenChange={menu?.handleUsageMenuOpenChange}
             modal={false}
           >
@@ -233,14 +252,30 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                 ref={usageTriggerRef}
                 type="button"
                 data-usage-trigger=""
-                onPointerEnter={StatusBarUsageMenuPanel.preload}
+                {...peek.triggerProps}
+                onPointerEnter={(event) => {
+                  void StatusBarUsageMenuPanel.preload()
+                  peek.triggerProps.onPointerEnter(event)
+                }}
+                // Radix toggles on press; the peek decides on the click that follows.
+                onPointerDown={(event) => {
+                  if (event.button === 0) {
+                    event.preventDefault()
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
                 onFocus={() => {
                   void StatusBarUsageMenuPanel.preload()
                   setReadingsSpoken(isKeyboardOrVirtualFocus())
                 }}
                 onBlur={() => setReadingsSpoken(false)}
                 className={cn(
-                  'inline-flex items-center rounded px-1 py-0.5',
+                  'inline-flex items-center rounded px-1 py-0.5 data-[state=open]:bg-accent',
                   compactBar ? 'gap-3.5' : 'gap-3'
                 )}
                 aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
@@ -298,6 +333,10 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
+              ref={menuContentRef}
+              {...{ [MENU_PEEK_ATTRIBUTE]: menuPinned ? undefined : '' }}
+              {...peek.contentProps}
+              onOpenAutoFocus={peek.onOpenAutoFocus}
               {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
               side="top"
               align="start"
@@ -312,6 +351,13 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                 }
               }}
               onPointerDownOutside={(event) => {
+                if (
+                  event.target instanceof Node &&
+                  usageTriggerRef.current?.contains(event.target)
+                ) {
+                  event.preventDefault()
+                  return
+                }
                 if (isUsageDialogTarget(event.target) || isUsageOptionsMenuTarget(event.target)) {
                   event.preventDefault()
                   return
@@ -325,6 +371,11 @@ function UsageArea({ view, menu }: UsageAreaProps): React.JSX.Element {
                 lastMenuInputWasPointerRef.current = false
               }}
               onCloseAutoFocus={(event) => {
+                // A peek never took focus, so its end must not move it to the trigger.
+                if (!menuPinned) {
+                  event.preventDefault()
+                  return
+                }
                 menu?.usageMenuFocusHandoff.onCloseAutoFocus(event)
                 const closedByPointer = lastMenuInputWasPointerRef.current
                 lastMenuInputWasPointerRef.current = false

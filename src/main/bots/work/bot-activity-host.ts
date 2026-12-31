@@ -22,6 +22,7 @@ import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { latestLiveAgentStatusRowsByPaneKey } from '#shared/agent-status/live-agent-status-rows'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { BotUpNext } from '#shared/bots/look-around/bot-look-around'
+import { settleBotSuggestions } from '../look-around/bot-suggestion-subject-reads'
 import { lookAroundUpNext } from '../look-around/bot-look-around-up-next'
 import { lookAroundDueAt, lookAroundNextAt } from '../look-around/bot-look-around-schedule'
 import { createSharedBotBuilds } from '../shared-with-me/shared-bot-builds'
@@ -63,6 +64,8 @@ export type BotActivityHost = {
   pairedHandedAgents?: (bot: Bot) => Promise<readonly BotHandedAgentObservation[]>
   /** The bot's Up next; undefined while Look around is off. */
   upNext?: (bot: Bot) => BotUpNext | undefined
+  /** Takes suggestions off Up next whose subject moved on, before it is read. */
+  settleSuggestions?: (bot: Bot) => Promise<void>
   /** Origin chat sessions stamped on local workspaces under the bot's home. */
   workspaceOriginChats?: (bot: Bot, workspaceIds: ReadonlySet<string>) => Record<string, string>
   /** Whether this computer still has the workspace. */
@@ -249,6 +252,9 @@ export async function readBotActivity(
     automationChats,
     sessionStatus: (sessionId) => activityStatus(rowByPaneKey.get(chatPaneKey(sessionId)))
   })
+  await host.settleSuggestions?.(bot).catch((error: unknown) => {
+    console.error('[bots] failed to settle suggestions for Activity:', error)
+  })
   const upNext = host.upNext?.(bot)
   return { ...activity, readAt, ...(upNext ? { upNext } : {}) }
 }
@@ -291,6 +297,7 @@ export function runtimeBotActivityHost(runtime: OrcaRuntimeService): BotActivity
         readAgentSessionRecordStore() ? runtime.parts.bots.botChatTreeIndex : null,
         inputs
       ),
+    settleSuggestions: (bot) => settleBotSuggestions(runtime, bot),
     upNext: (bot) => {
       const now = Date.now()
       const state = runtime.parts.bots.lookAround.get(bot.id)

@@ -1,6 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentSessionCommandDetailTuple } from '../../../../../../../shared/agent-session/background-tasks/agent-session-command-details'
-import { memo, useId, useState } from 'react'
+import { memo, useId, useRef, useState } from 'react'
 import { cn } from '@/lib/class-names'
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible'
 import { WorkerDockRowAction } from './WorkerDockRowAction'
@@ -16,7 +16,8 @@ import {
   workerDockRowWords,
   type WorkerDockRowWords
 } from './worker-dock-row-words'
-import { useWorkerDockLiveTool } from './use-worker-dock-live-tool'
+import { useWorkerDockLastMessage, useWorkerDockShownRow } from './use-worker-dock-status'
+import { WorkerDockWorkerCard } from './WorkerDockWorkerCard'
 import { workerDockGlyph } from './worker-dock-card-order'
 import { ChevronRight } from 'lucide-react'
 import { WorkerDockRowTime } from './WorkerDockRowTime'
@@ -76,7 +77,6 @@ function WorkerDockRowMark({ row }: { row: WorkerDockRowView | undefined }) {
     return (
       <NativeChatEventIcon
         badge={workerDockActivityBadge(row) ?? workerDockBadge(row)}
-        staticWorkingBadge
         badgeClassName="group-hover/worker:bg-accent group-focus-within/worker:bg-accent"
       >
         <AgentTypeIcon agentType={row.agent ?? null} size={14} />
@@ -155,7 +155,7 @@ function WorkerDockRowMeta({
  *  arrived yet keeps the same button, so focus on it survives their arrival. */
 export const WorkerDockRow = memo(function WorkerDockRow({
   id,
-  row,
+  row: listed,
   mixed,
   visible,
   pending,
@@ -177,7 +177,9 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   onAction: (row: WorkerDockRowView, action: 'stop' | 'clear') => void
 }) {
   const t = useTranslate()
+  const row = useWorkerDockShownRow(listed)
   const detailId = useId()
+  const button = useRef<HTMLButtonElement>(null)
   const [wasExpanded, setWasExpanded] = useState(false)
   if (expandedDetail && !wasExpanded) {
     setWasExpanded(true)
@@ -186,10 +188,16 @@ export const WorkerDockRow = memo(function WorkerDockRow({
   const workflow = row?.workflow
   const treeOpen = workflow !== undefined && opened?.get(rowId) === true
   const noteAge = useProgressNoteAge(row?.progressUpdatedAt)
-  const liveTool = useWorkerDockLiveTool(row)
-  const doing = row?.activity ?? liveTool
+  const said = useWorkerDockLastMessage(row)
+  const doing = row?.activity ?? said
   const words = row
-    ? workerDockRowWords(t, row, { mixed, expanded: Boolean(expandedDetail), doing, noteAge })
+    ? workerDockRowWords(t, row, {
+        mixed,
+        expanded: Boolean(expandedDetail),
+        doing,
+        said: Boolean(said),
+        noteAge
+      })
     : workerDockLoadingWords(t)
   const { run, lead, failure, detail } = words
   const lineDetail = run
@@ -221,8 +229,26 @@ export const WorkerDockRow = memo(function WorkerDockRow({
         className="group/worker relative isolate flex min-w-0 rounded-md hover:bg-accent has-focus-visible:bg-accent"
       >
         {/* The open button stretches over the row header, so a press anywhere there opens or toggles it. */}
-        <WorkerDockRowHoverCard details={details}>
+        <WorkerDockRowHoverCard
+          details={details}
+          worker={
+            row?.kind === 'worker' && !expandedDetail
+              ? (close) => (
+                  <WorkerDockWorkerCard
+                    row={row}
+                    onOpen={() => {
+                      close()
+                      if (listed && button.current) {
+                        onOpen(listed, button.current)
+                      }
+                    }}
+                  />
+                )
+              : null
+          }
+        >
           <ActivityRowButton
+            ref={button}
             data-worker-dock-open={rowId}
             aria-label={words.label}
             aria-description={doing || undefined}
@@ -236,8 +262,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
             onClick={(event) => {
               if (workflow) {
                 opened?.set(rowId, !treeOpen)
-              } else if (row) {
-                onOpen(row, event.currentTarget)
+              } else if (listed) {
+                onOpen(listed, event.currentTarget)
               }
             }}
             icon={
@@ -295,8 +321,8 @@ export const WorkerDockRow = memo(function WorkerDockRow({
                 'opacity-0 group-[:hover]/worker:opacity-100 group-[:hover]/worker:[&>[data-worker-dock-action-box]]:pointer-events-auto group-focus-within/worker:opacity-100 group-focus-within/worker:[&>[data-worker-dock-action-box]]:pointer-events-auto [@media(pointer:coarse)]:opacity-100 [@media(pointer:coarse)]:[&>[data-worker-dock-action-box]]:pointer-events-auto'
           )}
         >
-          {row && !expandedDetail ? (
-            <WorkerDockRowAction row={row} pending={pending} onAction={onAction} />
+          {listed && !expandedDetail ? (
+            <WorkerDockRowAction row={listed} pending={pending} onAction={onAction} />
           ) : null}
         </div>
       </div>
@@ -312,7 +338,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
               showsAll={(index) => opened?.get(`${rowId}\0${index}\0all`) === true}
               onToggleAll={(index, all) => opened?.set(`${rowId}\0${index}\0all`, all)}
               visible={visible}
-              onOpenAgent={(agentId, opener) => row && onOpen(row, opener, agentId)}
+              onOpenAgent={(agentId, opener) => listed && onOpen(listed, opener, agentId)}
             />
           </CollapsibleContent>
         </Collapsible>

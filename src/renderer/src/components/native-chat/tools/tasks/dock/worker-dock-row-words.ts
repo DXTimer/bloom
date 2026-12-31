@@ -45,7 +45,7 @@ export function workerDockLoadingWords(t: Translate): WorkerDockRowWords {
 export function workerDockRowWords(
   t: Translate,
   row: WorkerDockRowView,
-  shown: { mixed: boolean; expanded: boolean; doing: string; noteAge: string }
+  shown: { mixed: boolean; expanded: boolean; doing: string; said: boolean; noteAge: string }
 ): WorkerDockRowWords {
   const { workflow } = row
   const title = workerDockRowTitle(row)
@@ -65,7 +65,8 @@ export function workerDockRowWords(
   const facts =
     row.facts ??
     (row.kind === 'worker' && row.model ? workerDockAgentFacts({ model: row.model }) : '')
-  const lead = lineLead(row, state, note)
+  // Its last words say more than the note it left before them.
+  const lead = lineLead(row, state, shown.said ? '' : note)
   return {
     title,
     label: joined([

@@ -5,7 +5,10 @@ import type { PanZoomViewport } from './use-pan-zoom-viewport'
 import { listenForViewerZoomRequests } from './viewer-zoom-request'
 
 /** Routes app zoom commands (Cmd/Ctrl +, -, 0) to this viewer while its pane owns them. */
-export function useViewerZoomCommands(panZoom: PanZoomViewport, priority: 'pane' | 'popup'): void {
+export function useViewerZoomCommands(
+  panZoom: Pick<PanZoomViewport, 'canvas' | 'zoomBy' | 'fit'>,
+  priority: 'pane' | 'popup'
+): void {
   const isCommandOwner = useContext(EditorCommandOwnerContext)
   const { canvas, zoomBy, fit } = panZoom
   useEffect(() => {

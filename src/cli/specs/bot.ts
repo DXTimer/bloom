@@ -135,10 +135,22 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     path: ['bot', 'suggest'],
     hidden: true,
     summary: 'From a look-around run: add one next step to the owner’s Suggestions',
-    usage: 'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'title', 'why', 'ask', 'link'],
+    usage:
+      'orca bot suggest --title <text> --why <text> --ask <text> [--link <url>] [--item <number>] [--worker <dispatch>] [--workspace <id>] [--automation <id>] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'title',
+      'why',
+      'ask',
+      'link',
+      'item',
+      'worker',
+      'workspace',
+      'automation'
+    ],
     notes: [
-      'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.'
+      'Run it from a look-around run; at most 5 a run. --ask is the exact message Start puts in the bot’s message box.',
+      '--item, --worker, --workspace and --automation name what it is about: it goes from the list once that is finished, canceled or running again.'
     ]
   },
   BOT_REPLY_COMMAND_SPEC,

@@ -2,7 +2,7 @@ import { useAppStore } from '@/store/index'
 import { captureLinkOpenIntent } from '@/lib/links/placement/link-open-intent'
 import { beginLinkOpenRequest } from '@/lib/links/link-open-request'
 import { useContext, useEffect, useRef, useState } from 'react'
-import { SquareArrowOutUpRight } from 'lucide-react'
+import { Maximize2, SquareArrowOutUpRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishButton'
 import {
@@ -21,6 +21,8 @@ import {
   runtimeTargetEnvironmentId
 } from '@/runtime/rpc/targets/runtime-client-target'
 import { NATIVE_CHAT_VISUAL_RESERVED_HEIGHT, NativeChatVisualFrame } from './NativeChatVisualFrame'
+import { NativeChatVisualPageDialog } from './NativeChatVisualPageDialog'
+import { nativeChatVisualOpenableImages } from './native-chat-visual-openable-images'
 import { observeTranscriptVisibility } from '../images/native-chat-image-visibility'
 import { NativeChatForwardedGestureContext } from '../../viewport/scroll/native-chat-reader-scroll-input'
 import { useNativeChatPaneVisible } from '../../pane/ownership/native-chat-pane-lifetime'
@@ -109,6 +111,9 @@ export function NativeChatInlineVisual({
 }): React.JSX.Element {
   const t = useTranslate()
   const boxRef = useRef<HTMLDivElement | null>(null)
+  const pageRef = useRef<HTMLDivElement | null>(null)
+  // The page's width while it is shown large; null otherwise.
+  const [largeWidth, setLargeWidth] = useState<number | null>(null)
   const [near, setNear] = useState(
     () =>
       peekCachedNativeChatVisual({
@@ -118,6 +123,8 @@ export function NativeChatInlineVisual({
       }) !== null
   )
   const [retired, setRetired] = useState(false)
+  // Share's popover is portalled, so hover and focus-within can't keep the toolbar shown.
+  const [shareOpen, setShareOpen] = useState(false)
   const isVisible = useNativeChatPaneVisible()
   const forwardGesture = useContext(NativeChatForwardedGestureContext)
   const state = useNativeChatVisualDocument(
@@ -141,14 +148,45 @@ export function NativeChatInlineVisual({
     return <NativeChatVisualUnavailable />
   }
   const label = title ?? file
+  const enlarge = (): void => setLargeWidth(pageRef.current?.clientWidth ?? 0)
+  const enlargeLabel = t('components.native-chat.visualEnlarge', 'Enlarge')
   const openLabel = t('components.native-chat.visualOpenInNewTab', 'Open in new tab')
 
   return (
-    <div ref={boxRef} className="mt-1 mb-3 last:mb-0">
+    <div
+      ref={boxRef}
+      className="group/visual @container my-3 overflow-hidden rounded-xl border border-border/70 bg-card/40 shadow-xs last:mb-0"
+    >
       {state.status === 'ready' && near && isVisible ? (
         <>
           {/* Above the frame, not over it: the page owns every pixel of its box. */}
-          <div className="-mr-1.5 mb-1 flex items-center justify-end gap-0.5">
+          <div
+            data-share-open={shareOpen}
+            className="flex h-9 items-center gap-2 border-b border-border/60 bg-muted/30 pr-1.5 pl-3"
+          >
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-muted-foreground">
+              {label}
+            </span>
+            {nativeChatVisualOpenableImages(state.document).length > 0 ? (
+              <span className="hidden shrink-0 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/visual:opacity-100 group-hover/visual:opacity-100 motion-reduce:transition-none @sm:block">
+                {t('components.native-chat.visualPictureHint', 'Click a picture to enlarge it')}
+              </span>
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost-muted"
+                  size="icon-xs"
+                  aria-label={enlargeLabel}
+                  onClick={enlarge}
+                >
+                  <Maximize2 />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="top" sideOffset={4}>
+                {enlargeLabel}
+              </TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -169,21 +207,34 @@ export function NativeChatInlineVisual({
               size="icon-xs"
               sourceKey={nativeChatVisualShareKey(owner, state.document.path)}
               createRequest={() => readNativeChatVisualShareRequest(owner, file)}
+              open={shareOpen}
+              onOpenChange={setShareOpen}
             />
           </div>
-          <NativeChatVisualFrame
+          {/* Pages carry no side padding; this keeps them off the border, in the page's own color. */}
+          <div ref={pageRef} className="bg-chat-canvas p-3">
+            <NativeChatVisualFrame
+              document={state.document}
+              title={label}
+              themeScope={boxRef}
+              onRetired={() => setRetired(true)}
+              onReaderGesture={forwardGesture ?? undefined}
+              onEnlarge={enlarge}
+            />
+          </div>
+          <NativeChatVisualPageDialog
+            open={largeWidth !== null}
             document={state.document}
             title={label}
-            themeScope={boxRef}
-            onRetired={() => setRetired(true)}
-            onReaderGesture={forwardGesture ?? undefined}
+            width={largeWidth ?? 0}
+            onClose={() => setLargeWidth(null)}
           />
         </>
       ) : (
         <div
           role="status"
           aria-label={t('components.native-chat.visualLoading', 'Loading visualization')}
-          className="w-full animate-pulse rounded-lg bg-muted/30"
+          className="w-full animate-pulse bg-muted/30"
           style={{ height: NATIVE_CHAT_VISUAL_RESERVED_HEIGHT }}
         />
       )}

@@ -52,7 +52,12 @@ The flower of the owner's brand kit, on a white tile in light mode and a navy on
 | `icon.icns`                        | older systems and disk images: the light icon, with a larger flower at 16 and 32 pixels       |
 | `icon-dark.png`                    | the Dock in dark mode while the app is open; goes into the app's `Resources`                  |
 
-What the app shows inside is in `resources/bloom`.
+What the app shows inside is in `resources/bloom`, and these come straight from `icon-source`:
+
+- `flower-light.svg`, `flower-dark.svg`: the flower beside the name in the top bar.
+- `tile-name-light.svg`, `tile-name-dark.svg`: the tile with the word Bloom in it, for the start page and other places of 96 pixels or more. Never for the Dock, Finder, the menu bar or the top bar.
+
+`docs/bloom/social-preview.png` is the picture for sharing the project on GitHub, made with `tile-name-light.svg`; the owner sets it there by hand.
 
 macOS draws the dark icon by itself, in Finder and for a closed app too, when System Settings > Appearance > Icon & widget style is Dark with Auto. With the style Default it keeps every icon light; Bloom then shows the dark one in the Dock while it is open.
 
@@ -74,6 +79,16 @@ git merge-tree --write-tree --merge-base=4f816346f01766765b7f5898dac160e3fed0160
 ```
 
 Then set `ORCA` in `blood/mac/bloom.py` to the new commit: `dev` checks the files that differ from it.
+
+## The name in the texts
+
+Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean this app, in every language and in the help of the command `orca`. The texts in the code stay as Orca wrote them, so a newer Orca merges without trouble; the names change while building.
+
+- `src/shared/bloom/bloom-name.ts` holds the one rule, and what keeps the name Orca: the account and cloud, the server on another computer, the app for the phone, the command `orca` with its skills and plugins, another Orca, the company.
+- `config/build-plugins/bloom-name-source.ts` applies it to the texts in the code. It leaves paths, keys, scripts and every text the code looks for by its words.
+- `config/build-plugins/bloom-name-catalogs.ts` applies it to the translations, with the English text as its guide.
+
+What a person or an agent writes is never changed.
 
 ## If it stops
 

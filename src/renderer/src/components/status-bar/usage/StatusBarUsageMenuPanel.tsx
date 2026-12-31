@@ -34,8 +34,7 @@ export function StatusBarUsageMenuPanel({
     ownerUsage,
     remoteOwner,
     statusBarUsageMode,
-    usageMachine,
-    usagePercentageDisplay
+    usageMachine
   } = controller
   return (
     <UsageRosterPanel
@@ -47,7 +46,6 @@ export function StatusBarUsageMenuPanel({
       }
       providers={answeredUsageProviders}
       loading={loading}
-      display={usagePercentageDisplay}
       machine={usageMachine}
       statusBarUsageMode={statusBarUsageMode}
       isRefreshing={isRefreshing || anyFetching}

@@ -8367,8 +8367,6 @@
             "notChecked": "No reading yet",
             "earlierReading": "Earlier reading from {{time}}",
             "modelWeeklyLimit": "{{model}} weekly limit: {{usage}}",
-            "resetsIn": "Resets in {{duration}}",
-            "resetAt": "Reset at {{time}}",
             "refreshProvider": "Refresh {{provider}} usage",
             "refreshing": "Refreshing…",
             "apiSpendTokens": "{{tokens}} tok",
@@ -26195,7 +26193,9 @@
         "count_one": "{{count}} question",
         "count_other": "{{count}} questions"
       },
-      "loadingLatestMessages": "Loading latest messages…"
+      "loadingLatestMessages": "Loading latest messages…",
+      "visualEnlarge": "Enlarge",
+      "visualPictureHint": "Click a picture to enlarge it"
     },
     "tab": {
       "bar": {
@@ -36329,7 +36329,9 @@
       "finishedOn": "Finished {{day}}",
       "permissionCommand": "Asks permission to run a command",
       "permissionFile": "Asks permission to change a file",
-      "permission": "Asks for your permission"
+      "permission": "Asks for your permission",
+      "cpu": "CPU {{value}}",
+      "ram": "RAM {{value}}"
     },
     "workIntro": {
       "eyebrow": "New in Bots",
@@ -37183,7 +37185,16 @@
       "blockedUntilResetUnknown": "Blocked until the {{window}} limit resets",
       "cursorModelsPool": "Cursor Models",
       "limitReached": "{{limit}} limit reached · {{usage}}",
-      "modelWeekly": "{{model}} weekly"
+      "modelWeekly": "{{model}} weekly",
+      "noPlanLimits": "No plan limits",
+      "passed": "{{percent}}% of the time has passed",
+      "nearlyUsedUp": "nearly used up",
+      "session": "Session",
+      "week": "Week",
+      "resetPassed": "reset {{time}}, no reading since",
+      "resets": "resets {{time}}",
+      "oldReading": "reading from {{time}}",
+      "left": "{{percent}}% left"
     }
   },
   "files": {

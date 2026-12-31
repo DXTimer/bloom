@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { Ellipsis, X } from 'lucide-react'
+import { Columns2, Ellipsis, Rows2, X } from 'lucide-react'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { formatPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
+import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { runNativeChatSplitTarget } from '../../native-chat/pane/routing/native-chat-layout-actions'
+import { CHAT_SPLIT_BUTTONS_ATTRIBUTE } from './pane-actions-slot'
 import { useNativeChatQuickCommandsMenu } from '../../native-chat/pane/actions/use-native-chat-quick-commands-menu'
 import { focusStripActionsReturnTarget } from './strip-actions-return-focus'
 import { isGroupFocusedInStore } from './is-group-focused-in-store'
@@ -29,11 +35,13 @@ type TabGroupPaneActionsMenuProps = {
 
 /** Mounted only while the menu is open, so the window-move model is read once per open. */
 function PaneActionsMenuBody({
+  offersChatSplits,
   quickCommandsMenu,
   worktreeId,
   groupId,
   onCloseGroup
 }: {
+  offersChatSplits: boolean
   quickCommandsMenu: React.ReactNode
   worktreeId: string
   groupId: string
@@ -46,6 +54,12 @@ function PaneActionsMenuBody({
   const hasQuickCommands = Boolean(quickCommandsMenu)
   return (
     <>
+      {offersChatSplits ? (
+        <>
+          <ChatSplitMenuItems groupId={groupId} worktreeId={worktreeId} />
+          {hasQuickCommands || hasWindowItems || onCloseGroup ? <DropdownMenuSeparator /> : null}
+        </>
+      ) : null}
       {quickCommandsMenu}
       {windowModel && hasWindowItems ? (
         <>
@@ -64,6 +78,51 @@ function PaneActionsMenuBody({
       ) : null}
     </>
   )
+}
+
+function ChatSplitMenuItems({
+  worktreeId,
+  groupId
+}: {
+  worktreeId: string
+  groupId: string
+}): React.JSX.Element {
+  const t = useTranslate()
+  const keybindings = useAppStoreKey('keybindings')
+  const split = (side: 'right' | 'down'): void => {
+    const unifiedTabId = useAppStore
+      .getState()
+      .groupsByWorktree[worktreeId]?.find((group) => group.id === groupId)?.activeTabId
+    if (unifiedTabId) {
+      runNativeChatSplitTarget({ kind: 'workspace-tab', unifiedTabId, groupId }, side)
+    }
+  }
+  return (
+    <>
+      <DropdownMenuItem onSelect={() => split('right')}>
+        <Columns2 className="size-4" />
+        {t('components.native-chat.splitRight', 'Split Right')}
+        <DropdownMenuShortcut>
+          {formatPrimaryShortcutLabel('terminal.splitRight', keybindings)}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => split('down')}>
+        <Rows2 className="size-4" />
+        {t('components.native-chat.splitDown', 'Split Down')}
+        <DropdownMenuShortcut>
+          {formatPrimaryShortcutLabel('terminal.splitDown', keybindings)}
+        </DropdownMenuShortcut>
+      </DropdownMenuItem>
+    </>
+  )
+}
+
+/** The chat in this row has split buttons, and the row is too narrow to show them. */
+function hidesChatSplits(trigger: HTMLElement | null): boolean {
+  const buttons = trigger
+    ?.closest('[data-strip-menu]')
+    ?.querySelector(`[${CHAT_SPLIT_BUTTONS_ATTRIBUTE}]`)
+  return buttons != null && !buttons.checkVisibility()
 }
 
 function isSlotHidden(slot: HTMLElement | null): boolean {
@@ -89,6 +148,7 @@ export function TabGroupPaneActionsMenu({
   const open = requestedOpen && isFocused
   const setOpen = onControlledOpenChange ?? setUncontrolledOpen
   const [offerQuickCommandsSubmenu, setOfferQuickCommandsSubmenu] = useState(false)
+  const [offersChatSplits, setOffersChatSplits] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const quickCommands = useNativeChatQuickCommandsMenu(
     hasQuickCommandsTarget ? { worktreeId, groupId } : undefined,
@@ -108,6 +168,7 @@ export function TabGroupPaneActionsMenu({
   const handleOpenChange = (next: boolean): void => {
     // Why: the menu renders in a portal, so check the strip's container-query result when it opens.
     setOfferQuickCommandsSubmenu(next ? isSlotHidden(quickCommandsSlotRef.current) : false)
+    setOffersChatSplits(next && hidesChatSplits(triggerRef.current))
     setOpen(next)
   }
   useEffect(() => {
@@ -133,6 +194,7 @@ export function TabGroupPaneActionsMenu({
         return
       }
       setOfferQuickCommandsSubmenu(isSlotHidden(slot))
+      setOffersChatSplits(hidesChatSplits(trigger))
     }
     sync()
     const observer = new ResizeObserver(sync)
@@ -174,6 +236,7 @@ export function TabGroupPaneActionsMenu({
             }}
           >
             <PaneActionsMenuBody
+              offersChatSplits={offersChatSplits}
               quickCommandsMenu={open ? quickCommands.menu : null}
               worktreeId={worktreeId}
               groupId={groupId}

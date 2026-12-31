@@ -8,6 +8,7 @@ import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
 import { SUGGESTION_SOURCES } from '../../../shared/bots/look-around/bot-look-around'
 import { backgroundRunSessionIds, EMPTY_BOT_LOOK, type BotLookState } from './bot-look-around-state'
+import { SUBJECT_KINDS, SUBJECT_STATES } from './bot-suggestion-subjects'
 import {
   lookFailureIsQuiet,
   nightlyRunFailureIsQuiet,
@@ -30,7 +31,17 @@ const SuggestionSchema = lazyZodSchema(() =>
     createdAt: z.number(),
     runSessionId: z.string(),
     status: z.enum(['open', 'started', 'dismissed', 'replaced']),
-    resolvedAt: z.number().optional()
+    resolvedAt: z.number().optional(),
+    subjects: z
+      .array(
+        z.object({
+          kind: z.enum(SUBJECT_KINDS),
+          ref: z.string(),
+          was: z.enum(SUBJECT_STATES).optional().catch(undefined)
+        })
+      )
+      .optional()
+      .catch(undefined)
   })
 )
 

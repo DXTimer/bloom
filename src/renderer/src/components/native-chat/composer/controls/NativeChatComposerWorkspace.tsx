@@ -131,7 +131,7 @@ export function NativeChatComposerWorkspace({
       data-native-chat-composer-labels=""
       className={cn(
         WORKER_DOCK_SURFACE_CLASS,
-        'flex h-6.5 w-fit max-w-full min-w-0 items-center gap-0.5 overflow-hidden rounded-xl px-1 text-2xs text-muted-foreground shadow-sm @max-[2.5rem]:hidden'
+        'flex h-6.5 w-fit max-w-full min-w-0 items-center gap-0.5 overflow-hidden rounded-xl px-1 text-2xs text-muted-foreground shadow-sm @max-[3.25rem]:hidden'
       )}
     >
       {hostId && displayedMachine !== undefined && (
@@ -218,7 +218,7 @@ function MachineLabel({
           role="img"
           aria-label={shown}
           tabIndex={0}
-          className="flex h-5.5 max-w-[10rem] min-w-0 shrink items-center gap-1 rounded-md px-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset @max-[9rem]:shrink-0 @max-[9rem]:px-1"
+          className="flex h-5.5 max-w-[10rem] min-w-0 shrink items-center @max-[4.75rem]:hidden gap-1 rounded-md px-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset @max-[9rem]:shrink-0 @max-[9rem]:px-1"
         >
           <Server className="size-3 shrink-0" aria-hidden />
           <span className={textClassName}>{shown}</span>

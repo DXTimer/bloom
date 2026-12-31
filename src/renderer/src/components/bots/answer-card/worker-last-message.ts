@@ -10,13 +10,14 @@ function isUserMessage({ body }: AgentJournalRenderItem): boolean {
   return body.kind === 'message' && body.role === 'user'
 }
 
-const plain = (message: string): string => markdownPlainText(message.slice(0, MOST)).trim()
+export const plainMessage = (message: string): string =>
+  markdownPlainText(message.slice(0, MOST)).trim()
 
 /** The newest thing the agent itself said, of an earlier turn while this one has no words yet. */
 export function lastChatMessage(items: readonly AgentJournalRenderItem[]): string {
   let rest = items
   while (rest.length > 0) {
-    const said = plain(latestStructuredAgentSessionAssistantMessage(rest))
+    const said = plainMessage(latestStructuredAgentSessionAssistantMessage(rest))
     if (said) {
       return said
     }
@@ -33,6 +34,16 @@ export function lastStatusMessage(
     'lastAssistantMessage' | 'lastAssistantMessageIsToolOutput' | 'lastCompletedAssistantMessage'
   >
 ): string {
+  return plainMessage(rawStatusMessage(entry))
+}
+
+/** The same as it was written, for a reader that compares it often. */
+export function rawStatusMessage(
+  entry: Pick<
+    AgentStatusEntry,
+    'lastAssistantMessage' | 'lastAssistantMessageIsToolOutput' | 'lastCompletedAssistantMessage'
+  >
+): string {
   const said = entry.lastAssistantMessageIsToolOutput ? '' : entry.lastAssistantMessage
-  return plain(said?.trim() || entry.lastCompletedAssistantMessage || '')
+  return said?.trim() || entry.lastCompletedAssistantMessage || ''
 }

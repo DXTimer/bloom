@@ -1,247 +1,246 @@
-# Bloom
+<p align="center">
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/bloom/logo-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/bloom/logo-light.png">
+  <source media="(prefers-color-scheme: dark)" type="image/svg+xml" srcset="docs/bloom/logo-opening-dark.svg">
+  <source type="image/svg+xml" srcset="docs/bloom/logo-opening-light.svg">
+  <img src="docs/bloom/logo-light.png" alt="Bloom: a flower with five petals in purple, coral and amber, and the name under it" width="240">
+</picture>
+</p>
 
-Bloom is a personal, independent copy of [Orca](https://github.com/stablyai/orca), the app for working with coding agents, with its own Studio design and a sidebar drawn by [Blood](https://github.com/anomalyco/blood).
+<p align="center">
+<b>A calm home for your coding agents, on your Mac.</b><br>
+Bloom is a personal, independent copy of <a href="https://github.com/stablyai/orca">Orca</a>, with its own design.
+</p>
+
+<p align="center">
+<a href="#install">Install</a> · <a href="#what-you-get">What you get</a> · <a href="#build-it-yourself">Build it yourself</a> · <a href="#credits-and-license">Credits and license</a>
+</p>
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/window-dark.png">
-  <img src="docs/bloom/window-light.png" alt="The Bloom window in Studio: sidebar on the left, a chat with a Plan and an Execution card in the middle, and panels for bots and workers, files and the terminal on the right" width="100%">
+  <img src="docs/bloom/window-light.png" alt="The Bloom window: bots, recent sessions and projects on the left, a chat with a Plan and an Execution card in the middle, files and a terminal on the right, and the use of CPU, RAM and disk at the bottom" width="100%">
 </picture>
 </p>
 
-Bloom is not made or supported by the makers of Orca. There is nothing to download here: you build it yourself, on a Mac with an Apple chip.
+You talk to agents such as Claude Code and Codex in Bloom. Each one works in your own projects, and you see what it does, what it changed and what it needs from you.
 
-The pictures on this page show made-up projects. A small stand-in program plays the agent in them, so no AI model wrote those answers.
+Bloom is not made or supported by the makers of Orca. The pictures on this page show a made-up shop: a small stand-in program plays the agents, and no AI model wrote their answers.
 
-## What is different from Orca
+## Install
 
-The rest is Orca: how it runs agents, terminals, worktrees and source control. Some of Orca's own files have small changes to make room for the parts below. It holds Orca 1.4.328 (commit [`4f816346`](https://github.com/stablyai/orca/commit/4f816346f01766765b7f5898dac160e3fed0160a)); it began from commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c).
+**You need** a Mac with an Apple chip (M1 or newer) and macOS 13.4 or newer. For the agents: Claude Code, Codex or another one, with your own account.
 
-### The Studio design
+**[Download the newest Bloom][download]**: take the file that ends in `-arm64.dmg`.
 
-Studio changes the whole window. A bar at the top shows the computer, the project and the open session, with search, Split View and New. On the right are two panels: Orca's own side panel with files and changes, and the terminal. It has a light and a dark version.
+1. Open the DMG and drag Bloom to Applications. Then eject the disk image.
+2. Open Bloom. The first time, macOS says that _"Bloom" was not opened_, because Apple could not check it. Click **Done**, not Move to Trash.
+3. Open **System Settings > Privacy & Security** and scroll down to Security. Click **Open Anyway** next to the line about Bloom. The button is there for about an hour after step 2.
+4. Confirm with **Open Anyway** and your password. From then on, Bloom opens normally.
 
-Studio is the only look. If the sidebar cannot be drawn, or you turn it off in **Settings > Experimental > Unified sidebar**, Orca's own sidebar takes its place.
+> [!NOTE]
+> macOS warns you because Bloom has no paid Apple certificate yet. Do this only with a DMG from the download page above. You can compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-*-arm64.dmg`. A company Mac can forbid Open Anyway.
 
-### A sidebar drawn by Blood
+**Use your own logins.** Bloom comes empty, without accounts, chats or projects of anyone else. It uses the command line tools on your Mac, such as `claude`, `codex`, `git` and `gh`. Signed in to one of those in Terminal? Then you are in Bloom too. If not, Bloom asks you to sign in. You pay for your accounts as you do now.
 
-Blood is a programming language with its own drawing code. Here it draws the list of bots, projects and threads on a canvas inside the window. Orca's code still decides which rows there are and what a click does. In Studio, the parts above and below that list, such as Computers and Recent sessions, are ordinary Orca interface code.
+**Start.** Four short questions, which still say Orca, ask how you want to work, which agent, which look, and whether Bloom may notify you. You can change all of it later in Settings.
+
+### Update
+
+Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose **Replace**. Your chats and settings stay. macOS asks for steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose **Always Allow**.
+
+### Remove
+
+1. In Bloom, open **Settings > Advanced > Uninstall**. It takes Bloom's scripts out of the settings of your agents. Skip this if you also use Orca, which needs them.
+2. Quit Bloom and move it from Applications to the Trash.
+3. Delete its folders. **Your chats are in the first one.**
+
+```sh
+rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
+```
+
+Your projects stay where they are. The ones you made in Bloom are in `~/orca`.
+
+## What you get
+
+Running agents, terminals, worktrees and source control all come from Orca. This is what Bloom does its own way.
+
+### Bots and their workers
+
+A bot is an agent that stays, with a name and a face. Give it something big, and it starts workers for the parts. They stand under the chat that started them: who is busy, who is finished, and who needs you.
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/sidebar-dark.png">
-  <img src="docs/bloom/sidebar-light.png" alt="The sidebar in Studio with computers, search, three bots, projects with their threads, and recent sessions" width="284">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/bots-dark.png">
+  <img src="docs/bloom/bots-light.png" alt="The list of bots: Poppy with one worker that asks something, one that is busy and one that is finished, Fern with two finished workers, and Clover" width="284">
 </picture>
 </p>
 
-### A chat in cards
+Rest the pointer on a worker to read its last message, without leaving what you were doing.
 
-In Studio, an agent's turn is shown as cards:
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/hover-card-dark.png">
+  <img src="docs/bloom/hover-card-light.png" alt="The hover card of the worker Write the release notes: when it finished, and its last message" width="645">
+</picture>
+</p>
 
-- **Plan**: the agent's task list, with what is done and what comes next.
-- **Execution**: what the agent did, in order, with the time each step started.
-- **Key changes**: the files the turn changed, with the lines added and removed.
+If it has a question, you answer it right there, with one click or in your own words.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/question-card-dark.png">
+  <img src="docs/bloom/question-card-light.png" alt="The hover card of a worker that needs you: How should half cents be rounded, with the answers Up, To even and Other" width="645">
+</picture>
+</p>
+
+### A chat you can follow
+
+What an agent does is shown in cards:
+
+- **Plan**: its list of tasks, with what is done and what comes next.
+- **Execution**: what it did, in order, with the time each step started.
+- **Key changes**: the files it changed, with the lines added and removed.
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/turn-dark.png">
-  <img src="docs/bloom/turn-light.png" alt="A finished turn with a Plan card, an Execution card and a Key changes card that shows the changed lines of one file" width="749">
+  <img src="docs/bloom/turn-light.png" alt="A finished task with a Plan card, an Execution card, a short answer, and a Key changes card that shows the changed lines of one file" width="749">
 </picture>
 </p>
 
-A card only appears when there is something to put in it. Without a task list there is no Plan card.
-
-While a command runs, its step shows a turning ring and counts the seconds.
+A card is there only when it has something to say. While a command runs, its step counts the time.
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/running-dark.png">
-  <img src="docs/bloom/running-light.png" alt="A running command in the Execution card, with a turning ring, 13 seconds on the counter and the text No output yet" width="672">
+  <img src="docs/bloom/running-light.png" alt="An Execution card at work: three of five tasks done, and a test command that is still running" width="716">
 </picture>
 </p>
 
-### Simple and Detailed steps
-
-The button with the sliders on the Execution card switches between two views, for every chat at once. Simple, the default, sums up a group of steps in one line:
+The button with the sliders chooses how much you see, for all chats at once. **Simple** sums up a group of steps in one line:
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/steps-simple-dark.png">
-  <img src="docs/bloom/steps-simple-light.png" alt="Simple: one line that says three commands ran, one file was read and one step failed" width="672">
+  <img src="docs/bloom/steps-simple-light.png" alt="Simple: the steps of the Execution card in one line, with the one that failed" width="716">
 </picture>
 </p>
 
-Detailed lists every step of the same turn, with its result:
+**Detailed** gives each step its own line, with its result:
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/steps-detailed-dark.png">
-  <img src="docs/bloom/steps-detailed-light.png" alt="Detailed: the same four steps, each on its own line with Done or Failed" width="672">
+  <img src="docs/bloom/steps-detailed-light.png" alt="Detailed: the same steps, each on its own line with its result" width="716">
 </picture>
 </p>
 
-### Folding
-
-The Execution card folds to one line, by click or with Enter or Space, also while the agent works. That line still shows the number of steps, what failed and the time.
+Seen enough? Fold the card to one line. It still says how many steps there were, what failed and how long it took.
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/folded-dark.png">
-  <img src="docs/bloom/folded-light.png" alt="The same turn with the Execution card folded to one line" width="672">
+  <img src="docs/bloom/folded-light.png" alt="The same chat with its Execution card folded to one line: four steps, one failed, and the time" width="716">
 </picture>
 </p>
 
-### The picture viewer
+### Pages and pictures stay in view
 
-A picture in an agent's answer opens over the whole window. Its name and the buttons are together under it, so nothing lies over the picture, also when you zoom in.
+What an agent shows you, such as a chart, a page or a screenshot, also stands in the **Artifacts** panel at the right. There it stays, also when the chat has moved on.
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/artifacts-dark.png">
+  <img src="docs/bloom/artifacts-light.png" alt="A chat with a chart of orders per day. The Artifacts panel at the right shows the same chart, with small pictures of the other pages under it" width="100%">
+</picture>
+</p>
+
+Click a picture in a chat to see it over the whole window, with its name and buttons under it.
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/viewer-dark.png">
-  <img src="docs/bloom/viewer-light.png" alt="A made-up web shop page in the picture viewer, with its name and the row of buttons centered under it" width="100%">
+  <img src="docs/bloom/viewer-light.png" alt="A page of the made-up shop in the picture viewer, with its name and a row of buttons under it" width="100%">
 </picture>
 </p>
 
-### Smaller things
+### A calm window
 
-- Bloom does not ask for a GitHub star by itself. Orca's own button for it is still in Settings.
-- Updates are off, for the app and for the agents it starts. Orca's usage data is off too.
+One design, Studio, light and dark. Bots, Recent sessions and Projects stand under each other in the sidebar, and each folds when you do not need it.
 
-## Install, update and remove
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/sidebar-dark.png">
+  <img src="docs/bloom/sidebar-light.png" alt="The sidebar: Activity, Tasks and Automations, then the bots with their workers, the recent sessions, and the projects with their chats" width="284">
+</picture>
+</p>
 
-You need:
+- **One sign for each state** in every list: a turning ring for working, a check mark for finished, a red exclamation mark for failed, an amber question sign for what needs you.
+- **CPU, RAM and disk** of your Mac stand at the bottom. Rest the pointer on them to see what uses them.
+- **Quiet.** No updates by themselves, no usage data, and no question for a GitHub star.
 
-- a Mac with an Apple chip and macOS 14 or newer;
-- Xcode or its command line tools (`xcode-select --install`);
-- 15 GB of free space and an internet connection.
-
-You do not need sudo. The folder keeps an older name, OrcaBlood, and so does the app ID, so that threads and sign-ins stay where they are.
-
-### Install
-
-```sh
-git clone --depth 1 --branch dev/midego-main \
-  https://github.com/DXTimer/bloom.git ~/Applications/OrcaBlood/code
-~/Applications/OrcaBlood/code/blood/mac/build.sh
-open ~/Applications/OrcaBlood/"Bloom.app"
-```
-
-The script checks the Mac, fetches Node and pnpm into its own folder, installs Orca's packages, builds Orca, makes the app and signs it for this Mac only. It works in seven steps. If one fails, it stops and shows the end of `~/Applications/OrcaBlood/build.log`. You can run it again.
-
-The checkout has to stay where it is, because the app runs from it. Your agents ask you to sign in once, inside the copy.
-
-### Update
-
-Quit Bloom first. The script stops if it is still open. A copy from before the name Bloom, with the file `Orca Blood.app`, becomes `Bloom.app`.
-
-```sh
-cd ~/Applications/OrcaBlood/code
-git pull --ff-only
-blood/mac/build.sh
-```
-
-Only the app is made again. Your threads, settings, projects and sign-ins stay. Terminals and agents that kept running after you quit are ended.
-
-### Remove
-
-```sh
-~/Applications/OrcaBlood/code/blood/mac/undo.sh
-```
-
-It asks you to type `yes`. Then it ends the copy's programs and removes `~/Applications/OrcaBlood`, together with the small files macOS keeps for the app. **Work that is only inside that folder is removed too.**
+The list in the sidebar is drawn by code in [Blood](https://github.com/anomalyco/blood), a programming language with its own drawing code. Orca's own sidebar is still there: switch off **Unified sidebar** in the experimental settings.
 
 ## Next to an installed Orca
 
-Both can be installed and open at the same time.
+Bloom and Orca can be installed and open at the same time. Each has its own chats and settings.
 
-|                  | Installed Orca                       | Bloom                                                        |
-| ---------------- | ------------------------------------ | ------------------------------------------------------------ |
-| App              | `/Applications/Orca.app`             | `~/Applications/OrcaBlood/Bloom.app`                         |
-| App ID           | `com.stablyai.orca`                  | `blood.orca.private`                                         |
-| Data             | `~/Library/Application Support/orca` | `~/Applications/OrcaBlood/data`                              |
-| Home folder      | yours                                | `~/Applications/OrcaBlood/home`                              |
-| Keychain         | yours                                | not used                                                     |
-| `orca` command   | `/usr/local/bin/orca`                | its own, inside its folder, for its own agents and terminals |
-| Port for a phone | 6768                                 | 6769                                                         |
+|              | Orca                                 | Bloom from the DMG                              | Bloom you built                      |
+| ------------ | ------------------------------------ | ----------------------------------------------- | ------------------------------------ |
+| App          | `/Applications/Orca.app`             | `/Applications/Bloom.app`                       | `~/Applications/OrcaBlood/Bloom.app` |
+| App ID       | `com.stablyai.orca`                  | `blood.bloom.app`                               | `blood.orca.private`                 |
+| Data         | `~/Library/Application Support/orca` | `~/Library/Application Support/blood.bloom.app` | `~/Applications/OrcaBlood/data`      |
+| Agent logins | yours                                | yours                                           | its own: sign in once, inside Bloom  |
 
-Not everything is separate:
+A project that you add to both is the same folder: branches and worktrees you make in one are there for the other. And an agent does what you ask it, also outside Bloom's folders.
 
-- Your `~/.gitconfig` is read, never written.
-- `ssh` uses your own `~/.ssh`, and may add a host to `known_hosts`.
-- A project of yours that you add gets branches and worktrees from Bloom, as it would from Orca.
-- An agent does what you ask it, also outside Bloom's folder.
+## Build it yourself
 
-After each build the script compares 21 settings files and links of your own with how they were before the first build, and tells you if one changed. More details are in [`blood/mac/README.md`](blood/mac/README.md).
+You need a Mac with an Apple chip and macOS 14 or newer, Xcode or its command line tools (`xcode-select --install`), 15 GB of free space and an internet connection. No sudo.
 
-## Speed
+Replace `ADDRESS` with the address behind the green **Code** button of this page. The folder has an older name, and has to be this one:
 
-**Bloom is about as fast as Orca. Scrolling a list without projects takes more of the graphics card; a long list in projects scrolls better than in Orca.** There were two tests, both of the same two versions.
+```sh
+git clone --depth 1 ADDRESS ~/Applications/OrcaBlood/code
+~/Applications/OrcaBlood/code/blood/mac/build.sh
+open ~/Applications/OrcaBlood/Bloom.app
+```
 
-In the first, both were built from source and measured in turn on one Mac, four rounds each, with a window of 1440 by 900 points on a 120 Hz screen. Measured were Bloom at commit `ec911843`, in Studio, and Orca at commit `ca29e57d`. The values are medians.
+The script works in seven steps. If one fails, it stops and says why, and you can run it again. Keep the folder `code` where it is: the app runs from it.
 
-| Measured                              | Orca      | Bloom     | Result               |
-| ------------------------------------- | --------- | --------- | -------------------- |
-| Cold start until the list can be used | 1,327 ms  | 1,367 ms  | no clear difference  |
-| Processor, nothing moving             | 5.22%     | 5.87%     | Bloom uses more      |
-| Processor, five threads working       | 13.39%    | 13.88%    | no clear difference  |
-| Processor while scrolling             | 54%       | 53%       | no clear difference  |
-| Graphics card while scrolling         | 35.7 ms/s | 87.2 ms/s | Bloom uses more      |
-| Scrolling the list, steps per second  | 119.8     | 119.8     | no clear difference  |
-| Scrolling the list, frames put out    | 119.8/s   | 116.2/s   | Bloom puts out fewer |
-| Opening a thread again                | 29.4 ms   | 30.8 ms   | no clear difference  |
-| Click until the search field is ready | 72.9 ms   | 54.3 ms   | Bloom is faster      |
-| Memory at rest                        | 728 MB    | 757 MB    | Bloom uses more      |
-| Memory after use                      | 1,559 MB  | 1,289 MB  | Bloom uses less      |
+- **Change it:** try your changes in a second app, Bloom Dev, and then move them to Bloom. [`blood/mac/README.md`](blood/mac/README.md) says how.
+- **Remove it:** `~/Applications/OrcaBlood/code/blood/mac/undo.sh`. It asks first, and then removes the whole folder `~/Applications/OrcaBlood`. **Work that is only in there goes with it.**
 
-Processor use is a share of one core. The two windows did not show the same amount: about 10 rows of the list in Studio, against 18 in Orca.
-
-The graphics figure is the time the card worked in each second, and that depends on how fast the card runs at that moment. In separate runs with hidden windows, Bloom took about 70 to 87 ms and Orca 28 to 56 ms with the card at its lowest speed. With the card held at its highest speed, they took 14 to 17 ms and 16 to 21 ms. So compare these figures only within one test.
-
-The second test used a larger window, 1800 by 1043 points, with projects, a bot, an open chat and a terminal. It also had four rounds each.
-
-| Measured                                | Orca       | Bloom     | Result              |
-| --------------------------------------- | ---------- | --------- | ------------------- |
-| Scrolling 118 threads, processor        | 87%        | 59%       | Bloom uses less     |
-| Scrolling 118 threads, graphics card    | 101.3 ms/s | 79.6 ms/s | Bloom uses less     |
-| Scrolling 118 threads, slow frames      | 4.19%      | 0.00%     | Bloom has fewer     |
-| Scrolling a long chat, processor        | 83%        | 86%       | no clear difference |
-| Cold start until the open chat is there | 1,931 ms   | 1,961 ms  | no clear difference |
-| Memory at rest, with a long chat open   | 1,559 MB   | 1,482 MB  | Bloom uses less     |
-
-Bloom put out 115.8 frames a second while scrolling the threads, and Orca 120.0.
-
-The processor figures at rest and with a chat at work are left out, because Bloom kept drawing in three of its four rounds. In repeated runs with hidden windows that happened only while Orca's own "Meet the App rail" card was open: its moving picture runs until the card is closed. Orca has the same card at the same cost, and shows it once per profile.
-
-## How it is built
-
-Bloom is Orca's code with these parts added:
+### Where things are
 
 | Part                           | Where                                                                                                                                         |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The sidebar in Blood           | [`blood/sidebar`](blood/sidebar), with its version for the window in [`blood/web`](blood/web)                                                 |
 | The sidebar's place in the app | [`src/renderer/src/components/sidebar/blood`](src/renderer/src/components/sidebar/blood), with the ready-made `sidebar.wasm`                  |
 | The Studio design              | [`src/renderer/src/components/looks`](src/renderer/src/components/looks) and [`src/renderer/src/assets/looks`](src/renderer/src/assets/looks) |
-| The chat cards                 | [`src/renderer/src/components/native-chat/turn-cards`](src/renderer/src/components/native-chat/turn-cards)                                    |
+| The cards in a chat            | [`src/renderer/src/components/native-chat/turn-cards`](src/renderer/src/components/native-chat/turn-cards)                                    |
 | The scripts for the Mac        | [`blood/mac`](blood/mac)                                                                                                                      |
 
-The Blood code is compiled to WebAssembly and draws on a canvas in Orca's page. The compiled file is in the repository, so you do not need Blood to build Bloom. [`blood/tools/build-web.sh`](blood/tools/build-web.sh) makes it again.
+You do not need Blood to build Bloom, because the compiled sidebar is in the repository. [`docs/STYLEGUIDE.md`](docs/STYLEGUIDE.md) has the design rules, [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of the app. Bloom started from Orca commit [`ca29e57d`](https://github.com/stablyai/orca/commit/ca29e57d62ad4ac470577784a5315ece5840b32c) of 27 December 2026.
 
-For the bots, Orca's code works out what each row says, and Blood draws it. Orca's own row appears only where it is needed: one for a bot's menu, hover card or new name, and the list while you drag a bot. [`blood/FULL-APP.md`](blood/FULL-APP.md) says what React still does. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains the rest of Orca.
+## Good to know
 
-## Not tested, or missing
-
-- The new chat was tested with a stand-in agent, and only briefly with a signed-in Claude. It was not tested with a signed-in Codex.
-- Bloom was not tested with remote computers or with Orca's phone app.
-- There is no script for Windows, Linux or a Mac with an Intel chip.
-- The sidebar cannot select several bots at once, and has no Collapse all button for bots.
-- The sidebar cannot drag projects to another place, and does not show Orca's workspace cards.
-- The viewer's previous and next buttons go through the pictures in the loaded part of a chat, and only when they come from more than one message.
-- The translated pages in [`docs/readme`](docs/readme) are Orca's. They describe Orca, not Bloom.
+- Bloom is made for a Mac with an Apple chip. There is no version for an Intel Mac, Windows or Linux.
+- It was not tested with remote computers or with Orca's phone app.
+- In the sidebar you cannot select several bots at once, or drag projects to another place.
+- **Speed:** on 29 December 2026 an earlier version was about as fast as Orca on the same Mac. Much has changed since, and it was not measured again.
+- The translated pages in [`docs/readme`](docs/readme) are Orca's, and describe Orca.
 
 ## Credits and license
 
-Bloom is built on [Orca](https://github.com/stablyai/orca) by its makers and contributors. The website and documentation at [orca.dev](https://orca.dev) are about Orca, not Bloom. Please do not report Bloom's problems to them.
+Bloom is built on [Orca](https://github.com/stablyai/orca), by its makers and contributors. Thank you. The website and documentation at [orca.dev](https://orca.dev) are about Orca. Please do not report Bloom's problems to them.
 
-The sidebar is written in [Blood](https://github.com/anomalyco/blood) by Anomaly.
+The sidebar is written in [Blood](https://github.com/anomalyco/blood), by Anomaly.
 
-Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That notice stays with this copy. The compiled sidebar contains Blood code, which is under the MIT License too; its notices are in [`resources/licenses/blood`](resources/licenses/blood). The notices of other bundled parts are in [`resources/licenses`](resources/licenses).
+Orca is under the [MIT License](LICENSE), copyright (c) 2026 Lovecast Inc. That notice stays with this copy. The compiled sidebar contains Blood code, also under the MIT License; its notices are in [`resources/licenses/blood`](resources/licenses/blood). The notices of other bundled parts are in [`resources/licenses`](resources/licenses).
+
+<!-- DOWNLOAD ADDRESS: the only place to change. Put the owner and name of the repository in it; the link then always opens the newest release. -->
+
+[download]: https://github.com/OWNER/REPOSITORY/releases/latest

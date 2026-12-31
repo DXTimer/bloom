@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
+import {
+  answerCardHasFocus,
+  isInAnswerCard,
+  openAnswerCard
+} from '@/components/bots/answer-card/answer-card'
 import { workerDockScope } from './WorkerDockPill'
 
 // A pointer passing over the pill on its way elsewhere does not open the panel.
@@ -106,6 +111,10 @@ export function useWorkerDockHoverIntent({
     if (!element || inside()) {
       return
     }
+    const card = openAnswerCard()
+    if (card && answerCardHasFocus(card)) {
+      return
+    }
     const active = document.activeElement
     const dialog = dockDialog.current
     if (
@@ -144,6 +153,7 @@ export function useWorkerDockHoverIntent({
         !opener.current ||
         !element ||
         element.contains(document.activeElement) ||
+        isInAnswerCard(document.activeElement) ||
         heldOpen(element)
       ) {
         return
@@ -162,7 +172,8 @@ export function useWorkerDockHoverIntent({
     // A keyboard-opened panel follows focus: into the dock, into a dialog opened from it, or away
     // (a dialog closing moves focus too).
     const focusMoved = (event: FocusEvent) => {
-      if (opener.current !== 'key') {
+      // Who typed in a row's card holds a hovered panel too, until the focus leaves the card.
+      if (opener.current !== 'key' && !isInAnswerCard(event.target)) {
         return
       }
       if (event.type === 'focusin' && event.target instanceof Element) {

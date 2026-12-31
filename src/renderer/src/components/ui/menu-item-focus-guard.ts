@@ -9,9 +9,12 @@ const OPEN_ARIA_POPUP_TRIGGER = `[aria-haspopup][aria-expanded="true"]:not(${SUB
 // Radix context menu triggers expose only data-state.
 export const OPEN_NESTED_POPUP_TRIGGER_SELECTOR = `${OPEN_ARIA_POPUP_TRIGGER}, [data-slot="context-menu-trigger"][data-state="open"]`
 
+/** On a menu that only shows itself while the pointer rests on its trigger. */
+export const MENU_PEEK_ATTRIBUTE = 'data-menu-peek'
+
 /**
  * Cancels Radix's hover focus moves when they would take focus from a surface the menu owns: the
- * menu is closing (items stay mounted during the dismissal animation), or the menu holds an open
+ * menu is only peeking, the menu is closing (items stay mounted during the dismissal animation), or the menu holds an open
  * nested popup (so moving across this trigger or sibling rows cannot dismiss it).
  */
 export function keepItemFromStealingFocus(
@@ -23,6 +26,7 @@ export function keepItemFromStealingFocus(
     const menu = item.closest('[role="menu"]')
     if (
       menu?.getAttribute('data-state') === 'closed' ||
+      menu?.hasAttribute(MENU_PEEK_ATTRIBUTE) ||
       item.matches(OPEN_NESTED_POPUP_TRIGGER_SELECTOR) ||
       (menu !== null && menu.querySelector(OPEN_NESTED_POPUP_TRIGGER_SELECTOR) !== null)
     ) {

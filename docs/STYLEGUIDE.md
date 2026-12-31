@@ -28,7 +28,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot, and bold is not a signal on its own. A state has the one sign of the table below, everywhere, and what needs the owner always stays visible.
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
-12. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+12. **Buttons of a panel** stand in its header or tab row, never loose over the content. A button never changes its meaning by itself: Split Right and Split Down each have their own place, and in a narrow row they go into the ... menu together.
+13. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 
 ### Signs for states
 
@@ -60,6 +61,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
 | Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
 | Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
+| Terminal panel       | 28% of its column; with nothing open only a list of 32px rows, no plus, as high as that list up to 35%, and then it scrolls                             |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
 | Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
 | Header buttons       | 24px with a 14px icon                                                                                                                                   |
@@ -67,6 +69,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); its last line is that worker's CPU and RAM, which stand in no list            |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |
@@ -75,9 +78,12 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                         |
 | Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                |
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
+| Opening flower       | the flower opens once in 1.8s when its window opens (`BloomFlower.tsx`), as in the README; never a loop, a splash or while motion is reduced            |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
-In the Artifacts panel the title, its time, Open and Show in chat share one 24px row: the title gives way first, and the two actions are header buttons with their name in a tooltip.
+In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.
+
+A picture opens large in the picture viewer, wherever it stands: the pointer is a magnifier, and nothing is drawn over the picture. A page a bot shows opens in the same viewer with the enlarge sign (`Maximize2`) in its header. Buttons, links and foldable parts of a page never enlarge it.
 
 ## Deep dives
 

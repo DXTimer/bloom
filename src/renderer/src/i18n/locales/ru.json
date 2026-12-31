@@ -8662,8 +8662,6 @@
             "notChecked": "Данных пока нет",
             "earlierReading": "Более ранние данные: {{time}}",
             "modelWeeklyLimit": "Недельный лимит {{model}}: {{usage}}",
-            "resetsIn": "Сброс через {{duration}}",
-            "resetAt": "Сброшено: {{time}}",
             "refreshProvider": "Обновить данные об использовании {{provider}}",
             "refreshing": "Обновление…",
             "apiSpendTokens": "{{tokens}} ток.",

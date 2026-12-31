@@ -145,7 +145,6 @@ function RosterHarness({
         >
           <UsageRosterPanel
             providers={providers}
-            display={display}
             statusBarUsageMode={mode}
             isRefreshing={false}
             onRefresh={noop}
