@@ -9,6 +9,7 @@ import {
 } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStore } from '@/store'
 import { useShallow } from '@/store/shallow'
+import type { AppState } from '@/store/types'
 
 export type FrontChat = {
   tabId: string
@@ -17,20 +18,25 @@ export type FrontChat = {
   target: RuntimeClientTarget
 }
 
+type LastChat = Pick<Tab, 'id' | 'worktreeId'>
+
+function selectChat(state: AppState, last: LastChat | null): Tab | null {
+  const workspaceId = state.activeView === 'terminal' ? state.activeWorktreeId : null
+  const front = selectFocusedTab(state, workspaceId)
+  if (front && isStructuredTab(front)) {
+    return front
+  }
+  return workspaceId !== null && last?.worktreeId === workspaceId
+    ? (state.unifiedTabsByWorktree[workspaceId]?.find(({ id }) => id === last.id) ?? null)
+    : null
+}
+
 /** The chat in front, or the last one that was while another kind of tab covers it. */
 export function useFrontChat(): FrontChat | null {
-  const [last, setLast] = useState<Pick<Tab, 'id' | 'worktreeId'> | null>(null)
+  const [last, setLast] = useState<LastChat | null>(null)
   const { tab, owner } = useAppStore(
     useShallow((state) => {
-      const workspaceId = state.activeView === 'terminal' ? state.activeWorktreeId : null
-      const front = selectFocusedTab(state, workspaceId)
-      const chat =
-        front && isStructuredTab(front)
-          ? front
-          : (last?.worktreeId === workspaceId &&
-              workspaceId &&
-              state.unifiedTabsByWorktree[workspaceId]?.find(({ id }) => id === last?.id)) ||
-            null
+      const chat = selectChat(state, last)
       return { tab: chat, owner: chat ? structuredAgentSessionOwnerForTab(state, chat) : null }
     })
   )

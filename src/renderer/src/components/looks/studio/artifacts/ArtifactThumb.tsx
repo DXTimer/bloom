@@ -30,11 +30,22 @@ import type { FrontChat } from './use-front-chat'
 
 const IMAGE_ACCESS = chatImageAccess()
 const THUMB = { targetWidth: 400, targetHeight: 260, crop: 'cover-top-left' } as const
-/** For fonts and pictures that come in after the page itself. */
+/** For what comes in after the page itself: fonts and pictures, and what its scripts draw. */
 const DRAWN_AFTER_MS = 350
+const RUN_AFTER_MS = 1000
+const SCRIPTS = /<script\b[\s\S]*?<\/script\s*>/gi
 const LOAD_LIMIT_MS = 6000
 
-type ThumbProps = { chat: FrontChat; artifact: NativeChatArtifact }
+type ThumbProps = {
+  chat: FrontChat
+  artifact: NativeChatArtifact
+  /** No page runs beside these, so one that needs its scripts may run for its still. */
+  mayRun?: boolean
+}
+
+/** Beside pictures of this computer no script of the page runs in the chat either. */
+const needsScripts = (page: NativeChatVisualDocument): boolean =>
+  page.hasLocalImages === false && page.html.search(SCRIPTS) !== -1
 
 function PageDrawing({
   document: page,
@@ -51,20 +62,20 @@ function PageDrawing({
   const [srcDoc, setSrcDoc] = useState<string | null>(null)
   const channel = useMemo(() => newNativeChatVisualChannel(), [])
   const done = useRef(onDone)
+  const runs = needsScripts(page)
   useEffect(() => {
     done.current = onDone
     setZoom((box.current?.clientWidth ?? 0) / ARTIFACT_PAGE_WIDTH || null)
-    setSrcDoc(
-      buildNativeChatVisualDocument({
-        html: page.html,
-        channel,
-        theme: readNativeChatVisualTheme(box.current),
-        allowExternalOrigins: page.hasLocalImages === false
-      })
-    )
+    const built = buildNativeChatVisualDocument({
+      html: page.html,
+      channel,
+      theme: readNativeChatVisualTheme(box.current),
+      allowExternalOrigins: page.hasLocalImages === false
+    })
+    setSrcDoc(runs ? built : built.replace(SCRIPTS, ''))
     const limit = setTimeout(() => done.current(), LOAD_LIMIT_MS)
     return () => clearTimeout(limit)
-  }, [channel, onDone, page])
+  }, [channel, onDone, page, runs])
   return (
     <div ref={box} className="size-full overflow-hidden">
       {srcDoc && zoom ? (
@@ -74,25 +85,28 @@ function PageDrawing({
           aria-hidden
           tabIndex={-1}
           srcDoc={srcDoc}
-          // No scripts: this page is only drawn, never run.
-          sandbox=""
+          // Never more than the chat allows, and no scripts where the page draws without them.
+          sandbox={runs ? 'allow-scripts' : ''}
           referrerPolicy="no-referrer"
           scrolling="no"
           className="pointer-events-none block border-0"
           style={{ zoom, width: '100%', height: '100%' }}
           onLoad={() =>
-            setTimeout(() => {
-              if (frame.current && box.current) {
-                // The pointer passes through the frame, so it has to be hit for the moment of asking.
-                frame.current.style.pointerEvents = 'auto'
-                const taken = takeArtifactStill(frame.current, box.current, {
-                  key: stillKey,
-                  revision: page.revision
-                })
-                frame.current.style.pointerEvents = ''
-                void taken.finally(() => done.current())
-              }
-            }, DRAWN_AFTER_MS)
+            setTimeout(
+              () => {
+                if (frame.current && box.current) {
+                  // The pointer passes through the frame, so it has to be hit for the moment of asking.
+                  frame.current.style.pointerEvents = 'auto'
+                  const taken = takeArtifactStill(frame.current, box.current, {
+                    key: stillKey,
+                    revision: page.revision
+                  })
+                  frame.current.style.pointerEvents = ''
+                  void taken.finally(() => done.current())
+                }
+              },
+              runs ? RUN_AFTER_MS : DRAWN_AFTER_MS
+            )
           }
         />
       ) : null}
@@ -103,7 +117,8 @@ function PageDrawing({
 function PageThumb({
   chat,
   artifact,
-  near
+  near,
+  mayRun = false
 }: ThumbProps & { near: boolean }): React.JSX.Element | null {
   const key = useStillKey(chat, artifact)
   const still = useArtifactStill(key, near)
@@ -133,7 +148,7 @@ function PageThumb({
         { target, sessionId, file },
         { signal: wanted.signal }
       )
-      if (!read.ok || wanted.signal.aborted) {
+      if (!read.ok || wanted.signal.aborted || (needsScripts(read.document) && !mayRun)) {
         return
       }
       await new Promise<void>((done) => {
@@ -143,7 +158,7 @@ function PageThumb({
       setDrawing(null)
     })
     return () => wanted.abort()
-  }, [file, missing, near, sessionId, looking, taken, target])
+  }, [file, mayRun, missing, near, sessionId, looking, taken, target])
   return (
     <div ref={box} className="relative size-full">
       {still?.url ? (
@@ -195,17 +210,17 @@ function ThumbIcon({ page = false }: { page?: boolean }): React.JSX.Element {
 }
 
 /** A still picture, read or taken only once its place comes near. */
-export function ArtifactThumb({ chat, artifact }: ThumbProps): React.JSX.Element {
+export function ArtifactThumb({ chat, artifact, mayRun }: ThumbProps): React.JSX.Element {
   const box = useRef<HTMLSpanElement>(null)
   const [near, setNear] = useState(false)
   useEffect(() => (box.current ? observeTranscriptVisibility(box.current, setNear) : undefined), [])
   return (
     <span
       ref={box}
-      className="block size-full overflow-hidden rounded-md bg-muted outline -outline-offset-1 outline-border"
+      className="relative block size-full overflow-hidden rounded-md bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-md after:border after:border-border"
     >
       {artifact.kind === 'page' ? (
-        <PageThumb chat={chat} artifact={artifact} near={near} />
+        <PageThumb chat={chat} artifact={artifact} near={near} mayRun={mayRun} />
       ) : (
         <ImageThumb artifact={artifact} near={near} />
       )}

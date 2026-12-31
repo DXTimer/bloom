@@ -44,8 +44,8 @@ export function useArtifacts(chat: FrontChat | null): ArtifactList | null {
   const moved = useAppStoreKey('agentStatusByPaneKey', (statuses) => {
     let newest = 0
     for (const status of Object.values(statuses)) {
-      if (status.worktreeId === chat?.workspaceId && status.updatedAt > newest) {
-        newest = status.updatedAt
+      if (status && status.worktreeId === chat?.workspaceId) {
+        newest = Math.max(newest, status.updatedAt)
       }
     }
     return newest
