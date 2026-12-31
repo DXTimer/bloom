@@ -191,7 +191,7 @@ export function MobilePairingConnectionOptions({
             orcaAccountOff
               ? t(
                   'bloom.mobile.lanOnly',
-                  'Phone must be on this Wi‑Fi or connected through Tailscale. Bloom sends no notifications to a phone.'
+                  "Phone must be on this Wi‑Fi or connected through Tailscale. While it is connected, it gets notifications straight from this Mac, not through Orca's servers."
                 )
               : t(
                   'auto.components.settings.MobilePairingConnectionOptions.localDescription',

@@ -38114,7 +38114,7 @@
       }
     },
     "mobile": {
-      "lanOnly": "Phone must be on this Wi‑Fi or connected through Tailscale. Bloom sends no notifications to a phone."
+      "lanOnly": "Phone must be on this Wi‑Fi or connected through Tailscale. While it is connected, it gets notifications straight from this Mac, not through Orca's servers."
     },
     "onboarding": {
       "agentFiles": "To see when your agents work or wait, Bloom adds small scripts to their settings on this Mac, in folders such as ~/.claude, ~/.codex and ~/.orca. You can turn this off in Settings, Agents.",

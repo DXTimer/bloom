@@ -3,10 +3,15 @@ import { openAppImageRuntimeIdentity } from '../../updater/linux-package/appimag
 import { prepareAppImageCopyForServe } from '../../cli/appimage/appimage-serve-preparation'
 import { CliInstaller } from '../../cli/cli-installer'
 import { installLinuxBareOrcaDispatcher } from '../../cli/launchers/linux-bare-orca-dispatcher'
+import { forOthers } from '#shared/bloom/bloom-build'
 import { errorMessage } from '#shared/errors/error-message'
 
 /** Headless serve has no renderer to run the normal cli:install flow, so it registers here. */
 export async function registerCliForHeadlessServe(): Promise<void> {
+  // Settings adds the command, when the person asks for it.
+  if (forOthers) {
+    return
+  }
   // Windows registry PATH installation cannot fix this server's existing child environments.
   if (process.platform !== 'darwin' && process.platform !== 'linux') {
     return
