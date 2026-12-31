@@ -9,7 +9,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAppStoreKeyWhen } from '@/store/use-app-store-keys'
-import { agentLimits, type AgentLimits } from './usage-limits'
+import { agentLimits, type AgentLimits } from '@/components/status-bar/usage/limits/usage-limits'
 
 /** What the status bar shows, which knows whose computer the session runs on; hidden, what this one has read. */
 function useReadings(): readonly ProviderRateLimits[] {

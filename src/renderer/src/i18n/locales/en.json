@@ -8076,8 +8076,6 @@
             "notChecked": "No reading yet",
             "earlierReading": "Earlier reading from {{time}}",
             "modelWeeklyLimit": "{{model}} weekly limit: {{usage}}",
-            "resetsIn": "Resets in {{duration}}",
-            "resetAt": "Reset at {{time}}",
             "refreshProvider": "Refresh {{provider}} usage",
             "refreshing": "Refreshing…",
             "apiSpendTokens": "{{tokens}} tok",
@@ -36528,7 +36526,8 @@
     "usage": {
       "blockedUntilReset": "Blocked until the {{window}} limit resets in {{duration}}",
       "blockedUntilResetUnknown": "Blocked until the {{window}} limit resets",
-      "cursorModelsPool": "Cursor Models"
+      "cursorModelsPool": "Cursor Models",
+      "noPlanLimits": "No plan limits"
     }
   },
   "files": {

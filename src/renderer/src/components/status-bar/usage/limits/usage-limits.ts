@@ -1,5 +1,6 @@
 import { getProviderDisplayName } from '#shared/agent-usage/display/usage-provider-windows'
 import { clampUsedPercent } from '#shared/agent-usage/display/usage-percentage-display'
+import { getBlockedUsageWindows } from '#shared/agent-usage/rate-limits/rate-limit-spent-windows'
 import { validResetAt } from '#shared/agent-usage/rate-limits/rate-limit-reset-format'
 import type {
   ProviderRateLimits,
@@ -7,11 +8,9 @@ import type {
 } from '#shared/agent-usage/rate-limits/rate-limit-types'
 import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
 import { dayOf } from '@/components/bots/work/finished-worker-time'
-import {
-  isScopedUsageWindow,
-  usedSections
-} from '@/components/status-bar/usage/usage-headline-sections'
-import { getUsageRosterRowState } from '@/components/status-bar/usage/usage-roster-row-state'
+import { formatBlockedUsageReason } from '../usage-blocked-reason'
+import { isScopedUsageWindow, usedSections } from '../usage-headline-sections'
+import { getUsageRosterRowState } from '../usage-roster-row-state'
 import type { Translate } from '@/i18n/use-translate'
 
 /** Used % from which a limit counts as nearly used up. */
@@ -31,14 +30,19 @@ export type UsageLimit = {
   reset: string | null
   /** How much of its period has passed, 0 to 100. */
   passedPercent: number | null
+  /** Set while another limit that is used up stands in its way. */
+  blocked: string | null
 }
 
-export type AgentLimits = {
-  provider: ProviderRateLimits['provider']
-  name: string
+export type ReadingLimits = {
   /** Why the numbers may be out of date, or are not there. */
   note: string | null
   limits: UsageLimit[]
+}
+
+export type AgentLimits = ReadingLimits & {
+  provider: ProviderRateLimits['provider']
+  name: string
 }
 
 export type UsageClock = {
@@ -73,6 +77,7 @@ function passedPercent(window: RateLimitWindow, now: number): number | null {
 function usageLimit(
   p: ProviderRateLimits,
   section: { label: string; window: RateLimitWindow },
+  blocker: RateLimitWindow | undefined,
   clock: UsageClock,
   t: Translate
 ): UsageLimit {
@@ -99,7 +104,8 @@ function usageLimit(
         : over
           ? t('studio.usage.resetPassed', 'reset {{time}}, no reading since', { time })
           : t('studio.usage.resets', 'resets {{time}}', { time }),
-    passedPercent: over ? null : passedPercent(window, clock.now)
+    passedPercent: over ? null : passedPercent(window, clock.now),
+    blocked: formatBlockedUsageReason(p, blocker, clock.now, t)
   }
 }
 
@@ -112,6 +118,24 @@ function readingNote(p: ProviderRateLimits, clock: UsageClock, t: Translate): st
     : null
 }
 
+/** One reading's limits. Those of a single model only count once they get in the way, unless `every` is asked for. */
+export function readingLimits(
+  p: ProviderRateLimits,
+  clock: UsageClock,
+  t: Translate,
+  every = false
+): ReadingLimits {
+  const blocked = getBlockedUsageWindows(p)
+  const limits = usedSections(p, t)
+    .map((section) => ({
+      section,
+      limit: usageLimit(p, section, blocked.get(section.window), clock, t)
+    }))
+    .filter(({ section, limit }) => every || limit.high || !isScopedUsageWindow(p, section.window))
+    .map(({ limit }) => limit)
+  return { limits, note: limits.length > 0 ? readingNote(p, clock, t) : null }
+}
+
 /** The agents with a plan that has limits; one whose reading failed says so, one without limits is left out. */
 export function agentLimits(
   readings: readonly ProviderRateLimits[],
@@ -120,17 +144,13 @@ export function agentLimits(
 ): AgentLimits[] {
   return readings.flatMap((p): AgentLimits[] => {
     const agent = { provider: p.provider, name: getProviderDisplayName(p.provider) }
-    const limits = usedSections(p, t)
-      .map((section) => ({ section, limit: usageLimit(p, section, clock, t) }))
-      // A limit of one model only counts once it gets in the way.
-      .filter(({ section, limit }) => limit.high || !isScopedUsageWindow(p, section.window))
-      .map(({ limit }) => limit)
-    if (limits.length > 0) {
-      return [{ ...agent, limits, note: readingNote(p, clock, t) }]
+    const reading = readingLimits(p, clock, t)
+    if (reading.limits.length > 0) {
+      return [{ ...agent, ...reading }]
     }
     const { kind, statusLabel } = getUsageRosterRowState(p, false, t)
     // One still loading may turn out to have no plan.
-    return kind === 'error' ? [{ ...agent, limits, note: statusLabel }] : []
+    return kind === 'error' ? [{ ...agent, limits: [], note: statusLabel }] : []
   })
 }
 

@@ -3,13 +3,13 @@ import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrom
 import { useShownNativeChatContextUsage } from '@/components/native-chat/usage/native-chat-context-usage-view'
 import { computerVitalReadings } from '@/components/status-bar/resources/computer/computer-vital-readings'
 import { useComputerVitals } from '@/components/status-bar/resources/computer/use-computer-vitals'
+import { UsageLimitRows } from '@/components/status-bar/usage/limits/UsageLimitRows'
+import { UsageMeterRow } from '@/components/status-bar/usage/limits/UsageMeterRow'
+import type { AgentLimits } from '@/components/status-bar/usage/limits/usage-limits'
 import { ProviderIcon } from '@/components/status-bar/usage/provider-usage-labels'
 import { useTranslate } from '@/i18n/use-translate'
 import { contextUsageRingReadout } from '#shared/native-chat/native-chat-context-usage-summary'
 import { useFrontChat } from '../artifacts/use-front-chat'
-import { UsageRow } from './UsageRow'
-import { usePercentText } from './use-percent-text'
-import type { AgentLimits } from './usage-limits'
 
 function Part({ title, children }: { title?: ReactNode; children: ReactNode }): React.JSX.Element {
   return (
@@ -23,7 +23,6 @@ function Part({ title, children }: { title?: ReactNode; children: ReactNode }): 
 }
 
 function AgentPart({ agent }: { agent: AgentLimits }): React.JSX.Element {
-  const percentText = usePercentText()
   return (
     <Part
       title={
@@ -38,17 +37,7 @@ function AgentPart({ agent }: { agent: AgentLimits }): React.JSX.Element {
         </>
       }
     >
-      {agent.limits.map((limit) => (
-        <UsageRow
-          key={limit.id}
-          label={limit.label}
-          remark={limit.reset}
-          value={limit.usedPercent === null ? null : percentText(limit.usedPercent)}
-          usedPercent={limit.usedPercent}
-          high={limit.high}
-          passedPercent={limit.passedPercent}
-        />
-      ))}
+      <UsageLimitRows limits={agent.limits} />
     </Part>
   )
 }
@@ -62,7 +51,7 @@ function ChatPart(): React.JSX.Element | null {
   const { filled, critical, tokens } = contextUsageRingReadout(usage)
   return (
     <Part>
-      <UsageRow
+      <UsageMeterRow
         label={t('studio.usage.thisChat', 'This chat')}
         value={
           tokens
@@ -92,7 +81,7 @@ function ComputerPart(): React.JSX.Element {
       }
     >
       {computerVitalReadings(vitals, t).map((reading) => (
-        <UsageRow
+        <UsageMeterRow
           key={reading.id}
           label={reading.label}
           value={reading.detail}

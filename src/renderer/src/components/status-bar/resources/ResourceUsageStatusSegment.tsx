@@ -6,7 +6,7 @@ import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/Re
 import type { ResourcePtyEndAllConfirmation } from './pty/ResourcePtyPanel'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
 import { useResourceUsageStatusController } from './use-resource-usage-status-controller'
-import { useResourcePopoverPeek } from './use-resource-popover-peek'
+import { useStatusBarPeek } from '../composition/use-status-bar-peek'
 import { ResourceUsageStatusTrigger } from './popover/resource-usage-status-trigger'
 
 // The popover's tabs and confirmations load on the trigger's first hover or focus, so the closed segment stays light.
@@ -58,7 +58,7 @@ export const ResourceUsageStatusSegment = React.memo(
       }
       setOpen(nextOpen)
     }
-    const peek = useResourcePopoverPeek({
+    const peek = useStatusBarPeek({
       open,
       setOpen: changeOpen,
       pinned,

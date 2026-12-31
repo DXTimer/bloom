@@ -1,6 +1,8 @@
 import { useId } from 'react'
 import { ChevronDown, EyeOff, Gauge } from 'lucide-react'
 import { USAGE_PANEL_OPEN_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
+import { closestLimit, type AgentLimits } from '@/components/status-bar/usage/limits/usage-limits'
+import { usePercentText } from '@/components/status-bar/usage/limits/use-percent-text'
 import {
   ContextMenu,
   ContextMenuContent,
@@ -14,8 +16,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useBodyDrawn } from '../use-body-drawn'
 import { UsageBody } from './UsageBody'
 import { useAgentLimits } from './use-agent-limits'
-import { usePercentText } from './use-percent-text'
-import { closestLimit, type AgentLimits } from './usage-limits'
 
 function ClosestLimit({ agents }: { agents: readonly AgentLimits[] }): React.JSX.Element | null {
   const t = useTranslate()

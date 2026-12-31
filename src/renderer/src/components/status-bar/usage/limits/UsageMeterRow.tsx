@@ -3,13 +3,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 /** A name, a softer remark and a value, with the bar for how much is used under them. */
-export function UsageRow({
+export function UsageMeterRow({
   label,
   remark,
   value,
   usedPercent,
   high = false,
-  passedPercent = null
+  passedPercent = null,
+  blocked = null
 }: {
   label: string
   remark?: string | null
@@ -18,6 +19,8 @@ export function UsageRow({
   usedPercent: number | null
   high?: boolean
   passedPercent?: number | null
+  /** Why this limit does not count now, such as a week that is used up. */
+  blocked?: string | null
 }): React.JSX.Element {
   const t = useTranslate()
   const passed =
@@ -48,7 +51,10 @@ export function UsageRow({
       </div>
     )
   return (
-    <div className={cn(bar === null && 'pb-3')}>
+    <div
+      title={blocked ?? undefined}
+      className={cn(bar === null && 'pb-3', blocked && 'opacity-60')}
+    >
       <div className="flex min-w-0 items-baseline gap-2 leading-5">
         <span className="shrink-0">{label}</span>
         <span className="ml-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums">
