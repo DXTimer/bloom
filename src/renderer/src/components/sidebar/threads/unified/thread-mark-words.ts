@@ -1,7 +1,7 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { ThreadMark } from './thread-mark'
 
-/** A mark in one or two words; active states and unread dots need none. */
+/** A mark in one or two words; active and finished states need none. */
 export function threadMarkWords(
   mark: ThreadMark,
   t: Translate
@@ -10,7 +10,6 @@ export function threadMarkWords(
     case 'working':
     case 'monitoring':
     case 'done':
-    case 'unread':
     case 'idle':
       return null
     case 'waiting':

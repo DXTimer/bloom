@@ -5,8 +5,8 @@ import {
 import { activityThreadStatusId } from '../../../activity/threads/activity-thread-presentation'
 import type { SidebarThread } from '../thread-record'
 
-/** A state glyph, a failure that waits for usage to reset, or the plain dot of a thread that is only unread. */
-export type ThreadMark = AgentListStatus | 'limited' | 'unread'
+/** A state's sign, or a failure that waits for usage to reset. */
+export type ThreadMark = AgentListStatus | 'limited'
 
 export function threadStarted(thread: SidebarThread): boolean {
   return Boolean(thread.latestEvent || thread.currentAgentState || thread.paneEntry)
@@ -26,21 +26,16 @@ function hitUsageLimit(thread: SidebarThread): boolean {
   )
 }
 
-/** What a thread says about itself; a read finish and a closed thread say nothing. */
+/** What a thread says about itself; a read finish, a closed thread and one that is only unread say nothing. */
 export function threadMark(thread: SidebarThread): ThreadMark | undefined {
   const state = threadStarted(thread) && !thread.saved ? activityThreadStatusId(thread) : 'idle'
   if (state === 'failed' && hitUsageLimit(thread)) {
     return 'limited'
   }
-  return state === 'idle' || (state === 'done' && !thread.unread)
-    ? thread.unread
-      ? 'unread'
-      : undefined
-    : state
+  return state === 'idle' || (state === 'done' && !thread.unread) ? undefined : state
 }
 
-const rank = (mark: ThreadMark) =>
-  AGENT_LIST_STATUS_RANK[mark === 'unread' ? 'done' : mark === 'limited' ? 'failed' : mark]
+const rank = (mark: ThreadMark) => AGENT_LIST_STATUS_RANK[mark === 'limited' ? 'failed' : mark]
 
 export function worstThreadMark(threads: readonly SidebarThread[]): ThreadMark | undefined {
   return threads

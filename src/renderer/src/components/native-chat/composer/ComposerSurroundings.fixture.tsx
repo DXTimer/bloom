@@ -3,6 +3,7 @@ import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
 import { NativeChatStructuredPromptCard } from '../prompts/NativeChatStructuredPromptCard'
+import { composerDetailsFixtureStore } from './controls/composer-details-fixture-store'
 import { NativeChatComposerTabStrip } from './controls/NativeChatComposerTabStrip'
 import { workerDockFixturePane } from '../tools/tasks/dock/worker-dock-pane-fixture'
 import {
@@ -167,6 +168,7 @@ function scene(
   const showMcp = trayRows ? Boolean(trayRows.mcp) : false
   const showQueue = trayRows ? Boolean(trayRows.queue) : !bare
   return defineFixture({
+    store: composerDetailsFixtureStore,
     // Size the pane itself so ComponentFixtureFrame's outer padding does not steal from 320/390/720.
     render: () => (
       <div style={{ width }}>

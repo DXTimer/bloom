@@ -1,4 +1,4 @@
-// The composer under-row's Slack item: whether this chat's messages also post to its Slack thread,
+// The Slack item among the composer's details: whether this chat's messages also post to its Slack thread,
 // with the switch, who sees them, and Open in Slack in its menu.
 import { useState } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
@@ -27,15 +27,18 @@ import {
 } from '../../../../../shared/connectors/slack-mirror-state'
 import { useNativeChatSlackMirrorContext } from './native-chat-slack-mirror'
 
-const FOOTER_TEXT =
-  'min-w-0 overflow-x-clip text-ellipsis text-2xs whitespace-nowrap [text-box:trim-both_cap_alphabetic]'
-
 export function useSlackMirrorCopy(): (copy: SlackMirrorCopy) => string {
   const t = useTranslate()
   return (copy) => t(copy.key, copy.text, copy.values)
 }
 
-export function NativeChatSlackMirrorItem(): React.JSX.Element | null {
+export function NativeChatSlackMirrorItem({
+  className,
+  textClassName
+}: {
+  className: string
+  textClassName: string
+}): React.JSX.Element | null {
   const mirror = useNativeChatSlackMirrorContext()
   const t = useTranslate()
   const say = useSlackMirrorCopy()
@@ -60,21 +63,18 @@ export function NativeChatSlackMirrorItem(): React.JSX.Element | null {
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="ghost-inset"
               size="xs"
-              className="h-5.5 min-w-0 max-w-64 shrink justify-start"
+              className={cn(className, 'max-w-64')}
               aria-label={label}
             >
               <SlackIcon
                 className={cn('size-3 shrink-0', !view.on && 'opacity-60 grayscale')}
                 aria-hidden
               />
-              {/* Narrow panes show the short form: the icon and #eng. */}
-              <span className={cn(FOOTER_TEXT, 'hidden @sm:inline')}>{label}</span>
-              <span className={cn(FOOTER_TEXT, '@sm:hidden')}>
-                {view.on ? say(view.short) : say(view.label)}
-              </span>
-              <ChevronDown className="size-3 shrink-0" aria-hidden />
+              {/* The short form: the icon and #eng. */}
+              <span className={textClassName}>{view.on ? say(view.short) : label}</span>
+              <ChevronDown className="size-3 shrink-0 @max-[9rem]:hidden" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
         </TooltipTrigger>

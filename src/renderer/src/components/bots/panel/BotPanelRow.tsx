@@ -198,7 +198,7 @@ export function BotPanelRow({
       )}
     >
       <span
-        className={cn('flex h-5 w-4 shrink-0 items-center justify-center', dimmed && 'opacity-60')}
+        className={cn('flex h-5 w-4 shrink-0 items-center justify-start', dimmed && 'opacity-60')}
       >
         {icon}
       </span>

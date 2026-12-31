@@ -53,7 +53,7 @@ pub fn Msg.code(m: Msg) -> (u64, u64) {
 }
 
 priv fn read_mark(text: str) -> Option<Mark> {
-    match text { "working" => .Some(.Working), "needsYou" => .Some(.NeedsYou), "failed" => .Some(.Failed), "unread" => .Some(.Unread), _ => .None }
+    match text { "working" => .Some(.Working), "needsYou" => .Some(.NeedsYou), "failed" => .Some(.Failed), "done" => .Some(.Done), _ => .None }
 }
 
 priv fn read_thread(t: std.json.Cursor) -> Thread fails { std.json.Bad } {
@@ -67,7 +67,7 @@ priv fn read_thread(t: std.json.Cursor) -> Thread fails { std.json.Bad } {
         status: match mark { .Some(.Working) => .Working, .Some(.NeedsYou) => .NeedsYou, .Some(.Failed) => .Failed, _ => if t.bool_or("closed", false)? { .Closed } else { .Finished } }
         minutes: 0
         time: t.str_or("time", "")?
-        unread: mark == .Some(.Unread) || t.bool_or("unread", false)?
+        unread: mark == .Some(.Done) || t.bool_or("unread", false)?
         done: t.bool_or("done", false)?
         review: t.f64_or("review", 0.0)?.to_u32()
     }
@@ -185,8 +185,6 @@ priv fn read_look(c: std.json.Cursor) -> Look fails { std.json.Bad } {
         settled: c.f64_or("settled", 0.0)?.to_u32()
         muted: c.f64_or("muted", 0.0)?.to_u32()
         destructive: c.f64_or("destructive", 0.0)?.to_u32()
-        done_dot: c.f64_or("doneDot", 0.0)?.to_u32()
-        working: c.f64_or("working", 0.0)?.to_u32()
         question: c.f64_or("question", 0.0)?.to_u32()
         question_text: c.f64_or("questionText", 0.0)?.to_u32()
         hover: c.f64_or("hover", 0.0)?.to_u32()
@@ -199,7 +197,7 @@ priv fn read_session(c: std.json.Cursor) -> Session fails { std.json.Bad } {
     Session {
         title: c.str_or("title", "")?
         time: c.str_or("time", "")?
-        tone: match c.str_or("tone", "")? { "on" => .On, "waiting" => .Working, "needs" => .NeedsYou, "failed" => .Failed, _ => .Off }
+        mark: read_mark(c.str_or("mark", "")?)
         active: c.bool_or("active", false)?
     }
 }
@@ -244,6 +242,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
     let layout: Layout = if c.bool_or("detailed", false)? { .Detailed } else { .Compact }
     let open = c.bool_or("open", true)?
     let front = c.str_or("front", "")?
+    let attention = c.str_or("attention", "")?
     let list: Option<FedList> = if c.opt_field("threads")? is .Some(_) {
         let .Some(found) = read_list(c)? else { return false }
         .Some(move found)
@@ -288,6 +287,7 @@ pub fn State.feed(mut s: State, c: std.json.Cursor) -> bool fails { std.json.Bad
     s.layout = layout
     s.threads_open = open
     s.front = front
+    s.attention = attention
     if lay { s.lay_rows() }
     true
 }

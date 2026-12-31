@@ -95,7 +95,7 @@ export function BotItemGroupPaging({
   }
   const fewerLabel = onFewer ? t('bots.items.group.showFewer', 'Show fewer') : null
   return (
-    <div className="flex flex-wrap gap-x-1 pl-7">
+    <div className="flex flex-wrap gap-x-1 pl-6.5">
       <Button
         ref={pagingButton}
         type="button"

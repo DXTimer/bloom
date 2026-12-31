@@ -88,7 +88,8 @@ export function AppearanceChatSection({
           defaultValue={matching ? undefined : DEFAULT_NATIVE_CHAT_FONT_SIZE}
           disabled={matching}
           disabledReason={chatTerminalControlledTooltip(t)}
-          min={MIN_NATIVE_CHAT_FONT_SIZE}
+          // Whole steps for the arrow keys; anything below the smallest size becomes it.
+          min={Math.floor(MIN_NATIVE_CHAT_FONT_SIZE)}
           max={MAX_NATIVE_CHAT_FONT_SIZE}
           integer
           suffix={t('settings.appearance.chat.pixels', 'px')}

@@ -16,6 +16,7 @@ import {
 } from './messages/actions/use-native-chat-reveal-latest'
 import { useNativeChatLaunchPromptDeliveryNotice } from './session/terminal/delivery/use-native-chat-launch-prompt-delivery-notice'
 import { NativeChatComposer } from './composer/NativeChatComposer'
+import { NativeChatComposerDetailsSlot } from './composer/controls/composer-details-slot'
 import { NativeChatComposerTrayStack } from './composer/tray/NativeChatComposerTrayStack'
 import { useNativeChatCanSend } from './host-access/use-native-chat-can-send'
 import { NativeChatInteractiveCard } from './prompts/NativeChatInteractiveCard'
@@ -328,6 +329,9 @@ export function NativeChatResolvedView({
               runtimeContext={imageRuntimeContext}
             />
           )}
+          {['loading', 'error', 'empty'].includes(viewState.kind) ? (
+            <NativeChatComposerDetailsSlot />
+          ) : null}
         </NativeChatDockTranscript>
         <NativeChatDock active={isVisible}>
           {/* A collapsed card stays mounted but hidden, so a partly answered question survives. */}

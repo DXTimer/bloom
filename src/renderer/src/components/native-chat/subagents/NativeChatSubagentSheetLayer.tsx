@@ -17,6 +17,7 @@ import {
   takeNativeChatSubagentPromptFocus,
   useNativeChatOpenSubagent
 } from '@/lib/agent-session/navigation/native-chat-open-subagent'
+import { NativeChatComposerDetailsProvider } from '../composer/controls/composer-details-slot'
 import { NativeChatComposerTrayProvider } from '../composer/tray/NativeChatComposerTrayStack'
 import { NativeChatInSubagentSheet } from './native-chat-subagent-sheet-context'
 import { trapNativeChatSubagentSheetTab } from './native-chat-subagent-sheet-tab'
@@ -165,11 +166,13 @@ export function NativeChatSubagentSheetLayer({
   return (
     <NativeChatSubagentSheetHost value={host}>
       <NativeChatComposerTrayProvider>
-        {/* Contents keeps the pane's flex layout; inert still reaches every descendant. */}
-        <div className="contents" inert={shown}>
-          {children}
-        </div>
-        <div ref={setElement} className="contents" />
+        <NativeChatComposerDetailsProvider>
+          {/* Contents keeps the pane's flex layout; inert still reaches every descendant. */}
+          <div className="contents" inert={shown}>
+            {children}
+          </div>
+          <div ref={setElement} className="contents" />
+        </NativeChatComposerDetailsProvider>
       </NativeChatComposerTrayProvider>
     </NativeChatSubagentSheetHost>
   )

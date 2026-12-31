@@ -23,10 +23,27 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 6. **Section titles look the same:** same size, weight and softer colour, no icon.
 7. **Room follows content.** A panel or popover is as high as what is in it, up to a maximum, and then scrolls. No reserved empty space. A folded part gives its room to its neighbours, Bots first.
 8. **Spacing** is small and even. Things that belong together stand close together.
-9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot for something new, and bold is not a signal on its own. A running thing has a spinner, a finished one a check mark, and what needs the owner always stays visible.
+9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot, and bold is not a signal on its own. A state has the one sign of the table below, everywhere, and what needs the owner always stays visible.
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
 12. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+
+### Signs for states
+
+One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.
+
+| State              | Sign                                                                            |
+| ------------------ | ------------------------------------------------------------------------------- |
+| Working            | the spinner, `AgentWorkingSpinner`                                              |
+| Finished           | the check mark, `Check` in the muted colour                                     |
+| Failed             | the red exclamation mark, `CircleAlert` in `--destructive`                      |
+| Needs the owner    | the orange question sign, `AgentQuestionIcon`, or a number (`BotNeedsYouBadge`) |
+| Only new or unread | nothing: the time says it                                                       |
+| Idle               | nothing; in a list its place stays empty, so the texts keep one edge            |
+
+- `AgentStateDot` and `StatusIndicator` draw these signs; use one of them instead of a dot of your own. Blood draws the same ones: `mark` in `sidebar.blood`, `bot-icons.tsx` for the bots.
+- A dot stays where its words stand right beside it (the green one at Local Mac), and for unsaved files, label colours and chart legends.
+- A state that is not in the table (paused, interrupted, limited, no recent update) keeps the sign it has. Ask the owner before making a new one.
 
 ### Values
 
@@ -39,15 +56,18 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Section title        | 12px semibold in the muted colour at 80%, in a header of 32px (`section_title` in `sidebar.blood`)                                                      |
 | Text                 | 13px names and rows, 12px (`text-xs`) second lines and rows under a chat, 11px (`text-2xs`) captions, 10px (`text-3xs`) counts and the times of workers |
 | Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
+| Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
 | Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
 | Header buttons       | 24px with a 14px icon                                                                                                                                   |
 | Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks  |
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
+| Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                     |
-| State colours        | `--agent-working`, `--agent-done`, `--agent-question` with `--agent-question-text`, `--destructive`                                                     |
+| State colours        | `--agent-working`, `--agent-question` with `--agent-question-text`, `--destructive`; a check mark is muted                                              |
 | Text contrast        | 4.5:1 or more, light and dark                                                                                                                           |
 
 ## Deep dives

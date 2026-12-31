@@ -5,6 +5,9 @@ import {
   shouldShowSkillsButton
 } from '@/components/sidebar/chrome/SidebarNav'
 import { useHighlightedNavPage } from '@/components/sidebar/chrome/sidebar-nav-controls'
+import type { SidebarThread } from '@/components/sidebar/threads/thread-record'
+import { threadMark } from '@/components/sidebar/threads/unified/thread-mark'
+import { ThreadMarkGlyph } from '@/components/sidebar/threads/unified/ThreadMarkGlyph'
 import { threadListTitle } from '@/components/sidebar/threads/unified/thread-list-title'
 import { ThreadRowTime } from '@/components/sidebar/threads/unified/ThreadRowTime'
 import { useUnifiedThreads } from '@/components/sidebar/threads/unified/unified-threads-store'
@@ -15,7 +18,6 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { RECENT_SESSIONS_GROUP_KEY } from '#shared/sidebar-list/sections/group-keys'
 import { StudioDot } from './StudioDot'
 import { StudioGroup, StudioRow } from './StudioRow'
-import { threadTone } from './thread-tone'
 import { useStudioComputers } from './studio-computers'
 import { useRecentSessions } from './use-recent-sessions'
 
@@ -101,6 +103,19 @@ function StudioComputers(): React.JSX.Element {
   )
 }
 
+function SessionSign({ thread }: { thread: SidebarThread }): React.JSX.Element {
+  const t = useTranslate()
+  const mark = threadMark(thread)
+  return (
+    <span
+      className="flex size-4 shrink-0 items-center justify-center"
+      title={threadAgentStateLabel(thread, t)}
+    >
+      {mark ? <ThreadMarkGlyph mark={mark} /> : null}
+    </span>
+  )
+}
+
 /** Only where Blood does not draw the sidebar: use-blood-sessions.ts. */
 function StudioSessions(): React.JSX.Element | null {
   const t = useTranslate()
@@ -122,7 +137,7 @@ function StudioSessions(): React.JSX.Element | null {
           aria-current={thread.paneKey === frontKey ? 'true' : undefined}
           onClick={() => open?.(thread)}
         >
-          <StudioDot tone={threadTone(thread)} label={threadAgentStateLabel(thread, t)} />
+          <SessionSign thread={thread} />
           <span className="min-w-0 flex-1 truncate">
             {threadListTitle(thread.paneTitle, t) || t('threads.newChat', 'New chat')}
           </span>

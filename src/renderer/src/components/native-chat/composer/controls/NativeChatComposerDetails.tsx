@@ -1,5 +1,6 @@
 import { memo, useMemo, type ComponentProps } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { NativeChatComposerDetailsPortal } from './composer-details-slot'
 import { NativeChatComposerWorkspace } from './NativeChatComposerWorkspace'
 
 type WorkspaceProps = ComponentProps<typeof NativeChatComposerWorkspace>
@@ -31,5 +32,9 @@ export const NativeChatComposerDetails = memo(function NativeChatComposerDetails
     'settings',
     (settings) => settings?.nativeChatComposerDetails === true
   )
-  return shown ? <NativeChatComposerWorkspace {...props} /> : null
+  return shown ? (
+    <NativeChatComposerDetailsPortal>
+      <NativeChatComposerWorkspace {...props} />
+    </NativeChatComposerDetailsPortal>
+  ) : null
 })

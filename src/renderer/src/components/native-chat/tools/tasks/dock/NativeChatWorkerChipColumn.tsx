@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { NativeChatComposerDetailsSlot } from '../../../composer/controls/composer-details-slot'
 import { NativeChatWorkerChipSlot } from './worker-chip-slot'
 
 /** With no message list to carry it (history loading, empty, or unreadable), the worker chip sits at
@@ -7,8 +8,9 @@ import { NativeChatWorkerChipSlot } from './worker-chip-slot'
 export function NativeChatWorkerChipColumn({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative flex min-h-[var(--native-chat-worker-chip-room,0px)] flex-1 flex-col">
+      <div className="relative flex min-h-[max(var(--native-chat-worker-chip-room,0px),var(--native-chat-composer-details-floor,0px))] flex-1 flex-col">
         {children}
+        <NativeChatComposerDetailsSlot />
       </div>
       <NativeChatWorkerChipSlot />
     </div>

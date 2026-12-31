@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { antigravityChatAuthMethodLabel } from '@/components/provider-accounts/AntigravityChatAuthMethodItems'
 import type { AntigravityChatAuthConfig } from '../../../../../shared/agent-accounts/antigravity/antigravity-chat-auth-config'
 import { useNativeChatAntigravityAuth } from './native-chat-antigravity-auth'
@@ -29,8 +30,10 @@ const ICONS: Record<Method, typeof KeyRound> = {
 
 /** How this Antigravity chat signs in, always in view, with the other methods one click away. */
 export function NativeChatAntigravityAuthChip({
+  className,
   textClassName
 }: {
+  className: string
   textClassName: string
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -55,10 +58,10 @@ export function NativeChatAntigravityAuthChip({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
+          variant="ghost-inset"
           size="xs"
           data-antigravity-auth-chip=""
-          className="h-5.5 min-w-0 max-w-56 shrink justify-start"
+          className={cn(className, 'max-w-56')}
           aria-label={t(
             'components.native-chat.antigravityAuth.chipLabel',
             'Antigravity signs in with {{method}}. Change',
@@ -76,7 +79,7 @@ export function NativeChatAntigravityAuthChip({
             <Icon className="size-3" aria-hidden />
           )}
           <span className={textClassName}>{shown}</span>
-          <ChevronDown className="size-3 shrink-0" aria-hidden />
+          <ChevronDown className="size-3 shrink-0 @max-[9rem]:hidden" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="w-72">

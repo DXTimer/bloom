@@ -14,7 +14,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { activityItemAriaLabel, activityItemTooltip } from './activity-bar-item-names'
+import { ActivityBarStatusSign } from './ActivityBarStatusSign'
+import {
+  activityItemAriaLabel,
+  activityItemStatusSuffix,
+  activityItemStatusWord,
+  activityItemTooltip
+} from './activity-bar-item-names'
 
 const LazyTopActivityOverflowMenuContent = lazyWithRetry(
   () =>
@@ -51,14 +57,6 @@ export type ActivityBarItem = {
   countLabel?: string
   /** In the top bar, a pill with its icon, title and count (shown even while open), as on a bot's page. */
   labeledTab?: boolean
-}
-
-export const ACTIVITY_BAR_STATUS_DOT_COLOR: Record<CheckStatus, string> = {
-  success: 'bg-emerald-500',
-  failure: 'bg-rose-500',
-  pending: 'bg-amber-500',
-  neutral: 'bg-muted-foreground',
-  cancelled: 'bg-muted-foreground'
 }
 
 export function openKeyboardContextMenu(event: React.KeyboardEvent<HTMLElement>): void {
@@ -142,22 +140,16 @@ export function TopActivityOverflowMenu({
             holdsActiveTab ? 'text-foreground' : 'text-muted-foreground/60',
             RIGHT_SIDEBAR_HEADER_NO_DRAG_CLASS_NAME
           )}
-          aria-label={
-            hiddenItemStatus === 'failure'
-              ? `${moreTabsLabel} — ${t('auto.components.right.sidebar.activityBar.error', 'Error')}`
-              : hiddenItemStatus === 'cancelled'
-                ? `${moreTabsLabel} — ${t('auto.components.editor.CheckRunDetailsPanel.91a4c7e2b0', 'Cancelled')}`
-                : moreTabsLabel
-          }
+          aria-label={`${moreTabsLabel}${activityItemStatusSuffix(hiddenItemStatus, t)}`}
         >
           <MoreHorizontal size={16} />
           {hiddenItemStatus && (
             <div
-              className={cn(
-                'absolute top-[8px] right-[4px] size-[7px] rounded-full ring-1 ring-[var(--activity-bar-surface,var(--app-canvas))]',
-                ACTIVITY_BAR_STATUS_DOT_COLOR[hiddenItemStatus]
-              )}
-            />
+              title={activityItemStatusWord(hiddenItemStatus, t)}
+              className="absolute top-[6px] right-[2px] flex size-3 items-center justify-center rounded-full bg-[var(--activity-bar-surface,var(--app-canvas))]"
+            >
+              <ActivityBarStatusSign status={hiddenItemStatus} />
+            </div>
           )}
         </button>
       </DropdownMenuTrigger>
@@ -285,17 +277,14 @@ export function ActivityBarButton({
       {effectiveStatus && effectiveStatus !== 'neutral' && (
         <div
           className={cn(
-            'absolute rounded-full size-[7px] ring-1',
-            // Ring the surface under the dot: the selected pill, else the strip.
-            active ? 'ring-pill-active-bg' : 'ring-[var(--activity-bar-surface,var(--app-canvas))]',
-            isPill
-              ? 'top-0.5 right-0.5'
-              : isTop
-                ? 'top-[8px] right-[5px]'
-                : 'top-[7px] right-[7px]',
-            ACTIVITY_BAR_STATUS_DOT_COLOR[effectiveStatus]
+            'absolute flex size-3 items-center justify-center rounded-full',
+            // In the surface under the sign: the selected pill, else the strip.
+            active ? 'bg-pill-active-bg' : 'bg-[var(--activity-bar-surface,var(--app-canvas))]',
+            isPill ? 'top-0 right-0' : isTop ? 'top-[6px] right-[3px]' : 'top-[5px] right-[5px]'
           )}
-        />
+        >
+          <ActivityBarStatusSign status={effectiveStatus} />
+        </div>
       )}
 
       {item.count && !active && !showLabel ? (
@@ -321,7 +310,7 @@ export function ActivityBarButton({
     <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent side={isTop ? 'bottom' : 'left'} sideOffset={6}>
-        {activityItemTooltip(item)}
+        {`${activityItemTooltip(item)}${activityItemStatusSuffix(effectiveStatus, t)}`}
       </TooltipContent>
     </Tooltip>
   )

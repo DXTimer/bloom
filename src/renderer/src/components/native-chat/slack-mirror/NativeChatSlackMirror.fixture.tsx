@@ -61,7 +61,7 @@ export const on = defineFixture({
         post={{ state: 'failed', at: 1, error: 'transient' }}
       />
       <div className="flex w-full">
-        <NativeChatSlackMirrorItem />
+        <NativeChatSlackMirrorItem className="h-5.5" textClassName="text-2xs" />
       </div>
     </Frame>
   )
@@ -72,7 +72,7 @@ export const off = defineFixture({
   render: () => (
     <Frame value={mirror({ mirror: false })}>
       <div className="flex w-full">
-        <NativeChatSlackMirrorItem />
+        <NativeChatSlackMirrorItem className="h-5.5" textClassName="text-2xs" />
       </div>
     </Frame>
   )
@@ -83,7 +83,7 @@ export const menu = defineFixture({
   render: () => (
     <Frame value={mirror({})}>
       <div className="flex w-full pt-48">
-        <NativeChatSlackMirrorItem />
+        <NativeChatSlackMirrorItem className="h-5.5" textClassName="text-2xs" />
       </div>
     </Frame>
   ),

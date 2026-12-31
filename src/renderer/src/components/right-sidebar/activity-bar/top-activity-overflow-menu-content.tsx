@@ -13,12 +13,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { ActivityBarPositionMenu } from './activity-bar-position-menu'
+import { openKeyboardContextMenu, type ActivityBarItem } from './activity-bar-buttons'
+import { ActivityBarStatusSign } from './ActivityBarStatusSign'
 import {
-  ACTIVITY_BAR_STATUS_DOT_COLOR,
-  openKeyboardContextMenu,
-  type ActivityBarItem
-} from './activity-bar-buttons'
-import { activityItemAriaLabel, activityItemStatus } from './activity-bar-item-names'
+  activityItemAriaLabel,
+  activityItemStatus,
+  activityItemStatusWord
+} from './activity-bar-item-names'
 
 type CheckStatus = CoarseCheckStatus | 'cancelled'
 
@@ -95,13 +96,9 @@ export function TopActivityOverflowMenuContent({
                 <Icon size={14} />
                 <span>{item.title}</span>
                 {status && status !== 'neutral' ? (
-                  <span
-                    className={cn(
-                      'ml-auto size-2 rounded-full',
-                      ACTIVITY_BAR_STATUS_DOT_COLOR[status]
-                    )}
-                    aria-hidden="true"
-                  />
+                  <span className="ml-auto" title={activityItemStatusWord(status, t)}>
+                    <ActivityBarStatusSign status={status} />
+                  </span>
                 ) : null}
                 {item.shortcut && <DropdownMenuShortcut>{item.shortcut}</DropdownMenuShortcut>}
               </DropdownMenuItem>

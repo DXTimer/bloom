@@ -97,12 +97,14 @@ function workspaceFixture({
           fontSize ? nativeChatAppearanceStyle({ nativeChatAppearance: { fontSize } }) : undefined
         }
       >
-        <NativeChatComposerWorkspace terminalTabId="composer-preview-tab" />
+        <div className="@container">
+          <NativeChatComposerWorkspace terminalTabId="composer-preview-tab" />
+        </div>
       </div>
     ),
     interact: async (frame) => {
       if (machineName) {
-        const machine = frame.querySelector<HTMLElement>(`[title="${machineName}"]`)
+        const machine = frame.querySelector<HTMLElement>(`[aria-label="${machineName}"]`)
         if (!machine || machine.getBoundingClientRect().width === 0) {
           throw new Error('The large-text case must include the visible machine context')
         }

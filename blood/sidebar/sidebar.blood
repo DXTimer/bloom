@@ -77,6 +77,8 @@ pub struct State {
     /// The app's bots; none while its Bots section is off.
     pub bots: Option<Bots> = .None
     pub sessions: Sessions = Sessions {}
+    /// How many things need the owner, beside the bell; empty is none.
+    pub attention: str = ""
     pub told: Vec<Msg> = []
     pub menu: SideMenu = SideMenu {}
     /// In its own window: room for the window's buttons above, and a Settings button below.
@@ -86,9 +88,7 @@ pub struct State {
 
 /// The sessions used last, whatever their project; none, and the section is not there.
 pub struct Sessions { pub items: Vec<Session> = [], pub open: bool = true }
-@derive(Copy, Eq, Show)
-pub enum Tone { On, Working, NeedsYou, Failed, Off }
-pub struct Session { pub title: str, pub time: str, pub tone: Tone, pub active: bool }
+pub struct Session { pub title: str, pub time: str, pub mark: Option<Mark>, pub active: bool }
 
 /// The Bots section as the app sends it. `faces` are the bots in the folded header, the most pressing first.
 pub struct Bots {
@@ -691,10 +691,29 @@ priv fn bot_box(mut v: ui.View<Msg>, s: State, at: u64, b: BotRow) {
     if b.under > 0.0 { v.row_at("under-box", at, fixed(1.0, b.under)) { _ => } }
 }
 
-/// BotNeedsYouBadge.tsx
 priv fn needs_badge(mut v: ui.View<Msg>, s: State, count: str) {
     if count == "" { return }
     gap(mut v, "before-needs", 8.0, 1.0)
+    needs_pill(mut v, s, count)
+}
+
+/// The bell beside Projects, with how many things need the owner.
+priv fn bell_button(mut v: ui.View<Msg>, s: State) {
+    if s.attention == "" {
+        glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
+        return
+    }
+    let look = v.style(ui.Style { radius: 6.0, hover_bg: .Some(s.look.tint(s.look.foreground, SEARCH_HOVER_MIX)) })
+    v.row("bell", ui.Box { w: .Hug, h: .Fixed(24.0), align: .Center, gap: 5.0, style: look, pad: ui.Insets.xy(5.0, 0.0) }) { mut v =>
+        v.on_click(.Bell)
+        glyph(mut v, s, "glyph", .Bell)
+        needs_pill(mut v, s, s.attention)
+    }
+    name_control(mut v, s, s.words.bell)
+}
+
+/// BotNeedsYouBadge.tsx
+priv fn needs_pill(mut v: ui.View<Msg>, s: State, count: str) {
     let pill = v.style(ui.Style { radius: 5.0, bg: .Some(s.look.tint(s.look.question, 0.15)) })
     v.row("needs", ui.Box { w: .Hug, h: .Fixed(16.0), align: .Center, justify: .Center, style: pill, pad: ui.Insets.xy(6.0, 0.0) }) { mut v =>
         words(mut v, "count", count, .Hug, s.look.ink(s.look.question_text, 1.0, 10.0, SEMIBOLD))
@@ -908,15 +927,8 @@ priv fn session_row(mut v: ui.View<Msg>, s: State, at: u64) {
     v.row_at("session-place", at, ui.Box { h: .Fixed(SESSION_H), pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
         v.row("session", ui.Box { h: .Fill, align: .Center, gap: 8.0, style: fill, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
             v.on_click(.OpenSession(at))
-            let tone = match r.tone {
-                .On => s.look.tint(s.look.done_dot, 1.0)
-                .Working => s.look.tint(s.look.working, 1.0)
-                .NeedsYou => s.look.tint(s.look.question, 1.0)
-                .Failed => s.look.tint(s.look.destructive, 1.0)
-                .Off => s.look.tint(s.look.muted, 0.6)
-            }
             v.row("lead", ui.Box { align: .Center, justify: .Center, ..fixed(LEAD_W, LEAD_W) }) { mut v =>
-                v.rect("dot", ui.Box { style: v.style(ui.Style { corners: .Circle, bg: .Some(tone) }), ..fixed(8.0, 8.0) })
+                if r.mark is .Some(m) { mark(mut v, s, m, ui.Style {}) }
             }
             words(mut v, "title", r.title, .Fill, s.look.ink(if r.active { s.look.picked } else { s.look.foreground }, 1.0, 13.0, REGULAR))
             words(mut v, "time", r.time, .Hug, ui.Style { text_align: .Some(.Right), ..s.look.ink(s.look.muted, 1.0, 12.0, REGULAR) })
@@ -931,7 +943,7 @@ priv fn threads_header(mut v: ui.View<Msg>, s: State) {
         section_title(mut v, s, s.words.threads, s.titles.threads, s.threads_open)
         if !s.threads_open {
             v.space()
-            glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
+            bell_button(mut v, s)
             return
         }
         let shown = v.style(when_hovered(true))
@@ -944,7 +956,7 @@ priv fn threads_header(mut v: ui.View<Msg>, s: State) {
         v.space()
         glyph_button(mut v, s, "filter", s.words.options, .Filter, 24.0, .Filter)
         gap(mut v, "apart", 2.0, 1.0)
-        glyph_button(mut v, s, "bell", s.words.bell, .Bell, 24.0, .Bell)
+        bell_button(mut v, s)
     }
 }
 
@@ -966,11 +978,9 @@ priv fn mark(mut v: ui.View<Msg>, s: State, m: Mark, look: ui.Style) {
     match m {
         .NeedsYou => glyph_on(mut v, s, "mark", .Question, look)
         .Failed => glyph_on(mut v, s, "mark", .Alert, look)
-        .Unread => {
-            let dot = v.style(ui.Style { corners: .Circle, bg: .Some(s.look.tint(s.look.done_dot, 1.0)), ..look })
-            v.row("mark", ui.Box { align: .Center, justify: .Center, ..fixed(14.0, 14.0) }) { mut v =>
-                v.rect("dot", ui.Box { style: dot, ..fixed(8.0, 8.0) })
-            }
+        .Done => {
+            v.image_styled("mark", ui.Size { w: 14.0, h: 14.0 }, s.images.get(.DoneGroup), v.style(look))
+            v.decorative()
         }
         .Working => {
             // AgentWorkingSpinner.tsx: a 12px ring, 1.75px thick (Chromium floors it to 1.5 at 2x), a quarter bright and the rest at 25%

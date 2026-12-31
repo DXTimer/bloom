@@ -1,5 +1,5 @@
 import { use } from 'react'
-import { Circle, House, Laptop, Loader2, Pause, Server, Unplug } from 'lucide-react'
+import { House, Laptop, Loader2, Pause, Server, Unplug } from 'lucide-react'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { Button } from '@/components/ui/button'
@@ -102,16 +102,7 @@ export function BotHoverDetails({
     line?.kind === 'activity' &&
     bot.chatSessionId !== null &&
     line.paneKey === chatPaneKey(bot.chatSessionId)
-  const StatusIcon =
-    down === 'connecting'
-      ? Loader2
-      : down
-        ? Unplug
-        : bot.paused
-          ? Pause
-          : liveStatus === 'active'
-            ? Circle
-            : null
+  const StatusIcon = down === 'connecting' ? Loader2 : down ? Unplug : bot.paused ? Pause : null
   return (
     <div className="flex flex-col">
       <div className="flex items-start gap-2.5">
@@ -141,16 +132,10 @@ export function BotHoverDetails({
                 {StatusIcon ? (
                   <span className="flex size-3 shrink-0 items-center justify-center" aria-hidden>
                     <StatusIcon
-                      className={
-                        StatusIcon === Circle
-                          ? 'size-2'
-                          : StatusIcon === Loader2
-                            ? 'size-3 animate-spin'
-                            : 'size-3'
-                      }
+                      className={StatusIcon === Loader2 ? 'size-3 animate-spin' : 'size-3'}
                     />
                   </span>
-                ) : (
+                ) : liveStatus === 'active' ? null : (
                   <StatusIndicator status={liveStatus} showTooltip={false} aria-hidden />
                 )}
                 <span className="min-w-0 truncate">{state}</span>

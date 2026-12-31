@@ -369,8 +369,6 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
     })
 
     const workspace = useWorkspaceProps(terminalTabId, structuredTransport, isWorking)
-    const workspaceFooter =
-      editSession || launchPrompt ? undefined : <NativeChatComposerDetails {...workspace} />
     const dict = Dictation.useNativeChatDictation(textareaRef, disabled)
     const contextUsage = useNativeChatContextUsageSummary(structuredTransport)
     const hasNotices = up.notices.length > 0
@@ -386,6 +384,9 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
         data-native-chat-composer-scope={draftScopeKey}
         data-composer-has-notices={hasNotices ? '' : undefined}
       >
+        {editSession || launchPrompt || inputOwnedByCard ? null : (
+          <NativeChatComposerDetails {...workspace} />
+        )}
         <NativeChatComposerRoomProvider mentions={mentions} uploadCtx={up.uploadCtx}>
           <NativeChatComposerField
             {...{ draftScopeKey, textareaRef, sideChat, draft, disabled, hasPty, canSend }}
@@ -419,7 +420,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             sessionOptionsSnapshot={sessionOptions.snapshot}
             sessionOptionsPickerRequest={structuredTransport?.optionPickerRequest ?? null}
             harnessSwitch={structuredTransport?.harnessSwitch ?? null}
-            {...{ agent, launchPrompt, workspaceFooter, imageAttachments, contextUsage }}
+            {...{ agent, launchPrompt, imageAttachments, contextUsage }}
             {...fieldOverrides}
           />
         </NativeChatComposerRoomProvider>

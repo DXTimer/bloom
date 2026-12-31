@@ -339,9 +339,9 @@ function BotActivityTab({
       tabIndex={-1}
       // The bot row's hover card moves focus here when it opens the bot's Home.
       data-bot-home-panel=""
-      // The wider left padding is the sidebar's resize grab area, 4 px clear of every row.
+      // 8px each side plus the rows' own 8px: what shows stands 16px from both edges. The scrollbar's lane is the right 8px.
       // `relative`: the pinned header's sentinel sits at the scroller's top.
-      className="@container scrollbar-sleek relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-3.5 pr-2 py-3 outline-none"
+      className="@container bot-sidebar-scrollbar relative flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto pl-2 py-3 outline-none"
       onKeyDown={search.onPanelKeyDown}
       {...gutterResize}
     >

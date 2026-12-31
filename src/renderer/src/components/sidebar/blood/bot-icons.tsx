@@ -6,7 +6,9 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
   CircleDashed,
+  CircleStop,
   GitBranch,
   Layers,
   ListFilter,
@@ -30,6 +32,7 @@ const ICONS: Record<string, ReactElement> = {
   check: <Check />,
   dashed: <CircleDashed />,
   down: <ChevronDown />,
+  failed: <CircleAlert />,
   filter: <ListFilter />,
   gauge: <GaugeMaxIcon strokeWidth={2.5} />,
   // As wide and as thin as the check at 12px, when drawn at 16.
@@ -41,7 +44,8 @@ const ICONS: Record<string, ReactElement> = {
   question: <MessageCircleQuestion />,
   right: <ChevronRight />,
   server: <Server />,
-  'server-off': <ServerOff />
+  'server-off': <ServerOff />,
+  stopped: <CircleStop />
 }
 
 function iconOf(name: string): ReactElement {

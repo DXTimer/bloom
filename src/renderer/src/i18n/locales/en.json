@@ -18686,6 +18686,8 @@
           },
           "activityBar": {
             "error": "Error",
+            "running": "Running",
+            "passed": "Passed",
             "disablePlugin": "Disable Plugin",
             "disableFailed": "Could not disable plugin."
           },

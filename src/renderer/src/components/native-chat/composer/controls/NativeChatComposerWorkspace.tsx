@@ -8,6 +8,7 @@ import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import { usePublishedMachineName } from '@/components/machine-identity/use-published-machine-name'
 import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { getWorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
@@ -16,13 +17,18 @@ import {
   createNativeChatComposerWorkspaceSelector,
   type NativeChatComposerWorkspaceTarget
 } from './native-chat-composer-workspace'
+import { WORKER_DOCK_SURFACE_CLASS } from '../../tools/tasks/dock/WorkerDockPill'
 import { NativeChatComposerBranchPicker } from './NativeChatComposerBranchPicker'
 import { NativeChatSlackMirrorItem } from '../../slack-mirror/NativeChatSlackMirrorItem'
 import { NativeChatAntigravityAuthChip } from '../../antigravity-auth/NativeChatAntigravityAuthChip'
 
 // Trim to cap height so flex centering aligns glyphs with icons; clip x only to keep descenders.
-const FOOTER_TEXT =
+const DETAIL_TEXT =
   'min-w-0 overflow-x-clip text-ellipsis text-2xs whitespace-nowrap [text-box:trim-both_cap_alphabetic]'
+// Short of room, names give way to their icons, whose tooltips still say them.
+const NAME_TEXT = `${DETAIL_TEXT} @max-[9rem]:hidden`
+const DETAIL_BUTTON =
+  'h-5.5 min-w-0 shrink justify-start @max-[9rem]:shrink-0 @max-[9rem]:has-[>svg]:px-1'
 
 export function NativeChatComposerWorkspace({
   terminalTabId,
@@ -99,9 +105,9 @@ export function NativeChatComposerWorkspace({
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="ghost-inset"
             size="xs"
-            className="h-5.5 min-w-0 max-w-full shrink justify-start"
+            className={DETAIL_BUTTON}
             aria-label={t(
               'components.native-chat.composerWorkspace.copyIdentity',
               'Copy {{value0}}',
@@ -116,7 +122,7 @@ export function NativeChatComposerWorkspace({
             ) : (
               <GitCommitHorizontal className="size-3" aria-hidden />
             )}
-            <span className={`${FOOTER_TEXT} font-mono`}>{label}</span>
+            <span className={`${NAME_TEXT} font-mono`}>{label}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={4}>
@@ -126,37 +132,29 @@ export function NativeChatComposerWorkspace({
     ) : null
 
   return (
-    <div className="@container mt-1 flex h-5.5 shrink-0 min-w-0 items-center gap-1.5 px-3 text-2xs text-chat-foreground-faint">
-      {hostId && (
-        <span
-          className={
-            identity
-              ? 'hidden min-w-0 max-w-40 shrink items-center gap-1 @lg:flex'
-              : 'hidden min-w-0 max-w-40 shrink items-center gap-1 @sm:flex'
-          }
-        >
-          <Server className="size-3 shrink-0" aria-hidden />
-          {hostId === 'local' ? (
-            <LocalMachineName name={displayedMachine ?? ''} />
-          ) : (
-            <span className={FOOTER_TEXT} title={displayedMachine}>
-              {displayedMachine}
-            </span>
-          )}
-        </span>
+    <div
+      data-native-chat-composer-labels=""
+      className={cn(
+        WORKER_DOCK_SURFACE_CLASS,
+        'flex h-6.5 w-fit max-w-full min-w-0 items-center gap-0.5 overflow-hidden rounded-xl px-1 text-2xs text-muted-foreground shadow-sm @max-[2.5rem]:hidden'
+      )}
+    >
+      {hostId && displayedMachine !== undefined && (
+        <MachineLabel
+          name={displayedMachine}
+          local={hostId === 'local'}
+          // A branch needs the room more: the machine goes to its icon first.
+          textClassName={identity ? `${DETAIL_TEXT} @max-[17rem]:hidden` : NAME_TEXT}
+        />
       )}
       {checkout && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
               type="button"
-              variant="ghost"
+              variant="ghost-inset"
               size="xs"
-              className={
-                identity
-                  ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'
-                  : 'h-5.5 min-w-0 max-w-56 shrink justify-start'
-              }
+              className={cn(DETAIL_BUTTON, 'max-w-[14rem]')}
               aria-label={t(
                 'components.native-chat.composerWorkspace.copyIdentity',
                 'Copy {{value0}}',
@@ -169,7 +167,7 @@ export function NativeChatComposerWorkspace({
               ) : (
                 <Folder className="size-3" aria-hidden />
               )}
-              <span className={FOOTER_TEXT}>{checkout}</span>
+              <span className={NAME_TEXT}>{checkout}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
@@ -183,9 +181,9 @@ export function NativeChatComposerWorkspace({
       <span role="status" className="sr-only">
         {identityCopy.status === 'copied' && copiedLabel}
       </span>
-      <NativeChatSlackMirrorItem />
+      <NativeChatSlackMirrorItem className={DETAIL_BUTTON} textClassName={NAME_TEXT} />
       {identity && (
-        <div className="flex min-w-[min(100%,calc(var(--spacing)*18))] flex-1 items-center">
+        <div className="flex min-w-0 shrink items-center @max-[9rem]:shrink-0">
           {identity.kind === 'branch' &&
           rowWorktreeId &&
           repoId &&
@@ -200,7 +198,8 @@ export function NativeChatComposerWorkspace({
               repoId={repoId}
               branch={identity.branchName}
               turnActive={isWorking}
-              textClassName={FOOTER_TEXT}
+              className={DETAIL_BUTTON}
+              textClassName={NAME_TEXT}
               fallback={copyIdentityButton}
             />
           ) : (
@@ -208,18 +207,39 @@ export function NativeChatComposerWorkspace({
           )}
         </div>
       )}
-      <span className="ml-auto flex min-w-0 shrink items-center empty:hidden">
-        <NativeChatAntigravityAuthChip textClassName={FOOTER_TEXT} />
-      </span>
+      <NativeChatAntigravityAuthChip className={DETAIL_BUTTON} textClassName={NAME_TEXT} />
     </div>
   )
 }
 
-function LocalMachineName({ name }: { name: string }): React.JSX.Element {
+function MachineLabel({
+  name,
+  local,
+  textClassName
+}: {
+  name: string
+  local: boolean
+  textClassName: string
+}): React.JSX.Element {
   const published = usePublishedMachineName(name)
+  const shown = local ? (published ?? name) : name
   return (
-    <span className={FOOTER_TEXT} title={published ?? undefined}>
-      {published}
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {/* Focusable, so the keyboard reaches the name when only the icon fits. */}
+        <span
+          role="img"
+          aria-label={shown}
+          tabIndex={0}
+          className="flex h-5.5 max-w-[10rem] min-w-0 shrink items-center gap-1 rounded-md px-1.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset @max-[9rem]:shrink-0 @max-[9rem]:px-1"
+        >
+          <Server className="size-3 shrink-0" aria-hidden />
+          <span className={textClassName}>{shown}</span>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={4}>
+        {shown}
+      </TooltipContent>
+    </Tooltip>
   )
 }

@@ -1,8 +1,9 @@
 // An item's status glyph: Planned a dashed ring, In progress a still yellow ring with its right half
 // filled (still, so a list of open items does not spin; the worker chip keeps the spinner), Waiting a
-// grey ring with its lower half filled, Needs you an orange dot (grey once stale), Done a check,
+// grey ring with its lower half filled, Needs you the question sign (grey once stale), Done a check,
 // Canceled a slashed circle.
 import { CircleCheck, CircleSlash } from 'lucide-react'
+import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { cn } from '@/lib/class-names'
 import type { BotItemStatus } from '../../../../../../shared/bots/items/bot-items'
 
@@ -30,31 +31,10 @@ export function BotItemStatusIcon({
   const box = menu ? MENU_BOX : BOX
   switch (status) {
     case 'needs_you':
-      if (menu) {
-        return (
-          <svg
-            aria-hidden
-            viewBox="0 0 24 24"
-            stroke="none"
-            className={cn(
-              MENU_BOX,
-              stale ? 'text-muted-foreground/60' : 'text-agent-question',
-              className
-            )}
-          >
-            <circle cx="12" cy="12" r="10.2" fill="currentColor" />
-          </svg>
-        )
-      }
       return (
-        <span
-          aria-hidden
-          className={cn(
-            BOX,
-            'rounded-full',
-            stale ? 'bg-muted-foreground/60' : 'bg-agent-question',
-            className
-          )}
+        <AgentQuestionIcon
+          className={cn(MENU_BOX, stale && 'text-muted-foreground', className)}
+          strokeWidth={menu ? 3 : 2}
         />
       )
     case 'working':

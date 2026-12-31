@@ -24,7 +24,7 @@ function BotConnectorsPanelBody({ bot }: { bot: Bot }): React.JSX.Element {
   const actionsAllowed = useBotHostHas(bot.hostId, BOTS_SHARE_CONNECTOR_ACTIONS_CAPABILITY)
   const readOnly = useSharedBotHostOf(bot.hostId) !== null && !actionsAllowed
   return (
-    <div className="scrollbar-sleek @container/connectors-panel flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-3">
+    <div className="bot-sidebar-scrollbar @container/connectors-panel flex min-h-0 flex-1 flex-col overflow-y-auto pl-2 py-3">
       <fieldset disabled={offline || readOnly} className="contents">
         <BotConnectorsSection bot={bot} readOnly={readOnly} />
       </fieldset>
