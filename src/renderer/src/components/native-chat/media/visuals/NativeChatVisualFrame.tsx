@@ -44,7 +44,10 @@ export function NativeChatVisualFrame({
   title,
   themeScope,
   onRetired,
-  onReaderGesture
+  onReaderGesture,
+  enlargeOn = 'dblclick',
+  onEnlarge,
+  onEscape
 }: {
   document: NativeChatVisualDocument
   title: string
@@ -53,6 +56,11 @@ export function NativeChatVisualFrame({
   onRetired: () => void
   /** Uncancelled input; the transcript owner checks whether the conversation moved. */
   onReaderGesture?: (gesture: ReaderGesture) => void
+  /** The press that asks for the whole page; a double one is left to pages that run scripts. */
+  enlargeOn?: 'click' | 'dblclick'
+  onEnlarge?: () => void
+  /** Escape pressed in the page; what owns the frame hears no keys of it. */
+  onEscape?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const frameRef = useRef<HTMLIFrameElement | null>(null)
@@ -62,12 +70,14 @@ export function NativeChatVisualFrame({
   // The latest theme for the next document build and the load-time post, without rebuilding on it.
   const themeRef = useRef(theme)
   const onReaderGestureRef = useRef(onReaderGesture)
+  const askedRef = useRef({ onEnlarge, onEscape })
   const revisionRef = useRef(visual.revision)
   useLayoutEffect(() => {
     themeRef.current = theme
     onReaderGestureRef.current = onReaderGesture
+    askedRef.current = { onEnlarge, onEscape }
     revisionRef.current = visual.revision
-  }, [onReaderGesture, theme, visual.revision])
+  }, [onEnlarge, onEscape, onReaderGesture, theme, visual.revision])
   const [height, setHeight] = useState(
     () => keptVisualHeights.get(visual.revision) ?? NATIVE_CHAT_VISUAL_RESERVED_HEIGHT
   )
@@ -84,10 +94,7 @@ export function NativeChatVisualFrame({
     allowExternalOriginsRef.current = allowExternalOrigins
   }, [allowExternalOrigins, visual.staticLinks])
 
-  const images = useMemo(
-    () => nativeChatVisualOpenableImages(visual.html, visual.filledImages ?? []),
-    [visual.filledImages, visual.html]
-  )
+  const images = nativeChatVisualOpenableImages(visual)
   const imagesRef = useRef(images)
   useLayoutEffect(() => {
     imagesRef.current = images
@@ -95,6 +102,9 @@ export function NativeChatVisualFrame({
   // By value: an equal list must not reload the page.
   const imagePlaces = images.map(({ place }) => place).join()
   const imageLabel = t('components.native-chat.composer.viewAttachment', 'View image')
+  const runsScripts = allowExternalOrigins && /<script\b|\son\w+\s*=/i.test(visual.html)
+  const pagePress = onEnlarge && (enlargeOn === 'click' || !runsScripts) ? enlargeOn : undefined
+  const forwardEscape = onEscape !== undefined
   const [openImage, setOpenImage] = useState<number | null>(null)
 
   // Built once per revision: the theme at build time paints first, later themes arrive by message.
@@ -109,11 +119,13 @@ export function NativeChatVisualFrame({
         allowExternalOrigins,
         images: {
           places: imagePlaces ? imagePlaces.split(',').map(Number) : [],
-          label: imageLabel
-        }
+          label: imageLabel,
+          page: pagePress
+        },
+        forwardEscape
       })
     }
-  }, [allowExternalOrigins, imageLabel, imagePlaces, visual.html])
+  }, [allowExternalOrigins, forwardEscape, imageLabel, imagePlaces, pagePress, visual.html])
 
   // Attach before paint so an early postMessage from srcDoc cannot land before the listener exists.
   useLayoutEffect(() => {
@@ -173,13 +185,24 @@ export function NativeChatVisualFrame({
         )
         return
       }
+      if (message.kind === 'reader-escape') {
+        if (window.document.activeElement === frame) {
+          askedRef.current.onEscape?.()
+        }
+        return
+      }
       if (message.kind === 'open-image') {
+        const pictures = imagesRef.current
         if (
-          imagesRef.current[message.image] &&
-          window.document.activeElement === frame &&
-          navigator.userActivation?.isActive === true
+          window.document.activeElement !== frame ||
+          navigator.userActivation?.isActive !== true
         ) {
+          return
+        }
+        if (pictures[message.image]) {
           setOpenImage(message.image)
+        } else if (message.image === pictures.length) {
+          askedRef.current.onEnlarge?.()
         }
         return
       }

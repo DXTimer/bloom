@@ -60,6 +60,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Sidebar edges        | icons start 16px from the edge, texts 40px, lines between sections 8px                                                                                  |
 | Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
 | Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
+| Terminal panel       | 28% of its column; with nothing open only a list of 32px rows, no plus, as high as that list up to 35%, and then it scrolls                             |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
 | Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
 | Header buttons       | 24px with a 14px icon                                                                                                                                   |
@@ -77,7 +78,9 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
-In the Artifacts panel the title, its time, Open and Show in chat share one 24px row: the title gives way first, and the two actions are header buttons with their name in a tooltip.
+In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.
+
+A picture opens large in the picture viewer, wherever it stands: the pointer is a magnifier, and nothing is drawn over the picture. A page a bot shows opens in the same viewer with the enlarge sign (`Maximize2`) in its header. Buttons, links and foldable parts of a page never enlarge it.
 
 ## Deep dives
 
