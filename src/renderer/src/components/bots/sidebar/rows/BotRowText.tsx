@@ -21,6 +21,9 @@ export const BOT_ROW_END_CLASS_NAME = {
   worker: cn(ROW_END_HOST, 'pr-1')
 }
 
+/** Puts an arrow on the middle line of the check marks; the same open and folded, so it turns in place. */
+const ON_CHECK_MARKS = 'translate-x-[3.5px]'
+
 /** Everything at a row's end fades under its controls. Opacity, not visibility: screen readers still get it. */
 const UNDER_CONTROLS = 'row-end-active:pointer-events-none row-end-active:opacity-0'
 
@@ -63,7 +66,7 @@ export function BotRowText({
   secondLineEnd?: React.ReactNode
   /** A button, or only the arrow (`onToggle` left out) where the whole row folds. */
   fold?: BotRowFold | { open: boolean } | null
-  /** The arrow stands right after the name, as a header's does, instead of coming under the pointer. */
+  /** A bot's row: the arrow always shows, at the end of the second line, and the badge stands on the first. */
   foldAtRest?: boolean
   menu?: React.ReactNode
   /** What waits on the owner, in the time's place. Hover never covers it. */
@@ -85,14 +88,21 @@ export function BotRowText({
       : hoverFold && 'row-end-active:mask-[linear-gradient(to_left,transparent_20px,#000_32px)]'
   )
   const foldDescribedBy = [describedBy, badge && badgeId].filter(Boolean).join(' ') || undefined
+  const badgeView = badge ? (
+    <span
+      id={badgeId}
+      data-bot-row-badge=""
+      className={cn(
+        'flex shrink-0 items-center self-center in-data-[worktree-sidebar-drag-preview]:hidden',
+        !foldAtRest && 'ml-2'
+      )}
+    >
+      {badge}
+    </span>
+  ) : null
   const nameLine = (
     <div className={cn('flex min-w-0 items-center gap-1.5', !controls && covered)}>
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        {children}
-        {foldAtRest && fold ? (
-          <BotRowChevron fold={fold} describedBy={foldDescribedBy} afterName />
-        ) : null}
-      </span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">{children}</span>
       {value ? (
         <span
           data-bot-row-value=""
@@ -111,8 +121,20 @@ export function BotRowText({
           )}
         </span>
       ) : null}
+      {foldAtRest ? badgeView : null}
     </div>
   )
+  const lineEnd =
+    secondLineEnd || (foldAtRest && fold) ? (
+      <>
+        {secondLineEnd ? (
+          <span className={cn('flex shrink-0', underControls)}>{secondLineEnd}</span>
+        ) : null}
+        {foldAtRest && fold ? (
+          <BotRowChevron fold={fold} describedBy={foldDescribedBy} onSecondLine />
+        ) : null}
+      </>
+    ) : null
   const overlay = controls ? (
     <span className="absolute inset-y-0 right-0 flex items-center gap-1.5 can-hover:opacity-0 row-end-active:opacity-100">
       {/* Touch opens the same menu with a long press on the row; a keyboard still reaches this one. */}
@@ -134,10 +156,10 @@ export function BotRowText({
       <div className="relative flex min-w-0 flex-1 flex-col justify-center">
         <div className={cn('flex flex-col', controls && covered)}>
           {nameLine}
-          {secondLineEnd ? (
+          {lineEnd ? (
             <div className="flex items-center gap-1.5">
               <div className="min-w-0 flex-1">{secondLine}</div>
-              <span className={cn('flex shrink-0', underControls)}>{secondLineEnd}</span>
+              {lineEnd}
             </div>
           ) : (
             secondLine
@@ -145,15 +167,7 @@ export function BotRowText({
         </div>
         {overlay}
       </div>
-      {badge ? (
-        <span
-          id={badgeId}
-          data-bot-row-badge=""
-          className="ml-2 flex shrink-0 items-center self-center in-data-[worktree-sidebar-drag-preview]:hidden"
-        >
-          {badge}
-        </span>
-      ) : null}
+      {foldAtRest ? null : badgeView}
     </>
   )
 }
@@ -172,37 +186,38 @@ export function BotRowChevron({
   describedBy,
   besideMenu = false,
   besideBadge = false,
-  afterName = false
+  onSecondLine = false
 }: {
   fold: BotRowFold | { open: boolean }
   describedBy: string | undefined
   besideMenu?: boolean
   besideBadge?: boolean
-  afterName?: boolean
+  onSecondLine?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const icon = (
     <ChevronDown
       aria-hidden
-      // The shift puts the open arrow's ink on the edge. The same when folded, so it turns in place.
-      className={cn(
-        'transition-transform',
-        afterName ? 'size-2.5' : 'size-3.5',
-        !fold.open && '-rotate-90',
-        !besideBadge && !afterName && 'translate-x-[2.75px]'
-      )}
+      // Drawn as large and as thin as the check marks.
+      strokeWidth={1.5}
+      className={cn('size-4 transition-transform', !fold.open && '-rotate-90')}
     />
   )
   if (!('onToggle' in fold)) {
-    return <span className="text-muted-foreground">{icon}</span>
+    return (
+      <span className={cn('text-muted-foreground', !besideBadge && ON_CHECK_MARKS)}>{icon}</span>
+    )
   }
   return (
     <button
       type="button"
       className={cn(
-        'relative flex h-5 shrink-0 cursor-pointer items-center rounded-sm text-muted-foreground outline-none before:absolute before:-inset-x-3 before:-inset-y-1 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+        'relative flex shrink-0 cursor-pointer items-center rounded-sm text-muted-foreground outline-none before:absolute hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+        // Reaches no further than its own row.
+        onSecondLine ? 'h-4 before:-inset-1' : 'h-5 before:-inset-x-3 before:-inset-y-1',
+        !besideBadge && ON_CHECK_MARKS,
         // Stops at the gap, off the menu button. Touch hides that button, so it keeps the full reach.
-        (besideMenu || afterName) && 'can-hover:before:-left-1.5',
+        besideMenu && 'can-hover:before:-left-1.5',
         besideBadge && 'before:-right-1.5'
       )}
       aria-label={botRowFoldLabel(t, fold)}

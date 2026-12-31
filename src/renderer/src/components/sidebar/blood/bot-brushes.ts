@@ -166,11 +166,11 @@ export function createBotBrushes(probe: HTMLElement, onReady: () => void) {
     sprite,
     letterTile,
     /** How wide a link's words are; some links are a button, which is a little heavier. */
-    wide(text: string, size: number, weight = 500): number {
+    wide(text: string, size: number): number {
       if (!measure) {
         return 0
       }
-      measure.font = `${weight} ${size}px ${page.family}`
+      measure.font = `500 ${size}px ${page.family}`
       measure.letterSpacing = page.spacing
       return measure.measureText(text).width
     },
