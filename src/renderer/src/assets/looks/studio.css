@@ -1,7 +1,7 @@
-/* The Studio look: warm paper panels on a sand ground, one burnt orange accent. Measured from the owner's picture. */
+/* The Studio look: warm paper panels on a sand ground, coral of the brand kit as the one accent. */
 :root[data-look='studio'] {
   --studio-ground: linear-gradient(#ece9e4, #f0ece6);
-  --studio-accent-ink: #873e16;
+  --studio-accent-ink: #a92f23;
   --studio-serif: 'Charter Black', Charter, 'Iowan Old Style', Georgia, serif;
   --studio-bar-height: 45px;
   --workspace-top-chrome: 61px;
@@ -16,7 +16,7 @@
   --floating-surface: #fdfbf8;
   --dialog-surface: #fdfbf8;
   --panel-surface: #fdfbf8;
-  --primary: #b15624;
+  --primary: #bf382b;
   --primary-foreground: #fff;
   --secondary: #f0e7dc;
   --secondary-foreground: #211d1a;
@@ -26,29 +26,31 @@
   --accent-foreground: #211d1a;
   --border: #dcd5cd;
   --input: #dcd5cd;
-  --ring: #b15624;
-  --text-link: #9c4a1c;
-  --agent-working: #ae5424;
-  --agent-working-text: #873e16;
+  --ring: #bf382b;
+  --text-link: #a92f23;
+  --agent-working: #bf382b;
+  --agent-working-text: #bf382b;
   --agent-done: #3f8a35;
-  --agent-question-text: #a83200;
+  /* Amber, away from the coral. */
+  --agent-question: #c96a00;
+  --agent-question-text: #944a00;
   --status-success: #2f6f28;
   --shell-frame: #eeeae5;
 
   --worktree-sidebar: #faf8f5;
   --worktree-sidebar-foreground: #211d1a;
-  --worktree-sidebar-accent: #f7e8da;
-  --worktree-sidebar-accent-foreground: #873e16;
-  --worktree-sidebar-active: #f7e8da;
+  --worktree-sidebar-accent: #ffe9e5;
+  --worktree-sidebar-accent-foreground: #a92f23;
+  --worktree-sidebar-active: #ffe9e5;
   --worktree-sidebar-border: #dcd5cd;
   --worktree-sidebar-section-divider: #dcd5cd;
-  --worktree-sidebar-ring: #b15624;
+  --worktree-sidebar-ring: #bf382b;
   --sidebar: #faf8f5;
   --sidebar-foreground: #211d1a;
-  --sidebar-accent: #f7e8da;
-  --sidebar-accent-foreground: #873e16;
+  --sidebar-accent: #ffe9e5;
+  --sidebar-accent-foreground: #a92f23;
   --sidebar-border: #dcd5cd;
-  --sidebar-ring: #b15624;
+  --sidebar-ring: #bf382b;
   --app-canvas: #faf8f5;
   --studio-tab: #fffdfb;
   --tab-active: #f0e7dc;
@@ -59,7 +61,7 @@
 
 :root.dark[data-look='studio'] {
   --studio-ground: #1a1816;
-  --studio-accent-ink: #eba57d;
+  --studio-accent-ink: #ff9d90;
 
   --background: #23201d;
   --editor-surface: #23201d;
@@ -71,8 +73,8 @@
   --floating-surface: #2a2623;
   --dialog-surface: #2a2623;
   --panel-surface: #2a2623;
-  --primary: #d97a45;
-  --primary-foreground: #1f130c;
+  --primary: #ff6f5f;
+  --primary-foreground: #2a0b07;
   --secondary: #342e29;
   --secondary-foreground: #ece7e1;
   --muted: #2b2724;
@@ -81,29 +83,30 @@
   --accent-foreground: #ece7e1;
   --border: #38332e;
   --input: #453e38;
-  --ring: #d97a45;
-  --text-link: #e39868;
-  --agent-working: #d97a45;
-  --agent-working-text: #eba57d;
+  --ring: #ff6f5f;
+  --text-link: #ff9d90;
+  --agent-working: #ff6f5f;
+  --agent-working-text: #ff6f5f;
   --agent-done: #6fb364;
-  --agent-question-text: #f5b083;
+  --agent-question: #ffa034;
+  --agent-question-text: #ffc27d;
   --status-success: #86c47b;
   --shell-frame: #1a1816;
 
   --worktree-sidebar: #23201d;
   --worktree-sidebar-foreground: #ece7e1;
-  --worktree-sidebar-accent: #3a2a20;
-  --worktree-sidebar-accent-foreground: #eba57d;
-  --worktree-sidebar-active: #3a2a20;
+  --worktree-sidebar-accent: #43241f;
+  --worktree-sidebar-accent-foreground: #ff9d90;
+  --worktree-sidebar-active: #43241f;
   --worktree-sidebar-border: #38332e;
   --worktree-sidebar-section-divider: #38332e;
-  --worktree-sidebar-ring: #d97a45;
+  --worktree-sidebar-ring: #ff6f5f;
   --sidebar: #23201d;
   --sidebar-foreground: #ece7e1;
-  --sidebar-accent: #3a2a20;
-  --sidebar-accent-foreground: #eba57d;
+  --sidebar-accent: #43241f;
+  --sidebar-accent-foreground: #ff9d90;
   --sidebar-border: #38332e;
-  --sidebar-ring: #d97a45;
+  --sidebar-ring: #ff6f5f;
   --app-canvas: #23201d;
   --studio-tab: #302b27;
   --tab-active: #38312b;
@@ -132,13 +135,14 @@
 /* The chat's own scheme block sets these again, so they need the same place. */
 :root[data-look='studio'],
 :root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='light'] {
-  --destructive: #bf0d17;
+  /* Raspberry: a red the coral is not. */
+  --destructive: #a50034;
   --diff-added-background: #e7f2e1;
   --diff-removed-background: #f9e6e1;
 }
 :root.dark[data-look='studio'],
 :root[data-look='studio'] .native-chat-appearance[data-native-chat-scheme='dark'] {
-  --destructive: #f58078;
+  --destructive: #ff6c88;
   --diff-added-background: #24301f;
   --diff-removed-background: #3a2320;
 }
