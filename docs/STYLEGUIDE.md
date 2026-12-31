@@ -35,6 +35,7 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - A click opens a window over the chat, never over the whole app. It first leaves the message box free, keeps its place and size, and stays inside the chat. Escape makes it small.
     - The window shows the real page, only watched until the person presses Take over. It is scaled, so opening or resizing never changes the page under the agent.
     - One line says what the agent does, in words. It names the field, never what is typed.
+    - A page an agent uses has one sign everywhere, in the window, a split or its own tab: a soft coral glow along its edge and on its tab (`--agent-page-accent`, the accent). Its line stays faint and it breathes slowly, so it never looks like an error, which is raspberry with an exclamation mark. It goes when the person takes over.
     - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.

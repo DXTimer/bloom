@@ -428,6 +428,10 @@
   --ring: #a1a1a1;
   --terminal-pane-locate: var(--color-blue-600);
   --ai-action-accent: var(--color-violet-500);
+  /* An agent uses this page: its edge, its tab and the agent's pointer. */
+  --agent-page-accent: var(--primary);
+  --agent-page-line: 24%;
+  --agent-page-glow: 16%;
   /* Use one question hue across surfaces, distinct from working-yellow. */
   --agent-question: var(--color-orange-600);
   /* The working-state yellow every agent working/monitoring glyph paints. */
@@ -636,6 +640,9 @@
   --ring: #737373;
   --terminal-pane-locate: var(--color-blue-400);
   --ai-action-accent: var(--color-violet-400);
+  /* The lighter coral needs more to show on a white page. */
+  --agent-page-line: 50%;
+  --agent-page-glow: 34%;
   --agent-question: var(--color-orange-500);
   --agent-working-text: var(--color-yellow-400);
   --agent-question-text: var(--color-orange-300);
@@ -6543,8 +6550,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   --browser-agent-cursor-fill: var(--foreground);
   --browser-agent-cursor-outline: var(--background);
   transition: opacity 0.6s ease;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ai-action-accent) 85%, transparent))
-    drop-shadow(0 0 12px color-mix(in srgb, var(--ai-action-accent) 45%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--agent-page-accent) 55%, transparent))
+    drop-shadow(0 0 12px color-mix(in srgb, var(--agent-page-accent) 25%, transparent));
 }
 
 .browser-agent-cursor-ring {
@@ -6554,8 +6561,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   width: 24px;
   height: 24px;
   border-radius: 9999px;
-  border: 2px solid var(--ai-action-accent);
-  background: color-mix(in srgb, var(--ai-action-accent) 18%, transparent);
+  border: 2px solid var(--agent-page-accent);
+  background: color-mix(in srgb, var(--agent-page-accent) 12%, transparent);
   opacity: 0;
 }
 
@@ -6576,8 +6583,8 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   position: absolute;
   inset: 0;
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--ai-action-accent) 35%, transparent),
-    inset 0 0 32px color-mix(in srgb, var(--ai-action-accent) 30%, transparent);
+    inset 0 0 0 1px color-mix(in srgb, var(--agent-page-accent) var(--agent-page-line), transparent),
+    inset 0 0 28px color-mix(in srgb, var(--agent-page-accent) var(--agent-page-glow), transparent);
   animation: browser-agent-glow-breathe 2.4s ease-in-out infinite;
 }
 
