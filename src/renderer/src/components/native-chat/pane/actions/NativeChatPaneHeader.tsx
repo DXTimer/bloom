@@ -6,7 +6,7 @@ import type { NativeChatTabSession } from '../../../tab-bar/session-actions/tab-
 import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
 import { NativeChatResumeInCliButton } from './NativeChatResumeInCliButton'
-import { NativeChatPaneSplitButton } from './NativeChatPaneSplitButton'
+import { NativeChatPaneSplitButton, NativeChatPaneSplitButtons } from './NativeChatPaneSplitButton'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import {
@@ -19,7 +19,7 @@ import { isHostedBotChatTab } from '../../../../../../shared/bots/chats/bot-home
 import { hostlessChatsAreLocal } from '@/lib/workspace/ownership/recorded-workspace-owner'
 import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
-import { PaneActions } from '../../../tab-group/panel/pane-actions-slot'
+import { PaneActions, usePaneActionsSlot } from '../../../tab-group/panel/pane-actions-slot'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 
 const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string> = {
@@ -42,6 +42,9 @@ export function NativeChatPaneHeader({
   colorScheme: React.CSSProperties['colorScheme']
 }): React.JSX.Element {
   const t = useTranslate()
+  const SplitControl = usePaneActionsSlot(groupId)
+    ? NativeChatPaneSplitButtons
+    : NativeChatPaneSplitButton
   const actions = useStructuredChatPaneActions(tabId, worktreeId, groupId)
   const tabHostId = useAppStoreEntry(
     'unifiedTabsByWorktree',
@@ -103,8 +106,7 @@ export function NativeChatPaneHeader({
               nativeChat={nativeChat}
             />
           ) : null}
-          <NativeChatPaneSplitButton
-            groupId={groupId}
+          <SplitControl
             focused={focused}
             onSplitRight={actions.onSplitRight}
             onSplitDown={actions.onSplitDown}

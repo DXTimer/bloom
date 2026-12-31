@@ -57,6 +57,7 @@ export function TabGroupStripActions({
           !isFocused &&
           'opacity-(--strip-unfocused-actions-opacity) hover:opacity-100 focus-within:opacity-100'
       )}
+      data-strip-menu={hasSplitGroups ? 'split' : 'single'}
       style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
     >
       {holdsPaneActions ? <PaneActionsSlot groupId={groupId} /> : null}
@@ -76,6 +77,7 @@ export function TabGroupStripActions({
       {hasSplitGroups || hasQuickCommandsTarget ? (
         <div
           ref={paneActionsSlotRef}
+          data-strip-menu-slot=""
           className="contents @max-[114px]/tab-strip:hidden group-has-[[data-pinned-home-with-strip]]/tab-strip-row:@max-[154px]/tab-strip:hidden"
         >
           <div className={hasSplitGroups ? 'contents' : PANE_ACTIONS_SINGLE_SLOT_CLASS}>
