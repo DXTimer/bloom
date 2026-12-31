@@ -1,3 +1,4 @@
+import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
 import { useRef, useState, type RefObject } from 'react'
 import { Loader2, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -21,17 +22,7 @@ import {
 import { OrcaSignInWaitNotice } from '../orca-profiles/OrcaSignInProgress'
 import { appStoreActions } from '@/store/actions'
 
-export function ArtifactPublishButton({
-  sourceKey,
-  createRequest,
-  className,
-  variant = 'ghost',
-  size = 'icon-sm',
-  disabled,
-  anchorRef,
-  open: controlledOpen,
-  onOpenChange
-}: {
+type ArtifactPublishButtonProps = {
   sourceKey: string
   createRequest: ArtifactRequestSource
   className?: string
@@ -46,7 +37,23 @@ export function ArtifactPublishButton({
       open: boolean
       onOpenChange: (open: boolean) => void
     }
-)): React.JSX.Element {
+)
+
+export function ArtifactPublishButton(props: ArtifactPublishButtonProps): React.JSX.Element | null {
+  return orcaAccountOff ? null : <PublishButton {...props} />
+}
+
+function PublishButton({
+  sourceKey,
+  createRequest,
+  className,
+  variant = 'ghost',
+  size = 'icon-sm',
+  disabled,
+  anchorRef,
+  open: controlledOpen,
+  onOpenChange
+}: ArtifactPublishButtonProps): React.JSX.Element {
   const t = useTranslate()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = controlledOpen ?? ownOpen

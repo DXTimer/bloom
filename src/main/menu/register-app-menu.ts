@@ -1,3 +1,4 @@
+import { feedbackOff } from '../../shared/bloom/bloom-build'
 import { BrowserWindow, Menu, app } from 'electron'
 import { getEffectiveKeybindingsForAction } from '../../shared/keybindings/effective'
 import type { KeybindingActionId, KeybindingOverrides } from '../../shared/keybindings/types'
@@ -302,7 +303,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
   const helpMenu: Electron.MenuItemConstructorOptions = {
     label: translateMain('menu.help', 'Help'),
     submenu: [
-      crashReportItem,
+      ...(feedbackOff ? [] : [crashReportItem]),
       { type: 'separator' },
       featureTourItem,
       setupGuideItem,

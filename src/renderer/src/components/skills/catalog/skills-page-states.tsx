@@ -1,3 +1,4 @@
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 import { BookOpen, Download, RefreshCw } from 'lucide-react'
 import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { Button } from '@/components/ui/button'
@@ -81,10 +82,12 @@ export function SkillsEmptyState({
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onInstallFromLink}>
-          <Download className="size-4" />
-          {t('auto.components.skills.SkillsPage.aee7b99cc6', 'Install from link')}
-        </Button>
+        {orcaAccountOff ? null : (
+          <Button variant="outline" size="sm" onClick={onInstallFromLink}>
+            <Download className="size-4" />
+            {t('auto.components.skills.SkillsPage.aee7b99cc6', 'Install from link')}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" onClick={onRefresh}>
           <RefreshCw className="size-4" />
           {t('auto.components.skills.SkillsPage.cb142070b4', 'Refresh')}

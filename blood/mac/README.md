@@ -158,6 +158,13 @@ Bloom's texts come from Orca. In a build of Bloom they say Bloom where they mean
 
 What a person or an agent writes is never changed.
 
+## Two services of Orca
+
+`BLOOM_WITHOUT=feedback,orca-account` leaves them out of a build. `dmg.sh` sets both; Bloom and Bloom Dev keep them.
+
+- `feedback`: Send Feedback, crash reports, app diagnostics and asking for a language, which all go to the people of Orca. Without it none of them is offered and nothing is sent. What a crash leaves stays on the Mac: in `crash-reports.json` and `Crashpad` in the data folder and in `~/Library/Logs/DiagnosticReports`.
+- `orca-account`: signing in to Orca, with what needs it: publishing, shared skills and bots, bots in Slack, Discord, Linear and GitHub through Orca Cloud, the relay and notifications for the phone. Without it none of these is shown. Claude, Codex, GitHub through `gh`, git, SSH, local bots, automations, MCP servers and Composio work as always.
+
 ## If it stops
 
 The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The folder `code` has to stay where it is, because the app runs from it.

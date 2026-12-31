@@ -1,3 +1,4 @@
+import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Share2, Trash2 } from 'lucide-react'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
@@ -352,7 +353,7 @@ export default function SkillsPage(): React.JSX.Element {
         <SkillDeleteResultBand result={deleteFlow.result} onDismiss={deleteFlow.dismissResult} />
       ) : null}
 
-      {view === 'skills' && hostLabel && !local ? (
+      {view === 'skills' && hostLabel && !local && !orcaAccountOff ? (
         <SkillsRemoteShareNotice hostLabel={hostLabel} />
       ) : null}
 

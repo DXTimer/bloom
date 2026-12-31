@@ -25,6 +25,9 @@ const NAMES_ORCA_ITSELF = new RegExp(
     `\\b(?<=the )Orca(?= app (?:only|stays))`,
     `\\bOrca(?= (?:hosted|has seen in|can['’]t be added to more|leaves any))`,
     // The project and its makers.
+    `\\b(?<=based on )Orca\\b`,
+    // Its version, in About.
+    `(?<=\\()Orca(?= \\{\\{value\\}\\}\\))`,
     `\\bOrca(?= is open source| on GitHub)`,
     `\\b(?<=(?:improve|star|support|contribute to) )Orca\\b`
   ].join('|'),
