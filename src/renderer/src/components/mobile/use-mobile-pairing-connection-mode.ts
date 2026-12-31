@@ -7,6 +7,7 @@ import {
   resolveMobilePairingConnectionMode,
   type MobilePairingConnectionMode
 } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
 
 /** Resolve persisted mode and sign-in consistently across MobilePage and MobilePane. */
 export function useMobilePairingConnectionMode(): [
@@ -41,5 +42,5 @@ export function useMobilePairingConnectionMode(): [
       })
     )
   }
-  return [relayBlocked ? 'local-only' : connectionMode, setConnectionMode]
+  return [relayBlocked || orcaAccountOff ? 'local-only' : connectionMode, setConnectionMode]
 }

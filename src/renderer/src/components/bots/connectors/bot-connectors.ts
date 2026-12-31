@@ -37,6 +37,7 @@ import { LinearIcon } from '../../icons/LinearIcon'
 import { SlackIcon } from '../../icons/SlackIcon'
 import { TelegramIcon } from '../../icons/TelegramIcon'
 import { useWebhooksConnector } from '../webhooks/use-webhooks-connector'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 export type BotConnector = {
   id:
@@ -57,8 +58,16 @@ export type BotConnector = {
   add: 'link' | 'chat'
 }
 
-/** Where people can reach a bot, in the order every connector list shows them. */
-export const BOT_CONNECTORS: readonly BotConnector[] = [
+/** What reaches a bot only through Orca Cloud. */
+const THROUGH_ORCA_CLOUD: ReadonlySet<BotConnector['id']> = new Set([
+  'slack',
+  'discord',
+  'linear',
+  'github',
+  'webhooks'
+])
+
+const ALL_BOT_CONNECTORS: readonly BotConnector[] = [
   { id: 'slack', label: 'Slack', Icon: SlackIcon, available: true, add: 'link' },
   { id: 'discord', label: 'Discord', Icon: DiscordIcon, available: true, add: 'link' },
   {
@@ -92,6 +101,11 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
     add: 'chat'
   }
 ]
+
+/** Where people can reach a bot, in the order every connector list shows them. */
+export const BOT_CONNECTORS = orcaAccountOff
+  ? ALL_BOT_CONNECTORS.filter((connector) => !THROUGH_ORCA_CLOUD.has(connector.id))
+  : ALL_BOT_CONNECTORS
 
 /** The connectors that link an account, for lists of linked accounts across bots. */
 export const ACCOUNT_CONNECTORS = BOT_CONNECTORS.filter((connector) => connector.add === 'link')

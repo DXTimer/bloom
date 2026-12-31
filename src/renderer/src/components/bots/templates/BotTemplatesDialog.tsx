@@ -31,6 +31,7 @@ import { BotTemplateRow } from './BotTemplateRow'
 import { botTemplateCategoryLabel } from './bot-template-labels'
 import { BotTemplatesEmpty } from './BotTemplatesEmpty'
 import { appStoreActions } from '@/store/actions'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 // Below this dialog width the detail column folds away (the @max-[56rem] classes, 896px) and a row opens
 // the detail in place of the list.
@@ -220,18 +221,20 @@ function BotTemplatesDialogContent({ onClose }: { onClose: () => void }): React.
             </Button>
           ) : (
             <div className="flex items-center gap-2 @max-[36rem]:col-span-full @max-[36rem]:row-start-2 @max-[36rem]:grid @max-[36rem]:grid-cols-2">
-              <Button
-                variant="ghost"
-                size="responsive-sm"
-                className="h-auto min-h-8 whitespace-normal"
-                onClick={() => {
-                  onClose()
-                  openBotShareLink(null)
-                }}
-              >
-                <Link2 className="size-4" />
-                {t('bots.templates.fromLink', 'From a link')}
-              </Button>
+              {orcaAccountOff ? null : (
+                <Button
+                  variant="ghost"
+                  size="responsive-sm"
+                  className="h-auto min-h-8 whitespace-normal"
+                  onClick={() => {
+                    onClose()
+                    openBotShareLink(null)
+                  }}
+                >
+                  <Link2 className="size-4" />
+                  {t('bots.templates.fromLink', 'From a link')}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="responsive-sm"

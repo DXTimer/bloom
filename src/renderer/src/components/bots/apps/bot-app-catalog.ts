@@ -105,7 +105,14 @@ export function directAppLine(app: BotDirectApp): string {
   }
 }
 
-const DIRECT_COMPOSIO = new Set(DIRECT_APPS.flatMap((app) => app.composio ?? []))
+// Without Orca Cloud, Composio is the way to these apps, so its own list offers them.
+const DIRECT_COMPOSIO = new Set(
+  DIRECT_APPS.flatMap((app) =>
+    app.route === 'connector' && !BOT_CONNECTORS.some(({ id }) => id === app.connector)
+      ? []
+      : (app.composio ?? [])
+  )
+)
 
 /** Whether a Composio app also has a direct route, so it is listed under Composio only in its full catalog. */
 export function hasDirectRoute(slug: string): boolean {

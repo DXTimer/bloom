@@ -18,6 +18,7 @@ import { matchesSettingsSearch } from '../search/settings-search'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { OrcaUninstallSection } from './uninstall/OrcaUninstallSection'
 import { DeleteAccountSection } from './account-deletion/DeleteAccountSection'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 type AdvancedPaneProps = {
   settings: GlobalSettings
@@ -168,7 +169,7 @@ export function AdvancedPane({ settings, updateSettings }: AdvancedPaneProps): R
         <OrcaUninstallSection />
       </SettingsGroup>
 
-      {showAccountDeletion ? (
+      {showAccountDeletion && !orcaAccountOff ? (
         <SettingsGroup
           id="advanced-orca-account"
           title={t('settings.deleteAccount.groupTitle', 'Orca account')}

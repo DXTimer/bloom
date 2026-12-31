@@ -13,6 +13,7 @@ import { MobilePairingPathOption } from './MobilePairingPathOption'
 import { MobileRelaySignInPanel } from './MobileRelaySignInPanel'
 import { relayClockSkewMessage } from '../relay-clock-skew-message'
 import { useMobileRelayStatus } from '../use-mobile-relay-status'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 function relayStatusLabel(status: MobileRelayStatus, t: Translate = translate): string {
   if (status === 'registered') {
@@ -61,7 +62,7 @@ export function MobilePairingConnectionOptions({
   const reconnectRequired = authStatus?.state === 'reconnect-required'
   // Unconfigured builds have no Relay sign-in endpoint; mark unavailable instead of offering a dead CTA.
   const configured = authStatus?.configured !== false
-  const needsSignIn = value === 'automatic' && !signedIn && configured
+  const needsSignIn = !orcaAccountOff && value === 'automatic' && !signedIn && configured
   // Availability is a property of the build, not of the current selection.
   const relayUnavailable = relayBlocked || (!signedIn && !configured)
   const relayDisabled = relayMintRetrying || relayUnavailable
@@ -115,46 +116,48 @@ export function MobilePairingConnectionOptions({
         onKeyDown={handleArrowKeys}
         className="overflow-hidden rounded-md border border-border"
       >
-        <MobilePairingPathOption
-          selected={value === 'automatic'}
-          tabIndex={value === 'automatic' && !relayDisabled ? 0 : -1}
-          disabled={relayDisabled}
-          positionInSet={1}
-          setSize={2}
-          optionRef={(el) => {
-            optionRefs.current.automatic = el
-          }}
-          onSelect={() => onChange('automatic')}
-          title={t(
-            'auto.components.settings.MobilePairingConnectionOptions.anywhereTitle',
-            'Orca Relay'
-          )}
-          description={relayDescription}
-          trailing={
-            relayUnavailable ? (
-              <Badge variant="outline" className="text-[11px]">
-                {t(
-                  'auto.components.settings.MobilePairingConnectionOptions.unavailable',
-                  'Unavailable'
-                )}
-              </Badge>
-            ) : signedIn && value === 'automatic' ? (
-              <Badge variant="outline" className="text-[11px]">
-                {relayMintRetrying
-                  ? t(
-                      'auto.components.settings.MobilePairingConnectionOptions.retrying',
-                      'Retrying'
-                    )
-                  : relayMintFailed
+        {orcaAccountOff ? null : (
+          <MobilePairingPathOption
+            selected={value === 'automatic'}
+            tabIndex={value === 'automatic' && !relayDisabled ? 0 : -1}
+            disabled={relayDisabled}
+            positionInSet={1}
+            setSize={2}
+            optionRef={(el) => {
+              optionRefs.current.automatic = el
+            }}
+            onSelect={() => onChange('automatic')}
+            title={t(
+              'auto.components.settings.MobilePairingConnectionOptions.anywhereTitle',
+              'Orca Relay'
+            )}
+            description={relayDescription}
+            trailing={
+              relayUnavailable ? (
+                <Badge variant="outline" className="text-[11px]">
+                  {t(
+                    'auto.components.settings.MobilePairingConnectionOptions.unavailable',
+                    'Unavailable'
+                  )}
+                </Badge>
+              ) : signedIn && value === 'automatic' ? (
+                <Badge variant="outline" className="text-[11px]">
+                  {relayMintRetrying
                     ? t(
-                        'auto.components.settings.MobilePairingConnectionOptions.unavailable',
-                        'Unavailable'
+                        'auto.components.settings.MobilePairingConnectionOptions.retrying',
+                        'Retrying'
                       )
-                    : relayStatusLabel(relayStatus.status, t)}
-              </Badge>
-            ) : null
-          }
-        />
+                    : relayMintFailed
+                      ? t(
+                          'auto.components.settings.MobilePairingConnectionOptions.unavailable',
+                          'Unavailable'
+                        )
+                      : relayStatusLabel(relayStatus.status, t)}
+                </Badge>
+              ) : null
+            }
+          />
+        )}
         {needsSignIn ? <MobileRelaySignInPanel reconnectRequired={reconnectRequired} /> : null}
         {signedIn &&
         value === 'automatic' &&
@@ -173,21 +176,28 @@ export function MobilePairingConnectionOptions({
             {`: ${relayCell}`}
           </p>
         ) : null}
-        <div className="border-t border-border" />
+        {orcaAccountOff ? null : <div className="border-t border-border" />}
         <MobilePairingPathOption
           selected={value === 'local-only'}
           tabIndex={value === 'local-only' || relayDisabled ? 0 : -1}
-          positionInSet={2}
-          setSize={2}
+          positionInSet={orcaAccountOff ? 1 : 2}
+          setSize={orcaAccountOff ? 1 : 2}
           optionRef={(el) => {
             optionRefs.current['local-only'] = el
           }}
           onSelect={() => onChange('local-only')}
           title={t('auto.components.settings.MobilePairingConnectionOptions.localTitle', 'LAN')}
-          description={t(
-            'auto.components.settings.MobilePairingConnectionOptions.localDescription',
-            'Phone must be on this Wi‑Fi or connected through Tailscale. No account needed.'
-          )}
+          description={
+            orcaAccountOff
+              ? t(
+                  'bloom.mobile.lanOnly',
+                  'Phone must be on this Wi‑Fi or connected through Tailscale. Bloom sends no notifications to a phone.'
+                )
+              : t(
+                  'auto.components.settings.MobilePairingConnectionOptions.localDescription',
+                  'Phone must be on this Wi‑Fi or connected through Tailscale. No account needed.'
+                )
+          }
         />
       </div>
     </div>

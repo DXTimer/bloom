@@ -39,6 +39,7 @@ import { useBotUsageLimitStops } from '../core/use-bot-usage-limit-stops'
 import { UsageLimitStopMark } from '../core/BotUsageLimitMark'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { appStoreActions } from '@/store/actions'
+import { orcaAccountOff } from '../../../../../shared/bloom/bloom-build'
 
 type BotNowCounts = Pick<BotNow, 'needsYou' | 'working'>
 
@@ -310,12 +311,14 @@ function BotPanelHeaderActions({
               {bot.paused ? <Play /> : <Pause />}
               {bot.paused ? t('bots.row.resume', 'Resume bot') : t('bots.row.pause', 'Pause bot')}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSharing('copy')}>
-              <Share2 />
-              {sharingOffered
-                ? t('bots.share.shareCopy', 'Send a copy…')
-                : t('bots.share.shareBot', 'Share bot…')}
-            </DropdownMenuItem>
+            {orcaAccountOff ? null : (
+              <DropdownMenuItem onSelect={() => setSharing('copy')}>
+                <Share2 />
+                {sharingOffered
+                  ? t('bots.share.shareCopy', 'Send a copy…')
+                  : t('bots.share.shareBot', 'Share bot…')}
+              </DropdownMenuItem>
+            )}
             {folderPath ? (
               <>
                 <DropdownMenuSeparator />
