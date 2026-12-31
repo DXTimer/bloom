@@ -63,7 +63,8 @@ const ORCA_DIAGNOSTICS_TOKEN_URL_LITERAL =
 const without = new Set((process.env.BLOOM_WITHOUT ?? '').split(',').filter(Boolean))
 const BLOOM_DEFINES = {
   BLOOM_FEEDBACK_OFF: JSON.stringify(without.has('feedback')),
-  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(without.has('orca-account'))
+  BLOOM_ORCA_ACCOUNT_OFF: JSON.stringify(without.has('orca-account')),
+  BLOOM_FOR_OTHERS: JSON.stringify(process.env.BLOOM_FOR_OTHERS === '1')
 }
 const { darkBuildDefines }: { darkBuildDefines: () => Record<string, string> } = createRequire(
   import.meta.url

@@ -19,6 +19,8 @@ import { handleScreenFormSubmitKey } from '@/lib/keyboard/screen-submit-shortcut
 import { BOT_NAME_MAX_LENGTH, type Bot } from '../../../../../shared/bot-types'
 import { botCreateErrorMessage } from '../core/bot-presentation'
 import { useBotNameError } from './use-bot-name-error'
+import { forOthers } from '#shared/bloom/bloom-build'
+import { NewBotAccessLine } from './NewBotAccessLine'
 import { BotRunsOnPicker } from '../chats/BotRunsOnPicker'
 import { BotNameSuggestion, NewBotDialogFooter, NewBotTopBand } from './NewBotDialogFooter'
 import { BotImportNudge } from './BotImportNudge'
@@ -354,6 +356,7 @@ export function NewBotDialogBody({
                 : undefined
             }
           />
+          {forOthers ? <NewBotAccessLine bot={{ ...agentSetup.setup, hostId }} /> : null}
           <BotProjectPicker
             hostId={hostId}
             field={projectField}

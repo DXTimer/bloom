@@ -31,6 +31,8 @@ import { BotAvatar } from '../avatars/BotAvatar'
 import { botErrorMessage } from '../core/bot-presentation'
 import { useBotNameError } from './use-bot-name-error'
 import { BotNameSuggestion, takeSuggestionOnTab } from './BotNameSuggestion'
+import { forOthers } from '#shared/bloom/bloom-build'
+import { NewBotAccessLine } from './NewBotAccessLine'
 import { BotRunsOnPicker } from '../chats/BotRunsOnPicker'
 import { openCreatedBot } from './bot-create-open'
 import { useBotImportSources } from './bot-import-sources'
@@ -337,6 +339,9 @@ export function ImportBotDialog({
           disabled={creating}
         />
       )}
+      {forOthers && !again ? (
+        <NewBotAccessLine bot={{ ...agentSetup.setup, hostId: hostChoice.host.hostId }} />
+      ) : null}
       {picks.length > 0 ? (
         <button
           type="button"

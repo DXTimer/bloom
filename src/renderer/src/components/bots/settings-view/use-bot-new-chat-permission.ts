@@ -81,7 +81,7 @@ export function useBotHostPermissionSettings(
 /** The new-chat permission the bot's own host starts its conversations in, plus any fallback when
  *  the agent lacks the configured mode. Never falls back to this computer's settings for a paired host. */
 export function useBotDefaultPermission(
-  bot: Pick<Bot, 'agent' | 'hostId' | 'permissionMode'>,
+  bot: Pick<Bot, 'agent' | 'permissionMode'> & { hostId: ExecutionHostId },
   options?: { readWhenPinned?: boolean }
 ): BotDefaultPermission {
   // Resolving reads the team's rule; subscribe so an open view follows it.
@@ -99,7 +99,7 @@ export function useBotDefaultPermission(
 /** The new-chat permission the bot's own host starts its conversations in: a paired host's
  *  Agent Permissions, not this computer's; null until that host answers. */
 export function useBotNewChatPermission(
-  bot: Pick<Bot, 'agent' | 'hostId' | 'permissionMode'>
+  bot: Pick<Bot, 'agent' | 'permissionMode'> & { hostId: ExecutionHostId }
 ): AgentChatPermissionChoice | null {
   const resolved = useBotDefaultPermission(bot)
   return resolved.status === 'ready' ? resolved.choice : null

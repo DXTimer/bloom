@@ -2,9 +2,17 @@
 declare global {
   const BLOOM_FEEDBACK_OFF: boolean
   const BLOOM_ORCA_ACCOUNT_OFF: boolean
+  const BLOOM_FOR_OTHERS: boolean
 }
 /** BLOOM_WITHOUT holds "feedback": nothing is sent to the people of Orca, and nothing offers it. */
 export const feedbackOff = typeof BLOOM_FEEDBACK_OFF !== 'undefined' && BLOOM_FEEDBACK_OFF
 /** BLOOM_WITHOUT holds "orca-account": no signing in to Orca, and so none of its cloud services. */
 export const orcaAccountOff =
   typeof BLOOM_ORCA_ACCOUNT_OFF !== 'undefined' && BLOOM_ORCA_ACCOUNT_OFF
+/**
+ * BLOOM_FOR_OTHERS=1, the DMG: a new install starts with agents that ask first and bots that start nothing by
+ * themselves, and it leaves shared scripts alone that it did not write.
+ */
+export const forOthers = typeof BLOOM_FOR_OTHERS !== 'undefined' && BLOOM_FOR_OTHERS
+/** What agents may do on a new install, until the person chooses. */
+export const NEW_INSTALL_PERMISSION: 'ask' | 'full-access' = forOthers ? 'ask' : 'full-access'

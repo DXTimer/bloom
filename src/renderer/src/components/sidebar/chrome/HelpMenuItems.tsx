@@ -26,13 +26,15 @@ import {
 import { openHelpLink } from './help-link-open'
 import type { HelpMenuDividers, SetupMilestones } from './help-menu-controller'
 import { appStoreActions } from '@/store/actions'
-import { feedbackOff } from '../../../../../shared/bloom/bloom-build'
+import { feedbackOff, forOthers } from '#shared/bloom/bloom-build'
 
 const DOCS_URL = 'https://orca.dev/docs'
 const CHANGELOG_URL = 'https://orca.dev/changelog'
 const GITHUB_URL = 'https://github.com/stablyai/orca'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
 const X_URL = 'https://x.com/orca_build'
+// These pages are Orca's, whose people do not know Bloom; the DMG says so.
+const PAGES_OF = 'Orca'
 const NO_UPDATE_CHECK_MODIFIERS = {
   altKey: false,
   ctrlKey: false,
@@ -60,7 +62,7 @@ function ExternalMenuItem({
   return (
     <DropdownMenuItem onSelect={() => openHelpLink(url)}>
       {icon}
-      {label}
+      {forOthers ? `${PAGES_OF} ${label}` : label}
       <ExternalLink className="ml-auto size-3 text-muted-foreground" />
     </DropdownMenuItem>
   )

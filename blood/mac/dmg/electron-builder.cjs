@@ -56,6 +56,7 @@ function copyLicences(resources) {
   cpSync(join(code, 'LICENSE'), join(to, 'ORCA-LICENSE.txt'))
   cpSync(join(code, 'resources/licenses'), to, { recursive: true })
   cpSync(join(code, 'out/bloom-notices'), to, { recursive: true })
+  cpSync(join(__dirname, 'FONT-LICENSES.txt'), join(to, 'FONT-LICENSES.txt'))
 }
 
 const plist = (file, ...args) => execFileSync('/usr/bin/plutil', [...args, file])
@@ -110,6 +111,8 @@ module.exports = {
   },
   mac: {
     ...orca.mac,
+    // The helpers that run the agents are built for 13.5.
+    minimumSystemVersion: '13.5',
     signIgnore: [
       ...orca.mac.signIgnore,
       '/Contents/Resources/Bloom (Computer Use|Menu Bar)\\.app(?:/|$)'

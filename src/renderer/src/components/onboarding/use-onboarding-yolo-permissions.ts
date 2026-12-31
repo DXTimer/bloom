@@ -1,8 +1,9 @@
+import { NEW_INSTALL_PERMISSION } from '#shared/bloom/bloom-build'
 import { useCallback, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 
 export function savedYoloPermissions(settings: GlobalSettings | null | undefined): boolean {
-  const choice = settings?.agentPermissionDefault ?? 'full-access'
+  const choice = settings?.agentPermissionDefault ?? NEW_INSTALL_PERMISSION
   return choice === 'full-access' || choice === 'auto'
 }
 
