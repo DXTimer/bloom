@@ -99,7 +99,7 @@ export function PrepaidBalanceRosterSummary({
     )
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-[30px] tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums">
       {balance.entries.map((entry) => (
         <span key={entry.currencyCode} className="inline-flex items-center gap-1.5 text-[11px]">
           <span className="font-medium text-foreground">{formatPrepaidBalanceEntry(entry)}</span>

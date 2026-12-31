@@ -3,7 +3,7 @@ import { useSystemHourCycle } from '@/i18n/use-system-hour-cycle'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import type { SystemHourCycle } from '#shared/i18n/system-hour-cycle'
 
-const dayOf = (at: number): number => {
+export const dayOf = (at: number): number => {
   const date = new Date(at)
   // Counted in UTC, so a day the clocks change is one day too.
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000

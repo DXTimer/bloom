@@ -6,13 +6,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { useShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
+import { tabGroupBody } from '@/components/tab-group/retained-pane/tab-group-body-geometry'
 import { smartPaneSplitSide } from '@/lib/pane-manager/pane-layout/smart-pane-split'
 
 export function NativeChatPaneSplitButton({
+  groupId,
   focused,
   onSplitRight,
   onSplitDown
 }: {
+  groupId: string
   focused: boolean
   onSplitRight: () => void
   onSplitDown: () => void
@@ -21,14 +24,16 @@ export function NativeChatPaneSplitButton({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [side, setSide] = useState<ReturnType<typeof smartPaneSplitSide>>('right')
   useLayoutEffect(() => {
-    const pane = buttonRef.current?.closest('[data-native-chat-root="true"]')
+    // In the tab row the button stands outside its chat, which fills the group's body.
+    const pane =
+      buttonRef.current?.closest('[data-native-chat-root="true"]') ?? tabGroupBody(groupId)
     if (!pane) {
       return undefined
     }
     const updateSide = (): void => setSide(smartPaneSplitSide(pane.getBoundingClientRect()))
     updateSide()
     return observeElementResize(pane, updateSide)
-  }, [])
+  }, [groupId])
   const splitRight = side === 'right'
   const SplitIcon = splitRight ? Columns2 : Rows2
   const label = splitRight

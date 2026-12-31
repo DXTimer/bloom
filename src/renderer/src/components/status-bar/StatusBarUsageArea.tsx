@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useRef } from 'react'
+import React, { useId, useMemo, useRef, useState } from 'react'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { MENU_PEEK_ATTRIBUTE } from '@/components/ui/menu-item-focus-guard'
+import { useStatusBarPeek } from './composition/use-status-bar-peek'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from './composition/status-bar-context-menu-policy'
 import { StatusBarUsageEmptyCta } from './usage/StatusBarUsageEmptyCta'
 import { UsagePreviewDescription } from './usage/usage-preview-description'
@@ -120,6 +122,23 @@ export function StatusBarUsageArea({
   const compactBar = statusBarUsageMode === 'compact'
   const usageTriggerRef = useRef<HTMLButtonElement>(null)
   const lastMenuInputWasPointerRef = useRef(false)
+  const menuContentRef = useRef<HTMLDivElement>(null)
+  const menuOpen = menu?.usageMenuOpen ?? false
+  const [menuPinned, setMenuPinned] = useState(false)
+  const pinMenu = (pinned: boolean): void => {
+    if (pinned && !(menuOpen && menuPinned)) {
+      menu?.recordFeatureInteraction('usage-tracking')
+    }
+    setMenuPinned(pinned)
+  }
+  const peek = useStatusBarPeek({
+    open: menuOpen,
+    setOpen: (open) => menu?.handleUsageMenuOpenChange(open),
+    pinned: menuPinned,
+    setPinned: pinMenu,
+    focusContent: () => menuContentRef.current?.focus({ preventScroll: true }),
+    clickTakesFocus: true
+  })
 
   // Why: usage gives way first, but keeps enough width to stay clickable; its popover holds
   // every provider. Its form is chosen from widths measured off-layout (see useUsageRowWidths).
@@ -145,7 +164,7 @@ export function StatusBarUsageArea({
         ) : usageSurface === 'menu' ? (
           <UsageNotices off={!menu} hasMeters={hasVisibleUsageMeters}>
             <DropdownMenu
-              open={menu ? menu.usageMenuOpen : false}
+              open={menuOpen}
               onOpenChange={menu?.handleUsageMenuOpenChange}
               modal={false}
             >
@@ -154,10 +173,26 @@ export function StatusBarUsageArea({
                   ref={usageTriggerRef}
                   type="button"
                   data-usage-trigger=""
-                  onPointerEnter={StatusBarUsageMenuPanel.preload}
+                  {...peek.triggerProps}
+                  onPointerEnter={(event) => {
+                    StatusBarUsageMenuPanel.preload()
+                    peek.triggerProps.onPointerEnter(event)
+                  }}
+                  // Radix toggles on press; the peek decides on the click that follows.
+                  onPointerDown={(event) => {
+                    if (event.button === 0) {
+                      event.preventDefault()
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
+                      event.preventDefault()
+                      event.currentTarget.click()
+                    }
+                  }}
                   onFocus={StatusBarUsageMenuPanel.preload}
                   className={cn(
-                    'inline-flex items-center rounded px-1 py-0.5',
+                    'inline-flex items-center rounded px-1 py-0.5 data-[state=open]:bg-accent',
                     compactBar ? 'gap-3.5' : 'gap-3'
                   )}
                   aria-label={t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
@@ -198,6 +233,10 @@ export function StatusBarUsageArea({
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
+                ref={menuContentRef}
+                {...{ [MENU_PEEK_ATTRIBUTE]: menuPinned ? undefined : '' }}
+                {...peek.contentProps}
+                onOpenAutoFocus={peek.onOpenAutoFocus}
                 {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
                 side="top"
                 align="start"
@@ -212,6 +251,13 @@ export function StatusBarUsageArea({
                   }
                 }}
                 onPointerDownOutside={(event) => {
+                  if (
+                    event.target instanceof Node &&
+                    usageTriggerRef.current?.contains(event.target)
+                  ) {
+                    event.preventDefault()
+                    return
+                  }
                   if (isUsageDialogTarget(event.target) || isUsageOptionsMenuTarget(event.target)) {
                     event.preventDefault()
                     return
@@ -225,6 +271,11 @@ export function StatusBarUsageArea({
                   lastMenuInputWasPointerRef.current = false
                 }}
                 onCloseAutoFocus={(event) => {
+                  // A peek never took focus, so its end must not move it to the trigger.
+                  if (!menuPinned) {
+                    event.preventDefault()
+                    return
+                  }
                   menu?.usageMenuFocusHandoff.onCloseAutoFocus(event)
                   const closedByPointer = lastMenuInputWasPointerRef.current
                   lastMenuInputWasPointerRef.current = false

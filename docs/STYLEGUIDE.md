@@ -28,7 +28,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
 9. **No signal that needs explaining.** Say it in words or with a time: no bare coloured dot, and bold is not a signal on its own. A state has the one sign of the table below, everywhere, and what needs the owner always stays visible.
 10. **Text is for people:** what happened, never commands or tool calls. Icons of agents keep their own colour.
 11. **Questions** can be answered where they are read, with one click or typed text, and close everywhere at once.
-12. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
+12. **Buttons of a panel** stand in its header or tab row, never loose over the content.
+13. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 
 ### Signs for states
 
@@ -68,6 +69,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
 | Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); its last line is that worker's CPU and RAM, which stand in no list            |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |
@@ -76,6 +78,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                         |
 | Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                |
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
+| Opening flower       | the flower opens once in 1.8s when its window opens (`BloomFlower.tsx`), as in the README; never a loop, a splash or while motion is reduced            |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
 In the Artifacts panel the title, its time, Enlarge, Open and Show in chat share one 24px row: the title gives way first, and the actions are header buttons with their name in a tooltip.

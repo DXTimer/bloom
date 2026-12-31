@@ -24,6 +24,10 @@ const RECT_MIN_CHANGE_PX = 1
 const bodiesByGroupId = new Map<string, HTMLElement>()
 const sourcesByGroupId = new Map<string, Set<GroupBodyGeometrySource>>()
 
+export function tabGroupBody(groupId: string): HTMLElement | null {
+  return bodiesByGroupId.get(groupId) ?? null
+}
+
 function isSameRect(prev: TabGroupBodyRect | null, next: TabGroupBodyRect | null): boolean {
   if (!prev || !next) {
     return prev === next

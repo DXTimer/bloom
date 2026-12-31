@@ -35,15 +35,17 @@ export function answerCardHasFocus(card: HTMLElement): boolean {
   )
 }
 
-/** Moves the focus from a row into its open card: to its question, else to the card. */
+/** Moves the focus from a row into its open card: to its question, else to what it says. */
 export function focusAnswerCard(): boolean {
   const card = openAnswerCard()
   if (!card) {
     return false
   }
   noteAnswerCardKeys(card, true)
-  const question = card.querySelector<HTMLElement>('[data-bot-question-card]')
-  ;(question ?? card).focus({ preventScroll: true })
+  const content =
+    card.querySelector<HTMLElement>('[data-bot-question-card]') ??
+    card.querySelector<HTMLElement>('[data-worker-card]')
+  ;(content ?? card).focus({ preventScroll: true })
   return true
 }
 

@@ -7902,8 +7902,6 @@
             "notChecked": "Henüz kullanım verisi yok",
             "earlierReading": "Önceki veri: {{time}}",
             "modelWeeklyLimit": "{{model}} haftalık sınırı: {{usage}}",
-            "resetsIn": "{{duration}} içinde sıfırlanır",
-            "resetAt": "Sıfırlandı: {{time}}",
             "wslUsageNotShown": "WSL kullanımı henüz gösterilmiyor",
             "refreshProvider": "{{provider}} kullanımını yenile",
             "refreshing": "Yenileniyor…",

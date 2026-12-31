@@ -24,6 +24,8 @@ function useStateWords(state: WorkerCardState): string {
       return t('bots.answerCard.failed', 'Failed')
     case 'idle':
       return t('bots.row.idle', 'Idle')
+    case 'other':
+      return state.words
     case 'working': {
       const minutes = Math.floor((now - state.since) / MINUTE_MS)
       const hours = Math.floor(minutes / 60)
@@ -53,7 +55,7 @@ export function WorkerCardStateLine({ state }: { state: WorkerCardState }): Reac
       data-worker-card-state={state.kind}
       className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"
     >
-      {state.kind === 'idle' ? null : (
+      {state.kind === 'idle' || state.kind === 'other' ? null : (
         <span aria-hidden className="flex size-3 shrink-0 items-center justify-center">
           {state.kind === 'working' ? (
             <AgentWorkingSpinner size={10} />

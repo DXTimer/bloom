@@ -75,7 +75,7 @@ export function PlanCreditRosterSummary({
     spent ??
     (credit.total === null ? formatResetsInCaption(credit.resetsAt, now, intlLocale, t) : null)
   return (
-    <div className="flex flex-wrap items-center gap-x-1.5 pl-[30px] text-[11px] tabular-nums">
+    <div className="flex flex-wrap items-center gap-x-1.5 text-[11px] tabular-nums">
       <span className="font-medium text-foreground">
         {t('auto.components.status.bar.planCredit.left', '{{amount}} left', {
           amount: amounts.left ?? '—'

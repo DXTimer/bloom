@@ -42,7 +42,6 @@ function surfaces(p: ProviderRateLimits) {
           <UsageRow
             key={mode}
             p={p}
-            display="used"
             mode={mode}
             now={NOW}
             showSignInAction={false}
