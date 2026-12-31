@@ -369,14 +369,13 @@ export function identityHoverContent(
     branchName,
     workspaceTitle,
     summary: card.compactLine ? (
-      <React.Suspense fallback={null}>
-        <LazyWorkerCard
-          {...worker}
-          title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
-          onOpenWorkspace={card.activateCard}
-          onClose={card.detailsHoverControl.closeHover}
-        />
-      </React.Suspense>
+      // Suspends the whole card, which would else open with only its ports.
+      <LazyWorkerCard
+        {...worker}
+        title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
+        onOpenWorkspace={card.activateCard}
+        onClose={card.detailsHoverControl.closeHover}
+      />
     ) : undefined,
     titleTab: card.tab?.tab,
     workspaceTitleRenameDisabled: card.isDeleting || affiliateListMode,
@@ -397,11 +396,7 @@ export function identityHoverContent(
               runtimeTarget={card.workspacePortTarget}
             />
           ) : null}
-          {card.compactLine ? (
-            <React.Suspense fallback={null}>
-              <LazyWorkerCardResources {...worker} />
-            </React.Suspense>
-          ) : null}
+          {card.compactLine ? <LazyWorkerCardResources {...worker} /> : null}
         </>
       ) : null,
     // A rename would name the whole shared folder after one of its tabs.

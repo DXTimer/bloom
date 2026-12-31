@@ -129,6 +129,9 @@ export function WorktreeCardDetailsHover({
             trackPointer(true)
           }
           void loadWorktreeCardHoverContent().catch(() => {})
+          if (summary) {
+            void import('@/components/bots/answer-card/WorkerCard').catch(() => {})
+          }
           if (hasComment(comment)) {
             preloadCommentMarkdown()
           }
