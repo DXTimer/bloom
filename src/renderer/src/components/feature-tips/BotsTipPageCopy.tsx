@@ -126,7 +126,7 @@ export const TeammatePageCopy = memo(function TeammatePageCopy({
         ],
         ...(orcaAccountOff
           ? []
-          : [
+          : ([
               [
                 t('featureTips.botsTeammate.teamLead', 'Part of the team.'),
                 <>
@@ -143,7 +143,7 @@ export const TeammatePageCopy = memo(function TeammatePageCopy({
                   {finalSentenceStop(askInLead)}
                 </>
               ]
-            ]),
+            ] as [string, ReactNode][])),
         [
           t('featureTips.botsTeammate.learnsLead', 'Learns as it goes.'),
           t('featureTips.botsTeammate.learns', 'Remembers what you teach it.')
