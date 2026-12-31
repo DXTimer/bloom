@@ -1,6 +1,9 @@
 <p align="center">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/bloom/logo-dark.png">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/bloom/logo-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/bloom/logo-light.png">
+  <source media="(prefers-color-scheme: dark)" type="image/svg+xml" srcset="docs/bloom/logo-opening-dark.svg">
+  <source type="image/svg+xml" srcset="docs/bloom/logo-opening-light.svg">
   <img src="docs/bloom/logo-light.png" alt="Bloom: a flower with five petals in purple, coral and amber, and the name under it" width="240">
 </picture>
 </p>

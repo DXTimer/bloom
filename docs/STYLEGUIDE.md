@@ -75,6 +75,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Failed               | a raspberry red that is not the coral, `--destructive`: `#a50034`, dark `#ff6c88`; working is the accent, a check mark is muted                         |
 | Destructive button   | tinted with a red outline (`variant="destructive"`), never filled: the one filled button is the main one                                                |
 | Name in the top bar  | the flower of the brand kit, 22px by 17px, `flower-light.svg` and `flower-dark.svg` in `blood/mac/icon-source`; nothing else of the kit                 |
+| Opening flower       | the flower opens once in 1.8s when its window opens (`BloomFlower.tsx`), as in the README; never a loop, a splash or while motion is reduced            |
 | Contrast             | 4.5:1 or more for text, 3:1 for signs, light and dark, also on a selected row; the icons of agents keep their own colour                                |
 
 In the Artifacts panel the title, its time, Open and Show in chat share one 24px row: the title gives way first, and the two actions are header buttons with their name in a tooltip.
