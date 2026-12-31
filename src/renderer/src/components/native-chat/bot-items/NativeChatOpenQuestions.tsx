@@ -1,6 +1,6 @@
 // "1 question", over the transcript's end beside the worker chip: open item questions this chat asked
 // whose cards are out of view. Pressing it goes to the newest one.
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -17,6 +17,7 @@ import { NATIVE_CHAT_BOT_QUESTION_ATTRIBUTE } from './NativeChatBotQuestionCard'
 const MINUTE_MS = 60_000
 /** How much of a card counts as seen: its question line and first option. */
 const SEEN_PX = 64
+const WIDTH = '--native-chat-open-questions-width'
 
 export type NativeChatOpenQuestion = { questionId: string; uid: string; ownerBotId: string }
 
@@ -116,12 +117,32 @@ export function NativeChatOpenQuestions({
       stops.forEach((stop) => stop())
     }
   }, [open, slots, scrollRef, measure])
+  // In the middle, the composer's details end before it, as they do before the worker chip.
+  const publishWidth = useCallback(
+    (button: HTMLButtonElement | null) => {
+      const view = button?.closest<HTMLElement>(
+        '[data-native-chat-open-questions-row]'
+      )?.parentElement
+      if (!button || !view || besideJump) {
+        return
+      }
+      const stop = observeElementResize(button, () =>
+        view.style.setProperty(WIDTH, `${button.offsetWidth}px`)
+      )
+      return () => {
+        stop()
+        view.style.removeProperty(WIDTH)
+      }
+    },
+    [besideJump]
+  )
   const newest = away.at(-1)
   if (!newest) {
     return null
   }
   return (
     <div
+      data-native-chat-open-questions-row=""
       className={cn(
         'pointer-events-none absolute bottom-0 z-20 flex',
         // Beside the worker chip (or Jump to latest), which keeps the middle.
@@ -132,6 +153,7 @@ export function NativeChatOpenQuestions({
       )}
     >
       <button
+        ref={publishWidth}
         type="button"
         data-native-chat-open-questions=""
         className={cn(

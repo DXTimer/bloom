@@ -63,6 +63,8 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Fold arrow           | `ChevronDown`, `size-3` (12px), `text-muted-foreground`, `-rotate-90` while folded; in a "finished" row `size-4` with stroke 1.5, like the check marks  |
 | Folding              | 260ms `ease-out`, `motion-reduce:transition-none`                                                                                                       |
 | Confirmation popover | `w-72` (288px), `p-3`, `gap-3`, `text-sm` title, `text-xs` text                                                                                         |
+| Message box          | ends `--look-gap` 8px above its panel's edge; computer, folder and branch above it, on the row and in the style of the running button                   |
+| Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | `--primary` for the main button and counts; `--worktree-sidebar-accent` with its `-foreground` for the selected row                                     |
 | State colours        | `--agent-working`, `--agent-question` with `--agent-question-text`, `--destructive`; a check mark is muted                                              |

@@ -1,10 +1,10 @@
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
-  clampNativeChatFontSize,
   DEFAULT_NATIVE_CHAT_FONT_SIZE,
   MAX_NATIVE_CHAT_FONT_SIZE,
   MIN_NATIVE_CHAT_FONT_SIZE,
-  resolveNativeChatAppearanceSettings
+  resolveNativeChatAppearanceSettings,
+  stepNativeChatFontSize
 } from '../../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { UIZoomDirection } from '../../../../../shared/app-lifecycle/windows/ui-zoom-level'
 import { dispatchZoomLevelChanged } from '@/app-shell/chrome/zoom-events'
@@ -28,7 +28,7 @@ export function writeNativeChatFontSize(action: Exclude<ChatFontSizeAction, null
     const next =
       action === 'reset'
         ? DEFAULT_NATIVE_CHAT_FONT_SIZE
-        : clampNativeChatFontSize(current + (action === 'increase' ? 1 : -1))
+        : stepNativeChatFontSize(current, action === 'increase' ? 'in' : 'out')
     if (next === current && state.nativeChatFontSize === next) {
       return Promise.resolve()
     }

@@ -63,7 +63,7 @@ function NativeChatDockBox({
 
 /** The transcript above a fitted dock: keeps a readable share of the pane visible above tall
  *  prompt cards, less when the card would hide its choices, until the last-resort transcript
- *  fallback gives it up (preserving any worker chip). */
+ *  fallback gives it up (preserving any worker chip and the composer's details). */
 export function NativeChatDockTranscript({
   children
 }: {
@@ -72,7 +72,7 @@ export function NativeChatDockTranscript({
   return (
     <div
       data-native-chat-dock-transcript
-      className="relative flex min-h-[clamp(calc(var(--spacing)*20),40%,calc(var(--spacing)*65))] flex-1 flex-col [[data-native-chat-dock-fit$=history]_&]:min-h-[calc(var(--spacing)*20)] [[data-native-chat-dock-fit~=transcript]_&]:min-h-[var(--native-chat-worker-chip-floor,0px)]"
+      className="relative flex min-h-[clamp(calc(var(--spacing)*20),40%,calc(var(--spacing)*65))] flex-1 flex-col [[data-native-chat-dock-fit$=history]_&]:min-h-[calc(var(--spacing)*20)] [[data-native-chat-dock-fit~=transcript]_&]:min-h-[max(var(--native-chat-worker-chip-floor,0px),var(--native-chat-composer-details-floor,0px))]"
     >
       {children}
     </div>

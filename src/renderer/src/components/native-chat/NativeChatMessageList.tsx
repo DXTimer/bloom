@@ -1,4 +1,5 @@
 import type { NativeChatMessageListProps } from './native-chat-message-list-props'
+import { NativeChatComposerDetailsSlot } from './composer/controls/composer-details-slot'
 import { nativeChatTranscriptOuterClass } from './appearance/native-chat-appearance-style'
 import { NativeChatTranscriptViewport } from './NativeChatTranscriptViewport'
 import { useNativeChatToolRunScroll as useToolRunScroll } from './viewport/scroll/native-chat-transcript-scroll-context'
@@ -409,6 +410,7 @@ export function NativeChatMessageList({
                     }
                   />
                 ) : null}
+                {subagentId === null ? <NativeChatComposerDetailsSlot /> : null}
                 <NativeChatNewRowsAnnouncement marked={newRows.marker !== undefined} />
               </>
             }
