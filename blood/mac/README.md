@@ -50,6 +50,81 @@ Coming from an earlier copy, with two windows or in the Attached or Floating loo
 
 Threads, settings, projects and sign-ins stay, because they are in `data` and `home`.
 
+## A DMG to share
+
+```sh
+blood/mac/dmg.sh
+```
+
+It makes `Bloom-VERSION-arm64.dmg` from the last commit and puts it, with its SHA-256, in `~/Applications/BloomDMG`. It needs an Apple chip, Xcode, 25 GB of free space and an internet connection. Bloom, Bloom Dev and an installed Orca are not touched, and nothing is published. It builds in `/Users/Shared/bloom-build`, so that no name or folder of the maker can get into the app, and removes that folder afterwards; `BLOOM_BUILD_KEEP=1` keeps it for a quicker next time. Before the DMG is there, `dmg/check-private.mjs` looks through the whole app for your names, e-mail address, keys, sign-ins and source maps, and stops when it finds one.
+
+How it is put together comes from Orca's own `config/electron-builder.config.cjs`; `dmg/electron-builder.cjs` holds only what makes it Bloom, and `dmg/start.cjs` gives the app its own name and folders.
+
+| Thing       | The Bloom from the DMG                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| App ID      | `blood.bloom.app`                                                                                    |
+| Data        | `~/Library/Application Support/blood.bloom.app`; keys and connections in `~/.bloom`                  |
+| Home folder | the person's own, so their shell, git, ssh and signed-in agents work                                 |
+| Shared      | `~/.orca/agent-hooks`: the small scripts in the agents' settings are one set for every Orca on a Mac |
+| Links       | none; `orca://` stays with an installed Orca                                                         |
+| Port, phone | 6749                                                                                                 |
+| Command     | `orca` in its own terminals; Settings can add it as `bloom` for others                               |
+| Updates     | off: it never looks for, fetches or installs an Orca                                                 |
+
+**Version.** `dmg/version.txt` holds Bloom's own version, three numbers: the first for a big change, the second for something new, the third for repairs. Raise it before each DMG you share. Orca's version stays inside the app, because servers and phones compare it; About shows both.
+
+**Icon.** `dmg/icon.icns` when it is there, else `icon.icns`. The app, its helpers and the DMG all take that one file. `dmg/background.png` comes from `dmg/draw-background.swift`.
+
+**A newer Orca.** After merging one, put its public commit in `orca_commit` in `dmg.sh`: the app installs Orca's skills from that commit.
+
+**Intel.** Not made. It needs `--x64` in `dmg.sh` and `dmg/electron-builder.cjs`, `pnpm install --cpu=x64,arm64`, the Rust target `x86_64-apple-darwin`, the pinned Node for `darwin-x64`, and an Intel Mac to try it on. The sidebar is WebAssembly and stays as it is.
+
+### Signed and notarized
+
+Then a Mac opens it with one question and no detour. You need:
+
+1. Membership of the [Apple Developer Program](https://developer.apple.com/programs/), 99 US dollars a year.
+2. A certificate "Developer ID Application", made in Xcode (Settings, Accounts, Manage Certificates) and exported with its key as a `.p12` file with a password.
+3. An app-specific password for that Apple Account, from [account.apple.com](https://account.apple.com).
+4. The Team ID, ten characters, on the membership page.
+
+```sh
+export CSC_LINK=/full/path/certificate.p12 CSC_KEY_PASSWORD=...
+export APPLE_ID=... APPLE_APP_SPECIFIC_PASSWORD=... APPLE_TEAM_ID=...
+blood/mac/dmg.sh --sign
+```
+
+Keep the file and passwords out of this checkout. This path has not been tried, because there is no certificate yet.
+
+## Install Bloom
+
+The part for a README of a repository.
+
+> **You need** a Mac with an Apple chip (M1 or newer) and macOS 13.4 or newer. For the agents: Claude Code, Codex or another one, with your own account.
+>
+> **Install**
+>
+> 1. Open `Bloom-1.0.0-arm64.dmg` and drag Bloom to Applications. Then eject the disk image.
+> 2. Open Bloom. The first time macOS says: _"Bloom" Not Opened. Apple could not verify "Bloom" is free of malware that may harm your Mac or compromise your privacy._ Click **Done**, not Move to Trash. It says this because Bloom has no paid Apple certificate yet.
+> 3. Open System Settings, Privacy & Security, and scroll down to Security. Next to _"Bloom" was blocked to protect your Mac_, click **Open Anyway**. The button is there for about an hour after step 2.
+> 4. Confirm with **Open Anyway** and your password. From then on Bloom opens normally.
+>
+> Do this only with a DMG from a place you trust. Compare it first with the SHA-256 beside the download: `shasum -a 256 ~/Downloads/Bloom-1.0.0-arm64.dmg`. A company Mac can forbid Open Anyway.
+>
+> **Start.** Four short steps ask how you want to work, which agent, which look and whether Bloom may notify you. All can be changed later in Settings. macOS may ask for access to a folder such as Documents when you open a project there.
+>
+> **Update.** Bloom does not update itself. Quit it, open the newer DMG, drag Bloom to Applications and choose Replace. Chats and settings stay. macOS asks steps 2 to 4 again, and may ask once whether Bloom may use "Bloom Safe Storage" in your keychain: choose Always Allow. Both end when Bloom has an Apple certificate.
+>
+> **Remove.** In Bloom, Settings, Advanced, Uninstall takes its scripts out of the settings of your agents. Skip that when you also use Orca, which needs them. Quit Bloom, move it from Applications to the Trash, and delete these folders; your chats are in the first:
+>
+> ```sh
+> rm -rf ~/Library/"Application Support"/blood.bloom.app ~/.bloom ~/Library/Logs/blood.bloom.app ~/Library/Caches/blood.bloom.app ~/Library/Preferences/blood.bloom.app.plist
+> ```
+>
+> Your projects stay where they are; `~/orca` holds the ones made in Bloom.
+>
+> Bloom is a changed copy of [Orca](https://github.com/stablyai/orca) by Lovecast Inc., under the MIT license. The licenses are in the app, in `Contents/Resources/licenses`.
+
 ## If it stops
 
 The script says what it does in seven steps. If one fails it stops, names the step and shows the end of `~/Applications/OrcaBlood/build.log`. Running it again goes on from what is there and keeps the threads. The folder `code` has to stay where it is, because the app runs from it.

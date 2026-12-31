@@ -138,19 +138,19 @@ run pnpm exec electron-builder --config blood/mac/dmg/electron-builder.cjs --mac
 app=$work/dist/mac-arm64/Bloom.app dmg=$work/dist/Bloom-$version-arm64.dmg
 [ -d "$app" ] && [ -f "$dmg" ] || stop "there is no app or DMG; see $log."
 
-say "6/7 Checking the app"
+say "6/7 Checking the app, and that nothing of you is in the DMG"
 step="checking the app"
 quiet codesign --verify --deep --strict "$app"
 if [ -n "$signed" ]; then
   quiet xcrun stapler validate "$app"
   quiet spctl --assess --type execute --verbose "$app"
 fi
-person=("$(id -un)" "$(git -C "$code" config user.name || true)" "$(git -C "$code" config user.email || true)" "$(id -F)" "$(scutil --get LocalHostName || true)")
-env -i "${keep[@]}" node "$here/dmg/check-private.mjs" "$app" "$work" "${person[@]}" 2>&1 | tee -a "$log"
+# As the person who makes it, so that it knows whose names to look for.
+quiet hdiutil verify "$dmg"
+env -i HOME="$real" PATH=/usr/bin:/bin "$work/tools/node/bin/node" "$here/dmg/check-private.mjs" "$dmg" "$work/code" 2>&1 | tee "$into/private-check.txt" | tee -a "$log"
 
 say "7/7 Putting it in $into"
 step="copying the DMG"
-quiet hdiutil verify "$dmg"
 cp -f "$dmg" "$into/"
 (cd "$into" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
 [ -n "${BLOOM_BUILD_KEEP:-}" ] || { cd / && mv "$log" "$into/build.log" && chmod -R u+w "$work" && rm -rf "$work"; }
