@@ -12,7 +12,9 @@ const icon = join(__dirname, '../icon.icns')
 const signed = process.env.ORCA_MAC_RELEASE === '1'
 
 const named = (value) =>
-  typeof value === 'string' ? value.replaceAll('Orca', 'Bloom').replaceAll('Application requests', 'Bloom requests') : value
+  typeof value === 'string'
+    ? value.replaceAll('Orca', 'Bloom').replaceAll('Application requests', 'Bloom requests')
+    : value
 const { CFBundleIconName: _icon, ...descriptions } = orca.mac.extendInfo
 
 /** Orca's launcher, for an app called Bloom that keeps its data apart. */
@@ -20,7 +22,9 @@ function writeLauncher(resources) {
   const file = join(resources, 'bin/orca')
   const text = readFileSync(file, 'utf8')
   const change = (from, to) => {
-    if (!text.includes(from)) throw new Error(`Orca's launcher changed; ${from} is not in it`)
+    if (!text.includes(from)) {
+      throw new Error(`Orca's launcher changed; ${from} is not in it`)
+    }
     return to
   }
   const program = change('ELECTRON="$CONTENTS/MacOS/Orca"', 'ELECTRON="$CONTENTS/MacOS/Bloom"')
@@ -29,7 +33,9 @@ export ORCA_USER_DATA_PATH="\${ORCA_USER_DATA_PATH:-$HOME/Library/Application Su
 export ORCA_BLOOD_USER_DIR="$HOME/.bloom" ORCA_BLOOD_COPY="$ORCA_USER_DATA_PATH" ORCA_DISABLE_BUN_AOT_RUNTIME=1`
   writeFileSync(
     file,
-    text.replace('ELECTRON="$CONTENTS/MacOS/Orca"', () => own).replaceAll('Orca.app path', 'Bloom.app path')
+    text
+      .replace('ELECTRON="$CONTENTS/MacOS/Orca"', () => own)
+      .replaceAll('Orca.app path', 'Bloom.app path')
   )
 }
 
@@ -82,14 +88,18 @@ module.exports = {
     writeLauncher(resources)
     copyLicences(resources)
     plist(info, '-replace', 'CFBundleShortVersionString', '-string', version)
-    if (existsSync(join(resources, 'app-update.yml'))) throw new Error('the app has an address for updates')
+    if (existsSync(join(resources, 'app-update.yml'))) {
+      throw new Error('the app has an address for updates')
+    }
     await orca.afterPack(context)
   },
   mac: {
     ...orca.mac,
     icon,
     target: [{ target: 'dmg', arch: ['arm64'] }],
-    extendInfo: Object.fromEntries(Object.entries(descriptions).map(([key, value]) => [key, named(value)])),
+    extendInfo: Object.fromEntries(
+      Object.entries(descriptions).map(([key, value]) => [key, named(value)])
+    ),
     // Assets.car holds Orca's icon, which macOS would show in place of Bloom's.
     extraResources: orca.mac.extraResources.filter((each) => each.to !== 'Assets.car'),
     ...(signed ? {} : { identity: '-' })

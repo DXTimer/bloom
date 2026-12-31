@@ -1,0 +1,157 @@
+#!/bin/bash
+# Makes the DMG of Bloom to share: one app with everything in it, for any Mac with an Apple chip. No sudo.
+#   blood/mac/dmg.sh           from the last commit, into ~/Applications/BloomDMG
+#   blood/mac/dmg.sh --sign    the same, signed and notarized; see README.md for what that needs
+# It builds in a copy at /Users/Shared/bloom-build, so that no name or folder of the maker gets into the app.
+# Bloom, Bloom Dev and an installed Orca are not touched. BLOOM_BUILD_KEEP=1 keeps the copy for a quicker next time.
+set -euo pipefail
+
+node_version=24.24.0
+node_sha=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+pnpm_version=12.18.0
+rustup_version=1.29.4
+rustup_sha=217d1f3386b158fa54c14e234bf59b060abfb955d511e2603e94ace0467796f8
+# The public commit of Orca that Bloom came from; update it with every merge of a newer Orca.
+orca_commit=ca29e57d62ad4ac470577784a5315ece5840b32c
+
+here=$(cd "$(dirname "$0")" && pwd -P)
+code=$(cd "$here/../.." && pwd -P)
+# In a terminal of Bloom, HOME is Bloom's own home folder; the DMG goes to the person's.
+real=$(eval echo "~$(id -un)")
+into=${BLOOM_DMG_INTO:-$real/Applications/BloomDMG}
+work=${BLOOM_BUILD_DIR:-/Users/Shared/bloom-build}
+log=$work/build.log
+step= signed=
+case ${1:-} in '') ;; --sign) signed=1 ;; *) echo "Not known here: $1" >&2; exit 1 ;; esac
+
+say() { printf '\n== %s\n' "$*"; }
+stop() { step=; printf '\nStopped: %s\n' "$*" >&2; exit 1; }
+explain() {
+  [ -n "$step" ] || return 0
+  printf '\nStopped while %s. The end of %s says why:\n\n' "$step" "$log" >&2
+  tail -n 40 "$log" >&2 || true
+}
+trap explain EXIT
+quiet() { "$@" >> "$log" 2>&1; }
+
+say "1/7 Checking this Mac"
+[ "$(uname -sm)" = "Darwin arm64" ] || stop "this is for a Mac with an Apple chip."
+[ "$(id -u)" != 0 ] || stop "run it as yourself, not with sudo."
+xcodebuild -version > /dev/null 2>&1 || stop "Xcode is missing; its command line tools alone are not enough."
+[ -z "$(git -C "$code" status --porcelain)" ] || stop "there are changes that are not committed; the DMG is made from a commit."
+commit=$(git -C "$code" rev-parse HEAD)
+version=$(cat "$here/dmg/version.txt")
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "blood/mac/dmg/version.txt has to hold a version like 1.0.0."
+case "$work/" in *" "* | "$real"/*) stop "the build folder may not have a space in it, nor be in your home folder: $work" ;; esac
+[ ! -e "$work" ] || [ -f "$work/.made-by-bloom-dmg" ] || stop "$work was not made by this script; move it away."
+if [ -n "$signed" ]; then
+  for name in APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID CSC_LINK CSC_KEY_PASSWORD; do
+    [ -n "${!name:-}" ] || stop "--sign needs $name; see blood/mac/README.md."
+  done
+  case $CSC_LINK in /*) [ -f "$CSC_LINK" ] || stop "no certificate at $CSC_LINK" ;; esac
+fi
+mkdir -p "$work" "$into"
+chmod 700 "$work"
+touch "$work/.made-by-bloom-dmg"
+mkdir "$work/.busy" 2> /dev/null || stop "another build is running. If not, remove $work/.busy"
+trap 'explain; rmdir "$work/.busy" 2> /dev/null' EXIT
+free=$(df -g "$work" | awk 'NR == 2 { print $4 }')
+[ "$free" -ge 25 ] || stop "it needs 25 GB of free space for the build; there are $free GB."
+: > "$log"
+echo "   Bloom $version from $(git -C "$code" rev-parse --short HEAD)"
+
+# Nothing of the caller's settings comes along, so no key or name can end up in the app.
+keep=(HOME="$work/home" USER=bloom LOGNAME=bloom LANG=en_US.UTF-8 TMPDIR="$work/tmp" CI=true HUSKY=0
+  CARGO_HOME="$work/cargo" RUSTUP_HOME="$work/rustup" DO_NOT_TRACK=1 ORCA_TELEMETRY_DISABLED=1
+  ORCA_BACKGROUND_LAUNCH=1 NODE_OPTIONS=--max-old-space-size=6144 CSC_IDENTITY_AUTO_DISCOVERY=false
+  ORCA_MACOS_BUNDLE_ID=blood.bloom.app ORCA_COMPUTER_MACOS_BUNDLE_ID=blood.bloom.app.computer-use
+  ORCA_SOURCE_COMMIT=$orca_commit ORCA_BUILD_COMMIT=${commit:0:12} BLOOM_DMG_OUT="$work/dist"
+  PATH="$work/tools/node/bin:$work/tools/pnpm/node_modules/.bin:$work/cargo/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+if [ -n "$signed" ]; then
+  keep+=(APPLE_ID="$APPLE_ID" APPLE_APP_SPECIFIC_PASSWORD="$APPLE_APP_SPECIFIC_PASSWORD" APPLE_TEAM_ID="$APPLE_TEAM_ID"
+    CSC_LINK="$CSC_LINK" CSC_KEY_PASSWORD="$CSC_KEY_PASSWORD" ORCA_MAC_RELEASE=1 BLOOM_MAC_TEAM_ID="$APPLE_TEAM_ID")
+fi
+run() { quiet env -i "${keep[@]}" "$@"; }
+fetch() { # url sha256 file
+  [ -f "$3" ] || { curl -fsSL -o "$3.part" "$1" && mv "$3.part" "$3"; }
+  echo "$2  $3" | shasum -a 256 -c - > /dev/null 2>&1 || { rm -f "$3"; stop "wrong checksum for $1; nothing of it was used."; }
+}
+
+say "2/7 Fetching Node, pnpm and Rust into $work"
+step="fetching the tools"
+mkdir -p "$work"/{home,tmp,tools}
+fetch "https://nodejs.org/dist/v$node_version/node-v$node_version-darwin-arm64.tar.gz" "$node_sha" "$work/tools/node-$node_version.tar.gz"
+if [ ! -x "$work/tools/node/bin/node" ] || [ "$("$work/tools/node/bin/node" -v)" != "v$node_version" ]; then
+  rm -rf "$work/tools/node" && mkdir "$work/tools/node"
+  tar -xzf "$work/tools/node-$node_version.tar.gz" -C "$work/tools/node" --strip-components 1
+fi
+run npm install --prefix "$work/tools/pnpm" --no-fund --no-audit "pnpm@$pnpm_version"
+fetch "https://static.rust-lang.org/rustup/archive/$rustup_version/aarch64-apple-darwin/rustup-init" "$rustup_sha" "$work/tools/rustup-init"
+chmod +x "$work/tools/rustup-init"
+[ -x "$work/cargo/bin/rustup" ] || run "$work/tools/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none
+
+say "3/7 Installing the packages, from the commit alone"
+step="installing the packages"
+if [ -d "$work/code/.git" ]; then
+  quiet git -C "$work/code" fetch -q --depth 1 "file://$code" "$commit"
+  quiet git -C "$work/code" checkout -q --force "$commit"
+  # What was built before stays out of the app; the packages may stay.
+  quiet git -C "$work/code" clean -fdxq -e node_modules -e native/orca-sidecar/target -e native/orca-terminal-host/target
+else
+  quiet git init -q "$work/code"
+  quiet git -C "$work/code" fetch -q --depth 1 "file://$code" "$commit"
+  quiet git -C "$work/code" checkout -q "$commit"
+fi
+cd "$work/code"
+# The helpers inside the app carry its icon too, and macOS shows their reasons when it asks for a permission.
+cp blood/mac/icon.icns resources/build/icon.icns
+sed -i '' -e 's/Orca allows/Bloom allows/' -e 's/"Application requests/"Bloom requests/' \
+  config/electron-builder.config.cjs config/scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs
+run pnpm install --frozen-lockfile
+run env -C mobile pnpm install --frozen-lockfile
+
+say "4/7 Building the app and its helpers (the longest step)"
+step="building the app"
+# Orca's build:release, step by step: its build:cli would also put a link in /usr/local/bin.
+run pnpm run build:wsl-guest
+run pnpm run build:native
+run node config/scripts/cli-build/build-cli.mjs
+run node config/scripts/cli-build/verify-cli-bin.mjs --fix-executable --fix-package-json
+run pnpm run build:electron-vite
+run pnpm run verify:built-skills-cli
+run pnpm run build:web-from-renderer:manifest
+run pnpm run build:mobile-web
+run node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON config/scripts/orcad-distribution/prebuilds/pinned-node-downloads.mjs darwin-arm64
+run node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+ls out/renderer/assets/sidebar-*.wasm > /dev/null 2>&1 || stop "the Blood sidebar is not in the build; see $log."
+
+say "5/7 Packing it as Bloom.app and Bloom-$version-arm64.dmg"
+step="packing the app"
+rm -rf "$work/dist"
+# Before this the crates are not there yet; the notices name them.
+run cargo fetch --locked --manifest-path native/orca-sidecar/Cargo.toml
+run cargo fetch --locked --manifest-path native/orca-terminal-host/Cargo.toml
+run node blood/mac/dmg/notices.mjs "$work/cargo" "$work/tools/node"
+run pnpm exec electron-builder --config blood/mac/dmg/electron-builder.cjs --mac dmg --arm64 --publish never
+app=$work/dist/mac-arm64/Bloom.app dmg=$work/dist/Bloom-$version-arm64.dmg
+[ -d "$app" ] && [ -f "$dmg" ] || stop "there is no app or DMG; see $log."
+
+say "6/7 Checking the app"
+step="checking the app"
+quiet codesign --verify --deep --strict "$app"
+if [ -n "$signed" ]; then
+  quiet xcrun stapler validate "$app"
+  quiet spctl --assess --type execute --verbose "$app"
+fi
+person=("$(id -un)" "$(git -C "$code" config user.name || true)" "$(git -C "$code" config user.email || true)" "$(id -F)" "$(scutil --get LocalHostName || true)")
+env -i "${keep[@]}" node "$here/dmg/check-private.mjs" "$app" "$work" "${person[@]}" 2>&1 | tee -a "$log"
+
+say "7/7 Putting it in $into"
+step="copying the DMG"
+quiet hdiutil verify "$dmg"
+cp -f "$dmg" "$into/"
+(cd "$into" && shasum -a 256 "$(basename "$dmg")" > "$(basename "$dmg").sha256")
+[ -n "${BLOOM_BUILD_KEEP:-}" ] || { cd / && mv "$log" "$into/build.log" && chmod -R u+w "$work" && rm -rf "$work"; }
+step=
+printf '\nReady: %s\n' "$into/$(basename "$dmg")"
+cat "$into/$(basename "$dmg").sha256"
