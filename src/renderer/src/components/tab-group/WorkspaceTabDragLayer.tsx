@@ -56,9 +56,7 @@ export function WorkspaceTabDragLayer({
             </DragOverlay>
           ) : null}
         </div>
-        {dragSplit.hoveredDropTarget &&
-        dragSplit.hoveredDropTarget.zone !== 'center' &&
-        dragSplit.hoveredDropTarget.panelRect ? (
+        {dragSplit.hoveredDropTarget?.panelRect ? (
           <TabPaneColumnSplitDragOverlay
             panelRect={dragSplit.hoveredDropTarget.panelRect}
             zone={dragSplit.hoveredDropTarget.zone}
