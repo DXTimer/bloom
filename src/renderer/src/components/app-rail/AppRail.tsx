@@ -1,3 +1,4 @@
+import { orcaAccountOff } from '../../../../shared/bloom/bloom-build'
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -277,7 +278,10 @@ export function AppRail({
   }
   const shownDestinationSet = new Set<AppRailDestinationId>(shownDestinations)
   const customizeRows: AppRailCustomizeRow[] = APP_RAIL_DESTINATION_IDS.filter(
-    (id) => (id !== 'plugins' || !isWebClientLocation()) && (id !== 'skills' || skillsPageAvailable)
+    (id) =>
+      (id !== 'plugins' || !isWebClientLocation()) &&
+      (id !== 'skills' || skillsPageAvailable) &&
+      (id !== 'artifacts' || !orcaAccountOff)
   ).map((id) => ({
     id,
     label: destinationLabel(id),
