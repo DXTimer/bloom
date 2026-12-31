@@ -4,14 +4,14 @@ import { useProjectsCollapseShortcut } from '../../worktree-list/controls/use-pr
 import { setAllProjectsCollapsed } from '../../worktree-list/listing/project-collapse-all'
 import { cancelPendingProjectsReveal } from '../../worktree-list/navigation/pending-reveal-inputs'
 import {
-  ARCHIVED_GROUP_KEY,
-  EVERY_HEADING_OPEN,
+  isSectionKey,
+  PROJECTS_OPEN,
   type ThreadListHeader,
   type ThreadListRow
 } from './unified-thread-rows'
 
 const projectHeadings = (rows: readonly ThreadListRow[]): ThreadListHeader[] =>
-  rows.filter((row) => row.kind === 'header').filter(({ key }) => key !== ARCHIVED_GROUP_KEY)
+  rows.filter((row) => row.kind === 'header').filter(({ key }) => !isSectionKey(key))
 
 /** The cards' collapse-all and its shortcut, for the thread list's own headings. */
 export function useThreadListCollapse(
@@ -26,7 +26,7 @@ export function useThreadListCollapse(
     if (!allCollapsed) {
       cancelPendingProjectsReveal()
     }
-    const keys = projectHeadings(build(EVERY_HEADING_OPEN)).map(({ key }) => key)
+    const keys = projectHeadings(build(PROJECTS_OPEN)).map(({ key }) => key)
     state.setCollapsedGroups(setAllProjectsCollapsed(state.collapsedGroups, keys, !allCollapsed))
   }, [allCollapsed, build])
   const enabled = shown.length > 0

@@ -10,9 +10,9 @@ function hasWorktreeHistory(activeView: UISlice['activeView']): boolean {
   )
 }
 
-/** Back/forward act on the view behind; not while Bot templates is open over it. */
+/** Back/forward act on the view behind; not while a modal is open over it. */
 export function canNavigateWorktreeHistory(
   state: Pick<UISlice, 'activeView' | 'activeModal'>
 ): boolean {
-  return state.activeModal !== 'bot-templates' && hasWorktreeHistory(state.activeView)
+  return state.activeModal === 'none' && hasWorktreeHistory(state.activeView)
 }

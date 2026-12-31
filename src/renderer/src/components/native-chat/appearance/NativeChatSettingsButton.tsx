@@ -144,6 +144,7 @@ export function NativeChatSettingsButton({
               type="button"
               variant={inComposer ? 'ghost' : 'pane-title'}
               size={inComposer ? 'icon-sm' : 'icon-xs'}
+              data-chat-settings=""
               aria-label={label}
               onClick={(event) => event.stopPropagation()}
             >

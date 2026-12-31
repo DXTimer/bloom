@@ -5,7 +5,7 @@ import { useNow } from '@/lib/window-activity/use-now'
 import type { BotRef } from '@/lib/bot-hosts'
 import { useBotItemView, type BotItemViewRead } from '@/components/bots/items/use-bot-item-view'
 import { botItemLastRead } from '@/components/bots/items/list/use-bot-items'
-import { botNeedsYouItemsLastRead } from '@/components/bots/items/list/use-bot-needs-you-items'
+import { botNeedsYouItemsLastRead } from '@/components/bots/hosts/use-bot-needs-you-items'
 import type { BotItemPendingComment } from '#shared/bots/items/bot-item-pending-comments'
 import {
   isBotItemSnoozed,

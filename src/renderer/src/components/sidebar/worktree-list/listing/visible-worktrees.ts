@@ -21,8 +21,11 @@ import {
   readHiddenVmCheckouts,
   withoutHiddenVmWorktrees
 } from '@/runtime/ephemeral-vm/vm-create-hidden-checkouts'
-import { buildNoProjectRows, selectListedThreadHomes } from './no-project-rows'
-import { computeRenderedSidebarRows } from './rendered-sidebar-worktree-order'
+import { listsThreadHomes, selectListedThreadHomes } from './no-project-rows'
+import {
+  computeRenderedSidebarRows,
+  withUnmountedNoProjectRows
+} from './rendered-sidebar-worktree-order'
 import {
   getPinnedWorktreeDisplayPolicy,
   type PinnedWorktreeDisplayPolicy
@@ -194,34 +197,38 @@ function computeUnmountedWorkspaceRows(
     options,
     collapsedGroups
   )
-  if (projectScope) {
-    return filterRowsForProjectWindow(rawRows, projectScope)
-  }
-  const rows = applySidebarWindowMarkers({
-    rows: rawRows,
-    visibleWorktrees,
-    groupBy: state.groupBy,
-    thisWindowKey,
-    ownership,
-    repoMap,
-    repos: state.repos,
-    collapsedGroups: collapsedGroups ?? state.collapsedGroups,
-    hasFilters,
-    hidePoppedOut
-  })
-  const homes =
-    state.settings?.experimentalUnifiedSidebar === true ? selectListedThreadHomes(state) : []
-  return homes.length === 0
-    ? rows
-    : [
-        ...rows,
-        ...buildNoProjectRows({
-          homes,
-          label: '',
-          collapsedGroups: collapsedGroups ?? state.collapsedGroups,
-          hostOptions: []
-        })
-      ]
+  const rows = projectScope
+    ? filterRowsForProjectWindow(rawRows, projectScope)
+    : applySidebarWindowMarkers({
+        rows: rawRows,
+        visibleWorktrees,
+        groupBy: state.groupBy,
+        thisWindowKey,
+        ownership,
+        repoMap,
+        repos: state.repos,
+        collapsedGroups: collapsedGroups ?? state.collapsedGroups,
+        hasFilters,
+        hidePoppedOut
+      })
+  const homes = listsThreadHomes(state.settings, projectScope)
+    ? selectListedThreadHomes(state, {
+        hideWorkspacesFromOtherDevices: options.hideWorkspacesFromOtherDevices,
+        pairedDeviceIdsByEnvironment: options.pairedDeviceIdsByEnvironment,
+        hidePoppedOutWorkspaces: hidePoppedOut,
+        windowOwnership: ownership,
+        thisWindowKey,
+        relayedWslCopies: options.relayedWslCopies,
+        projectWindowScope: projectScope
+      })
+    : []
+  return withUnmountedNoProjectRows(
+    state,
+    statuses,
+    rows,
+    homes,
+    collapsedGroups ?? state.collapsedGroups
+  )
 }
 
 /** `onlyHeldHere` leaves out what main lists but other windows hold. */

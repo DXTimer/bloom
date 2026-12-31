@@ -41,13 +41,13 @@ async function readPullRequest(
   prReads.set(runtime, kept)
   const last = kept.get(ref)
   if (ask && (!last || Date.now() - last.at > PR_FRESH_MS)) {
-    const found = await runCoalescedPrRefresh(runtime.botItems.refreshPrState, ref)
+    const found = await runCoalescedPrRefresh(runtime.parts.bots.botItems.refreshPrState, ref)
     kept.set(ref, {
       read: found ? readOfPrState(found.state) : (last?.read ?? null),
       at: Date.now()
     })
   }
-  const view = runtime.botItems.join.linkView(link('pr', ref), undefined)
+  const view = runtime.parts.bots.botItems.join.linkView(link('pr', ref), undefined)
   const cached = view.kind === 'pr' && view.pr?.shown ? readOfPrState(view.pr.state) : null
   const asked = kept.get(ref)?.read ?? null
   return cached === 'finished' || asked === 'finished' ? 'finished' : (asked ?? cached)
@@ -70,13 +70,13 @@ function readOfWorker(view: BotItemLinkView | undefined): SubjectRead | 'missing
 }
 
 const workerViews = (runtime: OrcaRuntimeService, links: readonly BotItemLinkRecord[]) =>
-  runtime.botItems.join.readCloseGuardLinkViews(links, { pullRequests: false })
+  runtime.parts.bots.botItems.join.readCloseGuardLinkViews(links, { pullRequests: false })
 
 async function readItem(
   runtime: OrcaRuntimeService,
   ref: string
 ): Promise<SubjectRead | 'missing'> {
-  const store = await runtime.botItems.existingStore(false)
+  const store = await runtime.parts.bots.botItems.existingStore(false)
   const item = await store?.byNumber(Number(ref))
   if (!store || !item) {
     return 'missing'
@@ -93,18 +93,18 @@ async function readItem(
 }
 
 function readWorkspace(runtime: OrcaRuntimeService, ref: string): SubjectRead | 'missing' {
-  const meta = runtime.requireStore().getWorktreeMeta(ref)
+  const meta = runtime.parts.host.requireStore().getWorktreeMeta(ref)
   if (!meta) {
     return 'missing'
   }
-  const works = (runtime.getAgentStatusSnapshotFn?.() ?? []).some(
+  const works = (runtime.parts.host.getAgentStatusSnapshotFn?.() ?? []).some(
     (row) => row.worktreeId === ref && row.state === 'working'
   )
   return meta.isArchived ? 'finished' : works ? 'running' : 'idle'
 }
 
 function readAutomation(runtime: OrcaRuntimeService, ref: string): SubjectRead | 'missing' {
-  const automation = runtime
+  const automation = runtime.parts.host
     .requireStore()
     .listAutomations()
     .find(({ id }) => id === ref)
@@ -114,7 +114,7 @@ function readAutomation(runtime: OrcaRuntimeService, ref: string): SubjectRead |
   if (!automation.enabled) {
     return 'off'
   }
-  const [last] = runtime.listAutomationRunsByAutomation([ref]).get(ref) ?? []
+  const [last] = runtime.parts.commands.automations.listRunsByAutomation([ref]).get(ref) ?? []
   return last?.status === 'dispatch_failed' ? 'failed' : 'idle'
 }
 
@@ -169,7 +169,9 @@ export async function settleBotSuggestions(
   bot: Bot,
   askGitHub = false
 ): Promise<void> {
-  const open = runtime.lookAround.get(bot.id).suggestions.filter(({ status }) => status === 'open')
+  const open = runtime.parts.bots.lookAround
+    .get(bot.id)
+    .suggestions.filter(({ status }) => status === 'open')
   if (open.length === 0) {
     return
   }
@@ -188,7 +190,7 @@ export async function settleBotSuggestions(
       ? ownerSpokeAfter(runtime, bot, Math.min(...unnamed.map(({ createdAt }) => createdAt)))
       : 0
   ])
-  runtime.lookAround.update(bot.id, (state) => ({
+  runtime.parts.bots.lookAround.update(bot.id, (state) => ({
     state: settleSuggestions(state, new Map(reads), spokeAt, Date.now()),
     result: null
   }))
@@ -198,12 +200,12 @@ const sweeping = new WeakSet<object>()
 
 /** Every bot's suggestions, on the automation scheduler's minute. */
 export async function settleAllSuggestions(runtime: OrcaRuntimeService): Promise<void> {
-  if (!runtime.bots.enabled() || sweeping.has(runtime)) {
+  if (!runtime.parts.bots.records.enabled() || sweeping.has(runtime)) {
     return
   }
   sweeping.add(runtime)
   try {
-    for (const bot of runtime.bots.list()) {
+    for (const bot of runtime.parts.bots.records.list()) {
       await settleBotSuggestions(runtime, bot, true)
     }
   } finally {

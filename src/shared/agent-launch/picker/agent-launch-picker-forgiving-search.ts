@@ -3,6 +3,7 @@ import type { AgentPickerEntry, AgentPickerModel } from './agent-launch-picker'
 import { agentPickerModels } from './agent-launch-picker-catalog'
 import {
   AGENT_PICKER_SEARCH_LIMIT,
+  filterAgentPickerEntries,
   searchAgentPickerModels,
   type AgentPickerSetup
 } from './agent-launch-picker-search'
@@ -53,6 +54,7 @@ function nearModels(entries: readonly AgentPickerEntry[], query: string): AgentP
     let named = false
     for (const word of typed) {
       if (
+        parts.includes(word) ||
         (word.length > 1 && tight.some((name) => name.includes(word))) ||
         (word.length > 3 && parts.some((part) => oneTypoApart(word, part)))
       ) {
@@ -94,11 +96,13 @@ export function searchAgentPickerModelsForgivingly(
   entries: readonly AgentPickerEntry[],
   query: string
 ): AgentPickerSetup[] {
-  const vendorQuery = words(query)
+  const queryWords = words(query)
+  const vendorQuery = queryWords
     .map((word) => (Object.hasOwn(VENDOR_AGENTS, word) ? VENDOR_AGENTS[word] : word))
     .join(' ')
+  const hasVendorAlias = vendorQuery !== queryWords.join(' ')
   const results = searchAgentPickerModels(entries, query)
-  if (vendorQuery !== words(query).join(' ')) {
+  if (hasVendorAlias) {
     const listed = new Set(results.map(({ entry, model }) => `${entry.agent}\u0000${model.id}`))
     results.unshift(
       ...searchAgentPickerModels(entries, vendorQuery).filter(
@@ -106,5 +110,10 @@ export function searchAgentPickerModelsForgivingly(
       )
     )
   }
-  return results.length ? results.slice(0, AGENT_PICKER_SEARCH_LIMIT) : nearModels(entries, query)
+  // A query that names an agent is spelled right: guessing would list Copilot for "pi".
+  if (results.length || filterAgentPickerEntries(entries, query).length) {
+    return results.slice(0, AGENT_PICKER_SEARCH_LIMIT)
+  }
+  const near = nearModels(entries, query)
+  return near.length || !hasVendorAlias ? near : nearModels(entries, vendorQuery)
 }

@@ -1,3 +1,4 @@
+import type { ReviewScope } from '@/components/bots/sharing/use-review-folder'
 import { memo, useContext, useLayoutEffect, useState } from 'react'
 import {
   useFolderAttention,
@@ -39,7 +40,7 @@ type BotList = ReturnType<typeof useBotSidebarList>
 type Entry = BotList['rows'][number]
 type EntryOf<K extends Entry['kind']> = Extract<Entry, { kind: K }>
 type Base = { book: BotFactsBook; isActive: boolean }
-type Review = (asked: FolderReview, pinned?: boolean) => void
+type Review = (asked: FolderReview, scope?: ReviewScope) => void
 
 export const NO_ROW: RowFacts = {
   line: '',
@@ -206,7 +207,7 @@ export function GroupFacts({
       ...NO_ROW,
       line: facts.windowMarkerKey ? '' : botRowLineWords(t, { ...facts, fallback: null }),
       age: facts.age ?? '',
-      needs: facts.asks ? needsYouCount(facts.asks) : '',
+      needs: facts.needsYou ? needsYouCount(facts.needsYou) : '',
       working: badge.status === 'working',
       active: facts.isActive,
       unread: home.isUnread,
@@ -334,7 +335,7 @@ export function PinsFacts({
     },
     {
       open: () => saveBotPins(() => ({ folded: !folded })),
-      review: () => onReview(waiting(), true)
+      review: () => onReview(waiting(), 'pinned')
     }
   )
   return null

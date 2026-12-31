@@ -1,3 +1,4 @@
+import type { AgentListStatus } from '#shared/agent-status/presentation/agent-list-status'
 import { findIndexedRepoOwnerForHost } from '@/lib/workspace/ownership/repo-owner-index'
 import { groupedBy } from '#shared/collections/grouped-by'
 import {
@@ -12,6 +13,7 @@ import { isThreadHomeWorktree } from '#shared/folder-workspaces/thread-home-work
 import type { ProjectGroup } from '#shared/project/groups/project-group-types'
 import type { Repo } from '#shared/repository/repo-types'
 import { getProjectHeaderHostRepos } from '#shared/sidebar-list/hosts/host-labels'
+import type { PendingCreationRef } from '#shared/sidebar-list/row-types'
 import { projectGroupIdsHiddenWhenEmpty } from '#shared/sidebar-list/sections/empty-project-group-twins'
 import { getProjectGroupHeaderKey } from '#shared/sidebar-list/sections/group-keys'
 import { getProjectGroupOccurrencePaths } from '#shared/sidebar-list/sections/project-group-sections'
@@ -25,14 +27,18 @@ import {
   getLogicalRepoOrderRankById,
   withRepoSectionDisplayLabels
 } from '#shared/sidebar-list/sections/project-section-order'
+import { groupPendingCreationsByRepo } from '#shared/sidebar-list/sections/row-builders'
 import type { ProjectOrderBy } from '#shared/ui-chrome/ui-chrome-types'
 import type { Worktree } from '#shared/worktree/types'
+import type { SidebarHeaderVisual } from '../../worktree-list/rows/header-visuals'
 import type { SidebarThread } from '../thread-record'
 
 export type ThreadListContent = {
   threads: readonly SidebarThread[]
   /** Workspaces that have no thread in the list. */
   workspaces: readonly Worktree[]
+  /** Workspaces still being created, or whose creation failed; no filter hides them. */
+  pending?: readonly PendingCreationRef[]
 }
 
 export type ThreadListCatalog = {
@@ -41,6 +47,8 @@ export type ThreadListCatalog = {
   projectGroups: readonly ProjectGroup[]
   projectGrouping: ProjectGroupingModel
   projectOrderBy: ProjectOrderBy
+  /** Projects with no workspace to open; each still gets its heading. */
+  emptyRepoIds: ReadonlySet<string>
   /** A project filter also drops the project groups it empties. */
   hideEmptyGroups: boolean
 }
@@ -56,6 +64,9 @@ export type ThreadListHeading = {
   /** Every row sits on the project's own host, so New stays there. */
   pinHost?: boolean
   projectGroup?: ProjectGroup
+  /** A status or pull request lane's icon. */
+  agentStatus?: AgentListStatus
+  visual?: SidebarHeaderVisual
 }
 
 /** Lists a heading and says whether it is open; `under` is every thread it hides when it is not. */
@@ -68,8 +79,9 @@ type AddHeading = (
 /** Arranges what the thread list holds in the workspace cards' own project tree: the same groups,
  *  order, names and depth. */
 export function arrangeThreadListProjects(
-  { threads, workspaces }: ThreadListContent,
-  catalog: ThreadListCatalog
+  { threads, workspaces, pending = [] }: ThreadListContent,
+  catalog: ThreadListCatalog,
+  lastActivityAt: (thread: SidebarThread) => number
 ): {
   noProject: ThreadListContent
   walk: (add: AddHeading) => void
@@ -77,11 +89,13 @@ export function arrangeThreadListProjects(
   const { repos, repoMap, projectGroups, projectOrderBy } = catalog
   const threadsByRepo = groupedBy(threads, (thread) => thread.worktree.repoId)
   const workspacesByRepo = groupedBy(workspaces, (worktree) => worktree.repoId)
+  const pendingByRepo = groupPendingCreationsByRepo(pending)
   const contentOf = (repoIds: Iterable<string>): ThreadListContent => {
     const ids = [...repoIds]
     return {
       threads: ids.flatMap((id) => threadsByRepo.get(id) ?? []),
-      workspaces: ids.flatMap((id) => workspacesByRepo.get(id) ?? [])
+      workspaces: ids.flatMap((id) => workspacesByRepo.get(id) ?? []),
+      pending: ids.flatMap((id) => pendingByRepo.get(id) ?? [])
     }
   }
   const projectIndex = buildProjectGroupingIndex(catalog.projectGrouping)
@@ -89,11 +103,12 @@ export function arrangeThreadListProjects(
   const sections = buildProjectSections({
     items: threads
       .filter((thread) => projectGroupIdFromRepoId(thread.worktree.repoId) === null)
-      .map((thread) => ({ thread, lastActivityAt: thread.latestTimestamp })),
+      .map((thread) => ({ thread, lastActivityAt: lastActivityAt(thread) })),
     repoIdOf: (item) => item.thread.worktree.repoId,
     repoMap,
     projectIndex,
-    placeholderRepoIds: workspacesByRepo.keys(),
+    placeholderRepoIds: [...workspacesByRepo.keys(), ...catalog.emptyRepoIds],
+    pendingRepoIds: pendingByRepo.keys(),
     repoOrder,
     projectOrderBy
   })
@@ -104,7 +119,14 @@ export function arrangeThreadListProjects(
   const threadsUnder = new Map<string, SidebarThread[]>()
   const addUnder = (groupId: string | null | undefined, own: readonly SidebarThread[]): void => {
     for (let path = paths.get(groupId ?? ''); path; path = path.parent) {
-      threadsUnder.set(path.key, [...(threadsUnder.get(path.key) ?? []), ...own])
+      let under = threadsUnder.get(path.key)
+      if (!under) {
+        under = []
+        threadsUnder.set(path.key, under)
+      }
+      for (const thread of own) {
+        under.push(thread)
+      }
     }
   }
   for (const { id } of projectGroups) {
@@ -128,7 +150,7 @@ export function arrangeThreadListProjects(
         repoOf: ({ repoId, hostId }) =>
           (hostId && findIndexedRepoOwnerForHost(repos, repoId, hostId)) || repoMap.get(repoId),
         noticeRepoOf: () => [],
-        hasPendingCreation: () => false,
+        hasPendingCreation: (repoId) => pendingByRepo.has(repoId),
         defaultHostId: LOCAL_EXECUTION_HOST_ID
       })
       add(
@@ -156,6 +178,12 @@ export function arrangeThreadListProjects(
         projectGroups,
         folderCountByGroupId: new Map(
           projectGroups.map(({ id }) => [id, Object.values(folderContent(id)).flat().length])
+        ),
+        folderActivityByGroupId: new Map(
+          projectGroups.flatMap(({ id }) => {
+            const times = folderContent(id).threads.map(lastActivityAt)
+            return times.length > 0 ? [[id, Math.max(...times)] as const] : []
+          })
         ),
         hideEmptyGroups: catalog.hideEmptyGroups,
         hiddenGroupIds: projectGroupIdsHiddenWhenEmpty(
@@ -186,6 +214,11 @@ export function arrangeThreadListProjects(
     )
   }
 
+  const groups: Parameters<AddHeading>[] = []
+  walk((...args) => {
+    groups.push(args)
+    return true
+  })
   const listed = new Set([
     ...projectGroups.map(({ id }) => folderWorkspaceRepoId(id)),
     ...sections.flatMap(([, { repoIds }]) => [...repoIds])
@@ -195,6 +228,14 @@ export function arrangeThreadListProjects(
       threads: threads.filter(({ worktree: { repoId } }) => !listed.has(repoId)),
       workspaces: workspaces.filter(isThreadHomeWorktree)
     },
-    walk
+    walk: (add) => {
+      let foldedDepth: number | undefined
+      for (const [heading, content, under] of groups) {
+        if (foldedDepth !== undefined && heading.depth > foldedDepth) {
+          continue
+        }
+        foldedDepth = add(heading, content, under) ? undefined : heading.depth
+      }
+    }
   }
 }

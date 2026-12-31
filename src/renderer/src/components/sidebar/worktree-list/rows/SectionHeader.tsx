@@ -2,6 +2,7 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
+import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 import { getRepoForkParent } from '../../../../../../shared/project/host-setup/repo-fork-parent'
 
@@ -109,8 +110,8 @@ export function renderWorktreeSectionHeaderRow(
   const collapseAffordance = showHeaderCollapseAffordance ? (
     <SectionHeaderCollapseAffordance
       collapsed={isHeaderCollapsed}
-      highlightOnRowHover={isPinnedHeader && !ctx.foldBesideTitle}
-      besideTitle={ctx.foldBesideTitle}
+      highlightOnRowHover={isPinnedHeader}
+      besideTitle={ctx.foldBesideTitle && !isPinnedHeader}
       onToggle={toggleHeader}
     />
   ) : null
@@ -204,6 +205,7 @@ export function renderWorktreeSectionHeaderRow(
                 ? (event) => ctx.onWorkspaceStatusDrop(event, headerWorkspaceStatus)
                 : undefined
             }
+            {...(canToggle && drag.isDraggable ? keepPaneFocusPressProps : null)}
             onPointerDown={drag.onPointerDown}
             onClick={(event) => {
               if (!shouldIgnoreRepoHeaderToggle(event)) {
@@ -226,12 +228,10 @@ export function renderWorktreeSectionHeaderRow(
               {...drag.handleAttributes}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-1.5 self-stretch',
-                // Reserve the actions' width only while they overlay the host label or the fold arrow.
-                hostContext
-                  ? 'can-hover:group-hover:pr-18 can-hover:group-has-[:focus-visible]:pr-18 can-hover:group-has-[button[aria-expanded=true]]:pr-18'
-                  : ctx.foldBesideTitle &&
-                      (isRepoHeader || isProjectGroupHeader) &&
-                      'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12',
+                // Reserve the actions' width only while they overlay the fold arrow.
+                ctx.foldBesideTitle &&
+                  (hostContext || isRepoHeader || isProjectGroupHeader) &&
+                  'can-hover:group-hover:pr-12 can-hover:group-has-[:focus-visible]:pr-12 can-hover:group-has-[button[aria-expanded=true]]:pr-12',
                 drag.isDraggable && 'cursor-grab active:cursor-grabbing'
               )}
             >
@@ -248,7 +248,7 @@ export function renderWorktreeSectionHeaderRow(
                   <div className={cn('min-w-0 truncate text-[13px] leading-4', headerTitleTone)}>
                     {label}
                   </div>
-                  {isPinnedHeader ? collapseAffordance : null}
+                  {isPinnedHeader || ctx.foldBesideTitle ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                   <RepoForkIndicator upstream={getRepoForkParent(row.repo)} />
                   <FolderPathStatusIndicator status={projectGroupPathStatus} />
@@ -261,7 +261,6 @@ export function renderWorktreeSectionHeaderRow(
                   {isRepoHeader ? (
                     <RepoScanUnavailableIndicator repo={row.repo!} headerHostId={row.hostId} />
                   ) : null}
-                  {ctx.foldBesideTitle && !isPinnedHeader ? collapseAffordance : null}
                 </div>
               </div>
             </div>

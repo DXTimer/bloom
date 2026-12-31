@@ -19,6 +19,7 @@ import {
 } from '@/components/bots/answer-card/answer-card'
 import { ThreadHoverCard } from '../threads/unified/ThreadHoverCard'
 import { useThreadRowFacts } from '../threads/unified/thread-row-facts'
+import { useUnifiedThreads } from '../threads/unified/unified-threads-store'
 import type { ThreadListRow } from '../threads/unified/unified-thread-rows'
 import { WorkspaceRowHoverCard } from '../threads/unified/WorkspaceRowHoverCard'
 import type { BloodControl } from './blood-paint'
@@ -247,7 +248,12 @@ export function BloodCards({
             {trigger}
           </ThreadCard>
         ) : (
-          <WorkspaceRowHoverCard key={id} worktree={row.worktree} repo={repoOf(row.worktree)}>
+          <WorkspaceRowHoverCard
+            key={id}
+            worktree={row.worktree}
+            repo={repoOf(row.worktree)}
+            title={row.worktree.displayName}
+          >
             {trigger}
           </WorkspaceRowHoverCard>
         )
@@ -257,7 +263,7 @@ export function BloodCards({
 }
 
 function ThreadCard({
-  row: { thread, archived },
+  row: { thread, archived, snoozed },
   namesHomeHosts,
   children
 }: {
@@ -265,7 +271,13 @@ function ThreadCard({
   namesHomeHosts: boolean
   children: React.ReactElement
 }): React.JSX.Element {
-  const facts = useThreadRowFacts(thread, archived, namesHomeHosts)
+  const woke = useUnifiedThreads((state) => state.records.get(thread.paneKey)?.wokeAt !== undefined)
+  const facts = useThreadRowFacts(
+    thread,
+    archived,
+    namesHomeHosts,
+    snoozed ? 'snoozed' : woke ? 'woke' : undefined
+  )
   return (
     <ThreadHoverCard thread={thread} facts={facts} suppressed={false}>
       {children}

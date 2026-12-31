@@ -29,10 +29,13 @@ import { UsageMachineSwitcher } from './UsageMachineSwitcher'
 import { PlanCreditRosterSummary } from './PlanCreditDetails'
 import { PrepaidBalanceRosterSummary } from './PrepaidBalanceDetails'
 import { UsageNoteInfo } from './UsageNoteInfo'
+import { UsageRosterRest } from './UsageRosterSkeleton'
+import { useUsageRosterSwitch, type UsageRosterLoading } from './use-usage-roster-switch'
 import { UsageLimitRows } from './limits/UsageLimitRows'
 import { readingLimits } from './limits/usage-limits'
 
 type ProviderId = ProviderRateLimits['provider']
+const NOT_LOADING: UsageRosterLoading = { isLoading: false, waiting: [] }
 
 export function UsageRow({
   p,
@@ -144,10 +147,12 @@ export function UsageRosterPanel({
   onUsageDetails,
   actionsAvailable = true,
   machine,
+  loading = NOT_LOADING,
   renderRow
 }: {
   providers: ProviderRateLimits[]
   machine?: UsageMachineView
+  loading?: UsageRosterLoading
   statusBarUsageMode: StatusBarUsageMode
   isRefreshing: boolean
   onRefresh: () => void
@@ -198,6 +203,13 @@ export function UsageRosterPanel({
     [actionsAvailable, onRefreshProvider, isProviderRefreshing]
   )
 
+  const { bodyRef, beforeChange, waitingRows } = useUsageRosterSwitch({
+    loading,
+    order: sorted.map((p) => p.provider),
+    mode: statusBarUsageMode,
+    machineKey: `${machine?.pickedHostId}|${machine?.shownHostId}`
+  })
+
   const showMachineSwitcher =
     machine !== undefined && (machine.hasOtherMachines || machine.pickedHostId !== null)
 
@@ -209,7 +221,7 @@ export function UsageRosterPanel({
             {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
           </span>
           {showMachineSwitcher && machine ? (
-            <UsageMachineSwitcher machine={machine} />
+            <UsageMachineSwitcher machine={machine} onBeforeChange={beforeChange} />
           ) : (
             <span className="truncate text-[11px]">
               · {t('auto.components.status.bar.UsageRosterPanel.allAgents', 'all agents')}
@@ -226,65 +238,84 @@ export function UsageRosterPanel({
         </div>
       </div>
       <div className="border-t border-border/70" />
-      {sorted.map((p) => {
-        // Why: actions follow the raw reading; a passed reset changes only the numbers drawn.
-        const reading = providers.find(({ provider }) => provider === p.provider) ?? p
-        const hasAnyWindow = hasUsageData(p)
-        const state = getUsageRosterRowState(p, hasAnyWindow, t, statusBarUsageMode)
-        const showSignInAction =
-          actionsAvailable && state.kind === 'sign-in' && canSignIn(p.provider)
-        const noteId = state.note ? `${panelId}-note-${p.provider}` : undefined
-        const providerRefreshing = isProviderRefreshing?.(p.provider) ?? false
-        const showRowRefresh =
-          actionsAvailable &&
-          !showSignInAction &&
-          Boolean(onRefreshProvider) &&
-          needsUsageRefresh(reading, now)
-        const buildRow = (action?: React.ReactNode): React.ReactNode => (
-          <UsageRow
-            noteId={noteId}
-            p={p}
-            state={state}
-            showSignInAction={showSignInAction}
-            now={now}
-            mode={statusBarUsageMode}
-            onRefresh={showRowRefresh ? () => onRefreshProvider?.(p.provider) : undefined}
-            isRefreshing={providerRefreshing}
-            action={action}
-          />
-        )
-        const rowNode = buildRow()
-        if (showSignInAction) {
+      {/* Outside the busy body, which may hold back what it contains. */}
+      <span role="status" className="sr-only">
+        {loading.isLoading
+          ? t('auto.components.status.bar.UsageRosterPanel.loadingUsage', 'Loading usage…')
+          : null}
+      </span>
+      <div
+        ref={bodyRef}
+        data-usage-roster-body=""
+        aria-busy={loading.isLoading}
+        className="overflow-hidden [interpolate-size:allow-keywords]"
+      >
+        {sorted.map((p) => {
+          // Why: actions follow the raw reading; a passed reset changes only the numbers drawn.
+          const reading = providers.find(({ provider }) => provider === p.provider) ?? p
+          const hasAnyWindow = hasUsageData(p)
+          const state = getUsageRosterRowState(p, hasAnyWindow, t, statusBarUsageMode)
+          const showSignInAction =
+            actionsAvailable && state.kind === 'sign-in' && canSignIn(p.provider)
+          const noteId = state.note ? `${panelId}-note-${p.provider}` : undefined
+          const providerRefreshing = isProviderRefreshing?.(p.provider) ?? false
+          const showRowRefresh =
+            actionsAvailable &&
+            !showSignInAction &&
+            Boolean(onRefreshProvider) &&
+            needsUsageRefresh(reading, now)
+          const buildRow = (action?: React.ReactNode): React.ReactNode => (
+            <UsageRow
+              noteId={noteId}
+              p={p}
+              state={state}
+              showSignInAction={showSignInAction}
+              now={now}
+              mode={statusBarUsageMode}
+              onRefresh={showRowRefresh ? () => onRefreshProvider?.(p.provider) : undefined}
+              isRefreshing={providerRefreshing}
+              action={action}
+            />
+          )
+          const rowNode = buildRow()
+          if (showSignInAction) {
+            return (
+              <DropdownMenuItem
+                key={p.provider}
+                onSelect={() => onSignIn(p.provider)}
+                className="w-full cursor-pointer rounded-none px-4 py-2.5"
+              >
+                {rowNode}
+              </DropdownMenuItem>
+            )
+          }
+          const custom = actionsAvailable ? renderRow?.(reading, rowNode, buildRow) : null
+          if (custom) {
+            return (
+              <UsageProviderRefreshContext.Provider key={p.provider} value={refreshContext}>
+                {custom}
+              </UsageProviderRefreshContext.Provider>
+            )
+          }
           return (
             <DropdownMenuItem
               key={p.provider}
-              onSelect={() => onSignIn(p.provider)}
+              aria-describedby={noteId}
+              disabled={!actionsAvailable}
+              onSelect={() => onOpenProvider(p.provider)}
               className="w-full cursor-pointer rounded-none px-4 py-2.5"
             >
               {rowNode}
             </DropdownMenuItem>
           )
-        }
-        const custom = actionsAvailable ? renderRow?.(reading, rowNode, buildRow) : null
-        if (custom) {
-          return (
-            <UsageProviderRefreshContext.Provider key={p.provider} value={refreshContext}>
-              {custom}
-            </UsageProviderRefreshContext.Provider>
-          )
-        }
-        return (
-          <DropdownMenuItem
-            key={p.provider}
-            aria-describedby={noteId}
-            disabled={!actionsAvailable}
-            onSelect={() => onOpenProvider(p.provider)}
-            className="w-full cursor-pointer rounded-none px-4 py-2.5"
-          >
-            {rowNode}
-          </DropdownMenuItem>
-        )
-      })}
+        })}
+        <UsageRosterRest
+          isLoading={loading.isLoading}
+          isEmpty={sorted.length === 0}
+          rows={waitingRows}
+          mode={statusBarUsageMode}
+        />
+      </div>
       <div className="border-t border-border/70" />
       <DropdownMenuItem
         disabled={!actionsAvailable}

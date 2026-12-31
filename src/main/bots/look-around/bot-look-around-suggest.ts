@@ -15,7 +15,7 @@ export async function suggestFromLook(
   sessionId: string,
   input: SuggestInput
 ): Promise<SuggestOutcome> {
-  const store = runtime.lookAround
+  const store = runtime.parts.bots.lookAround
   if (!store.botOfLook(sessionId)) {
     return { ok: false, refusal: SUGGEST_REFUSALS.notALook }
   }

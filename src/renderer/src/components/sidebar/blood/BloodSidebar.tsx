@@ -7,6 +7,7 @@ import {
   useUnifiedThreads,
   type UnifiedThreadActions
 } from '../threads/unified/unified-threads-store'
+import { CustomSnoozeDialogHost } from '../threads/snooze/CustomSnoozeDialog'
 import { useThreadListShortcuts } from '../threads/unified/use-thread-list-shortcuts'
 import { isInAnswerCard } from '@/components/bots/answer-card/answer-card'
 import { BloodBellMark } from './BloodBellMark'
@@ -357,6 +358,7 @@ function Blood({
         isHeld={() => cards.current?.holds() ?? false}
       />
       <BloodDialogs projects={projects} />
+      <CustomSnoozeDialogHost />
       {menu ? (
         <BloodMenu
           key={`${menu.kind}:${menu.x}:${menu.y}`}

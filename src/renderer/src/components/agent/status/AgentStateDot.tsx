@@ -138,7 +138,10 @@ export const AgentStateDot = React.memo(function AgentStateDot({
         className={cn('inline-flex shrink-0 items-center justify-center', box, className)}
         aria-label={stateLabel}
       >
-        <CircleStop className={cn('text-muted-foreground/75', icon)} aria-hidden="true" />
+        <CircleStop
+          className={cn('text-muted-foreground/75', size === 'lg' && '[&_rect]:fill-current', icon)}
+          aria-hidden="true"
+        />
       </span>
     )
   } else if (state === 'unverifiable' || state === 'unconfirmed') {

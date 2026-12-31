@@ -10,7 +10,7 @@ import { BOTS_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/grou
 import { useAllAgentPaneThreads } from '../../activity/threads/use-agent-pane-threads'
 import { SidebarSectionSplit } from '../SidebarBotsSplit'
 import { SidebarSectionHeader } from '../SidebarSectionHeader'
-import { sidebarThreads } from './sidebar-threads'
+import { sidebarThreads, workerThread } from './sidebar-threads'
 import { NewThreadButton, ThreadDestinationPicker } from './ThreadDestinationPicker'
 import { ThreadDisplayMenu } from './ThreadDisplayMenu'
 import { useThreadHistory } from './thread-history'
@@ -19,7 +19,6 @@ import { ThreadRow } from './ThreadRow'
 import { useBotWorkspaceCheck } from './use-bot-workspace-check'
 import { useDeleteThread } from './use-delete-thread'
 import { useFrontThreadKeys } from './use-front-thread-keys'
-import { useKeptWorkspace } from './use-kept-workspace'
 import { useThreadMoveFocus } from './use-thread-move-focus'
 import { useThreadOpening } from './use-thread-opening'
 
@@ -59,21 +58,13 @@ export default function SidebarThreads({
       ),
     [allThreads, storeData, names, t, isBotWorkspace]
   )
-  const history = useThreadHistory(live, storeData, isBotWorkspace, allThreads)
-  const isKept = useKeptWorkspace()
-  const { closed } = history
-  const threads = useMemo(() => history.threads.filter(isKept), [history.threads, isKept])
-  const doneThreads = useMemo(
-    () => history.doneThreads.filter(isKept),
-    [history.doneThreads, isKept]
+  const orchestration = storeData.runtimeAgentOrchestrationByPaneKey
+  const workers = useMemo(
+    () => allThreads.filter((thread) => workerThread(thread, orchestration)),
+    [allThreads, orchestration]
   )
-  const keptClosed = useMemo(
-    () => ({
-      threads: closed.threads.filter(isKept),
-      doneThreads: closed.doneThreads.filter(isKept)
-    }),
-    [closed.threads, closed.doneThreads, isKept]
-  )
+  const history = useThreadHistory(live, storeData, isBotWorkspace, workers)
+  const { threads, doneThreads } = history
   const { listRef, restoreFocusAfterMove } = useThreadMoveFocus(threads, doneThreads)
   const toggleFold = useCallback(() => appStoreActions.toggleCollapsedGroup(FOLD_KEY), [])
   const { busy, launch, open, cancelReopen } = useThreadOpening({
@@ -140,7 +131,7 @@ export default function SidebarThreads({
       {!folded && history.ready && (
         <ThreadList
           listRef={listRef}
-          closed={keptClosed}
+          closed={history.closed}
           threads={threads}
           doneThreads={doneThreads}
           selectedKey={selectedKey}
@@ -159,9 +150,7 @@ export default function SidebarThreads({
                 selected={selectedKey === thread.paneKey}
                 done={Boolean(record?.done || record?.archived)}
                 editable={editable}
-                canToggle={
-                  editable && !record?.pendingClose && thread.paneKey !== `launch-${thread.tab.id}`
-                }
+                canToggle={editable && !record?.pendingClose}
                 deleteDisabled={!!deleting}
                 open={open}
                 setDone={setDone}

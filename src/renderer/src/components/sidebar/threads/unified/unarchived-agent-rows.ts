@@ -1,12 +1,37 @@
 import { useMemo } from 'react'
+import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { DashboardAgentRow } from '@/lib/agent-status/presentation/dashboard-agent-row'
-import { useUnifiedThreads } from './unified-threads-store'
+import {
+  archivedForWorktree,
+  subscribeArchivedPanes,
+  useUnifiedThreads
+} from './unified-threads-store'
+
+const NONE: ReadonlySet<string> = new Set()
+
+export function useArchivedPanes(worktreeId: string): ReadonlySet<string> {
+  const unified = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalUnifiedSidebar === true
+  )
+  const archived = useAppViewExternalStore(subscribeArchivedPanes, () =>
+    archivedForWorktree(useUnifiedThreads.getState(), worktreeId)
+  )
+  return unified ? archived : NONE
+}
 
 /** The same array while nothing in it is archived. */
-export function useUnarchivedAgentKeys(keys: readonly string[]): readonly string[] {
-  const archived = useUnifiedThreads((state) => state.archivedPanes)
+export function useUnarchivedAgentKeys(
+  worktreeId: string,
+  keys: readonly string[]
+): readonly string[] {
+  const archived = useArchivedPanes(worktreeId)
   return useMemo(
-    () => (keys.some((key) => archived.has(key)) ? keys.filter((key) => !archived.has(key)) : keys),
+    () =>
+      archived.size > 0 && keys.some((key) => archived.has(key))
+        ? keys.filter((key) => !archived.has(key))
+        : keys,
     [archived, keys]
   )
 }
@@ -32,7 +57,10 @@ export function withoutArchivedRows(
   })
 }
 
-export function useUnarchivedAgentRows(rows: DashboardAgentRow[]): DashboardAgentRow[] {
-  const archived = useUnifiedThreads((state) => state.archivedPanes)
+export function useUnarchivedAgentRows(
+  worktreeId: string,
+  rows: DashboardAgentRow[]
+): DashboardAgentRow[] {
+  const archived = useArchivedPanes(worktreeId)
   return useMemo(() => withoutArchivedRows(rows, archived), [archived, rows])
 }

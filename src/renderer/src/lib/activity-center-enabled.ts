@@ -5,7 +5,7 @@ import type { AppState } from '@/store/types'
  * requires both the experimental Activity Center and experimental App rail settings.
  */
 export function selectActivityInboxEnabled(
-  state: Pick<AppState, 'settings' | 'appRailIntroStage'>
+  state: Pick<AppState, 'settings'> & Partial<Pick<AppState, 'appRailIntroStage'>>
 ): boolean {
   // The intro previews the rail and its inbox together.
   if (state.appRailIntroStage === 'preview') {
@@ -15,4 +15,9 @@ export function selectActivityInboxEnabled(
     state.settings?.experimentalActivityCenter === true &&
     state.settings?.experimentalAppRail === true
   )
+}
+
+/** Whether the sidebar shows the Activity/Agents body. Bloom keeps it in the Unified sidebar too. */
+export function selectSidebarShowingAgents(state: Pick<AppState, 'sidebarBody'>): boolean {
+  return state.sidebarBody === 'agents'
 }

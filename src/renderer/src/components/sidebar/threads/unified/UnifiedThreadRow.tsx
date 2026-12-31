@@ -1,114 +1,181 @@
-import { useState } from 'react'
-import { RepoMark } from '@/components/repo/RepoMark'
+import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
+import { useCallback, useMemo, useState } from 'react'
 import { cn } from '@/lib/class-names'
-import { useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import { useShallow } from '@/store/shallow'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
+import { SnoozeWakeTime } from '../snooze/SnoozeWakeTime'
 import type { SidebarThread } from '../thread-record'
 import { OpenThreadMenuItems } from './OpenThreadMenuItems'
-import { RowDoneButton } from './RowDoneButton'
-import { isThreadRunning } from './thread-archive-rule'
+import { RowHoverControls } from './RowHoverControls'
+import { useThreadRunning } from './use-thread-running'
+import { placeholderTabId } from './thread-archive-rule'
+import { threadCornerMark, type ThreadMark } from './thread-mark'
 import { useThreadRowFacts } from './thread-row-facts'
 import { threadRowPlaces } from './thread-row-places'
+import { ThreadRowControls } from './ThreadRowControls'
 import { ThreadRowFrame } from './ThreadRowFrame'
 import { ThreadRowLines } from './ThreadRowLines'
 import { ThreadHoverCard } from './ThreadHoverCard'
+import type { ThreadWslMark } from './ThreadWslMarks'
 import { ThreadRowMarks } from './ThreadRowMarks'
 import { ThreadMarkState } from './ThreadRowState'
+import { ThreadMarkSwap } from './ThreadMarkSwap'
 import { ThreadRowTime } from './ThreadRowTime'
 import { UnifiedThreadMenu } from './UnifiedThreadMenu'
-import { useUnifiedThreads, type UnifiedThreadActions } from './unified-threads-store'
+import {
+  currentThread,
+  inWorkspaceOf,
+  subscribeThreadRow,
+  useUnifiedThreads,
+  type UnifiedThreads,
+  type UnifiedThreadActions
+} from './unified-threads-store'
+
+/** Busy, or read with nothing new: only what is news or wants an answer stands out. */
+const isSettled = (mark: ThreadMark | undefined): boolean =>
+  !mark || mark === 'working' || mark === 'monitoring' || mark === 'interrupted'
+
+function rowMark(
+  thread: SidebarThread,
+  mark: ThreadMark | undefined,
+  showsStatus: boolean
+): ThreadMark | undefined {
+  if (!showsStatus) {
+    return undefined
+  }
+  return mark === 'woke' ? mark : threadCornerMark(thread, mark)
+}
+
+function snoozeMenuState(thread: SidebarThread, snoozed: boolean, snoozable: boolean) {
+  if (thread.plainTerminal) {
+    return undefined
+  }
+  return snoozed ? 'snoozed' : snoozable ? 'available' : 'unavailable'
+}
 
 /** One thread in the thread list. */
 export function UnifiedThreadRow({
-  thread,
+  thread: listed,
   archived,
+  snoozed,
   namesHomeHosts,
   actions,
   selected,
   revealed,
+  wslMark = null,
   view
 }: {
   thread: SidebarThread
   archived: boolean
+  snoozed: boolean
   namesHomeHosts: boolean
   actions: UnifiedThreadActions
   selected: boolean
   revealed: boolean
+  wslMark?: ThreadWslMark | null
   view: UnifiedSidebarView
 }): React.JSX.Element {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const recorded = useUnifiedThreads((state) => state.threadPanes.has(thread.paneKey))
-  const running = useAppStoreKeyWhen(
-    recorded,
-    'agentStatusByPaneKey',
-    (status) => isThreadRunning(status.projection, thread.paneKey),
-    false
+  const [contextOpen, setContextOpen] = useState(false)
+  const [snoozeOpen, setSnoozeOpen] = useState(false)
+  const menuOpen = contextOpen || snoozeOpen
+  const selectRow = useShallow((state: UnifiedThreads) => {
+    const record = state.records.get(listed.paneKey)
+    return {
+      thread: archived ? state.present(listed) : currentThread(state, listed),
+      projection: state.projection,
+      pane: state.threadPanes.get(listed.paneKey),
+      unbound: !!placeholderTabId(listed.paneKey) || (record?.tabOnly && !record.boundPane),
+      snoozedUntil: record?.snoozedUntil,
+      woke: record?.wokeAt !== undefined
+    }
+  })
+  const paneKey = listed.paneKey
+  const subscribe = useCallback(
+    (notify: () => void) => subscribeThreadRow(paneKey, notify),
+    [paneKey]
   )
-  const facts = useThreadRowFacts(thread, archived, namesHomeHosts)
-  const isThread = archived || recorded || thread.saved !== undefined
-  const archivable = isThread && !running
-  const detailed = view.threadRows === 'detailed'
-  // Busy, or read with nothing new: only what is news or wants an answer stands out.
-  const settled = !facts.mark || facts.mark === 'working' || facts.mark === 'monitoring'
-  const namesProject = archived || view.threadGroupBy === 'none'
-  const state =
-    view.status && facts.mark ? (
-      <ThreadMarkState mark={facts.mark} worded={detailed} />
-    ) : view.timestamp ? (
-      <ThreadRowTime at={thread.latestTimestamp} layout={detailed ? 'corner' : 'compact'} />
-    ) : null
+  const { thread, projection, pane, unbound, snoozedUntil, woke } = useAppViewExternalStore(
+    subscribe,
+    () => selectRow(useUnifiedThreads.getState())
+  )
+  const running = useThreadRunning(
+    pane === 'open' && !archived ? projection : null,
+    paneKey,
+    thread.worktree.id
+  )
+  // It opens through its tab's own host, wherever it is listed.
+  const shown = useMemo(() => inWorkspaceOf(thread, listed), [thread, listed])
+  const facts = useThreadRowFacts(
+    shown,
+    archived,
+    namesHomeHosts,
+    snoozed ? 'snoozed' : woke ? 'woke' : undefined
+  )
+  const isThread = archived || pane !== undefined || thread.saved !== undefined
+  const hasMenu = isThread || !!thread.waitingWorkers
+  const closing = pane === 'closing' || !!thread.saved?.pendingClose
+  const busy = !archived && (running || pane === 'waiting' || !!thread.waitingWorkers)
+  const snoozable = isThread && !closing && !thread.plainTerminal && !unbound
+  const quiet = !selected && !menuOpen && !thread.unread
+  const receded = quiet && (isSettled(facts.mark) || thread.saved || archived || snoozed)
+  const recedingBusy =
+    quiet && !archived && (facts.mark === 'working' || facts.mark === 'monitoring')
+  const namesProject = archived || snoozed || view.threadGroupBy !== 'repo'
+  const mark = archived || snoozed ? undefined : rowMark(thread, facts.mark, view.status)
+  // Without statuses, unread is the only mark, and it does not stand in for the time.
+  const state = (
+    <ThreadMarkSwap mark={mark}>
+      {snoozed && snoozedUntil !== undefined ? (
+        <SnoozeWakeTime until={snoozedUntil} />
+      ) : view.timestamp && !(mark && view.status) ? (
+        <ThreadRowTime at={thread.latestTimestamp} layout="corner" />
+      ) : null}
+      {mark ? <ThreadMarkState mark={mark} /> : null}
+    </ThreadMarkSwap>
+  )
   const row = (
     <div
       className={cn(
-        detailed ? 'pb-1' : 'pb-0.5',
-        // Under a heading, the card starts at its icon's left edge.
-        detailed && view.threadGroupBy !== 'none' && 'pl-2.5'
+        'pb-1',
+        // Under a heading, the card starts at its icon's left edge; Snoozed and Done have none, so the words align.
+        archived || snoozed ? 'pl-0.5' : view.threadGroupBy !== 'none' && 'pl-2.5'
       )}
     >
       <ThreadRowFrame
-        layout={detailed ? 'detailed' : 'compact'}
+        layout="detailed"
         label={facts.label}
         selected={selected}
         revealed={revealed}
+        dimmed={recedingBusy}
+        lit={menuOpen}
         onOpen={() => actions.open(thread)}
-        lead={
-          detailed ? undefined : namesProject && thread.repo ? (
-            <RepoMark repo={thread.repo} />
-          ) : null
-        }
       >
         <ThreadRowLines
-          detailed={detailed}
           title={facts.title}
           titleClassName={cn(
-            // Colour alone: a change of weight would wrap the title anew. The mix never reads fainter than muted text.
-            settled &&
-              !selected &&
-              'text-[color-mix(in_srgb,var(--foreground)_25%,var(--muted-foreground))]',
-            (thread.saved || archived) && 'text-muted-foreground',
-            thread.unread && 'text-foreground'
+            // Colour alone: a change of weight would wrap the title anew; hover and focus match selection.
+            receded &&
+              'text-foreground/85 can-hover:group-hover/compact-agent-row:text-foreground group-has-[:focus-visible]/compact-agent-row:text-foreground group-data-[state=open]/thread-hover:text-foreground'
           )}
-          {...(detailed ? threadRowPlaces({ ...facts, thread, namesProject, view }) : null)}
-          marks={<ThreadRowMarks thread={thread} view={view} />}
+          {...threadRowPlaces({ ...facts, thread: shown, namesProject, view })}
+          marks={<ThreadRowMarks thread={shown} wslMark={wslMark} view={view} />}
           corner={
-            <span
-              className={cn(
-                'flex h-5 min-w-0 items-center',
-                // Keeps the agents of one-line rows in a column.
-                !detailed && 'min-w-6 justify-end',
-                // As wide as the checkmark that always shows on the other rows where nothing hovers.
-                !(archivable || archived) && '[@media(hover:none)]:pr-5.75'
-              )}
-            >
-              {archivable || archived ? (
-                <RowDoneButton
-                  archived={archived}
-                  onArchive={() =>
-                    archived ? actions.restore(thread.paneKey) : actions.archive(thread.paneKey)
-                  }
-                  time={state}
-                  besideTime
-                />
+            <span className="flex h-5 min-w-0 items-center">
+              {hasMenu && !closing ? (
+                <RowHoverControls time={state} hoverOnly held={snoozeOpen}>
+                  <ThreadRowControls
+                    thread={thread}
+                    title={facts.title}
+                    archived={archived}
+                    snoozed={snoozed}
+                    snoozable={snoozable}
+                    running={busy}
+                    woke={mark === 'woke'}
+                    actions={actions}
+                    snoozeOpen={snoozeOpen}
+                    onSnoozeOpenChange={setSnoozeOpen}
+                  />
+                </RowHoverControls>
               ) : (
                 state
               )}
@@ -119,21 +186,18 @@ export function UnifiedThreadRow({
     </div>
   )
   return (
-    <ThreadHoverCard thread={thread} facts={facts} suppressed={menuOpen}>
+    <ThreadHoverCard thread={shown} facts={facts} suppressed={menuOpen}>
       {/* Around the menu, so a right-click in the card does not open the row's. */}
-      <div>
-        {isThread ? (
+      <div data-thread-hover-trigger="" className="group/thread-hover">
+        {hasMenu ? (
           <UnifiedThreadMenu
             thread={thread}
             actions={actions}
             archived={archived}
-            archivable={archivable}
-            onOpenChange={setMenuOpen}
-            openThreadItems={
-              thread.saved
-                ? undefined
-                : (close) => <OpenThreadMenuItems thread={thread} onClose={close} />
-            }
+            doneDisabled={closing ? 'closing' : busy ? 'running' : undefined}
+            snooze={snoozeMenuState(thread, snoozed, snoozable)}
+            onOpenChange={setContextOpen}
+            openThreadItems={thread.saved ? undefined : <OpenThreadMenuItems thread={thread} />}
           >
             {row}
           </UnifiedThreadMenu>
