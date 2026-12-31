@@ -56,7 +56,7 @@ export type StructuredAgentLaunchSources = {
   /** How a session may only read (a bot's look-around or tidy-up); absent or null: it isn't. */
   readOnlySession?: (sessionId: string) => ReadOnlySessionMode | null
   /** Saves a look-around run's suggestion; it refuses any other session. */
-  suggestFromLook?: (sessionId: string, input: SuggestInput) => SuggestOutcome
+  suggestFromLook?: (sessionId: string, input: SuggestInput) => Promise<SuggestOutcome>
   /** Work every launch of this session waits for, read-only ones too; a rejection stops the launch. */
   prepareLaunch?: (record: AgentSessionRecord, launchDirectory: string) => Promise<void>
   /** The MCP servers Orca adds to the session: a bot's own, and the host's list; absent adds none. */
@@ -110,7 +110,7 @@ export type StructuredAgentLaunchBasis = Pick<
   /** The session may only read: the agent's part adds its own enforcement of this mode. */
   readOnly: ReadOnlySessionMode | null
   /** Set only for a look-around run: saves its suggestion without a shell. */
-  suggest?: (input: SuggestInput) => SuggestOutcome
+  suggest?: (input: SuggestInput) => Promise<SuggestOutcome>
   /** The run needs no tools (`toolFreeSession`): it gets no skills either, and a part that can't
    *  turn tools off refuses every request and stops the run at its first tool call. */
   toolFree: boolean

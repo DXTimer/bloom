@@ -21,7 +21,12 @@ export const BotSuggestion = lazyZodSchema(() =>
       .trim()
       .max(2048)
       .refine((value) => /^https?:\/\//i.test(value), 'The link must be an http(s) URL')
-      .optional()
+      .optional(),
+    /** What it is about; see `SuggestInput`. */
+    item: z.coerce.number().int().positive().optional(),
+    worker: z.string().trim().min(1).max(200).optional(),
+    workspace: z.string().trim().min(1).max(2048).optional(),
+    automation: z.string().trim().min(1).max(200).optional()
   })
 )
 
