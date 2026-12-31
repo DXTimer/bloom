@@ -18,7 +18,7 @@ place() {
       --dev) apart=1 root=$HOME/Applications/BloomDev id=blood.bloom.dev name="Bloom Dev" old="Bloom Dev" scheme=bloom-dev port=6759 icon=icon-dev.icns ;;
       --test)
         case ${2:-} in /*) ;; *) echo "--test needs a full path to a folder of its own." >&2; exit 1 ;; esac
-        test=1 root=$(real_path "$2") id=blood.orca.test name="Bloom Test" old="Orca Blood Test" scheme=orca-blood-test
+        test=1 root=$(real_path "$2") id=blood.orca.test name="Bloom Test" old="Orca Blood Test" scheme=orca-blood-test icon=icon-test.icns
         [ -n "$root" ] || { echo "Choose a folder of its own." >&2; exit 1; }
         shift ;;
       *) echo "Not known here: $1" >&2; exit 1 ;;

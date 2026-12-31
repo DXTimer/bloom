@@ -125,7 +125,7 @@ export function AppIconSelector({ value, onChange }: AppIconSelectorProps): Reac
     ? [...BUILT_IN_APP_ICON_IDS, CUSTOM_APP_ICON_ID]
     : BUILT_IN_APP_ICON_IDS
   const normalized = normalizeAppIconId(value)
-  // Main falls back to Classic when the imported file is gone, so the preview does too.
+  // Main falls back to Bloom's icon when the imported file is gone, so the preview does too.
   const builtInSelection = normalized === CUSTOM_APP_ICON_ID ? DEFAULT_APP_ICON_ID : normalized
   const showsCustom = normalized === CUSTOM_APP_ICON_ID && customPreviewUrl !== null
   const selected = showsCustom ? CUSTOM_APP_ICON_ID : builtInSelection
