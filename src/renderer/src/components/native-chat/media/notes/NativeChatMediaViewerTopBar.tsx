@@ -1,11 +1,9 @@
 import { VideoTabSendMenu, type VideoTabSendProps } from './video/VideoTabSendMenu'
-import { ArrowLeft, Check, X } from 'lucide-react'
+import { ArrowLeft, Check } from 'lucide-react'
 import { toast } from 'sonner'
-import { hasCustomTitleBar, hasMacTrafficLights } from '@/app-shell/chrome/app-window-chrome'
-import { cn } from '@/lib/class-names'
+import { MediaViewerTop } from '@/components/editor/document-images/MediaViewerControls'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { CopyTextButton } from '@/components/clipboard/CopyTextButton'
 import { nativeChatNotesText } from './native-chat-media-notes'
 import { nativeChatNotesWithUnadded } from './native-chat-notes-copy'
@@ -29,8 +27,6 @@ export function NativeChatMediaViewerTopBar({
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const isFullScreen = useAppStoreKey('isFullScreen')
-  const reserveMacTrafficLights = hasMacTrafficLights && !isFullScreen
   const hasChanges = editor.hasUnadded || editor.notes.length > 0
   const closeLabel =
     !videoContext && hasChanges
@@ -38,14 +34,27 @@ export function NativeChatMediaViewerTopBar({
       : t('components.native-chat.notes.close', 'Close')
 
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute inset-x-0 top-0 z-20 flex h-11 items-center gap-2 pr-3',
-        reserveMacTrafficLights ? 'pl-0' : 'pl-4'
-      )}
+    <MediaViewerTop
+      closeLabel={closeLabel}
+      onClose={onClose}
+      close={
+        videoContext === 'chat' ? (
+          <Button
+            type="button"
+            className="pointer-events-auto"
+            variant={hasChanges ? 'default' : 'media-tool'}
+            size="sm"
+            disabled={editor.locked}
+            onClick={onClose}
+          >
+            {hasChanges ? <Check /> : <ArrowLeft />}
+            {hasChanges
+              ? t('components.native-chat.notes.saveAndReturn', 'Save & return to chat')
+              : t('components.native-chat.notes.backToChat', 'Back to chat')}
+          </Button>
+        ) : undefined
+      }
     >
-      {reserveMacTrafficLights ? <div className="titlebar-traffic-light-pad" aria-hidden /> : null}
-      <div className="flex-1" />
       {retryImage ? (
         <div
           role="status"
@@ -83,34 +92,6 @@ export function NativeChatMediaViewerTopBar({
       {videoTab && sendNotes?.length ? (
         <VideoTabSendMenu videoTab={videoTab} notes={sendNotes} onClose={onClose} />
       ) : null}
-      {videoContext === 'chat' ? (
-        <Button
-          type="button"
-          className="pointer-events-auto"
-          variant={hasChanges ? 'default' : 'media-tool'}
-          size="sm"
-          disabled={editor.locked}
-          onClick={onClose}
-        >
-          {hasChanges ? <Check /> : <ArrowLeft />}
-          {hasChanges
-            ? t('components.native-chat.notes.saveAndReturn', 'Save & return to chat')
-            : t('components.native-chat.notes.backToChat', 'Back to chat')}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          className="pointer-events-auto"
-          onClick={onClose}
-          aria-label={closeLabel}
-          title={closeLabel}
-          variant="media-tool"
-          size="icon-sm"
-        >
-          <X className="size-3.5" />
-        </Button>
-      )}
-      {hasCustomTitleBar ? <div className="window-controls-titlebar-spacer" aria-hidden /> : null}
-    </div>
+    </MediaViewerTop>
   )
 }

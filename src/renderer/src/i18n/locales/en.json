@@ -20550,9 +20550,6 @@
           "title": "Diagram"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "Zoom out",
-          "zoomIn": "Zoom in",
-          "fit": "Fit to screen",
           "close": "Close",
           "copiedPng": "Copied as PNG",
           "copyPngFailed": "Could not copy image",
@@ -26126,7 +26123,6 @@
         "speed": "Playback speed {{speed}}×",
         "noLength": "Notes need a video with a known length.",
         "videoControls": "Video controls",
-        "zoomWhileAnnotating": "Notes go on the whole frame",
         "seekValue": "{{time}} of {{duration}}",
         "movedToFrame": "Showing the frame at {{time}}.",
         "captureUnreadable": "Can’t read the video at this time.",

@@ -297,9 +297,8 @@ export function useNativeChatVideoAnnotatingStill(
   panZoom: PanZoomViewport
   /** Wheel and pinch reach the viewport only while zoom is on. */
   onWheelCapture: ((event: React.WheelEvent) => void) | undefined
-  zoomLockedReason: string | null
+  zoomLocked: boolean
 } {
-  const t = useTranslate()
   const { fit } = panZoom
   const { pause } = player
   useEffect(() => {
@@ -312,10 +311,7 @@ export function useNativeChatVideoAnnotatingStill(
     ? {
         panZoom: nativeChatFitOnlyPanZoom(panZoom),
         onWheelCapture: (event) => event.stopPropagation(),
-        zoomLockedReason: t(
-          'components.native-chat.notes.zoomWhileAnnotating',
-          'Notes go on the whole frame'
-        )
+        zoomLocked: true
       }
-    : { panZoom, onWheelCapture: undefined, zoomLockedReason: null }
+    : { panZoom, onWheelCapture: undefined, zoomLocked: false }
 }

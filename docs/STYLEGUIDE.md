@@ -98,6 +98,8 @@ A picture opens large in the picture viewer, wherever it stands: the pointer is 
 
 A picture's name stands under it, centred above the buttons, in `text-xs` and the muted colour (`MediaViewerName`): shortened in the middle, whole on hover, and never at the top.
 
+Every picture viewer is built from `MediaViewerTop` and `MediaViewerDock`: the soft backdrop, a round Close at the top right, one bar under the name, one zoom button that says Fit or the percentage, quiet icons with their name and key in the tooltip, and coral only for Done. A button that does nothing for a picture is not there.
+
 ## Deep dives
 
 Read only when the task touches the topic:

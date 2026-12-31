@@ -3,7 +3,7 @@ import type { PanZoomViewport } from '@/components/editor/viewer-viewport/use-pa
 import {
   MEDIA_VIEWER_FIT_PADDING,
   MEDIA_VIEWER_PAN_INSETS
-} from './native-chat-media-viewer-insets'
+} from '@/components/editor/document-images/media-viewer-layout'
 
 /** A picture smaller than this is enlarged to about 256px; one whose fitted short side is under
  *  72px (a very long page) starts at a readable size, from its top or left. */

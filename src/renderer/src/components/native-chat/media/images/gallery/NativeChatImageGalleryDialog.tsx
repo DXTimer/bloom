@@ -1,11 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
-import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
-import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip'
-import { ImagePreviewTooltipContent } from '@/components/ui/ImagePreviewTooltipContent'
+import {
+  MediaViewerAnnotateButton,
+  MediaViewerPosition
+} from '@/components/editor/document-images/MediaViewerControls'
 import { PanZoomImageDialog } from '@/components/editor/document-images/PanZoomImageDialog'
 import { holdLocalImageUrl } from '@/components/editor/document-images/local-image-cache-pinning'
 import {
@@ -233,7 +233,6 @@ export function NativeChatImageGalleryDialog({
       onClose('handoff')
     })
   }
-  const annotateLabel = t('components.native-chat.notes.annotate', 'Annotate')
 
   return (
     <PanZoomImageDialog
@@ -294,16 +293,12 @@ export function NativeChatImageGalleryDialog({
         onCloseAutoFocus(event)
       }}
       stepStatus={
-        <span
-          aria-hidden
-          title={help}
-          className="px-1.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums"
-        >
+        <MediaViewerPosition aria-hidden title={help}>
           {position}
           <span className="max-[420px]:hidden"> </span>/
           <span className="max-[420px]:hidden"> </span>
           {count}
-        </span>
+        </MediaViewerPosition>
       }
       liveContent={
         <>
@@ -324,41 +319,13 @@ export function NativeChatImageGalleryDialog({
         </>
       }
       leadingToolbarActions={
-        annotate ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="media-note"
-                size="sm-toolbar-responsive"
-                aria-label={annotateLabel}
-                aria-keyshortcuts="C"
-                onClick={startAnnotating}
-              >
-                <MessageSquare aria-hidden className="size-3.5" />
-                <span className="max-[601px]:hidden">{annotateLabel}</span>
-                <ShortcutKeyCombo
-                  className="max-[601px]:hidden"
-                  size="compact"
-                  keys={['C']}
-                  onFill
-                />
-              </Button>
-            </TooltipTrigger>
-            <ImagePreviewTooltipContent side="bottom" sideOffset={4} className="min-[601px]:hidden">
-              <span className="flex items-center gap-2">
-                {annotateLabel}
-                <ShortcutKeyCombo size="compact" keys={['C']} />
-              </span>
-            </ImagePreviewTooltipContent>
-          </Tooltip>
-        ) : null
+        annotate ? <MediaViewerAnnotateButton onClick={startAnnotating} /> : null
       }
       toolbarActions={
         <>
-          {loadedOriginal ? (
+          {!failed ? (
             <NativeChatImageDownloadButton
-              src={loadedOriginal}
+              src={loadedOriginal ?? null}
               title={image.title}
               source={
                 image.source.kind === 'local'

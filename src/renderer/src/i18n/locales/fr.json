@@ -20224,9 +20224,6 @@
           "title": "Diagramme"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "Zoom arrière",
-          "zoomIn": "Zoom avant",
-          "fit": "Ajuster à l'écran",
           "close": "Fermer",
           "copyPng": "Copier en PNG",
           "previous": "Image précédente",
@@ -25716,7 +25713,6 @@
         "pause": "Pause",
         "noLength": "Les notes nécessitent une vidéo de durée connue.",
         "videoControls": "Commandes vidéo",
-        "zoomWhileAnnotating": "Les notes portent sur l’image entière",
         "seekValue": "{{time}} sur {{duration}}",
         "movedToFrame": "Image affichée à {{time}}.",
         "captureUnreadable": "Impossible de lire la vidéo à cet instant.",

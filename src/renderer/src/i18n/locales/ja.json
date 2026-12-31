@@ -19149,9 +19149,6 @@
           "title": "図"
         },
         "PanZoomImageDialog": {
-          "zoomOut": "ズームアウト",
-          "zoomIn": "ズームイン",
-          "fit": "画面に合わせる",
           "close": "閉じる",
           "copyPng": "PNG としてコピー",
           "copiedPng": "PNG としてコピーしました",
@@ -24649,7 +24646,6 @@
         "pause": "一時停止",
         "noLength": "メモを付けるには長さが分かる動画が必要です。",
         "videoControls": "動画コントロール",
-        "zoomWhileAnnotating": "メモはフレーム全体に付けます",
         "seekValue": "{{time}} / {{duration}}",
         "movedToFrame": "{{time}} のフレームを表示しています。",
         "captureUnreadable": "この時点の動画を読み込めません。",
