@@ -129,6 +129,16 @@ export function useBotSidebarList(
     poppedOutEntryKeys,
     { ignoreFilters: tabScoped, pinned: pinKeys }
   )
+  const outOfSight = useShallow((ids: ReadonlySet<string>) => ids)(
+    new Set([
+      ...(pins.folded ? pins.keys : []),
+      ...shownLayout.folders.flatMap(({ id, folded, keys }) =>
+        folded || (pins.folded && pinKeys.has(`folder:${id}`))
+          ? keys.filter((key) => !pinKeys.has(key))
+          : []
+      )
+    ])
+  )
   const underMain = useBehindMain(
     savedEntries,
     listed,
@@ -136,6 +146,7 @@ export function useBotSidebarList(
     openIds,
     foundId,
     poppedOutEntryKeys,
+    outOfSight,
     !tabScoped
   )
   const { shown: sorted, behind } = underMain

@@ -13,7 +13,7 @@ import {
   isSharedBotHost,
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import { getLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
+import { BOTS_GROUP_KEY, getLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { botGroupSessionIds, findBotGroupRoom, type BotGroup } from '#shared/bots/groups/bot-group'
 import {
@@ -78,6 +78,8 @@ export function useBehindMain(
   /** The one a search result shows, which stays as an open one does. */
   foundId: string | undefined,
   poppedOut: ReadonlySet<string>,
+  /** The rows in a folded folder or Pinned. */
+  outOfSight: ReadonlySet<string>,
   enabled: boolean
 ): Behind {
   const choices = useAppStoreKey('botSidebarView', (view) => view.mainBots)
@@ -111,10 +113,12 @@ export function useBehindMain(
     for (const [hostId, main] of mains) {
       const entry = byId.get(main)
       if (entry && live.includes(hostId) && !poppedOut.has(main)) {
-        // Folded itself, a bot shows nothing under it.
+        // Out of sight, nothing can stand under it; folded itself, a bot shows nothing there.
         const shut =
-          entry.kind === 'bot' &&
-          collapsed.has(getLineageGroupKey(folderWorkspaceKey(entry.home.id)))
+          collapsed.has(BOTS_GROUP_KEY) ||
+          outOfSight.has(main) ||
+          (entry.kind === 'bot' &&
+            collapsed.has(getLineageGroupKey(folderWorkspaceKey(entry.home.id))))
         folds.set(main, openHosts.includes(hostId) && !shut)
       }
     }
@@ -137,7 +141,8 @@ export function useBehindMain(
     openHosts,
     collapsed,
     live,
-    poppedOut
+    poppedOut,
+    outOfSight
   ])
 }
 
