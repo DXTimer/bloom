@@ -31199,6 +31199,7 @@
       "scrollDisplayEquation": "Desplazar ecuación en bloque"
     },
     "messageTime": {
+      "today": "Hoy {{time}}",
       "yesterday": "Ayer {{time}}"
     },
     "hiddenCharacters": {

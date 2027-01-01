@@ -30612,6 +30612,7 @@
       "scrollDisplayEquation": "数式ブロックをスクロール"
     },
     "messageTime": {
+      "today": "今日 {{time}}",
       "yesterday": "昨日 {{time}}"
     },
     "hiddenCharacters": {

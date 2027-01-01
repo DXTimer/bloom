@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { nativeChatArtifactKey } from '#shared/native-chat/artifacts/native-chat-artifact'
+import { getNativeChatMessageTimeFormatter } from '#shared/native-chat/transcript/messages/native-chat-message-time'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import type { ArtifactViewProps } from './ArtifactOne'
@@ -33,7 +34,12 @@ export function ArtifactGrid({ chat, artifacts, onShow }: ArtifactViewProps): Re
                   </span>
                   <span className="mt-1 flex items-baseline justify-between gap-2 text-xs">
                     <span className="truncate">{artifactTitle(artifact, t)}</span>
-                    <span className="shrink-0 text-muted-foreground tabular-nums">
+                    <span
+                      title={getNativeChatMessageTimeFormatter(locale).formatFull(
+                        new Date(artifact.at)
+                      )}
+                      className="shrink-0 text-muted-foreground tabular-nums"
+                    >
                       {clock(artifact.at)}
                     </span>
                   </span>

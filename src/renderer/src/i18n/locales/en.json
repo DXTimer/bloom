@@ -30898,6 +30898,7 @@
       "scrollDisplayEquation": "Scroll display equation"
     },
     "messageTime": {
+      "today": "Today {{time}}",
       "yesterday": "Yesterday {{time}}"
     },
     "hiddenCharacters": {

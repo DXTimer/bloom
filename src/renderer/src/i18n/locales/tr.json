@@ -30245,6 +30245,7 @@
       "scrollDisplayEquation": "Denklemi kaydır"
     },
     "messageTime": {
+      "today": "Bugün {{time}}",
       "yesterday": "Dün {{time}}"
     },
     "hiddenCharacters": {

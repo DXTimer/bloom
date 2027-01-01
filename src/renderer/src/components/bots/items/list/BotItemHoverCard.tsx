@@ -3,6 +3,7 @@
 import { useId, useMemo } from 'react'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { KEEPS_HEIGHT_ATTRIBUTE } from '@/components/ui/use-keeps-open-card-height'
+import { useNativeChatMessageTimeLabel } from '@/components/native-chat/messages/rows/NativeChatMessageTimestamp'
 import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -89,6 +90,7 @@ function LastComment({
   const t = useTranslate()
   const locale = useIntlLocale()
   const { comment, waits } = useBotItemLastComment(bot, item)
+  const fullTime = useNativeChatMessageTimeLabel(comment?.at)
   const said = typeof comment?.data.text === 'string' ? plainMessage(comment.data.text) : ''
   const words = said || (waits ? '' : (item.descriptionSnippet ?? ''))
   if (!words && !waits) {
@@ -102,7 +104,7 @@ function LastComment({
       className={cn('border-t border-border pt-2', waits && 'invisible min-h-13')}
     >
       {comment && said ? (
-        <p className="text-xs leading-4 text-muted-foreground">
+        <p title={fullTime ?? undefined} className="text-xs leading-4 text-muted-foreground">
           {[botItemActorName(comment, item, t, bot), formatUiShortTimeAgo(comment.at, locale, now)]
             .filter(Boolean)
             .join(' · ')}

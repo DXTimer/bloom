@@ -7,8 +7,12 @@ import {
   occurrenceKeyed,
   type NativeChatTask
 } from '#shared/native-chat/input/task-lists/native-chat-task-list'
-import { NativeChatMessageTimestamp } from '../messages/rows/NativeChatMessageTimestamp'
+import {
+  NativeChatMessageTimestamp,
+  useNativeChatCardTimeShapes
+} from '../messages/rows/NativeChatMessageTimestamp'
 import type { NativeChatStepState } from './native-chat-step-state'
+import type { NativeChatCardClock } from './native-chat-card-clock'
 import { NativeChatStepSpinner } from './NativeChatStepSpinner'
 
 export function nativeChatStepStateLabel(state: NativeChatStepState, t: Translate): string | null {
@@ -86,6 +90,7 @@ export function NativeChatTimelineStep({
   state,
   moving = false,
   timestamp,
+  clock,
   when,
   first = false,
   last = false,
@@ -97,6 +102,8 @@ export function NativeChatTimelineStep({
   /** Turns the mark of a running entry. */
   moving?: boolean
   timestamp?: number | null
+  /** Of the card this stands in; its rows draw apart, so each makes its column fit all their times. */
+  clock?: NativeChatCardClock
   /** Stands in the time's place. */
   when?: ReactNode
   first?: boolean
@@ -107,12 +114,16 @@ export function NativeChatTimelineStep({
 }): React.JSX.Element {
   const t = useTranslate()
   const label = state && nativeChatStepStateLabel(state, t)
+  const shapes = useNativeChatCardTimeShapes(clock)
   const time =
-    when ?? (timestamp == null ? null : <NativeChatMessageTimestamp timestamp={timestamp} />)
+    when ??
+    (timestamp == null ? null : (
+      <NativeChatMessageTimestamp timestamp={timestamp} underAt={clock?.messageAt} />
+    ))
   return (
     <div
       className={cn(
-        'grid grid-cols-[1rem_minmax(0,1fr)] gap-x-3 border-x border-border bg-popover px-3.5 @min-[36rem]/native-chat-scroll:grid-cols-[1rem_3.75rem_minmax(0,1fr)]',
+        'grid grid-cols-[--spacing(4)_minmax(0,1fr)] gap-x-3 border-x border-border bg-popover px-3.5 @min-[36rem]/native-chat-scroll:grid-cols-[--spacing(4)_minmax(--spacing(15),max-content)_minmax(0,1fr)]',
         first && 'rounded-t-xl border-t pt-3',
         last && 'rounded-b-xl border-b'
       )}
@@ -129,8 +140,16 @@ export function NativeChatTimelineStep({
         {state ? <StepMark state={state} moving={moving} /> : null}
         {label ? <span className="sr-only">{label}</span> : null}
       </div>
-      <div className="col-start-2 text-xs leading-6 text-chat-foreground-faint tabular-nums @max-[36rem]/native-chat-scroll:empty:hidden">
+      <div className="col-start-2 text-xs leading-6 whitespace-nowrap text-chat-foreground-faint tabular-nums">
         {time}
+        {shapes ? (
+          <div
+            aria-hidden
+            data-time-shapes={shapes}
+            // Drawn by CSS, so find and copy never meet it.
+            className="invisible hidden h-0 overflow-hidden whitespace-pre before:content-[attr(data-time-shapes)] @min-[36rem]/native-chat-scroll:block"
+          />
+        ) : null}
       </div>
       <div className="col-start-2 min-w-0 pb-3 @min-[36rem]/native-chat-scroll:col-start-3 @min-[36rem]/native-chat-scroll:row-start-1">
         {children}

@@ -31385,6 +31385,7 @@
       "scrollDisplayEquation": "Прокрутить формулу"
     },
     "messageTime": {
+      "today": "Сегодня {{time}}",
       "yesterday": "Вчера {{time}}"
     },
     "hiddenCharacters": {

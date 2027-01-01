@@ -5,6 +5,7 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiNumberFormat } from '@/i18n/ui-intl-formatters'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useFinishedWorkerTime } from '../work/finished-worker-time'
+import { useNativeChatMessageTimeLabel } from '@/components/native-chat/messages/rows/NativeChatMessageTimestamp'
 import type { WorkerCardState } from './worker-card-state'
 
 const MINUTE_MS = 60_000
@@ -67,8 +68,10 @@ export function WorkerStateGlyph({ state }: { state: WorkerCardState }): React.J
 
 export function WorkerCardStateLine({ state }: { state: WorkerCardState }): React.JSX.Element {
   const words = useWorkerStateWords(state)
+  const fullTime = useNativeChatMessageTimeLabel(state.kind === 'finished' ? state.at : null)
   return (
     <div
+      title={fullTime ?? undefined}
       data-worker-card-state={state.kind}
       className="flex items-center gap-1.5 text-xs leading-4 text-muted-foreground"
     >

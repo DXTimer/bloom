@@ -5,6 +5,7 @@ import {
   type NativeChatArtifact
 } from '#shared/native-chat/artifacts/native-chat-artifact'
 import { useFinishedWorkerTime } from '@/components/bots/work/finished-worker-time'
+import { useNativeChatMessageTimeLabel } from '@/components/native-chat/messages/rows/NativeChatMessageTimestamp'
 import { TruncatedSidebarLabel } from '@/components/ui/truncated-sidebar-label'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -36,6 +37,7 @@ export function ArtifactOne({
   const t = useTranslate()
   const stage = useRef<HTMLDivElement>(null)
   const time = useFinishedWorkerTime(shown.at)
+  const fullTime = useNativeChatMessageTimeLabel(shown.at)
   const [read, setRead] = useState<ArtifactRead>({ path: null, lost: false })
   const title = artifactTitle(shown, t)
   const shownKey = nativeChatArtifactKey(shown)
@@ -83,7 +85,12 @@ export function ArtifactOne({
         <div className="min-w-0 flex-1 text-[13px]">
           <TruncatedSidebarLabel text={title} tooltipSide="top" tooltipSideOffset={4} />
         </div>
-        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{time}</span>
+        <span
+          title={fullTime ?? undefined}
+          className="shrink-0 text-xs text-muted-foreground tabular-nums"
+        >
+          {time}
+        </span>
         {/* The icon, not the button around it, stands on the panel's edge. */}
         <div className="-mr-1.25 flex shrink-0 gap-0.5">
           <ArtifactAction

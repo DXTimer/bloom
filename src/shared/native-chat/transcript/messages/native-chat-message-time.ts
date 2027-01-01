@@ -9,6 +9,11 @@ function isDayBefore(date: Date, now: Date): boolean {
   return date.toDateString() === dayBefore.toDateString()
 }
 
+/** What a card's times have to fit: of digits, which are all as wide, only how many there are. */
+export function nativeChatTimeShapes(labels: readonly string[]): string[] {
+  return [...new Set(labels.map((label) => label.replaceAll(/\p{Nd}/gu, '0')))]
+}
+
 function createNativeChatMessageTimeFormatter(
   locale: string | undefined,
   timeZone: string | undefined
@@ -59,6 +64,27 @@ function createNativeChatMessageTimeFormatter(
         return yesterday(time.format(date))
       }
       return formatDated(date, now)
+    },
+    /** The time of a step under a message that names its day; a step on another day names its own. */
+    formatUnder(
+      date: Date,
+      above: Date,
+      now: Date,
+      today: (time: string) => string,
+      yesterday: (time: string) => string
+    ): string {
+      if (date.toDateString() === above.toDateString()) {
+        return time.format(date)
+      }
+      if (date.toDateString() === now.toDateString()) {
+        return today(time.format(date))
+      }
+      if (isDayBefore(date, now)) {
+        return yesterday(time.format(date))
+      }
+      return date.getFullYear() === above.getFullYear()
+        ? dateTime.format(date)
+        : formatDated(date, now)
     },
     formatDated,
     /** For a narrow column: today's time, else only the day, with `yesterday` as its word. */

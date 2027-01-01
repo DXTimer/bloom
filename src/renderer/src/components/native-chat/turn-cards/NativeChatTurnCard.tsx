@@ -109,7 +109,9 @@ export function NativeChatTurnCardStep({
     <>
       {marker ? (
         <div className="-mb-4">
-          <NativeChatTimelineStep first={row.first}>{marker}</NativeChatTimelineStep>
+          <NativeChatTimelineStep first={row.first} clock={row.clock}>
+            {marker}
+          </NativeChatTimelineStep>
         </div>
       ) : null}
       <NativeChatTimelineStep
@@ -119,6 +121,7 @@ export function NativeChatTurnCardStep({
             : nativeChatStepState(slot, context.actionablePromptIds)
         }
         timestamp={message.timestamp}
+        clock={row.clock}
         moving={!waiting}
         first={row.first && !marker}
         last={row.last}
