@@ -1,0 +1,114 @@
+/* The YouTube player: a panel of the left or the right column, and its page, which is drawn over a place and never moved. */
+[data-player-place] {
+  anchor-name: --player-place;
+}
+
+[data-player-page] {
+  position: fixed;
+  position-anchor: --player-place;
+  position-visibility: always;
+  top: anchor(top);
+  left: anchor(left);
+  display: flex;
+  width: anchor-size(width);
+  height: anchor-size(height);
+  background: var(--muted);
+}
+
+/* As the terminal over its panel: under every menu, card and dialog. */
+[data-player-page='panel'] {
+  z-index: 10;
+}
+
+/* The page plays on, and draws nothing. */
+[data-player-page='none'] {
+  display: none;
+}
+
+[data-workspace-shell-content] {
+  anchor-name: --player-room;
+}
+
+[data-player-large] {
+  position: fixed;
+  position-anchor: --player-room;
+  z-index: 40;
+  top: calc(anchor(top) + 44px);
+  left: calc(anchor(left) + 8px);
+  width: clamp(280px, calc(anchor-size(width) * 0.7), min(960px, calc(anchor-size(width) - 16px)));
+  height: clamp(
+    240px,
+    calc(anchor-size(width) * 0.5),
+    min(640px, calc(anchor-size(height) - 210px))
+  );
+}
+
+[data-player-page='large'] {
+  z-index: 41;
+  border-radius: calc(var(--radius) - 3px);
+  overflow: hidden;
+}
+
+/* In the space above the panel, with the grip of a split. */
+[data-player-height] {
+  position: absolute;
+  z-index: 11;
+  top: -10px;
+  right: 0;
+  left: 0;
+  height: 12px;
+  cursor: row-resize;
+  touch-action: none;
+  outline: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: calc(50% - 16px);
+    width: 32px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--muted-foreground);
+    opacity: 0;
+  }
+
+  &:is(:hover, :active)::before {
+    opacity: 0.55;
+  }
+
+  &:focus-visible::before {
+    left: var(--look-radius);
+    width: calc(100% - 2 * var(--look-radius));
+    opacity: 1;
+  }
+}
+
+/* With the player in it the left column is two panels: the lists, and the player under them. */
+:root
+  .app-layout[data-look-panels][data-look-panels]
+  [data-app-left-column]:has(> [data-player-panel]) {
+  gap: var(--look-gap);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+
+  > :not([data-player-panel], [data-app-rail-slot]) {
+    border: 1px solid var(--look-line);
+    border-radius: var(--look-radius);
+    background-color: var(--look-panel);
+  }
+
+  &:has(> [data-app-rail-slot]) {
+    display: grid;
+    grid-template: 'rail list' minmax(0, 1fr) 'rail player' auto / auto minmax(0, 1fr);
+
+    > [data-app-rail-slot] {
+      grid-area: rail;
+    }
+
+    > [data-player-panel] {
+      grid-area: player;
+    }
+  }
+}

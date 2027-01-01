@@ -19,6 +19,21 @@ export const getSidebarSectionsEntry = createLocalizedCatalog((): SettingsSearch
   ])
 }))
 
+export const getPlayerEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
+  title: translate('player.title', 'Player'),
+  description: translate(
+    'settings.player.description',
+    'Shows YouTube in a sidebar. Off until you turn it on.'
+  ),
+  keywords: searchKeywords([
+    ['settings.player.keyword.youtube', 'youtube'],
+    ['settings.player.keyword.video', 'video'],
+    ['settings.player.keyword.music', 'music'],
+    ['settings.player.keyword.sound', 'sound'],
+    ['auto.components.settings.appearance.search.5bff6a2ef0', 'sidebar']
+  ])
+}))
+
 export const getLeftSidebarAppearanceEntry = createLocalizedCatalog((): SettingsSearchEntry => ({
   title: translate(
     'auto.components.settings.appearance.search.leftSidebarAppearance.0a5d3677f0',
@@ -158,5 +173,6 @@ export const getSidebarEntries = createLocalizedCatalog((): SettingsSearchEntry[
     ])
   },
   getSidebarSectionsEntry(),
+  getPlayerEntry(),
   getShowPinnedWorktreesInGroupsEntry()
 ])

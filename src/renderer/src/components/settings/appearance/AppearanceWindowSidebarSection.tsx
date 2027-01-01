@@ -21,6 +21,7 @@ import {
   normalizeSettingsSearchQuery,
   type SettingsSearchEntry
 } from '../search/settings-search'
+import { PlayerSetting } from './PlayerSetting'
 import { SidebarSectionsSetting } from './SidebarSectionsSetting'
 import { AppRailExperimentalSetting } from '../../app-rail/AppRailExperimentalSetting'
 
@@ -94,6 +95,12 @@ export function AppearanceWindowSidebarSection({
       ) : null}
 
       <SidebarSectionsSetting
+        settings={settings}
+        updateSettings={updateSettings}
+        forceVisible={forceVisiblePrimary}
+      />
+
+      <PlayerSetting
         settings={settings}
         updateSettings={updateSettings}
         forceVisible={forceVisiblePrimary}

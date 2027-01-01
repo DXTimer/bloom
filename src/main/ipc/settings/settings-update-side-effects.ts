@@ -1,3 +1,4 @@
+import { applyPlayerProxy } from '../../player/player-guest-policy'
 import { app } from 'electron'
 import type { Store } from '../../persistence/loading-store/store'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
@@ -77,7 +78,7 @@ export async function applySettingsUpdateSideEffects(args: {
       getLoadedBrowserSessionRegistry()?.listMaterializedProfiles() ?? []
     const [defaultSessionResult, browserSessionsResult] = await Promise.allSettled([
       applyElectronProxySettings(result),
-      applyBrowserSessionProxies(activeBrowserProfiles, result),
+      Promise.all([applyBrowserSessionProxies(activeBrowserProfiles, result), applyPlayerProxy()]),
       applyProxyToElectronUpdaterSession(result)
     ])
     if (defaultSessionResult.status === 'rejected') {

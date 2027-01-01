@@ -50,6 +50,7 @@ import {
   BrowserToolbarImportCookiesItem,
   type BrowserToolbarImportCookiesProps
 } from '../profile-routing/browser-toolbar-import-cookies-item'
+import { PlayInPlayerItem } from '@/components/player/PlayInPlayerItem'
 import { BrowserDataImportDialog } from '../../import/BrowserDataImportDialog'
 
 /** Page actions that used to be toolbar buttons or hidden behind a right-click on Reload. */
@@ -220,6 +221,7 @@ export function BrowserToolbarMenuDropdown({
               {t('auto.components.browser.pane.BrowserPane.ec75d0c412', 'Open browser devtools')}
             </DropdownMenuItem>
           ) : null}
+          <PlayInPlayerItem browserPageId={browserPageId} />
           {pageActions.deviceMoveItem}
           <DropdownMenuItem
             disabled={!pageActions.onOpenExternal}
