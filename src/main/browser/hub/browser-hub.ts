@@ -14,6 +14,7 @@ export {
   browserManager
 } from '../guest-lifecycle/manager/browser-manager'
 export { browserSessionRegistry } from '../sessions/profiles/browser-session-registry'
+export { applyProxyToBrowserSession } from '../sessions/proxy/browser-session-proxy'
 export { reverifyLocalBrowserWebRtcPolicies } from '../network/egress/local-browser-webrtc-policy'
 export { OffscreenBrowserBackend } from '../backends/offscreen-browser-backend'
 export { memorySaverIdleMs } from '../backends/offscreen-page-idle-freeing'

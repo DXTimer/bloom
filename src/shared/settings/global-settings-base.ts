@@ -1,3 +1,4 @@
+import type { PlayerSettings } from '../player/player-settings'
 import type { UnifiedSidebarIntro } from './unified-sidebar-intro'
 import type { UnifiedSidebarView } from './unified-sidebar-view'
 import type { SettingsFileState } from './settings-file/settings-file-types'
@@ -100,6 +101,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   ClaudeAgentViewSettings &
   NativeChatGlobalSettings &
   PaneHeaderSettings &
+  PlayerSettings &
   NativeChatIdleStopSettings &
   SharedCodexServersSettings &
   NativeChatUsageLimitAutoContinueSettings &

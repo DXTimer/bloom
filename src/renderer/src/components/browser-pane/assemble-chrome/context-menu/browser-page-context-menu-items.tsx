@@ -15,6 +15,8 @@ import {
 import { sliceAtCodeUnitLimit } from '../../../../../../shared/text/surrogate-safe-text-slice'
 import { copyFailedGrabToastMessage } from '../../annotate/grab/grab-toast-messages'
 import type { BrowserPageContextMenuState } from '../../describe-page/browser-page-types'
+import { canPlayInPlayer } from '@/components/player/send-tab-to-player'
+import { sendToPlayer } from '@/components/player/player-store'
 import { BrowserPageExtensionMenuItems } from '../extensions/browser-page-extension-menu-items'
 
 // Programmatic menu focus represents keyboard navigation, so use focus rather than focus-visible.
@@ -174,6 +176,9 @@ function buildMenuSections(
         t('auto.components.browser.pane.BrowserPane.b5b87d6cbb', 'Open Link In Orca Browser'),
         () => actions.openInNewTab(linkUrl, false)
       ),
+      ...(canPlayInPlayer(linkUrl)
+        ? [item(t('player.playLink', 'Play Link in the Player'), () => void sendToPlayer(linkUrl))]
+        : []),
       ...externalItem(
         t('auto.components.browser.pane.BrowserPane.8ce4f6b12e', 'Open Link In Default Browser'),
         linkUrl

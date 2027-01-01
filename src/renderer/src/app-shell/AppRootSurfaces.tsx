@@ -24,6 +24,7 @@ import { TelemetryFirstLaunchSurface } from '../components/onboarding/telemetry/
 import { isPairedWebClientWindow } from './chrome/desktop-window-chrome'
 import { ZoomOverlay } from './chrome/ZoomOverlay'
 import { HistorySwipeIndicator } from './chrome/HistorySwipeIndicator'
+import { PlayerSlot } from '../components/player/PlayerSlot'
 import { WindowDropSurfaces } from './WindowDropSurfaces'
 import { WslHostSetAsideDialogHost } from '../components/wsl-host-set-aside/WslHostSetAsideDialogHost'
 import { SidebarModalHost } from '../components/sidebar/SidebarModalHost'
@@ -149,6 +150,9 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
           </OverlayBoundary>
         </Suspense>
       ) : null}
+      <OverlayBoundary boundaryId="overlay.player" resetKey>
+        <PlayerSlot side="page" />
+      </OverlayBoundary>
       {statusBarVisible && supportsStatusBar ? (
         <Suspense fallback={<div className="h-6 min-h-[24px] shrink-0 bg-shell-frame" />}>
           <OverlayBoundary

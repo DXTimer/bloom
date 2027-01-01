@@ -24,12 +24,15 @@ export function AppShellLeftColumn({
   layout,
   titlebarLeftControls,
   rail,
-  list
+  list,
+  player
 }: {
   layout: LeftColumnLayout
   titlebarLeftControls: React.ReactNode
   rail: React.ReactNode
   list: React.ReactNode
+  /** A panel of its own under the list. */
+  player: React.ReactNode
 }): React.JSX.Element | null {
   const railOn = layout.appRailVisible
   const { shouldMount, isFloating } = layout.leftTitlebarChromeLayout
@@ -88,7 +91,7 @@ export function AppShellLeftColumn({
       {header}
       {railOn ? (
         // One stable position across views so a page switch never remounts the rail and drops keyboard focus.
-        <div key="app-rail" className="flex min-h-0 shrink-0 flex-col">
+        <div key="app-rail" data-app-rail-slot="" className="flex min-h-0 shrink-0 flex-col">
           {/* The left titlebar covers this gap so the traffic-light row spans rail and list. */}
           {shouldMount && !layout.studio ? (
             <div className="h-(--app-header-height) shrink-0" />
@@ -120,6 +123,7 @@ export function AppShellLeftColumn({
           {list}
         </div>
       ) : null}
+      {layout.showSidebar && layout.sidebarOpen ? player : null}
     </div>
   ) : null
 }

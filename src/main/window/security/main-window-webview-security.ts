@@ -13,6 +13,11 @@ import {
   attachPluginFrameGuest,
   isPluginFramePartition
 } from '../../plugins/panels/guest-isolation/plugin-frame-guest-registry'
+import {
+  admitPlayerGuest,
+  attachPlayerGuest,
+  PLAYER_PARTITION
+} from '../../player/player-guest-policy'
 import { whenBrowserHubLoaded } from '../../browser/hub/browser-hub-loader'
 import type { BrowserWebviewHostPolicy } from './browser-webview-host-policy'
 
@@ -80,6 +85,16 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
       delete params.allowpopups
       return
     }
+    // The player is no browser page: agents, tabs and extensions never see it.
+    if (partition === PLAYER_PARTITION) {
+      if (!admitPlayerGuest(host, webPreferences)) {
+        event.preventDefault()
+        return
+      }
+      delete params.preload
+      delete params.src
+      return
+    }
     // Browser, document and extension guests attach only after the IPC that minted them loaded the hub.
     if (!browserPolicy) {
       event.preventDefault()
@@ -90,7 +105,7 @@ export function installMainWindowWebviewSecurity(mainWindow: BrowserWindow): voi
 
   host.on('did-attach-webview', (_event, guest) => {
     capForwardedConsoleText(guest)
-    if (attachPluginFrameGuest(guest, host)) {
+    if (attachPluginFrameGuest(guest, host) || attachPlayerGuest(guest, host)) {
       return
     }
     browserPolicy?.didAttach(guest)

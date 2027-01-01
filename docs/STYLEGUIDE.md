@@ -47,6 +47,8 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - "Separate rows" in the card, in the row's menu and in Bot options is something else than the arrow: it lists every bot of that server as a full row of its own. The choice stands in Bot options, per server, and changes only this app, never the server.
     - The phone still lists every bot.
 
+17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. In a low window it folds before the lists get short.
+
 ### Signs for states
 
 One sign per state, the same everywhere. Each has a text for screen readers and a tooltip in plain words, and what moves stands still under reduced motion.
@@ -79,6 +81,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Bot panel edges      | what shows starts and ends 16px from both edges, texts start at 40px, hover backgrounds stand 8px wider; the scrollbar has its own lane                 |
 | Artifacts panel      | the shown one up to 19% of the window's height (88px to 300px), the panel up to 47% of its column, its grid 54%; no strip under 640px                   |
 | Terminal panel       | 28% of its column; with nothing open only a list of 32px rows, no plus, as high as that list up to 35%, and then it scrolls                             |
+| Player panel         | page 200px or higher, first the whole width of the video; folds when the lists keep under 320px (left) or 160px (right)                                 |
 | Row heights          | bot 48px, project or thread 30px, page or session (`StudioRow`) 28px, "finished" row 24px                                                               |
 | Spacing              | 8px (`gap-2`) in a header or row, 6px between a title and its arrow and under a bot's box, 4px between header buttons                                   |
 | Header buttons       | 24px with a 14px icon                                                                                                                                   |
