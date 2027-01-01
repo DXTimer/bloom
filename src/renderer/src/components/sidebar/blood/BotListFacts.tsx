@@ -25,15 +25,15 @@ import { ChatLineFacts, FinishedRowFacts, LinkFacts, WorkerLineFacts } from './B
 import { useSaidList } from './use-said-list'
 
 /** `gap-1` between a bot's lines, and `pt-1` over the first. */
-const GAP = 4
+export const GAP = 4
 /** `pb-1.5` under them. */
-const UNDER = 6
+export const UNDER = 6
 /** `-ml-1` around workspace lines, and `ml-3.5` around those of a chat. */
 const WORKER_LEFT = BOT_WORKSPACE_LINE_INDENT - GAP
 const CHAT_WORKER_LEFT = BOT_WORKSPACE_LINE_INDENT + 14
 /** StarterGuide in lineage-guides.tsx: under the middle of the chat's icon. */
-const STARTER_X = CHAT_WORKER_LEFT - GAP
-const STARTER_TO = STARTER_X + 12
+export const STARTER_X = CHAT_WORKER_LEFT - GAP
+export const STARTER_TO = STARTER_X + 12
 const nothing = (): void => {}
 
 /** The pointer or the focus is in Blood's list of bots, where nothing may move under it. */

@@ -71,6 +71,8 @@ export type BotAct = {
   review?: () => void
   /** Orca's own row, for its menu, a new name or its hover card. */
   row?: () => ReactNode
+  /** A bot or group of the list that has no row of its own there, such as one under its server's main row. */
+  entryId?: string
   hasCard?: boolean
 }
 

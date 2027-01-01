@@ -5,6 +5,7 @@ import { useBotGroupDelete } from '@/components/bots/groups/use-bot-group-delete
 import type { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
 import type { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { BotSidebarDragFrame } from '@/components/bots/sidebar/ordering/BotSidebarDragFrame'
+import { BotsUnderMain } from '@/components/bots/sidebar/main-bots/BotsUnderMain'
 import { BotGroupRow } from '@/components/bots/sidebar/rows/BotGroupRow'
 import { BotRow } from '@/components/bots/sidebar/rows/BotRow'
 import { BotSidebarEntry } from '@/components/bots/sidebar/rows/BotSidebarEntry'
@@ -46,7 +47,8 @@ export function BloodBotRow({
   onReview,
   onManageMembers,
   rename,
-  open
+  open,
+  compact = false
 }: {
   entry: ReturnType<typeof useBotSidebarList>['rows'][number]
   index: number
@@ -60,6 +62,8 @@ export function BloodBotRow({
   onManageMembers: (group: BotGroup) => void
   /** Whether the section is; folded, nobody else reads what a bot is for. */
   open: boolean
+  /** Where its line under another row is. */
+  compact?: boolean
   rename?: Pick<ComponentProps<typeof BotRow>, 'beginRename' | 'onBeginRenameConsumed'>
 }): React.JSX.Element {
   const deleteGroup = useBotGroupDelete()
@@ -90,9 +94,9 @@ export function BloodBotRow({
   }
   const row = bot ? (
     drag ? (
-      <BotSidebarEntry {...bot} dragIndex={dragIndex} />
+      <BotSidebarEntry {...bot} dragIndex={dragIndex} draggedList />
     ) : (
-      <LoneBotRow {...bot} />
+      <LoneBotRow {...bot} compact={compact} />
     )
   ) : entry.kind === 'group' ? (
     <BotSidebarDragFrame id={entry.id} dragIndex={dragIndex}>
@@ -105,8 +109,10 @@ export function BloodBotRow({
         onManageMembers={() => onManageMembers(entry.group)}
         onDelete={() => void deleteGroup(entry.group)}
         dragHandle={drag !== null}
+        compact={compact}
         {...rename}
       />
+      {drag ? <BotsUnderMain mainId={entry.id} dragged /> : null}
     </BotSidebarDragFrame>
   ) : null
   return (

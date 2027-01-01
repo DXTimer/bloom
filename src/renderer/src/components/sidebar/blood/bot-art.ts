@@ -50,13 +50,14 @@ export type LineMark =
       /** The small box around an SSH host that can be connected. */
       box?: 'quiet' | 'failed'
     }
+  | { kind: 'face'; x: number; size: number; art: AvatarArt }
   | { kind: 'chat'; icon: string; x: number; live: string }
   | { kind: 'project'; x: number; look: RepoMarkAppearance }
 
 type AvatarBot = Pick<Bot, 'id' | 'name' | 'avatar' | 'avatarColor' | 'avatarOutfit'> & BotOnHost
 
 /** What BotAvatar.tsx draws for a bot, as data. */
-export function useBotArt(bot: AvatarBot): RowArt {
+export function useBotArt(bot: AvatarBot): { kind: 'bot' } & AvatarArt {
   const parsed = parseBotAvatar(bot.avatar)
   const id = parsed?.kind === 'mascot' ? parsed.id : null
   const { look } = useBotMascotTileLook(id, id && wornBotOutfit(bot.avatarOutfit), 'small')

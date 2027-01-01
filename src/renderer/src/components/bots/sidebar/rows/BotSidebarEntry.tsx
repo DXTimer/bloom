@@ -23,6 +23,7 @@ import { ChatsReadNote } from '@/components/bots/chat-tree/BotChatRowControls'
 import { botListsUnderRow } from '../../../../../../shared/bots/sidebar/bot-sidebar-tree'
 import type { BotLineLive } from '../../../../../../shared/bots/sidebar/bot-sidebar-chat-groups'
 import { useBotOwnChatTree } from '../../chat-tree/use-bot-chat-tree'
+import { BotsUnderMain } from '../main-bots/BotsUnderMain'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { useBotHostOffline } from '@/lib/bot-host-views'
 import { useBotOwnChats, useBotStatusWorkers } from '@/lib/bot-own-work'
@@ -159,7 +160,8 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   onShortcutWorkersChange,
   selection,
   asks,
-  onReview
+  onReview,
+  draggedList = false
 }: {
   bot: Bot
   home: FolderWorkspace
@@ -177,6 +179,8 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
   selection?: BotSidebarRowSelection
   asks?: number
   onReview?: (bot: Bot) => void
+  /** Stands in for what Blood draws while a row is dragged. */
+  draggedList?: boolean
 }): React.JSX.Element {
   const { offline, windowMarkerKey, entryKey, listsUnderRow, liveCounts, fold, toggleFold, list } =
     useBotSidebarEntryFacts({
@@ -232,6 +236,7 @@ export const BotSidebarEntry = React.memo(function BotSidebarEntry({
           />
         </div>
       )}
+      {listsUnderRow ? <BotsUnderMain mainId={entryKey} isBot dragged={draggedList} /> : null}
     </BotSidebarDragFrame>
   )
 })

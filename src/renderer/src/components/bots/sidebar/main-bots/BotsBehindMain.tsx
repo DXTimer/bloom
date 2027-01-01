@@ -23,6 +23,7 @@ import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotGroupFaces } from '../../groups/BotGroupFaces'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { openBotFromSidebar, openBotGroupFromSidebar } from '../rows/open-bot-row'
+import { behindRank } from './behind-rank'
 import { chooseMainBot } from './main-bot-choice'
 import type { BehindState, RowsBehind } from './use-main-bots'
 
@@ -36,23 +37,9 @@ export function ShowAllBotsItem({ hostId, behind }: Props): React.JSX.Element | 
   return behind.entries.length > 0 ? (
     <ContextMenuItem onSelect={() => chooseMainBot(hostId, ALL_BOTS)}>
       <ListTree className="size-3.5" />
-      {t('bots.main.showAllBots', 'Show all bots')}
+      {t('bots.main.separateMenu', 'Show as separate rows')}
     </ContextMenuItem>
   ) : null
-}
-
-/** Who waits, then who failed, works or has something new, then the rest. */
-function rankOf(row: RowsBehind['entries'][number], behind: RowsBehind): number {
-  const state = behind.states.get(row.id)
-  return behind.counts.has(row.id) || state === 'permission'
-    ? 0
-    : state === 'working' || state === 'monitoring'
-      ? 2
-      : state
-        ? 1
-        : row.home.isUnread
-          ? 3
-          : 4
 }
 
 export function BotsBehindMain({ hostId, behind }: Props): React.JSX.Element | null {
@@ -62,7 +49,7 @@ export function BotsBehindMain({ hostId, behind }: Props): React.JSX.Element | n
   )
   // As it was when the card opened, so nothing moves under the pointer.
   const [rows] = useState(() =>
-    behind.entries.toSorted((a, b) => rankOf(a, behind) - rankOf(b, behind))
+    behind.entries.toSorted((a, b) => behindRank(a, behind) - behindRank(b, behind))
   )
   return rows.length > 0 ? (
     <div className="flex flex-col gap-1 border-t border-border pt-2">
@@ -76,7 +63,7 @@ export function BotsBehindMain({ hostId, behind }: Props): React.JSX.Element | n
           size="inlineText"
           onClick={() => chooseMainBot(hostId, ALL_BOTS)}
         >
-          {t('bots.main.showAll', 'Show all')}
+          {t('bots.main.separate', 'Separate rows')}
         </Button>
       </div>
       <div className="-mx-1.5 flex max-h-64 flex-col overflow-y-auto scrollbar-sleek">

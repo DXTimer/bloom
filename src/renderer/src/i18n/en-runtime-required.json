@@ -3608,6 +3608,20 @@
       "linkedCount_other": "{{count}} workspaces linked to {{key}}"
     }
   },
+  "jobCosts": {
+    "agents_one": "{{count}} agent",
+    "agents_other": "{{count}} agents",
+    "item": {
+      "jobs_one": "{{count}} job",
+      "jobs_other": "{{count}} jobs"
+    },
+    "time": {
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes"
+    }
+  },
   "languages": {
     "pluginsDisabledCount_one": "{{count}} community translation needs plugins turned on.",
     "pluginsDisabledCount_other": "{{count}} community translations need plugins turned on."

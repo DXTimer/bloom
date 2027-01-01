@@ -40,10 +40,11 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
 16. **One row per server.** Of another server the list of bots shows only the main one: its group, or the bot the person picked. The bots on this computer are all listed, unless chosen otherwise.
-    - The row of the main one speaks for those behind it, with one sign: a question first, then a failure (also of a worker), then work. The count is all their questions, also those asked in the room, each once. The second line says who ("Coder needs you"), unless the main one asks itself.
+    - The row of the main one has the arrow of every other bot, at the same place. Folded is the default; it is remembered per server. Open, the bots stand under it on the tree lines, one line each: picture, name, and at the right the count, the sign or the time, who waits first. A click opens the bot, and it stays where it stands. Its card and menu are those of a full row. When the main one is a bot, its own arrow is for its chats, and a line under those ("7 more on Server two") opens the others.
+    - Folded, that row speaks for those behind it, with one sign: a question first, then a failure (also of a worker), then work. The count is all their questions, also those asked in the room, each once. The second line says who ("Coder needs you"), unless the main one asks itself. Open, each line says it itself and the row does not repeat it.
     - Its hover card lists them, who waits first, each a click away, and says a failure in words. Its keys are those of every card.
-    - What is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
-    - "Show all" in the card, or "Show all bots" in the row's menu, brings them back with one click. The choice stands in Bot options, per server, and changes only this app, never the server.
+    - While folded, what is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
+    - "Separate rows" in the card, in the row's menu and in Bot options is something else than the arrow: it lists every bot of that server as a full row of its own. The choice stands in Bot options, per server, and changes only this app, never the server.
     - The phone still lists every bot.
 
 ### Signs for states

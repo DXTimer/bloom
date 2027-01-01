@@ -85,6 +85,8 @@ export type BotSidebarRowProps = {
   menuFooter: React.ReactNode
   /** Multi-selection state and handlers from the Bots sidebar list. */
   selection?: BotSidebarRowSelection
+  /** As low as a line: the picture and the name alone. */
+  compact?: boolean
 }
 
 /** Every Bots row's frame, so a row of any kind lines up with the rest. A two-line workspace card's
@@ -172,7 +174,8 @@ export function BotSidebarRow({
   menuHeader = null,
   menuItems,
   menuFooter,
-  selection
+  selection,
+  compact = false
 }: BotSidebarRowProps): React.JSX.Element {
   const [renameRequested, setRenameRequested] = useState(false)
   const [renaming, setRenaming] = useState(false)
@@ -220,7 +223,7 @@ export function BotSidebarRow({
             BOT_SIDEBAR_ROW_CLASS_NAME,
             BOT_ROW_END_CLASS_NAME.card,
             // Two lines' height, so a bot with no activity yet doesn't grow on its first.
-            'min-h-12',
+            compact ? 'h-6 py-0 pl-2' : 'min-h-12',
             isWindowMarker
               ? WINDOW_MARKER_ROW_SURFACE_CLASS_NAME
               : !isActive && 'worktree-sidebar-card-hover',
@@ -259,8 +262,9 @@ export function BotSidebarRow({
           {/* Exceptions sit on the picture's corner, the same in both card styles. */}
           <BotSidebarRowPicture
             picture={avatar}
-            pictureStyle={botAvatarBadgeCutout(badge)}
-            mark={<BotAvatarStatusBadge {...badge} labelId={statusId} />}
+            pictureClassName={compact ? '*:size-4! *:rounded-sm!' : undefined}
+            pictureStyle={compact ? undefined : botAvatarBadgeCutout(badge)}
+            mark={compact ? null : <BotAvatarStatusBadge {...badge} labelId={statusId} />}
             windowMarker={isWindowMarker}
           />
           {/* Opens on pointer rest like Activity's cards, so sweeping across rows doesn't flash them.
@@ -283,9 +287,9 @@ export function BotSidebarRow({
                 onBlur={() => setKeyboardFocus(false)}
               >
                 <BotRowText
-                  secondLine={line}
-                  secondLineEnd={lineEnd}
-                  {...(renaming
+                  secondLine={compact ? null : line}
+                  secondLineEnd={compact ? null : lineEnd}
+                  {...(renaming || compact
                     ? null
                     : {
                         // The icon's box is 3px wider than its ink.
@@ -305,7 +309,7 @@ export function BotSidebarRow({
                     displayName={name}
                     showUnreadEmphasis={isUnread || markBehindRead !== null}
                     dimReadTitle={!isWindowMarker}
-                    className="text-[13px] leading-5"
+                    className={compact ? 'text-xs leading-5' : 'text-[13px] leading-5'}
                     editingClassName="flex-1"
                     editingPresentation="field"
                     inputClassName="h-5 focus-visible:ring-inset"

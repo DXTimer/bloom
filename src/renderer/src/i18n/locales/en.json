@@ -36606,13 +36606,13 @@
       "adminOnly": "Only an Admin can do this."
     },
     "main": {
+      "separate": "Separate rows",
+      "separateMenu": "Show as separate rows",
+      "moreOn": "{{count}} more on {{host}}",
       "title": "Bots in the list",
-      "showAllBots": "Show all bots",
       "alsoOn": "Also on {{host}}",
-      "showAll": "Show all",
       "workerFailed": "A worker failed",
       "only": "Only {{name}}",
-      "all": "All bots",
       "manyNeedYou": "{{name}} and {{count}} more need you",
       "needsYou": "{{name}} needs you"
     }

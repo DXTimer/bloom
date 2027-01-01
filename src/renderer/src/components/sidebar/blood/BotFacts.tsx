@@ -28,6 +28,7 @@ import { botRefKey } from '@/lib/bot-hosts'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import type { Bot } from '#shared/bot-types'
 import { BOT_GROUP_FACE_SLOT, botGroupFaces } from '#shared/bots/groups/bot-group-face-layout'
+import { BehindFacts } from './BehindFacts'
 import { useBotArt } from './bot-art'
 import type { BotAct, BotFactsBook, RowFacts } from './bot-facts'
 import { BotListFacts } from './BotListFacts'
@@ -137,14 +138,17 @@ export const BotFacts = memo(function BotFacts({
     { open: () => openBotFromSidebar(bot, nothing), fold: entry.toggleFold, hasCard: true }
   )
   return entry.listsUnderRow ? (
-    <BotListFacts
-      book={book}
-      id={id}
-      bot={bot}
-      list={entry.list}
-      onFold={entry.toggleFold}
-      onFrontRowShown={setFrontRowShown}
-    />
+    <>
+      <BotListFacts
+        book={book}
+        id={id}
+        bot={bot}
+        list={entry.list}
+        onFold={entry.toggleFold}
+        onFrontRowShown={setFrontRowShown}
+      />
+      <BehindFacts book={book} id={id} behind={facts.behind} isBot />
+    </>
   ) : null
 })
 
@@ -220,15 +224,26 @@ export function GroupFacts({
           more: 'member' in face ? '' : `+${face.more}`
         }))
       },
-      badge: { status: badge.status, sleeping: badge.sleeping, stopped: false }
+      badge: { status: badge.status, sleeping: badge.sleeping, stopped: false },
+      ...(facts.fold
+        ? {
+            foldName: botRowFoldLabel(t, { open: facts.fold.open, name: group.name }),
+            open: facts.fold.open
+          }
+        : null)
     },
-    { open: () => openBotGroupFromSidebar(group, nothing), hasCard: true }
+    {
+      open: () => openBotGroupFromSidebar(group, nothing),
+      fold: facts.fold?.onToggle,
+      hasCard: true
+    }
   )
   return (
     <>
       {faces.map(({ key, face }) =>
         'member' in face ? <MemberFace key={key} book={book} group={id} bot={face.member} /> : null
       )}
+      {facts.fold ? <BehindFacts book={book} id={id} behind={facts.behind} /> : null}
     </>
   )
 }

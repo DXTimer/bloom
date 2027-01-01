@@ -22,7 +22,8 @@ export const BotSidebarViewParam = lazyZodSchema(() =>
       .optional(),
     hideSleepingWorkers: z.boolean(),
     finishedWorkers: z.enum(FINISHED_WORKER_FILTERS).optional(),
-    mainBots: z.record(z.string(), z.string()).optional()
+    mainBots: z.record(z.string(), z.string()).optional(),
+    openMainBots: z.array(z.string()).optional()
   })
 )
 

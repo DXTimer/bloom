@@ -149,6 +149,10 @@ export function createBotFigures(brushes: BotBrushes) {
       }
       return
     }
+    if (one.kind === 'face') {
+      avatar(context, one.art, { x: one.x, y: middle - one.size / 2, size: one.size }, 4, 8)
+      return
+    }
     context.save()
     if (one.kind === 'project') {
       const { icon: glyph, color } = one.look

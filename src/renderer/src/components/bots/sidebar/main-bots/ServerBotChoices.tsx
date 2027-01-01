@@ -72,7 +72,7 @@ function HostChoice({
     <OptionChoiceSubmenu
       label={label}
       choices={[
-        { id: ALL_BOTS, label: t('bots.main.all', 'All bots'), description: null },
+        { id: ALL_BOTS, label: t('bots.main.separate', 'Separate rows'), description: null },
         // Groups first: one of them is what most servers have as their main one.
         ...rows.filter(({ kind }) => kind === 'group').map(only),
         ...rows.filter(({ kind }) => kind === 'bot').map(only)

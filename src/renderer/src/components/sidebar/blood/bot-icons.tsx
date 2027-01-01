@@ -17,7 +17,8 @@ import {
   Moon,
   Plus,
   Server,
-  ServerOff
+  ServerOff,
+  Users
 } from 'lucide-react'
 import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { getFolderIcons } from '@/components/bots/folders/BotFolderMenu'
@@ -34,6 +35,7 @@ const ICONS: Record<string, ReactElement> = {
   down: <ChevronDown />,
   failed: <CircleAlert />,
   filter: <ListFilter />,
+  group: <Users />,
   gauge: <GaugeMaxIcon strokeWidth={2.5} />,
   // As wide and as thin as the check at 12px, when drawn at 16.
   'fold-down': <ChevronDown strokeWidth={1.5} />,

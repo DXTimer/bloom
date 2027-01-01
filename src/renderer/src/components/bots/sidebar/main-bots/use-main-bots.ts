@@ -5,12 +5,15 @@ import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
 import { selectActiveBotGroupRoomId } from '@/lib/bot-group-catalog'
 import { SEAM_FRONT_TAB_FIELDS } from '@/lib/bot-group-tab-picks'
+import { readLiveBotHostIds, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { botRefKey } from '@/lib/bot-hosts'
+import { useAppViewExternalStore } from '@/store/retained-views/app-state-view'
 import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   isSharedBotHost,
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { getLineageGroupKey } from '#shared/sidebar-list/sections/group-keys'
 import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { botGroupSessionIds, findBotGroupRoom, type BotGroup } from '#shared/bots/groups/bot-group'
 import {
@@ -30,6 +33,7 @@ import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-statu
 import { useAttentionByRow, type BotAskPanes } from '../../folders/bot-folder-attention'
 import { useRoomStatuses } from '../ordering/use-bot-sidebar-arrangement'
 import type { BotSidebarSelectionEntry as Entry } from '../ordering/use-bot-sidebar-selection'
+import { toggleMainBot } from './main-bot-choice'
 
 /** What a row behind the main one does; a failure of a bot's worker is that bot's own news. */
 export type BehindState = WorktreeStatus | 'worker-failed'
@@ -44,9 +48,16 @@ export type MainBots = {
   groups: readonly BotGroup[]
   /** The main ones that are a bot, by their keys. */
   mainBots: ReadonlyMap<string, Entry>
+  /** Whether those behind it stand under it, by its key; one that cannot open now is left out. */
+  folds: ReadonlyMap<string, boolean>
+  /** The bots and the group that are open, by their keys. */
+  front: ReadonlySet<string>
 }
+type Behind = ReturnType<typeof putBehindMain<Entry>> & Pick<MainBots, 'folds' | 'front'>
 
 const NOTHING_BEHIND: MainBots['behind'] = new Map()
+const NO_FOLDS: MainBots['folds'] = new Map()
+const NO_FRONT: MainBots['front'] = new Set()
 const NO_STATES: MainBots['states'] = new Map()
 const NO_ENTRIES: readonly Entry[] = []
 const NO_ASKS: BotAskPanes = new Map()
@@ -60,34 +71,79 @@ export const MainBotsContext = createContext<MainBots | null>(null)
 export function useBehindMain(
   saved: readonly Entry[],
   listed: readonly Entry[],
-  /** Rows that stay in the list, such as the open one and pinned ones. */
+  /** Rows that stay in the list, such as pinned ones. */
   kept: readonly string[],
+  /** The open bots, which stay in it too, unless they stand under their main row. */
+  openIds: readonly string[],
+  /** The one a search result shows, which stays as an open one does. */
+  foundId: string | undefined,
+  poppedOut: ReadonlySet<string>,
   enabled: boolean
-): ReturnType<typeof putBehindMain<Entry>> {
+): Behind {
   const choices = useAppStoreKey('botSidebarView', (view) => view.mainBots)
+  const openHosts = useAppStoreKey('botSidebarView', (view) => view.openMainBots)
+  const collapsed = useAppStoreKey('collapsedGroups')
+  const live = useAppViewExternalStore(subscribeToBotChanges, readLiveBotHostIds)
   const shared = useSharedBotHosts()
   const roomId = useAppStoreFields(SEAM_FRONT_TAB_FIELDS, selectActiveBotGroupRoomId)
   const applies = enabled && !isSecondaryAppWindow()
   const stays = useShallow((ids: ReadonlySet<string>) => ids)(new Set(kept))
+  const room = useMemo(
+    () =>
+      roomId &&
+      saved.find((entry) => entry.kind === 'group' && findBotGroupRoom([entry.group], roomId)),
+    [saved, roomId]
+  )
+  const front = useShallow((ids: ReadonlySet<string>) => ids)(
+    new Set(room ? [...openIds, room.id] : openIds)
+  )
   return useMemo(() => {
     if (!applies) {
-      return { shown: listed, behind: NOTHING_BEHIND }
+      return { shown: listed, behind: NOTHING_BEHIND, folds: NO_FOLDS, front }
     }
-    const room =
-      roomId &&
-      saved.find((entry) => entry.kind === 'group' && findBotGroupRoom([entry.group], roomId))
     const mains = mainBotsByHost(
       saved,
       choices,
       (hostId) => shared.length > 0 && isSharedBotHost(hostId)
     )
-    return putBehindMain(listed, mains, room ? new Set([...stays, room.id]) : stays)
-  }, [applies, saved, listed, choices, shared, roomId, stays])
+    const byId = new Map(saved.map((entry) => [entry.id, entry]))
+    const folds = new Map<string, boolean>()
+    for (const [hostId, main] of mains) {
+      const entry = byId.get(main)
+      if (entry && live.includes(hostId) && !poppedOut.has(main)) {
+        // Folded itself, a bot shows nothing under it.
+        const shut =
+          entry.kind === 'bot' &&
+          collapsed.has(getLineageGroupKey(folderWorkspaceKey(entry.home.id)))
+        folds.set(main, openHosts.includes(hostId) && !shut)
+      }
+    }
+    const underMain = (id: string): boolean => {
+      const entry = byId.get(id)
+      const main = entry && mains.get(mainBotEntryHost(entry))
+      return main !== undefined && folds.get(main) === true
+    }
+    const listedToo = [...front, ...(foundId ? [foundId] : [])].filter((id) => !underMain(id))
+    return { ...putBehindMain(listed, mains, new Set([...stays, ...listedToo])), folds, front }
+  }, [
+    applies,
+    saved,
+    listed,
+    choices,
+    shared,
+    stays,
+    front,
+    foundId,
+    openHosts,
+    collapsed,
+    live,
+    poppedOut
+  ])
 }
 
 /** What the rows behind a main one say, for that main one. */
 export function useMainBots(
-  { behind }: Pick<MainBots, 'behind'>,
+  { behind, folds, front }: Pick<MainBots, 'behind' | 'folds' | 'front'>,
   saved: readonly Entry[],
   factOf: ReadonlyMap<string, Pick<BotPreviewFacts, 'status'> & { hostDown: unknown }>,
   /** Bots with a worker that failed. */
@@ -164,8 +220,8 @@ export function useMainBots(
     [saved, behind]
   )
   return useMemo(
-    () => ({ behind, states, permissions: asks, groups: allGroups, mainBots }),
-    [behind, states, asks, allGroups, mainBots]
+    () => ({ behind, folds, front, states, permissions: asks, groups: allGroups, mainBots }),
+    [behind, folds, front, states, asks, allGroups, mainBots]
   )
 }
 
@@ -183,12 +239,16 @@ export function useRowsBehind(mainId: string) {
   const main = all?.mainBots.get(mainId)
   const counted = useMemo(() => (main ? [main, ...entries] : entries), [main, entries])
   const counts = useAttentionByRow(counted, all?.permissions ?? NO_ASKS, all?.groups ?? NO_ROOMS)
-  const asking = entries.filter(({ id }) => counts.has(id))
+  const hostId = entries[0] && mainBotEntryHost(entries[0])
+  const open = hostId && all?.folds.get(mainId)
+  /** Those it speaks for: open, each speaks for itself. */
+  const told = open ? NO_ENTRIES : entries
+  const asking = told.filter(({ id }) => counts.has(id))
   const [first, ...more] = asking.map((entry) =>
     entry.kind === 'bot' ? entry.bot.name : entry.group.name
   )
-  const unread = entries.filter(({ home }) => home.isUnread)
-  const states = entries.flatMap(({ id }) => {
+  const unread = told.filter(({ home }) => home.isUnread)
+  const states = told.flatMap(({ id }) => {
     const state = all?.states.get(id)
     return state ? [state === 'worker-failed' ? 'failed' : state] : []
   })
@@ -196,7 +256,10 @@ export function useRowsBehind(mainId: string) {
     entries,
     counts,
     states: all?.states ?? NO_STATES,
-    needsYou: entries.reduce((sum, { id }) => sum + (counts.get(id) ?? 0), 0),
+    front: all?.front ?? NO_FRONT,
+    /** Opens those behind it under it; null while there is nothing to open. */
+    fold: hostId && open !== undefined ? { open, onToggle: () => toggleMainBot(hostId) } : null,
+    needsYou: told.reduce((sum, { id }) => sum + (counts.get(id) ?? 0), 0),
     /** What waits in a main bot itself, without what its group counts; null for any other row. */
     own: main ? (counts.get(mainId) ?? 0) : null,
     /** Null while none of them has something new. */

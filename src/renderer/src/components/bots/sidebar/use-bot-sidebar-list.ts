@@ -38,8 +38,9 @@ export function useBotSidebarList(
   activeWorkspaceId: string | null,
   tabScoped: boolean,
   foldersEnabled: boolean,
-  /** A row that has to be in the list, such as the one a search result shows. */
-  wantedId?: string | null
+  /** A row that has to be in the list, such as a renamed one. */
+  wantedId?: string | null,
+  foundId?: string
 ) {
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
@@ -128,14 +129,18 @@ export function useBotSidebarList(
     poppedOutEntryKeys,
     { ignoreFilters: tabScoped, pinned: pinKeys }
   )
-  const { shown: sorted, behind } = useBehindMain(
+  const underMain = useBehindMain(
     savedEntries,
     listed,
-    [...pins.keys, ...openIds, ...(wantedId ? [wantedId] : [])],
+    [...pins.keys, ...(wantedId ? [wantedId] : [])],
+    openIds,
+    foundId,
+    poppedOutEntryKeys,
     !tabScoped
   )
+  const { shown: sorted, behind } = underMain
   const mainBots = useMainBots(
-    { behind },
+    underMain,
     savedEntries,
     factById,
     workerFailed,

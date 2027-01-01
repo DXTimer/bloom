@@ -15,7 +15,6 @@ import {
   LazyBotGroupMembersDialog
 } from '@/components/bots/create/lazy-bot-dialogs'
 import { BotFolderProvider } from '@/components/bots/folders/BotFolderProvider'
-import { unfoldBotFolder } from '@/components/bots/folders/bot-folder-storage'
 import { useBotWindowScopedLists } from '@/components/bots/hosts/bot-window-scope'
 import { useReviewFolder } from '@/components/bots/sharing/use-review-folder'
 import { BotSidebarSearchHost } from '@/components/bots/sidebar/BotSidebarSearch'
@@ -48,7 +47,7 @@ import type { GuestPlace } from './BotGuest'
 import { BotGuests, type BotGuestsHandle, type GuestId } from './BotGuests'
 import { BotRowsFacts, isActiveBotRow } from './BotRowsFacts'
 import { BotListHeld } from './BotListFacts'
-import { useBotInView } from './use-bot-in-view'
+import { findBotSpot, useBotInView, useUnfoldedFolder } from './use-bot-in-view'
 import { useBotListHeld } from './use-bot-list-held'
 import { useBotPress, type BotPress } from './use-bot-press'
 import { useBotRows } from './use-bot-rows'
@@ -144,24 +143,22 @@ function BotRows({
   const { focusRequest, buttonRef } = search
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renamedId, setRenamedId] = useRenamedRow(search.open, roomId ?? origin)
-  const wanted = renameId ?? focusRequest?.entryId
-  const listed = wanted ?? renamedId
-  const list = useBotSidebarList(savedEntries, activeId, activeId, false, true, listed)
+  const list = useBotSidebarList(
+    savedEntries,
+    activeId,
+    activeId,
+    false,
+    true,
+    renameId ?? renamedId,
+    focusRequest?.entryId
+  )
   const { findable, rows, grouped, permissions, savedIds, pinned } = list
   const facts = useShallow((all: typeof list.facts) => all)(list.facts)
   const first = useKnownNoBot(savedEntries.length === 0)
   const [editingGroup, setEditingGroup] = useState<BotGroup | 'new' | null>(null)
   const creation = useSidebarBotCreation({ order, listRef: stand, setNewMenuOpen: nothing })
 
-  useLayoutEffect(() => {
-    let current = true
-    if (wanted) {
-      unfoldBotFolder(wanted, () => current)
-    }
-    return () => {
-      current = false
-    }
-  }, [wanted])
+  useUnfoldedFolder(renameId ?? focusRequest?.entryId)
   const review = useReviewFolder(nothing)
   const reviews = useRef(review)
   useLayoutEffect(() => {
@@ -247,8 +244,8 @@ function BotRows({
     renaming,
     drawn,
     top: search.open ? undefined : listTop,
-    arranged: shown,
-    above: (at) => spots.current.get(spotKey('bot', at))?.top ?? 0,
+    find: (id) => findBotSpot(id, shown, lineKeys.current, book),
+    above: ({ kind, at }) => spots.current.get(spotKey(kind, at))?.top ?? 0,
     scrollRows,
     buttonOf
   })
@@ -291,7 +288,10 @@ function BotRows({
 
   const botRow = (
     entry: (typeof rows)[number],
-    more: Pick<React.ComponentProps<typeof BloodBotRow>, 'index' | 'drag' | 'folderId' | 'rename'>
+    more: Pick<
+      React.ComponentProps<typeof BloodBotRow>,
+      'index' | 'drag' | 'folderId' | 'rename' | 'compact'
+    >
   ): React.JSX.Element => (
     <BloodBotRow
       entry={entry}
@@ -306,7 +306,10 @@ function BotRows({
   )
   const guestRow = ({ kind, id }: GuestId): React.ReactNode => {
     if (kind === 'line') {
-      return book.actOf(id)?.row?.()
+      const act = book.actOf(id)
+      const behind = act?.entryId && findable.find((each) => each.id === act.entryId)
+      const alone = { index: 0, drag: null, folderId: undefined, compact: true }
+      return behind ? botRow(behind, alone) : act?.row?.()
     }
     const entry = shown.find((each) => each.id === id)
     return entry && entry.kind !== 'pins'
@@ -370,7 +373,8 @@ function BotRows({
             ? 'line'
             : null
       const who = kind && subjectOf({ kind, at })
-      if (!who || (kind === 'line' && !book.actOf(who.id)?.row)) {
+      const act = who && book.actOf(who.id)
+      if (!who || (kind === 'line' && !act?.row && !act?.entryId)) {
         return null
       }
       const row = guests.current?.ask(who, 'menu')

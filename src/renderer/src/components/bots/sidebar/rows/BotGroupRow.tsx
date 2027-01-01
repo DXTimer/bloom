@@ -98,6 +98,7 @@ export function useBotGroupRowFacts({
     workspaceId,
     windowMarkerKey,
     now,
+    fold: offline || windowMarkerKey ? null : behind.fold,
     status: offline ? status : behind.statusWith(status),
     needsYou,
     behind,
@@ -123,7 +124,8 @@ export function BotGroupRow({
   dragHandle = false,
   beginRename = false,
   onBeginRenameConsumed,
-  selection
+  selection,
+  compact
 }: {
   group: BotGroup
   home: FolderWorkspace
@@ -137,6 +139,7 @@ export function BotGroupRow({
   beginRename?: boolean
   onBeginRenameConsumed?: () => void
   selection?: BotSidebarRowSelection
+  compact?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const { down, offline, workspaceId, windowMarkerKey, now, needsYou, line, behind, ...facts } =
@@ -144,6 +147,7 @@ export function BotGroupRow({
   return (
     <BotSidebarRow
       entryKey={botSidebarEntryKey(group)}
+      compact={compact}
       avatar={
         <BotGroupFaces faces={botGroupFaces(members, botRefKey)} className="size-8" slot={32} />
       }
@@ -173,6 +177,7 @@ export function BotGroupRow({
           throw new Error(botErrorMessage(error))
         }
       }}
+      fold={facts.fold ? { ...facts.fold, name: group.name } : null}
       age={facts.age}
       needsYou={needsYou ? <BotNeedsYouBadge count={needsYou} /> : null}
       line={

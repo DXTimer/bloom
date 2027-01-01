@@ -67,6 +67,7 @@ type BotRowProps = {
   asks?: number
   /** Opens its next pending decision from its Needs you badge; left out, the badge only counts. */
   onReview?: (bot: Bot) => void
+  compact?: boolean
 }
 
 const NO_LIVE_WORKSPACES: BotWorkspaceLiveCounts = { permission: 0, working: 0 }
@@ -150,6 +151,7 @@ export function BotRow({
   beginRename = false,
   onBeginRenameConsumed,
   selection,
+  compact,
   asks,
   onReview
 }: BotRowProps): React.JSX.Element {
@@ -179,6 +181,7 @@ export function BotRow({
     <>
       <BotSidebarRow
         entryKey={botSidebarEntryKey(bot)}
+        compact={compact}
         avatar={<BotAvatar bot={bot} className="size-8 rounded-md text-sm" />}
         name={bot.name}
         nameMark={shareLine ? <BotShareMark line={shareLine} /> : null}

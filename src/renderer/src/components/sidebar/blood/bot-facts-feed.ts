@@ -20,6 +20,8 @@ const FIRST_LINE_PICTURE = 100_000
 /** `pl-3` around a row in a folder, SidebarBotsSectionContent.tsx. */
 const FOLDER_INDENT = 12
 const ROW = 48
+/** The lines of the bots behind a main row, after those of its own. */
+export const behindListKey = (id: string): string => `${id} behind`
 /** The filter button's own size, blood/sidebar/icons.blood. */
 const FILTER_SIZE = 14
 const FILTER_ON: readonly LineMark[] = [
@@ -120,11 +122,15 @@ export function feedOfFacts(
     }
   }
   const linesOf = (id: string, indent: number, from: number) => {
-    const list = book.get('list', id)
+    const lists = [book.get('list', id), book.get('list', behindListKey(id))].filter(
+      (list) => list !== undefined
+    )
     const lines: FeedBotLine[] = []
     let y = from
     let end = from
-    for (const place of list?.places ?? []) {
+    for (const { place, dimmed } of lists.flatMap(({ places, dimmed }) =>
+      places.map((place) => ({ place, dimmed }))
+    )) {
       const facts = book.get('line', place.key)
       if (!facts) {
         continue
@@ -133,13 +139,11 @@ export function feedOfFacts(
       const dot = before && 2 * DOT_GAP + painter.wide('·', facts.size)
       const top = before?.top ?? y + place.gap
       const left = before && dot ? before.text + before.titleWidth + dot : place.left + indent
-      lines.push(
-        lineOf(facts, place, { top, left, dimmed: list?.dimmed ?? false, from: end, indent })
-      )
+      lines.push(lineOf(facts, place, { top, left, dimmed, from: end, indent }))
       end = top + facts.height
       y = top + facts.height + (place.below ?? 0)
     }
-    return { lines, height: y - from + (lines.length > 0 ? (list?.under ?? 0) : 0) }
+    return { lines, height: y - from + (lines.length > 0 ? (lists.at(-1)?.under ?? 0) : 0) }
   }
 
   const items = shown.map((entry, at): FeedBots['items'][number] => {

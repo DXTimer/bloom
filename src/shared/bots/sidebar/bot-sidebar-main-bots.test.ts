@@ -109,8 +109,12 @@ describe('mainBotStatus', () => {
   })
 })
 
-it('remembers the choice on the way to the saved options, and drops what is no choice', () => {
+it('remembers the choice and what is open on the way to the saved options, and drops the rest', () => {
   const mainBots = { [RS2]: 'all' }
+  const openMainBots = [RS4]
+  const sent = BotSidebarViewParam.parse({ ...DEFAULT_BOT_SIDEBAR_VIEW, openMainBots })
+  expect(normalizeBotSidebarView(sent).openMainBots).toEqual(openMainBots)
+  expect(normalizeBotSidebarView({ openMainBots: { [RS4]: true } }).openMainBots).toEqual([])
   expect(BotSidebarViewParam.parse({ ...DEFAULT_BOT_SIDEBAR_VIEW, mainBots }).mainBots).toEqual(
     mainBots
   )

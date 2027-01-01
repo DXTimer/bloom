@@ -56,6 +56,8 @@ export type BotSidebarView = {
   workerDisplay: WorkerRowDisplay
   /** Per server, whether every bot lists or only its main one; a display choice, not a filter. */
   mainBots: MainBotChoices
+  /** The servers whose main row is open, with the bots behind it under it; folded until it is opened. */
+  openMainBots: string[]
 }
 
 export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
@@ -73,7 +75,8 @@ export const DEFAULT_BOT_SIDEBAR_VIEW: BotSidebarView = {
     timestamp: true,
     status: true
   },
-  mainBots: {}
+  mainBots: {},
+  openMainBots: []
 }
 
 function normalizeWorkerDisplay(value: unknown): WorkerRowDisplay {
@@ -104,7 +107,10 @@ export function normalizeBotSidebarView(value: unknown): BotSidebarView {
       FINISHED_WORKER_FILTERS.find((filter) => filter === saved.finishedWorkers) ??
       DEFAULT_BOT_SIDEBAR_VIEW.finishedWorkers,
     workerDisplay: normalizeWorkerDisplay(saved.workerDisplay),
-    mainBots: normalizeMainBotChoices(saved.mainBots)
+    mainBots: normalizeMainBotChoices(saved.mainBots),
+    openMainBots: Array.isArray(saved.openMainBots)
+      ? saved.openMainBots.filter((hostId) => typeof hostId === 'string')
+      : []
   }
 }
 

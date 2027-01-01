@@ -51,6 +51,7 @@ import {
   useBotWindowShortcutTargetsSync
 } from '../hosts/bot-window-scope'
 import { appStoreActions } from '@/store/actions'
+import { BotsUnderMain } from './main-bots/BotsUnderMain'
 import { useRenamedRow } from './main-bots/use-renamed-row'
 import * as cycle from './ordering/bots-keyboard-cycle-publication'
 
@@ -357,6 +358,7 @@ export function SidebarBotsSectionContent({
                                 {...rename}
                                 selection={selectionForEntry(entry)}
                               />
+                              <BotsUnderMain mainId={entry.id} />
                             </BotSidebarDragFrame>
                           )
                         }

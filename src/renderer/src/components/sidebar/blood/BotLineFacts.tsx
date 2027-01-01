@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, type ReactNode } from 'react'
 import { serverSignWords } from '@/components/bots/answer-card/ServerSign'
 import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
+import type { BehindLine } from '@/components/bots/sidebar/main-bots/use-behind-line'
 import { useBotChatPress } from '@/components/bots/chat-tree/BotChatRowControls'
 import { useBotChatStateLabel } from '@/components/bots/chats/BotChatOriginIcon'
 import { needsYouCount } from '@/components/bots/needs-you/BotNeedsYouBadge'
@@ -57,7 +58,7 @@ const CHECK_SHIFT = 1.5
 /** The project's name under a title: 11/16 high text, pulled up by 4 with 4 under it. */
 const PROJECT_LINE = 16
 const MUTED = 'var(--muted-foreground)'
-const PLAIN = {
+export const PLAIN_LINE = {
   link: false,
   height: ROW,
   value: '',
@@ -83,7 +84,7 @@ const PLAIN = {
   is: ''
 } satisfies Partial<LineFacts>
 
-function useSaidLine(book: BotFactsBook, id: string, facts: LineFacts, act: BotAct): void {
+export function useSaidLine(book: BotFactsBook, id: string, facts: LineFacts, act: BotAct): void {
   useLayoutEffect(() => {
     book.say('line', id, facts)
     book.act(id, act)
@@ -111,7 +112,7 @@ export function LinkFacts({
   title: string
   open: () => void
 }): null {
-  useSaidLine(book, id, { ...PLAIN, link: true, quiet: true, ...look, title }, { open })
+  useSaidLine(book, id, { ...PLAIN_LINE, link: true, quiet: true, ...look, title }, { open })
   return null
 }
 
@@ -139,12 +140,11 @@ export function FinishedRowFacts({
     book,
     id,
     {
-      ...PLAIN,
+      ...PLAIN_LINE,
       text,
       title: botFinishedLabel(t, all.length),
       quiet: true,
-      endMarks: [icon(open ? 'fold-down' : 'fold-right', 16, CHECK_SHIFT - 2, MUTED)],
-      endWidth: 12,
+      ...foldMarkOf(open),
       is: 'fold',
       open
     },
@@ -182,7 +182,7 @@ export function ChatLineFacts({
     book,
     id,
     {
-      ...PLAIN,
+      ...PLAIN_LINE,
       text: CHAT_MARK.x + CHAT_MARK.size + MARK_GAP,
       title,
       value: value ?? '',
@@ -283,6 +283,29 @@ const icon = (name: string, size: number, x: number, ink: string): IconMark => (
   x,
   ink
 })
+/** The sign at the end of a bot's own line; a turning ring is Blood's. */
+export function endOfBot(
+  sign: BehindLine['sign']
+): Pick<LineFacts, 'endMarks' | 'endWidth' | 'working'> {
+  const mark = sign && BOT_SIGNS[sign]
+  return {
+    endMarks: mark ? [icon(mark[0], 12, 0, mark[1])] : [],
+    endWidth: mark ? 12 : 0,
+    working: sign === 'working'
+  }
+}
+const BOT_SIGNS: Partial<Record<NonNullable<BehindLine['sign']>, [name: string, ink: string]>> = {
+  permission: ['question', 'var(--agent-question)'],
+  monitoring: ['activity', 'var(--agent-working-text)'],
+  failed: ['failed', 'var(--destructive)'],
+  unconfirmed: ['dashed', 'var(--color-amber-500)'],
+  limited: ['gauge', 'var(--status-warning-text)']
+}
+/** An arrow among the signs at the lines' ends. */
+export const foldMarkOf = (open: boolean): Pick<LineFacts, 'endMarks' | 'endWidth'> => ({
+  endMarks: [icon(open ? 'fold-down' : 'fold-right', 16, CHECK_SHIFT - 2, MUTED)],
+  endWidth: 12
+})
 /** The state at a workspace line's end; a turning ring is Blood's. */
 function endOf(
   mark: ReturnType<typeof worktreeLineEnd>['mark'],
@@ -370,7 +393,7 @@ function WorkerLineWithStatus({
     book,
     id,
     {
-      ...PLAIN,
+      ...PLAIN_LINE,
       height: ROW + (display.projectName && project ? PROJECT_LINE : 0),
       text: x,
       title: card.visibleCardTitle,
