@@ -42,7 +42,7 @@ export type WorkerCardProps = {
 }
 
 /** Out of reach, what it did last is all that is known. */
-export function useReachedState(
+function useReachedState(
   state: WorkerCardState,
   server: WorkerServer | null,
   /** It has reported nothing since this start: its record only says it is not over. */

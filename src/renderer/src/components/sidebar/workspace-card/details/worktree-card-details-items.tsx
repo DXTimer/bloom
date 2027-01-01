@@ -374,7 +374,7 @@ export function identityHoverContent(
       <LazyWorkerCard
         {...worker}
         place={workerPlaceOfCard(card)}
-        title={card.lineTask?.latest ?? card.lineTask?.title ?? card.visibleCardTitle}
+        title={card.lineTask?.title ?? card.visibleCardTitle}
         onOpenWorkspace={card.activateCard}
         onClose={card.detailsHoverControl.closeHover}
       />

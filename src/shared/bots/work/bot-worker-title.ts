@@ -56,7 +56,6 @@ export function botWorkspaceTasks(
         {
           title: clipActivityTitle(title),
           ...(latest.workerSessionId ? { sessionId: latest.workerSessionId } : {}),
-          ...(latest.title === title ? {} : { latest: clipActivityTitle(latest.title) }),
           ...(open.has(key)
             ? {}
             : latest.failed

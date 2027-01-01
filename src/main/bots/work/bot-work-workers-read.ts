@@ -23,9 +23,11 @@ export async function readWorkers(
   const db = runtime.parts.orchestration.getOrchestrationDb()
   // Every lineage and its Tasks/WorkerDispatches/FederatedDispatches in one batch on the reader thread:
   // no per-dispatch N+1 queries, and none of them on the runtime's thread.
-  const { lineages, rows: prefetched } = await orchestrationReader().read(db, 'workerLineageRows', {
-    dispatchIds
-  })
+  const {
+    lineages,
+    rows: prefetched,
+    titles
+  } = await orchestrationReader().read(db, 'workerLineageRows', { dispatchIds })
   for (const [id, lineage] of lineages) {
     lineageOf?.set(id, lineage)
   }
@@ -74,7 +76,7 @@ export async function readWorkers(
     workers.set(dispatchId, {
       dispatchId: latest.id,
       taskId: latest.task_id,
-      title: read?.title ?? latest.task_id,
+      title: titles.get(dispatchId) ?? read?.title ?? latest.task_id,
       agent: read?.agent ?? null,
       state: read?.state ?? 'unverifiable',
       idle: resting && !waitsOnBackground,

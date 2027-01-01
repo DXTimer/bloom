@@ -120,8 +120,6 @@ export type BotChatTreeRead = {
 export type BotWorkspaceTask = {
   /** The first task of the newest worker there: a follow-up ("one more round") rarely says what the work is. */
   title: string
-  /** The newest task, when it is not the first. */
-  latest?: string
   /** All its workers there are over and the newest did not fail. Absent from older hosts. */
   done?: true
   /** When the newest finished; absent where no time is on record. */

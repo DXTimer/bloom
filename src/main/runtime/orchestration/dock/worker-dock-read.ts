@@ -46,6 +46,12 @@ const stateSql = `CASE f.state
   WHEN 'start_unknown' THEN 'unavailable' WHEN 'stop_unknown' THEN 'unavailable'
   ELSE f.state END`
 const identitySql = `json_array(f.home, f.source, 'worker', f.dispatch_id)`
+/** A worker keeps the name of its first Task; a later message to it is a Task too. */
+const firstTaskSql = (worker: string): string =>
+  `(SELECT named.id FROM dispatch_contexts first JOIN tasks named ON named.id = first.task_id
+    WHERE first.${worker} = d.${worker} ORDER BY first.rowid LIMIT 1)`
+const FIRST_TASK_SQL = `COALESCE(${firstTaskSql('assignee_orca_session_id')},
+  CASE WHEN d.assignee_orca_session_id IS NULL THEN ${firstTaskSql('assignee_pane_key')} END, d.task_id)`
 const Metadata = lazyZodSchema(() =>
   z.object({
     id: z.string(),
@@ -219,7 +225,7 @@ function readWorkerDockOnce(
       remote.environment_id, remote.environment_name, d.last_failure, d.progress_note, d.progress_updated_at, COALESCE(t.task_title, t.spec) AS title, t.display_name
       FROM json_each(?) selected CROSS JOIN worker_dock_facts f ON f.dispatch_id = selected.value
       CROSS JOIN worker_dispatches w ON w.dispatch_id = f.dispatch_id
-      CROSS JOIN dispatch_contexts d ON d.id = f.dispatch_id CROSS JOIN tasks t ON t.id = d.task_id
+      CROSS JOIN dispatch_contexts d ON d.id = f.dispatch_id CROSS JOIN tasks t ON t.id = ${FIRST_TASK_SQL}
       LEFT JOIN federated_dispatches remote ON remote.dispatch_id = f.dispatch_id`)
             .all(JSON.stringify(workers.map((row) => row.dispatchId)))
             .map((row) => [row.dispatch_id, row])

@@ -35257,7 +35257,7 @@
     "items": {
       "card": {
         "answerInItem": "Answer the rest in the item",
-        "moreWorkers": "{{count}} more"
+        "busyFor": "{{workers}} for {{length}}"
       },
       "activity": {
         "canceled": "canceled this",

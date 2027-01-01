@@ -4,6 +4,7 @@ import { OrchestrationStore } from '../orchestration-store'
 import { STRUCTURED_WORKER_INCARNATION_PREFIX } from '../../terminal-authority/structured-sessions/structured-worker-incarnation'
 import type { DispatchContextRow } from '../orchestration-records'
 import { exposeUtcTimestamp } from '../utc-timestamp'
+import { remoteWorkerTaskSql } from '../remote-owned/remote-worker-task-sql'
 import type { CreatedDispatch } from './dispatch-context-store'
 
 /** A Dispatch with who created it and who runs it, so a worker's own workers trace back to its creator. */
@@ -68,7 +69,7 @@ export const REMOTE_DISPATCH_LINK_COLUMNS = `rd.dispatch_id AS id,
   CASE WHEN ${REMOTE_LIVE} THEN NULL ELSE rd.updated_at END AS completed_at,
   COALESCE(t.task_title, t.display_name) AS title,
   rd.environment_id AS server_environment_id, NULL AS worker_host_environment_id, rd.agent AS server_agent`
-export const REMOTE_DISPATCH_LINK_JOINS = `LEFT JOIN tasks t INDEXED BY idx_tasks_id_title ON t.id = rd.task_id
+export const REMOTE_DISPATCH_LINK_JOINS = `LEFT JOIN tasks t INDEXED BY idx_tasks_id_title ON t.id = ${remoteWorkerTaskSql('rd')}
   LEFT JOIN remote_run_links rl ON rl.conversation_id = rd.conversation_id`
 
 function sqliteUtcMs(value: unknown): number {

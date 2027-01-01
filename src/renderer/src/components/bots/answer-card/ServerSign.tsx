@@ -54,7 +54,7 @@ export function ServerSign({ server }: { server: WorkerServer }): React.JSX.Elem
 }
 
 /** In a card. `workerHeardAt`: when the worker itself last said something; `isWorking`: something goes on there. */
-export function useServerWords(
+function useServerWords(
   server: WorkerServer | null,
   { isWorking, workerHeardAt }: { isWorking: boolean; workerHeardAt?: number }
 ): string {

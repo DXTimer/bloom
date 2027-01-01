@@ -62,7 +62,7 @@ export function projectServerOwnedWorker(
       ? { note: record.progress_note, updatedAt: record.progress_updated_at }
       : null
   const display = buildOrchestrationTaskDisplayMetadata({
-    spec: record.spec,
+    spec: record.spec ?? '',
     taskTitle: record.task_title,
     displayName: record.display_name
   })

@@ -92,7 +92,8 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Worker card          | one card wherever a worker is listed (`bots/answer-card/WorkerCard.tsx`); 3 live ports and “4 more”; last its CPU and RAM, which stand in no list       |
 | Server sign          | `Server` 12px, muted, before the time or ring of a worker on another computer; none on this one, crossed out while that one cannot be reached           |
 | Server in a card     | “On north-1”; “goes on when this Mac is off” only where a paired server runs it; out of reach, the time of its last word                                |
-| Item card            | says what a worker's card says: state, question, its workers, the busy ones first, 3 and “2 more”; without workers the last comment                     |
+| Item card            | title, state and one piece of news: a question, else the busy worker that spoke last, else the last comment; at most 6 lines, no list of workers        |
+| Name of a worker     | the first task it got for the work, never that of a later message such as “Go on”                                                                       |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Cost line            | one 12px line under a job's last answer; none under 2 minutes without other agents; “about 0.3% of the weekly limit”, or tokens if no limit is told     |
 | Times of steps       | only the time under a message of the same day, which names it; a step on another day names its own; the column fits the longest, never under 60px       |

@@ -26,7 +26,7 @@ const SERVER_OWNED_SQL = `SELECT * FROM (
   SELECT ${REMOTE_DISPATCH_LINK_COLUMNS}, rd.rowid AS place, rd.worker_state, rd.stop_owed,
     rd.progress_note, rd.progress_updated_at, rl.server_name, t.spec, t.task_title, t.display_name,
     ${SERVER_OWNED_SETTLEMENT} AS settlement,
-    t.status = 'completed'
+    (SELECT own.status FROM tasks own WHERE own.id = rd.task_id) IS 'completed'
       OR EXISTS (SELECT 1 FROM remote_dispatches later
         WHERE later.task_id = rd.task_id AND later.rowid > rd.rowid)
       OR EXISTS (SELECT 1 FROM dispatch_contexts later WHERE later.task_id = rd.task_id)

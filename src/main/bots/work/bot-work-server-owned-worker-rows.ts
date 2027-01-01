@@ -1,6 +1,7 @@
 // Server-owned worker rows, read on the orchestration reader thread.
 // Kept free of runtime code so the reader worker's graph stays small.
 import type { OrchestrationDbConnection } from '../../runtime/orchestration/db/orchestration-db'
+import { remoteWorkerTaskSql } from '../../runtime/orchestration/db/remote-owned/remote-worker-task-sql'
 import type { RemoteDispatchRow } from '../../runtime/orchestration/db/remote-owned/remote-dispatch-records'
 
 export type ServerOwnedWorkerRow = Pick<
@@ -17,7 +18,7 @@ export type ServerOwnedWorkerRow = Pick<
   | 'created_at'
   | 'updated_at'
 > & {
-  spec: string
+  spec: string | null
   task_title: string | null
   display_name: string | null
   link_state: string | null
@@ -28,7 +29,7 @@ const SERVER_OWNED_WORKERS_SQL = `SELECT r.dispatch_id, r.environment_id, r.task
   r.worker_state, r.agent, r.task_settled_here, r.progress_note, r.progress_updated_at,
   r.created_at, r.updated_at, t.spec, t.task_title, t.display_name,
   l.state AS link_state, l.server_name
-  FROM remote_dispatches r JOIN tasks t ON t.id = r.task_id
+  FROM remote_dispatches r LEFT JOIN tasks t ON t.id = ${remoteWorkerTaskSql('r')}
   LEFT JOIN remote_run_links l ON l.conversation_id = r.conversation_id
   WHERE r.dispatch_id IN (SELECT value FROM json_each(?))`
 

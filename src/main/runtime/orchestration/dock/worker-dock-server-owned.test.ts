@@ -2,9 +2,14 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { testOrcaSessionId } from '../../../../shared/agent-session/identity/orca-session-address-test-fixture'
 import type { OrchestrationWorkerServer } from '../federation/environment-transport'
 import { OrchestrationDb } from '../db/orchestration-db'
+import { readServerOwnedWorkerRows } from '../../../bots/work/bot-work-server-owned-worker-rows'
 import { recordRemoteDispatchState } from '../db/remote-owned/remote-dispatch-records'
-import { recordRemoteStart, reserveRemotePlacement } from '../db/remote-owned/remote-placements'
-import { openRemoteRunLink } from '../db/remote-owned/remote-run-links'
+import {
+  adoptRemoteAttempt,
+  recordRemoteStart,
+  reserveRemotePlacement
+} from '../db/remote-owned/remote-placements'
+import { openRemoteRunLink, type RemoteRunLinkRow } from '../db/remote-owned/remote-run-links'
 import { acknowledgeWorkerDock, readWorkerDock } from './worker-dock-read'
 
 const SERVER: OrchestrationWorkerServer = {
@@ -21,6 +26,7 @@ const DISPATCH = 'ctx_0123456789ab'
 const party = (session: string): string => `orca_session_id:${session}`
 
 let db: OrchestrationDb
+let link: RemoteRunLinkRow
 const read = (session: string) =>
   readWorkerDock(db, { party: party(session), direction: 'around', currentOnly: true })
 
@@ -31,7 +37,7 @@ beforeEach(() => {
     coordinatorHandle: 'term_coord',
     coordinatorPaneKey: null
   }).id
-  const link = openRemoteRunLink(db, runId, SERVER)
+  link = openRemoteRunLink(db, runId, SERVER)
   reserveRemotePlacement(db, {
     link,
     taskId: TASK,
@@ -43,7 +49,8 @@ beforeEach(() => {
     conversationId: link.conversation_id,
     taskId: TASK,
     requestKey: 'start-key',
-    dispatchId: DISPATCH
+    dispatchId: DISPATCH,
+    worktreeId: 'repo::/work/step-2'
   })
 })
 afterEach(() => db.close())
@@ -66,6 +73,27 @@ it('lists a worker on a paired server for the chat that started it, and for no o
     }
   ])
   expect(read(OTHER).identities).toEqual([])
+})
+
+it('keeps a busy one and its name when only the server has the Task of a later message', () => {
+  const later = 'ctx_ba9876543210'
+  recordRemoteDispatchState(db, DISPATCH, {
+    status: 'completed',
+    worker_state: 'succeeded',
+    last_failure: null,
+    agent: 'claude'
+  })
+  adoptRemoteAttempt(db, link, {
+    taskId: 'task_ba9876543210',
+    dispatchId: later,
+    worktreeId: 'repo::/work/step-2',
+    earlierDispatchId: DISPATCH
+  })
+  const title = 'Step 2 on both servers'
+  expect(read(CHAT).rows).toMatchObject([{ dispatchId: later, title }])
+  expect(readServerOwnedWorkerRows(db, [later])).toMatchObject([
+    { dispatch_id: later, task_title: title, status: 'pending' }
+  ])
 })
 
 it('lets go of a finished one, and of a failed one once it is cleared', () => {

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest'
 import {
+  itemCardNews,
   itemWorkers,
   itemWorkerState,
-  orderItemWorkers,
   ownWorkerStatus,
   type ItemWorker
 } from './item-card-workers'
@@ -21,27 +21,22 @@ const worker = (ref: string, fields: Partial<ItemWorker> = {}): ItemWorker => ({
   ...fields
 })
 
-it('lists who waits on the owner, then the busy ones, then the rest, newest first', () => {
-  const workers = [
-    worker('done-old', { state: 'completed', settledAt: 100 }),
-    worker('done-new', { state: 'completed', settledAt: 200 }),
-    worker('failed', { state: 'failed', settledAt: 50 }),
-    worker('idle', { idle: true }),
-    worker('busy-old', { startedAt: 1 }),
-    worker('busy-new', { startedAt: 2 }),
-    worker('asks')
-  ]
+it('tells who asks, else who is busy, and never of a finished worker', () => {
   const asks = { state: 'waiting', stateStartedAt: 5 } as const
-  const order = orderItemWorkers(workers, ({ ref }) => (ref === 'asks' ? asks : undefined))
-  expect(order.map(({ ref }) => ref)).toEqual([
-    'asks',
-    'busy-new',
-    'busy-old',
-    'idle',
-    'failed',
-    'done-new',
-    'done-old'
-  ])
+  const done = worker('done', { state: 'completed', settledAt: 100 })
+  const failed = worker('failed', { state: 'failed', settledAt: 50 })
+  const rests = worker('rests', { idle: true })
+  const far = worker('far', { hostEnvironmentId: 'off' })
+  const isOff = ({ hostEnvironmentId }: ItemWorker): boolean => hostEnvironmentId === 'off'
+  const news = (workers: ItemWorker[], statuses: (typeof asks | undefined)[] = []) =>
+    itemCardNews(workers, statuses, isOff)
+  expect(news([worker('a'), done, worker('b')], [undefined, undefined, asks])).toEqual({
+    kind: 'asks',
+    at: 2
+  })
+  expect(news([done, worker('a'), far, worker('b')])).toEqual({ kind: 'busy', at: [1, 3] })
+  expect(news([done, far])).toEqual({ kind: 'lost', at: 1 })
+  expect(news([done, failed, rests])).toBeNull()
 })
 
 it('counts a follow-up as the same worker', () => {

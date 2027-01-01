@@ -63,16 +63,31 @@ const live = (ref: string, words: string): AgentStatusEntry => ({
   orchestration: { taskId: ref, dispatchId: ref }
 })
 
-/** What the worker on this computer uses, as if the window showed. */
-function stubResources(): void {
-  const usage = { cpu: 3.2, memory: 212 * 1024 * 1024 }
-  Reflect.set(window.api, 'memory', {
-    resourceWindowVisible: async () => true,
-    onResourceWindowVisibility: () => () => {},
-    getSnapshot: async () => ({
-      collectedAt: Date.now(),
-      worktrees: [{ ...usage, sessions: [], chats: [{ ...usage, agentSessionId: 'local' }] }]
-    })
+const COMMENTS = new Map(
+  Object.entries({
+    'uid-65':
+      'The search page is ready. It can go online once the address of it is filled in; I ask the owner for it today.',
+    'uid-79': 'The new film stands on the page, on a phone too.'
+  })
+)
+
+/** The last comment of each item, as the bot's host reads it. */
+function stubComments(): void {
+  const { runtime } = window.api
+  const fallback = runtime.call
+  Reflect.set(window.api, 'runtime', {
+    ...runtime,
+    call: async (request: Parameters<typeof fallback>[0]) => {
+      const { params } = request
+      const uid = params && typeof params === 'object' && 'item' in params ? params.item : null
+      const text = typeof uid === 'string' ? COMMENTS.get(uid) : undefined
+      if (request.method !== 'bots.items.owner.show' || !text) {
+        return fallback(request)
+      }
+      const actor = { kind: 'bot', botId: 'bot-a' }
+      const comment = { id: 'e9', kind: 'commented', actor, data: { text }, at: NOW - 22 * MINUTE }
+      return { ok: true, result: { events: [comment], hasOlder: false } }
+    }
   })
 }
 
@@ -89,9 +104,14 @@ function cards(items: readonly BotItem[], entries: readonly AgentStatusEntry[]):
         local: {
           kind: 'says',
           text: 'The pictures are right in light. Now I look at the dark ones.'
+        },
+        asks: {
+          kind: 'question',
+          question: 'May the old list go?',
+          options: ['Yes, remove it', 'Keep it for now']
         }
       })
-      stubResources()
+      stubComments()
     },
     render: () => (
       <div className="grid grid-cols-2 items-start gap-4 bg-background p-4">
@@ -118,40 +138,68 @@ function cards(items: readonly BotItem[], entries: readonly AgentStatusEntry[]):
   })
 }
 
+const finished = (ref: string, title: string): ItemWorker =>
+  worker(ref, title, {
+    state: 'completed',
+    settledAt: NOW - 90 * MINUTE,
+    report: { subject: 'The list shows every bot of a server.', body: null }
+  })
+
 export const working = cards(
   [
     makeTestBotItem(72, {
       title: 'A search page for the shop, hosted',
       links: [
-        worker('remote', 'The facts from both servers, and step 2', {
+        finished('step1', 'The facts from both servers'),
+        worker('remote', 'Step 2 on both servers', {
           hostEnvironmentId: SERVER,
           host: 'north-1'
         })
       ]
     }),
+    makeTestBotItem(71, {
+      title: 'The right team for each job, with a cost dial',
+      links: [worker('local', 'The dial', { paneKey: chatPaneKey('local') })]
+    }),
     makeTestBotItem(73, {
       title: 'Show one main bot per server, the choice in Bot options',
       links: [
-        worker('old', 'Look at the present list', {
-          state: 'completed',
-          settledAt: NOW - 90 * MINUTE,
-          report: { subject: 'The list shows every bot of a server.', body: null }
-        }),
-        worker('older', 'Ask what the list must show', { state: 'completed', settledAt: 1 }),
-        worker('local', 'Test it and bring it into Bloom Dev', { paneKey: chatPaneKey('local') }),
-        worker('remote', 'Compare with the servers', { hostEnvironmentId: SERVER }),
-        worker('failed', 'Try it on an old Mac', {
-          state: 'failed',
-          settledAt: NOW - 50 * MINUTE,
-          reason: 'The old Mac did not answer.'
-        })
+        finished('old', 'Look at the present list'),
+        worker('early', 'Compare with the servers', { hostEnvironmentId: SERVER }),
+        worker('local', 'Test it and bring it into Bloom Dev', { paneKey: chatPaneKey('local') })
       ]
     })
   ],
   [
-    live('remote', 'I fix it and run the test again.'),
-    live('local', 'The pictures are right in light.')
+    live('remote', 'I fix it and run the test again. After that the second server gets it too.'),
+    live('local', 'The pictures are right in light.'),
+    { ...live('early', 'Both servers have the same list.'), updatedAt: NOW - MINUTE }
   ]
+)
+
+export const resting = cards(
+  [
+    makeTestBotItem(65, {
+      title: 'Search, on a site',
+      links: [
+        finished('a', 'Repairs after the review'),
+        finished('b', 'Check the repairs'),
+        finished('c', 'The security review')
+      ]
+    }),
+    makeTestBotItem(79, { title: 'The front page: text on the left, and a film', status: 'done' }),
+    makeTestBotItem(74, {
+      title: 'Update Orca on north-1 and north-2',
+      status: 'waiting',
+      wait: { text: 'Waits for the release of Friday', at: NOW }
+    }),
+    makeTestBotItem(80, {
+      title: 'Mark where you left off in a chat',
+      status: 'planned',
+      descriptionSnippet: 'A line in the chat shows where the owner stopped reading.'
+    })
+  ],
+  []
 )
 
 export const asking = cards(
@@ -159,6 +207,7 @@ export const asking = cards(
     makeTestBotItem(65, {
       title: 'Search, on a site',
       status: 'needs_you',
+      links: [finished('a', 'Repairs after the review')],
       question: {
         eventId: 'e2',
         text: 'Where should it run?',
@@ -178,12 +227,13 @@ export const asking = cards(
       status: 'needs_you',
       question: { eventId: 'e3', text: 'What should the page be called?' }
     }),
-    makeTestBotItem(74, {
-      title: 'Update Orca on north-1 and north-2',
-      status: 'waiting',
-      wait: { text: 'Waits for the release of Friday', at: NOW },
-      descriptionSnippet: 'Both servers get the new version on the same evening.'
+    makeTestBotItem(67, {
+      title: 'One list of bots',
+      links: [
+        finished('old', 'Look at the present list'),
+        worker('asks', 'Remove the old list', { paneKey: chatPaneKey('asks') })
+      ]
     })
   ],
-  []
+  [{ ...live('asks', 'The new list works.'), state: 'waiting' }]
 )

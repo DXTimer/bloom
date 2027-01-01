@@ -89,6 +89,8 @@ export type WorkerLineageRows = {
   lineages: Map<string, WorkerLineage>
   /** The newest Dispatches' rows, without Task results. */
   rows: BatchedDispatchWorkerRows
+  /** What each asked Dispatch's own Task is called, whatever was sent to its worker after it. */
+  titles: Map<string, string>
 }
 
 /** Each Dispatch's lineage and its newest Dispatch's rows. */
@@ -106,11 +108,24 @@ export function readWorkerLineageRows(
       latest.set(lineage.latest.id, lineage.latest)
     }
   }
+  const taskIds = new Map(
+    dispatchIds.flatMap((id) => {
+      const taskId = resolved.dispatches.get(id)?.task_id
+      return taskId ? [[id, taskId] as const] : []
+    })
+  )
   // Only the newest Dispatches cross the thread boundary, not every hop of their chains.
   const rows = batchReadDispatchWorkerRows(connection, [...latest.keys()], {
     existingDispatches: latest,
+    extraTaskIds: [...taskIds.values()],
     includeTaskResults: false,
     compactTasks: true
   })
-  return { lineages, rows }
+  const titles = new Map(
+    [...taskIds].flatMap(([id, taskId]) => {
+      const title = rows.taskTitles?.get(taskId)
+      return title ? [[id, title] as const] : []
+    })
+  )
+  return { lineages, rows, titles }
 }

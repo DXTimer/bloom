@@ -1,4 +1,4 @@
-// Which workers an item's hover card shows, and in what state: the link the bot's host sends, and over it
+// What an item's hover card has to say of its workers: the link the bot's host sends, and over it
 // what the worker itself reports now.
 import type { WorkerCardState } from '../../answer-card/worker-card-state'
 import type { AgentStatusEntry } from '#shared/agent-status/contracts/agent-status-types'
@@ -9,8 +9,6 @@ export type ItemWorkerStatus = Pick<
   AgentStatusEntry,
   'state' | 'turnStartedAt' | 'stateStartedAt' | 'orchestration'
 >
-
-export const ITEM_CARD_WORKERS = 3
 
 export const itemWorkers = (links: readonly BotItemLinkView[]): ItemWorker[] =>
   botItemLinksOnePerChain(links).filter((link): link is ItemWorker => link.kind === 'dispatch')
@@ -55,24 +53,33 @@ export function itemWorkerState(
     : { kind: 'working', since: worker.startedAt }
 }
 
-const RANK = {
-  'needs-you': 0,
-  working: 1,
-  unknown: 2,
-  other: 2,
-  idle: 3,
-  failed: 4,
-  finished: 5
-} as const
+/** What happens with the item now, as far as its workers say: places in `workers`. */
+export type ItemCardNews =
+  | { kind: 'asks'; at: number }
+  | { kind: 'busy'; at: readonly number[] }
+  /** Still open on a server that cannot be reached: nobody knows whether it works. */
+  | { kind: 'lost'; at: number }
 
-/** Who waits on the owner, who is busy, then the rest; the newest first among equals. */
-export function orderItemWorkers(
+/** Who waits on the owner, else who is busy; null when none has news and the item speaks for itself. */
+export function itemCardNews(
   workers: readonly ItemWorker[],
-  statusOf: (worker: ItemWorker) => ItemWorkerStatus | undefined
-): ItemWorker[] {
-  const at = ({ settledAt, startedAt }: ItemWorker): number => settledAt ?? startedAt ?? 0
-  return workers
-    .map((worker) => ({ worker, rank: RANK[itemWorkerState(worker, statusOf(worker)).kind] }))
-    .sort((a, b) => a.rank - b.rank || at(b.worker) - at(a.worker))
-    .map(({ worker }) => worker)
+  statuses: readonly (ItemWorkerStatus | undefined)[],
+  isOutOfReach: (worker: ItemWorker) => boolean
+): ItemCardNews | null {
+  const states = workers.map((worker, at) => itemWorkerState(worker, statuses[at]).kind)
+  const asks = states.indexOf('needs-you')
+  if (asks !== -1) {
+    return { kind: 'asks', at: asks }
+  }
+  const open = states.flatMap((kind, at) => (kind === 'working' ? [at] : []))
+  const busy = open.filter((at) => {
+    const worker = workers[at]
+    return worker && !isOutOfReach(worker)
+  })
+  const [lost] = open
+  return busy.length > 0
+    ? { kind: 'busy', at: busy }
+    : lost === undefined
+      ? null
+      : { kind: 'lost', at: lost }
 }

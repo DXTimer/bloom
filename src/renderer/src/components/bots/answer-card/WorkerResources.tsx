@@ -44,24 +44,9 @@ function useWorkerReading(worker: WorkerProcesses) {
   return { reading: readingOf(current, worker), waits: !current && !failed }
 }
 
-function ResourceWords({ reading }: { reading: ReturnType<typeof readingOf> }): React.JSX.Element {
-  const t = useTranslate()
-  return (
-    <>
-      <span>
-        {t('bots.answerCard.cpu', 'CPU {{value}}', { value: formatCpu(reading?.cpu ?? 0) })}
-      </span>
-      <span>
-        {t('bots.answerCard.ram', 'RAM {{value}}', {
-          value: formatMemoryCompact(reading?.memory ?? 0)
-        })}
-      </span>
-    </>
-  )
-}
-
 /** Without a reading it is not there. */
 export function WorkerResources(worker: WorkerProcesses): React.JSX.Element | null {
+  const t = useTranslate()
   // Until the first reading is in, its place is kept, so the card does not grow under the pointer.
   const { reading, waits } = useWorkerReading(worker)
   if (!reading?.memory && !waits) {
@@ -75,20 +60,14 @@ export function WorkerResources(worker: WorkerProcesses): React.JSX.Element | nu
         !reading && 'invisible'
       )}
     >
-      <ResourceWords reading={reading} />
+      <span>
+        {t('bots.answerCard.cpu', 'CPU {{value}}', { value: formatCpu(reading?.cpu ?? 0) })}
+      </span>
+      <span>
+        {t('bots.answerCard.ram', 'RAM {{value}}', {
+          value: formatMemoryCompact(reading?.memory ?? 0)
+        })}
+      </span>
     </div>
-  )
-}
-
-/** The same among other words of the worker. */
-export function WorkerResourceWords(worker: WorkerProcesses): React.JSX.Element | null {
-  const { reading, waits } = useWorkerReading(worker)
-  return !reading?.memory && !waits ? null : (
-    <span
-      data-worker-resources={reading ? '' : 'waiting'}
-      className={cn('flex gap-2.5 tabular-nums', !reading && 'invisible')}
-    >
-      <ResourceWords reading={reading} />
-    </span>
   )
 }
