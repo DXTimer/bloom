@@ -3988,6 +3988,19 @@
       "lastWorkspace": "Last workspace",
       "blood": "Draw the thread list with Blood",
       "bloodDescription": "A private test. Always lists threads, and is dark only."
+    },
+    "player": {
+      "off": "Off",
+      "left": "Left",
+      "right": "Right",
+      "quiet": "Turn the sound down when a bot needs you",
+      "description": "Shows YouTube in a sidebar. Off until you turn it on.",
+      "keyword": {
+        "youtube": "youtube",
+        "video": "video",
+        "music": "music",
+        "sound": "sound"
+      }
     }
   },
   "menu": {
@@ -38145,6 +38158,45 @@
     },
     "cli": {
       "ownTerminals": "In Bloom’s own terminals the same command is called orca."
+    }
+  },
+  "player": {
+    "playLink": "Play Link in the Player",
+    "playHere": "Play in the Player",
+    "choose": {
+      "hint": "Paste a YouTube link, or open YouTube and choose “Play in the Player” in the menu of its tab.",
+      "link": "YouTube link",
+      "play": "Play",
+      "notYouTube": "This is not a link to YouTube.",
+      "openYouTube": "Open YouTube"
+    },
+    "pause": "Pause",
+    "play": "Play",
+    "next": "Next",
+    "opening": "Opening YouTube",
+    "title": "Player",
+    "makeSmall": "Back to the panel",
+    "notice": {
+      "signIn": "Google does not let you sign in inside Bloom. You can go on watching without an account.",
+      "notLoaded": "YouTube did not open. Check your connection.",
+      "stopped": "The page of YouTube stopped.",
+      "back": "Back to the video",
+      "again": "Try again"
+    },
+    "height": "Height of the player",
+    "chooseOther": "Choose something else",
+    "close": "Close this video",
+    "makeLarge": "Show large",
+    "tooLow": "The window is too low to show the player here",
+    "isLarge": "Shown large over the chat.",
+    "menu": {
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "openInTab": "Open Link in a Tab",
+      "copyLink": "Copy Link",
+      "back": "Back",
+      "reload": "Reload"
     }
   },
   "jobCosts": {

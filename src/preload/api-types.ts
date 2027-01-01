@@ -53,6 +53,7 @@ import type {
   NotificationsApi
 } from './api/desktop-permissions/os-permission-api'
 import type { BloodSidebarApi } from './api/blood-sidebar/blood-sidebar-api'
+import type { PlayerApi } from './api/player/player-api'
 import type { PetApi, PetWindowApi } from './api/pets/pet-api'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
@@ -165,6 +166,7 @@ export type PreloadApi = {
   pet: PetApi
   petWindow: PetWindowApi
   bloodSidebar: BloodSidebarApi
+  player: PlayerApi
   appIcon: AppIconApi
   browser: BrowserApi
   browserPasswords: BrowserPasswordsApi

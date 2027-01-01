@@ -69,6 +69,8 @@ export const BLOOD_SIDEBAR_IPC_CHANNELS = [
   'bloodSidebar:reveal'
 ] as const
 
+export const PLAYER_IPC_CHANNELS = ['player:open', 'player:press', 'player:quiet'] as const
+
 export const TERMINAL_PREVIEW_IPC_CHANNELS = [
   'terminalPreview:connect',
   'terminalPreview:unsubscribe',
@@ -147,6 +149,10 @@ export function registerLazySecondaryIpcHandlers(
   registerLazyIpcHandleGroup(BLOOD_SIDEBAR_IPC_CHANNELS, async (ipc) => {
     const { registerBloodSidebarHandlers } = await import('../blood-sidebar')
     registerBloodSidebarHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(PLAYER_IPC_CHANNELS, async (ipc) => {
+    const { registerPlayerHandlers } = await import('../player')
+    registerPlayerHandlers(ipc)
   })
   registerLazyIpcHandleGroup(TERMINAL_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerTerminalPreviewHandlers } = await import('../terminal-views/terminal-preview')

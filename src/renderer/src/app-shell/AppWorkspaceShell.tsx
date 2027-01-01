@@ -21,6 +21,7 @@ import { pendingCreationOpensNativeChat } from '@/lib/workspace/creation/pending
 import { showsFloatingRightSidebarToggle } from '@/store/slices/right-sidebar/right-sidebar-visibility'
 import { RightSidebar } from '@/components/right-sidebar/right-sidebar-preload'
 import { withTerminalWebglPrime } from '@/lib/pane-manager/terminal-rendering/terminal-webgl-chunk-prime'
+import { PlayerSlot } from '../components/player/PlayerSlot'
 import { StudioRightColumn } from '../components/looks/studio/StudioRightColumn'
 import { useSplitCards } from '../components/looks/studio/use-split-cards'
 import { StartPageSidebarTour } from '../components/contextual-tours/StartPageSidebarTour'
@@ -330,6 +331,7 @@ export function AppWorkspaceShell(props: {
               titlebarLeftControls={titlebarLeftControls}
               rail={<AppRail listVisible={leftListOpen} style={layout.leftSidebarStyle} />}
               list={<WorktreeSidebar layout={layout} scrollRefs={sidebarScrollRefs} />}
+              player={layout.studio ? <PlayerSlot side="left" /> : null}
             />
             {/* Keeps the card's frame-colored shadow off the sidebar (main.css). */}
             <div className="flex flex-1 min-w-0 min-h-0 overflow-clip" data-shell-card-slot="">

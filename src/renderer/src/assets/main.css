@@ -6,6 +6,7 @@
 @import './text-shimmer.css';
 @import './looks/panels.css';
 @import './looks/studio.css';
+@import './looks/player.css';
 @import './looks/studio-chat.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
 
