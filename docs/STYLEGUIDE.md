@@ -39,15 +39,15 @@ These rules come from the owner using Bloom. Where another rule in this guide or
     - Taking over holds the agent back for real, and says so in the window and the label until the person gives it back.
     - Small keeps the label, close lets it go; neither closes the page or stops the agent. The same controls stand under the page when it is put beside the chat.
 15. **Check every change** in Studio, light and dark, in a low and a narrow window, and by keyboard.
-16. **One row per server.** Of another server the list of bots shows only the main one: its group, or the bot the person picked. The bots on this computer are all listed, unless chosen otherwise.
+16. **One row per server.** Of another server the list of bots shows only the main one: its group, or a bot the person chose. The bots on this computer are all listed.
     - The row of the main one has the arrow of every other bot, at the same place. Folded is the default; it is remembered per server. Open, the bots stand under it on the tree lines, one line each: picture, name, and at the right the count, the sign or the time, who waits first. A click opens the bot, and it stays where it stands. Its card and menu are those of a full row. When the main one is a bot, its own arrow is for its chats, and a line under those ("7 more on Server two") opens the others.
     - Folded, that row speaks for those behind it, with one sign: a question first, then a failure (also of a worker), then work. The count is all their questions, also those asked in the room, each once. The second line says who ("Coder needs you"), unless the main one asks itself. Open, each line says it itself and the row does not repeat it.
-    - Its hover card lists them, who waits first, each a click away, and says a failure in words. Its keys are those of every card.
     - While folded, what is open, pinned, found by search or just renamed is listed too. When the main one is not listed, none is hidden.
-    - "Separate rows" in the card, in the row's menu and in Bot options is something else than the arrow: it lists every bot of that server as a full row of its own. The choice stands in Bot options, per server, and changes only this app, never the server.
-    - The phone still lists every bot.
-
+    - "Separate rows" gives each bot of the server a full row, right below the main one and never spread over the list; a pinned one and one in another folder keep their place. "Under one row" is the way back. It is one switch: in the card, at the right above the bots, and in the menu with the same words. It stands on the main row, and while the rows are separate on each of them. A notice says what happened and has Undo.
+    - Which row is the main one is chosen in the menu of a row: "Put the others under this". Bot options has none of this, so nothing stands there twice. All of it changes only this app, never the server. The phone still lists every bot.
 17. **The player** is a panel like Terminal, left or right as the person sets it, and off until then. It shows YouTube's own page and changes nothing in it. That page is one element at the root of the window, drawn over the panel's place (`PlayerPageHost.tsx`), so folding, moving and another page never load it again. Folded, its line has pause, the title and next. In a low window it folds before the lists get short.
+18. **What a click does, the same place undoes.** A switch keeps its place and says what the next click does. Whoever hides or moves rows also gets a short notice with Undo.
+19. **One card for a group,** wherever it is: its name, the last news, then its bots, who waits first, each with its state and a click away. For the main one of a server those are all bots of that server.
 
 ### Signs for states
 

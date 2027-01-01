@@ -36621,12 +36621,14 @@
     },
     "main": {
       "separate": "Separate rows",
-      "separateMenu": "Show as separate rows",
+      "oneRow": "Under one row",
+      "underThis": "Put the others under this",
+      "on": "On {{host}}",
+      "separated": "The bots of {{host}} have separate rows",
+      "putUnder": "The bots of {{host}} are under {{name}}",
       "moreOn": "{{count}} more on {{host}}",
-      "title": "Bots in the list",
       "alsoOn": "Also on {{host}}",
       "workerFailed": "A worker failed",
-      "only": "Only {{name}}",
       "manyNeedYou": "{{name}} and {{count}} more need you",
       "needsYou": "{{name}} needs you"
     }

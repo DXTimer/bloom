@@ -162,7 +162,3 @@ export const card = scene({}, true, (frame) => {
     new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse', clientX: 120 })
   )
 })
-export const options = scene({}, true, (frame) => {
-  const button = frame.querySelector('[aria-label^="Bot options"]')
-  button?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-})

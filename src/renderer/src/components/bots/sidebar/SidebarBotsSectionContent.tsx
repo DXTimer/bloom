@@ -163,11 +163,20 @@ export function SidebarBotsSectionContent({
     list.manual,
     list.showOrder,
     grouped
-      ? { layout, rows, order, visibleEntries: arranged, selectedEntries, clearSelection }
+      ? {
+          layout,
+          rows,
+          order,
+          visibleEntries: arranged,
+          selectedEntries,
+          clearSelection,
+          savedPlaces: list.savedPlaces
+        }
       : undefined,
     { selectedEntries, clearSelection },
     windowScoped || list.pinned ? allEntries : undefined,
-    list.pinned?.listed
+    list.pinned?.listed,
+    list.savedPlaces
   )
   const draggingId = drag.state.draggingGroupId
   const showNoFolder =
