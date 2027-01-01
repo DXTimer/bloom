@@ -9,8 +9,8 @@ export const dayOf = (at: number): number => {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000
 }
 
-/** Today the time, the seven days before it the weekday, else the day and month. */
-function finishedWorkerTime(
+/** Today the time, the seven days before it the weekday, else the day and month, with its year once that month nears again. */
+export function finishedWorkerTime(
   at: number,
   now: number,
   locale: string,
@@ -22,7 +22,9 @@ function finishedWorkerTime(
       ? { hour: 'numeric', minute: '2-digit', hourCycle }
       : days <= 7
         ? { weekday: 'short' }
-        : { day: 'numeric', month: 'short' }
+        : days < 330
+          ? { day: 'numeric', month: 'short' }
+          : { day: 'numeric', month: 'short', year: 'numeric' }
   return new Intl.DateTimeFormat(locale, format).format(at)
 }
 

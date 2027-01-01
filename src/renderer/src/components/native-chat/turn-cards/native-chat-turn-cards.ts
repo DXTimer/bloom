@@ -31,6 +31,7 @@ import {
 } from '#shared/native-chat/transcript/turns/native-chat-turn-status'
 import { nativeChatCallCounts, nativeChatRunningCalls } from './native-chat-call-state'
 import { nativeChatMessageSlotHeight } from '../conversation/slots/native-chat-message-slot-height'
+import { oncePerHour, type NativeChatCardClock } from './native-chat-card-clock'
 import type { NativeChatRowTypography } from '../viewport/virtualization/native-chat-row-height-estimate'
 import type {
   NativeChatMessageSlot,
@@ -65,6 +66,7 @@ export type NativeChatTurnCardRow = {
   last: boolean
   /** On a running turn's newest row: the tasks its agent works on. */
   underWay?: readonly NativeChatTask[]
+  clock: NativeChatCardClock
 }
 
 export type NativeChatTurnWork = {
@@ -426,6 +428,8 @@ export function markNativeChatTurnCards(
     // A head whose own row draws nothing stands on the rows after it.
     const above = !underLead && opener.turnHead === 'above' && opener.drawsMessage
     head.statusAbove = above && head.status !== undefined
+    const times: (number | null)[] = []
+    const clock = { messageAt: opener.turnHeadAt, hours: [] as readonly number[] }
     let row: NativeChatTurnCardRow | undefined
     let joinsHead = !above && running && headAt === end
     // A head above its own row has that row under it.
@@ -446,9 +450,11 @@ export function markNativeChatTurnCards(
       }
       const underHead = index === (above ? headAt : headAt + 1)
       joinsHead ||= underHead
-      row = { first: !underHead && row === undefined, last: false }
+      row = { first: !underHead && row === undefined, last: false, clock }
+      times.push(slot.message.timestamp)
       slot.turnCardRow = row
     }
+    clock.hours = oncePerHour(times)
     const plan = turn.plan === elsewhere ? null : turn.plan
     if (row) {
       row.last = !running

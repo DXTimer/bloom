@@ -1,10 +1,13 @@
+import { useMemo } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
 import { useNowSnapshot } from '@/lib/window-activity/use-now'
 import { cn } from '@/lib/class-names'
+import type { NativeChatCardClock } from '../../turn-cards/native-chat-card-clock'
 import {
   getNativeChatMessageDay,
-  getNativeChatMessageTimeFormatter
+  getNativeChatMessageTimeFormatter,
+  nativeChatTimeShapes
 } from '../../../../../../shared/native-chat/transcript/messages/native-chat-message-time'
 
 /** The full spoken time a timestamp shows, for a control that names its row by words and time. */
@@ -21,12 +24,56 @@ export function useNativeChatMessageTimeLabel(timestamp: number | null | undefin
     : getNativeChatMessageTimeFormatter(intlLocale, today).formatFull(date)
 }
 
+type MessageDay = ReturnType<typeof getNativeChatMessageDay>
+
+/** `underAt`: when the message above was sent, which already names the day. */
+function messageTimeWords(
+  timestamp: number,
+  { date: now, ...zone }: MessageDay,
+  underAt: number | null | undefined,
+  intlLocale: string,
+  t: Translate
+): string {
+  const formatter = getNativeChatMessageTimeFormatter(intlLocale, zone)
+  const date = new Date(timestamp)
+  const yesterday = (time: string): string =>
+    t('nativeChat.messageTime.yesterday', 'Yesterday {{time}}', { time })
+  return underAt == null
+    ? formatter.format(date, now, yesterday)
+    : formatter.formatUnder(
+        date,
+        new Date(underAt),
+        now,
+        (time) => t('nativeChat.messageTime.today', 'Today {{time}}', { time }),
+        yesterday
+      )
+}
+
+/** Every width a card's times have, one on a line, for a column that fits them all. */
+export function useNativeChatCardTimeShapes(clock: NativeChatCardClock | undefined): string {
+  const intlLocale = useIntlLocale()
+  const t = useTranslate()
+  const today = useNowSnapshot(30_000, getNativeChatMessageDay)
+  return useMemo(
+    () =>
+      nativeChatTimeShapes(
+        (clock?.hours ?? []).map((at) =>
+          messageTimeWords(at, today, clock?.messageAt, intlLocale, t)
+        )
+      ).join('\n'),
+    [clock, today, intlLocale, t]
+  )
+}
+
 export function NativeChatMessageTimestamp({
   timestamp,
+  underAt,
   focusable = false,
   className
 }: {
   timestamp: number | null
+  /** When the message this stands under was sent: on that day the time alone is enough. */
+  underAt?: number | null
   focusable?: boolean
   className?: string
 }): React.JSX.Element | null {
@@ -40,8 +87,7 @@ export function NativeChatMessageTimestamp({
   if (Number.isNaN(date.getTime())) {
     return null
   }
-  const formatter = getNativeChatMessageTimeFormatter(intlLocale, today)
-  const fullLabel = formatter.formatFull(date)
+  const fullLabel = getNativeChatMessageTimeFormatter(intlLocale, today).formatFull(date)
 
   return (
     <Tooltip>
@@ -56,9 +102,7 @@ export function NativeChatMessageTimestamp({
             className
           )}
         >
-          {formatter.format(date, today.date, (time) =>
-            t('nativeChat.messageTime.yesterday', 'Yesterday {{time}}', { time })
-          )}
+          {messageTimeWords(timestamp, today, underAt, intlLocale, t)}
         </time>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>

@@ -30676,6 +30676,7 @@
       "scrollDisplayEquation": "Abgesetzte Gleichung scrollen"
     },
     "messageTime": {
+      "today": "Heute {{time}}",
       "yesterday": "Gestern {{time}}"
     },
     "hiddenCharacters": {

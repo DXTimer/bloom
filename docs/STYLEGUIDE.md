@@ -91,6 +91,7 @@ Studio is Bloom's only look. Its colours are in `src/renderer/src/assets/looks/s
 | Item card            | says what a worker's card says: state, question, its workers, the busy ones first, 3 and “2 more”; without workers the last comment                     |
 | Live window          | first 60% of the chat's width up to 640px, 44px from its top, 8px from its edges, at least 280px by 200px; its header and its line are 36px high        |
 | Cost line            | one 12px line under a job's last answer; none under 2 minutes without other agents; “about 0.3% of the weekly limit”, or tokens if no limit is told     |
+| Times of steps       | only the time under a message of the same day, which names it; a step on another day names its own; the column fits the longest, never under 60px       |
 | Chat zoom            | 58% to 215%: 7.5px (`MIN_NATIVE_CHAT_FONT_SIZE`) to 28px, one pixel a step                                                                              |
 | Text colours         | `--foreground`, softer `--muted-foreground`; in the sidebar `--worktree-sidebar-foreground`                                                             |
 | Accent               | the coral of the brand kit, `--primary`: `#bf382b` with white, dark `#ff6f5f` with `#2a0b07`; for the main button, counts, spinners and focus rings     |

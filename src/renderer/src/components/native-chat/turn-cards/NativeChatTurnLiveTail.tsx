@@ -36,6 +36,7 @@ export function NativeChatTurnLiveTail({
     // The folded head says what the agent does.
     return <>{folded && busy && !keeps ? null : children}</>
   }
+  const clock = last?.kind === 'message' ? last.turnCardRow?.clock : undefined
   const plan = holder?.kind === 'message' ? holder.turnCard?.plan : null
   const namedAbove = nativeChatSlotIsCurrentStep(last, actionablePromptIds)
   // Between two calls the step above is over, but keeps the name of its task.
@@ -62,13 +63,14 @@ export function NativeChatTurnLiveTail({
         <NativeChatTimelineStep
           state="running"
           when={t('studio.chat.now', 'Now')}
+          clock={clock}
           last={next.length === 0}
         >
           <NativeChatTasksUnderWay tasks={underWay} />
           {children}
         </NativeChatTimelineStep>
       ) : idle ? null : (
-        <NativeChatTimelineStep continues last={next.length === 0}>
+        <NativeChatTimelineStep continues clock={clock} last={next.length === 0}>
           {children}
         </NativeChatTimelineStep>
       )}
@@ -77,6 +79,7 @@ export function NativeChatTurnLiveTail({
           key={key}
           state="next"
           when={t('studio.chat.next', 'Next')}
+          clock={clock}
           last={index === next.length - 1}
         >
           <p className="text-sm leading-6 break-words text-chat-foreground-faint">

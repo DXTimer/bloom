@@ -17,6 +17,7 @@ import type { WorkerCardState } from '../../answer-card/worker-card-state'
 import { lastStatusMessage } from '../../answer-card/worker-last-message'
 import { useWorkerServer } from '../../answer-card/worker-server'
 import { useReachedState, useWorkerChatTarget } from '../../answer-card/WorkerCard'
+import { useNativeChatMessageTimeLabel } from '@/components/native-chat/messages/rows/NativeChatMessageTimestamp'
 import { useWorkerStateWords, WorkerStateGlyph } from '../../answer-card/WorkerCardStateLine'
 import { WorkerResourceWords } from '../../answer-card/WorkerResources'
 import { botChatTreeWorkerOpen } from '../../chat-tree/BotChatTreeWorkerRow'
@@ -169,6 +170,7 @@ function WorkerHead({
   resources: React.ReactNode
 }): React.JSX.Element {
   const stateWords = useWorkerStateWords(state)
+  const fullTime = useNativeChatMessageTimeLabel(state.kind === 'finished' ? state.at : null)
   const serverWords = useServerWords(server, {
     isWorking: state.kind === 'working',
     workerHeardAt: heardAt
@@ -194,7 +196,7 @@ function WorkerHead({
       </div>
       <div className="space-y-0.5 text-xs leading-4 text-muted-foreground">
         <div className="flex flex-wrap gap-x-2.5">
-          <span>{stateWords}</span>
+          <span title={fullTime ?? undefined}>{stateWords}</span>
           {resources}
         </div>
         {serverWords ? <p className="[overflow-wrap:anywhere]">{serverWords}</p> : null}

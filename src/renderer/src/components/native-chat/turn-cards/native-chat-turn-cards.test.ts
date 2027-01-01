@@ -28,7 +28,7 @@ import {
   nativeChatTurnWasInstant
 } from './native-chat-turn-cards'
 
-type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'>
+type Row = Pick<NativeChatMessage, 'id' | 'role' | 'blocks'> & { timestamp?: number }
 
 const says = (id: string, text: string, role: 'user' | 'assistant' = 'assistant'): Row => ({
   id,
@@ -150,6 +150,25 @@ describe('which cards a turn gets', () => {
     expect(cardOf(slots)).toBeUndefined()
     expect(slots.some((slot) => slot.turnCardRow)).toBe(false)
     expect(slots.some((slot) => slot.turnHead)).toBe(true)
+  })
+
+  it('gives all its steps one clock: of the message above, and an hour once', () => {
+    const start = new Date(2026, 11, 31, 23, 50).getTime()
+    const minutes = (count: number): number => start + count * 60_000
+    const rows = [
+      says('ask', 'Go', 'user'),
+      { ...says('lead', 'I will.'), timestamp: minutes(1) },
+      { ...runs('one'), timestamp: minutes(2) },
+      { ...says('said', 'Halfway.'), timestamp: minutes(3) },
+      { ...runs('two'), timestamp: minutes(15) }
+    ]
+    const clocks = transcript(rows, 'detailed').flatMap(
+      ({ turnCardRow }) => turnCardRow?.clock ?? []
+    )
+    expect(clocks.length).toBeGreaterThan(1)
+    expect(new Set(clocks).size).toBe(1)
+    expect(clocks[0]?.messageAt).toBe(minutes(1))
+    expect(clocks[0]?.hours.map((at) => new Date(at).getHours())).toEqual([23, 0])
   })
 
   it('gives work without a task list an Execution card and no plan', () => {

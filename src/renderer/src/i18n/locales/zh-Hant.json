@@ -30244,6 +30244,7 @@
       "scrollDisplayEquation": "捲動獨立公式"
     },
     "messageTime": {
+      "today": "今天 {{time}}",
       "yesterday": "昨天 {{time}}"
     },
     "hiddenCharacters": {
