@@ -21,8 +21,8 @@ import { WorkerDockWorkerCard } from './WorkerDockWorkerCard'
 import { workerDockGlyph } from './worker-dock-card-order'
 import { ChevronRight } from 'lucide-react'
 import { ServerSign } from '@/components/bots/answer-card/ServerSign'
-import { useWorkerServer } from '@/components/bots/answer-card/worker-server'
-import { useWorkerDockPlace } from './use-worker-dock-place'
+import type { WorkerServer } from '@/components/bots/answer-card/worker-server'
+import { useWorkerDockServer } from './use-worker-dock-place'
 import { WorkerDockRowTime } from './WorkerDockRowTime'
 import { useProgressNoteAge } from '@/lib/orchestration-progress-note-label'
 import {
@@ -125,16 +125,15 @@ function failureLineDetail(state: string, reason: string): React.ReactNode {
 /** The age, and a workflow run's open mark beside it. */
 function WorkerDockRowMeta({
   row,
+  server,
   visible,
   treeOpen
 }: {
   row: WorkerDockRowView
+  server: WorkerServer | null
   visible: boolean
   treeOpen: boolean
 }) {
-  const place = useWorkerDockPlace(row)
-  // An agent or a command inside the chat itself has no computer of its own.
-  const server = useWorkerServer(row.kind === 'worker' ? place : null)
   return (
     <span
       className={cn(
@@ -144,7 +143,10 @@ function WorkerDockRowMeta({
       )}
     >
       {server ? <ServerSign server={server} /> : null}
-      <WorkerDockRowTime row={row} visible={visible} />
+      {/* Out of reach, nobody knows how long it has run. */}
+      {server?.contact === 'off' && row.state === 'running' ? null : (
+        <WorkerDockRowTime row={row} visible={visible} />
+      )}
       {row.workflow ? (
         <ChevronRight
           aria-hidden="true"
@@ -186,6 +188,7 @@ export const WorkerDockRow = memo(function WorkerDockRow({
 }) {
   const t = useTranslate()
   const row = useWorkerDockShownRow(listed)
+  const server = useWorkerDockServer(row)
   const detailId = useId()
   const button = useRef<HTMLButtonElement>(null)
   const [wasExpanded, setWasExpanded] = useState(false)
@@ -277,7 +280,13 @@ export const WorkerDockRow = memo(function WorkerDockRow({
             icon={
               // Painted over the row's hover fill. Decorative: a press reaches the row.
               <span className="pointer-events-none relative z-20 flex h-5 w-3 items-center justify-center">
-                <WorkerDockRowMark row={row} />
+                <WorkerDockRowMark
+                  row={
+                    row?.state === 'running' && server?.contact === 'off'
+                      ? { ...row, state: 'unavailable' }
+                      : row
+                  }
+                />
               </span>
             }
             title={
@@ -301,7 +310,12 @@ export const WorkerDockRow = memo(function WorkerDockRow({
             }
             meta={
               row && (row.changedAt !== null || workflow || row.kind === 'worker') ? (
-                <WorkerDockRowMeta row={row} visible={visible} treeOpen={treeOpen} />
+                <WorkerDockRowMeta
+                  row={row}
+                  server={server}
+                  visible={visible}
+                  treeOpen={treeOpen}
+                />
               ) : undefined
             }
             // Hidden while Stop or Clear shows over it, so a wide age never peeks out beside the action.

@@ -44,13 +44,15 @@ export type WorkerCardProps = {
 /** Out of reach, what it did last is all that is known. */
 export function useReachedState(
   state: WorkerCardState,
-  server: WorkerServer | null
+  server: WorkerServer | null,
+  /** It has reported nothing since this start: its record only says it is not over. */
+  unheard = false
 ): WorkerCardState {
   const t = useTranslate()
   if (server?.contact !== 'off') {
     return state
   }
-  switch (state.kind) {
+  switch (unheard && state.kind === 'idle' ? 'working' : state.kind) {
     case 'working':
       return { kind: 'other', words: t('bots.answerCard.wasWorking', 'Was working') }
     case 'idle':
@@ -86,7 +88,7 @@ export function WorkerCardContent({
 }): React.JSX.Element {
   const id = useId()
   const server = useWorkerServer(place)
-  const state = useReachedState(known, server)
+  const state = useReachedState(known, server, !entry)
   const where = server ? (
     <ServerLine
       server={server}

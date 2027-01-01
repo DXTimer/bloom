@@ -100,6 +100,7 @@ export abstract class OrchestrationConnection {
         this.workerStatusListener?.(dispatchId, effectiveChange, workerSessionId)
         this.crewDispatchNotice?.(dispatchId, effectiveChange)
         if (dispatchId) {
+          this.workerDockSources?.changedServerOwned(dispatchId, effectiveChange !== 'progress')
           this.noteWorkerChanged(dispatchId)
         }
       },

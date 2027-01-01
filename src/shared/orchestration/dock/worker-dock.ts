@@ -73,7 +73,8 @@ export const WorkerDockIdentity = lazyZodSchema(() =>
     state: true,
     changedAt: true,
     ownerActionsAvailable: true,
-    settlement: true
+    settlement: true,
+    hostEnvironmentId: true
   }).extend({ kind: WorkerDockEntry.shape.kind.optional(), hasModel: z.boolean().default(false) })
 )
 /** Work running in a chat this chat handed work to by mail, or started by another chat on a Run this

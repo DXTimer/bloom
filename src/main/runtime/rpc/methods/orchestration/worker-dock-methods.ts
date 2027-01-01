@@ -24,6 +24,10 @@ import {
   releaseWorkerDockElsewhereActivity,
   workerDockElsewhereActivitySource
 } from '../../../orchestration/dock/worker-dock-elsewhere-activity'
+import { serverOwnedDockSource } from '../../../orchestration/dock/worker-dock-server-owned'
+import { getRemoteDispatch } from '../../../orchestration/db/remote-owned/remote-dispatch-records'
+import { getRemoteRunLink } from '../../../orchestration/db/remote-owned/remote-run-links'
+import { stopRemoteWorker } from '../../../orchestration/federation/remote-owned/remote-owned-stop'
 import { subscribeWorkerDock } from '../../../orchestration/dock/worker-dock-stream'
 import { stopWorkerAndHelpers } from './worker/worker-stop'
 import { OrchestrationError } from '../../../orchestration/orchestration-error'
@@ -116,6 +120,13 @@ export const ORCHESTRATION_WORKER_DOCK_METHODS = [
           'remote_owner_actions_unsupported',
           'Stop or clear this from the computer it runs on.'
         )
+      }
+      const serverOwned = getRemoteDispatch(db, dispatch)
+      if (serverOwned && serverOwnedDockSource(db, dispatch) === source) {
+        const link = getRemoteRunLink(db, serverOwned.conversation_id)
+        if (link) {
+          return stopRemoteWorker(runtime, link, dispatch, undefined)
+        }
       }
       const fact = db.db
         .prepare('SELECT source FROM worker_dock_facts WHERE dispatch_id = ?')
