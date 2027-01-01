@@ -23,7 +23,7 @@ import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
 import { openBotFromSidebar } from './open-bot-row'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
 import { revealBotHome } from '../../needs-you/BotHoverNeedsYou'
-import { BotsBehindMain, ShowAllBotsItem } from '../main-bots/BotsBehindMain'
+import { CardBots, ServerRowsItems } from '../main-bots/CardBots'
 import { behindLine, useRowsBehind } from '../main-bots/use-main-bots'
 import { BotHoverDetails, useBotRowDetails } from './BotHoverDetails'
 import { usageLimitStopBadgeTip } from '../../core/BotUsageLimitMark'
@@ -250,7 +250,7 @@ export function BotRow({
               showHostOnFocus={keyboardFocus}
               onOpenHome={() => openBotHomePanelFromSidebar(bot, onOpen)}
             />
-            <BotsBehindMain hostId={bot.hostId} behind={behind} />
+            {windowMarkerKey ? null : <CardBots rowId={botSidebarEntryKey(bot)} />}
           </div>
         )}
         menuHeader={
@@ -264,7 +264,7 @@ export function BotRow({
         menuItems={
           shared ? null : (
             <>
-              <ShowAllBotsItem hostId={bot.hostId} behind={behind} />
+              <ServerRowsItems rowId={botSidebarEntryKey(bot)} />
               <BotRowMenuItems
                 bot={bot}
                 home={home}

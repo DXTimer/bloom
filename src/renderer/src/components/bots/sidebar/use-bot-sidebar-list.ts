@@ -28,7 +28,10 @@ import {
 } from './ordering/use-bot-sidebar-arrangement'
 import { useBotPreviewFacts } from './rows/BotCollapsedPreview'
 import { useBehindMain, useMainBots } from './main-bots/use-main-bots'
-import { withBehindMain } from '../../../../../shared/bots/sidebar/bot-sidebar-main-bots'
+import {
+  keepServersTogether,
+  withBehindMain
+} from '../../../../../shared/bots/sidebar/bot-sidebar-main-bots'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 
 const emptyIds: ReadonlySet<string> = new Set()
@@ -149,7 +152,7 @@ export function useBotSidebarList(
     outOfSight,
     !tabScoped
   )
-  const { shown: sorted, behind } = underMain
+  const { shown: sorted, behind, servers } = underMain
   const mainBots = useMainBots(
     underMain,
     savedEntries,
@@ -167,19 +170,29 @@ export function useBotSidebarList(
     [setPreview, sortBy]
   )
   const arranged = useMemo(() => {
-    if (!preview || preview.sortBy !== sortBy) {
-      return sorted
+    const rank = new Map(
+      preview?.sortBy === sortBy ? preview.ids.map((id, index) => [id, index]) : []
+    )
+    const ordered = rank.size
+      ? sorted.toSorted((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
+      : sorted
+    return keepServersTogether(ordered, servers.values(), () => undefined)
+  }, [preview, sorted, sortBy, servers])
+  const grouped = useMemo(() => {
+    if (!layout.folders.length && !layout.loose.length) {
+      return null
     }
-    const rank = new Map(preview.ids.map((id, index) => [id, index]))
-    return sorted.toSorted((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
-  }, [preview, sorted, sortBy])
-  const grouped = useMemo(
-    () =>
-      layout.folders.length || layout.loose.length
-        ? arrangeFolders(arranged, shownLayout, manual)
-        : null,
-    [arranged, layout, shownLayout, manual]
-  )
+    const folders = arrangeFolders(arranged, shownLayout, manual)
+    const together = <R extends { id: string }>(rows: readonly R[]): R[] => [
+      ...keepServersTogether(rows, servers.values(), (id) => folders.byKey.get(id)?.id)
+    ]
+    return {
+      ...folders,
+      all: together(folders.all),
+      visible: together(folders.visible),
+      rows: together(folders.rows)
+    }
+  }, [arranged, layout, shownLayout, manual, servers])
   const all = grouped?.all ?? arranged
   const pinned = useMemo(
     () => (pins.keys.length ? arrangePins(grouped?.rows ?? arranged, all, pins) : null),

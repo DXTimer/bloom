@@ -25,8 +25,11 @@ import {
   mainBotsByHost,
   mainBotStatus,
   putBehindMain,
-  withBehindMain
+  serversByHost,
+  withBehindMain,
+  type ServerRows
 } from '#shared/bots/sidebar/bot-sidebar-main-bots'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import type { BotRowLine } from '#shared/bots/sidebar/bot-row-line'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import type { WorktreeStatus } from '#shared/worktree/row-display/worktree-status-rollup'
@@ -41,7 +44,7 @@ export type BehindState = WorktreeStatus | 'worker-failed'
 export type MainBots = {
   /** The rows behind each main one, by its key. */
   behind: ReadonlyMap<string, readonly Entry[]>
-  /** By the key of a row behind; a quiet one is left out. */
+  /** What each row does, by its key; a quiet one is left out. */
   states: ReadonlyMap<string, BehindState>
   permissions: BotAskPanes
   /** Their rooms count the questions asked there. */
@@ -52,8 +55,13 @@ export type MainBots = {
   folds: ReadonlyMap<string, boolean>
   /** The bots and the group that are open, by their keys. */
   front: ReadonlySet<string>
+  /** The servers whose rows can stand under one. */
+  servers: ReadonlyMap<ExecutionHostId, ServerRows<Entry>>
+  /** Every row by its key, listed or not. */
+  saved: ReadonlyMap<string, Entry>
 }
-type Behind = ReturnType<typeof putBehindMain<Entry>> & Pick<MainBots, 'folds' | 'front'>
+type Behind = ReturnType<typeof putBehindMain<Entry>> &
+  Pick<MainBots, 'folds' | 'front' | 'servers'>
 
 const NOTHING_BEHIND: MainBots['behind'] = new Map()
 const NO_FOLDS: MainBots['folds'] = new Map()
@@ -62,7 +70,19 @@ const NO_STATES: MainBots['states'] = new Map()
 const NO_ENTRIES: readonly Entry[] = []
 const NO_ASKS: BotAskPanes = new Map()
 const NO_ROOMS: readonly BotGroup[] = []
-const NO_GROUPS: readonly Extract<Entry, { kind: 'group' }>[] = []
+const NO_SERVERS: MainBots['servers'] = new Map()
+/** For a row outside the Bots section. */
+export const NO_MAIN_BOTS: MainBots = {
+  behind: NOTHING_BEHIND,
+  states: NO_STATES,
+  permissions: NO_ASKS,
+  groups: NO_ROOMS,
+  mainBots: new Map(),
+  folds: NO_FOLDS,
+  front: NO_FRONT,
+  servers: NO_SERVERS,
+  saved: new Map()
+}
 
 /** Set by the provider of the Bots section, for the rows and folders in it. */
 export const MainBotsContext = createContext<MainBots | null>(null)
@@ -101,13 +121,12 @@ export function useBehindMain(
   )
   return useMemo(() => {
     if (!applies) {
-      return { shown: listed, behind: NOTHING_BEHIND, folds: NO_FOLDS, front }
+      return { shown: listed, behind: NOTHING_BEHIND, folds: NO_FOLDS, front, servers: NO_SERVERS }
     }
-    const mains = mainBotsByHost(
-      saved,
-      choices,
-      (hostId) => shared.length > 0 && isSharedBotHost(hostId)
-    )
+    const isShared = (hostId: ExecutionHostId): boolean =>
+      shared.length > 0 && isSharedBotHost(hostId)
+    const mains = mainBotsByHost(saved, choices, isShared)
+    const servers = serversByHost(saved, choices, isShared)
     const byId = new Map(saved.map((entry) => [entry.id, entry]))
     const folds = new Map<string, boolean>()
     for (const [hostId, main] of mains) {
@@ -128,7 +147,12 @@ export function useBehindMain(
       return main !== undefined && folds.get(main) === true
     }
     const listedToo = [...front, ...(foundId ? [foundId] : [])].filter((id) => !underMain(id))
-    return { ...putBehindMain(listed, mains, new Set([...stays, ...listedToo])), folds, front }
+    return {
+      ...putBehindMain(listed, mains, new Set([...stays, ...listedToo])),
+      folds,
+      front,
+      servers
+    }
   }, [
     applies,
     saved,
@@ -148,7 +172,7 @@ export function useBehindMain(
 
 /** What the rows behind a main one say, for that main one. */
 export function useMainBots(
-  { behind, folds, front }: Pick<MainBots, 'behind' | 'folds' | 'front'>,
+  { behind, folds, front, servers }: Pick<MainBots, 'behind' | 'folds' | 'front' | 'servers'>,
   saved: readonly Entry[],
   factOf: ReadonlyMap<string, Pick<BotPreviewFacts, 'status'> & { hostDown: unknown }>,
   /** Bots with a worker that failed. */
@@ -157,15 +181,12 @@ export function useMainBots(
 ): MainBots {
   const hidden = useMemo(() => [...behind.values()].flat(), [behind])
   const groups = useMemo(
-    () =>
-      hidden.length > 0
-        ? hidden.flatMap((entry) => (entry.kind === 'group' ? [entry] : []))
-        : NO_GROUPS,
-    [hidden]
+    () => saved.flatMap((entry) => (entry.kind === 'group' ? [entry] : [])),
+    [saved]
   )
   const rooms = useRoomStatuses(groups)
   const found = new Map<string, BehindState>(rooms)
-  for (const { id } of hidden) {
+  for (const { id } of saved) {
     const fact = factOf.get(id)
     if (!fact || fact.hostDown) {
       continue
@@ -211,10 +232,8 @@ export function useMainBots(
     }
     return all
   }, [permissions, hidden, inRooms])
-  const allGroups = useMemo(
-    () => saved.flatMap((entry) => (entry.kind === 'group' ? [entry.group] : [])),
-    [saved]
-  )
+  const allGroups = useMemo(() => groups.map(({ group }) => group), [groups])
+  const byId = useMemo(() => new Map(saved.map((entry) => [entry.id, entry])), [saved])
   const mainBots = useMemo(
     () =>
       new Map(
@@ -225,8 +244,18 @@ export function useMainBots(
     [saved, behind]
   )
   return useMemo(
-    () => ({ behind, folds, front, states, permissions: asks, groups: allGroups, mainBots }),
-    [behind, folds, front, states, asks, allGroups, mainBots]
+    () => ({
+      behind,
+      folds,
+      front,
+      servers,
+      saved: byId,
+      states,
+      permissions: asks,
+      groups: allGroups,
+      mainBots
+    }),
+    [behind, folds, front, servers, byId, states, asks, allGroups, mainBots]
   )
 }
 

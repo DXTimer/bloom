@@ -8,8 +8,13 @@ import {
 import { parseRelayedWslHostEnvironmentId } from '../../remote-runtime/relay/relayed-wsl-host-id'
 import type { WorktreeStatus } from '../../worktree/row-display/worktree-status-rollup'
 
-/** The choice that lists every bot of a server; any other one is the key of its main row. */
-export const ALL_BOTS = 'all'
+/** The choice that gives every bot of a server a row of its own; any other one is the key of its main row. */
+const SEPARATE = 'all'
+
+/** Separate rows, remembering the main one for the way back. */
+export const separateChoice = (main: string): string => `${SEPARATE} ${main}`
+const isSeparate = (choice: string | undefined): boolean =>
+  choice === SEPARATE || choice?.startsWith(`${SEPARATE} `) === true
 
 /** What was chosen for each server, by its host id. A server that is not in it shows its default. */
 export type MainBotChoices = Readonly<Record<string, string>>
@@ -66,7 +71,7 @@ export function mainBotsByHost(
   const mains = new Map<ExecutionHostId, string>()
   for (const [hostId, rows] of botEntriesByHost(entries)) {
     const choice = choices[hostId]
-    if (choice === ALL_BOTS || rows.length < 2 || isShared(hostId)) {
+    if (isSeparate(choice) || rows.length < 2 || isShared(hostId)) {
       continue
     }
     const main = rows.some(({ id }) => id === choice)
@@ -90,6 +95,74 @@ function oldestGroup(rows: readonly MainBotEntry[]): string | undefined {
     }
   }
   return oldest?.id
+}
+
+/** The rows of a server with more than one: under its main one, or each on its own. */
+export type ServerRows<E extends MainBotEntry = MainBotEntry> = {
+  hostId: ExecutionHostId
+  rows: readonly E[]
+  /** The main one, now or before they were separated; a server without a group has none until one is chosen. */
+  main: string | undefined
+  separate: boolean
+}
+
+/** Every server whose rows can stand under one; this computer only after a choice for it. */
+export function serversByHost<E extends MainBotEntry>(
+  entries: readonly E[],
+  choices: MainBotChoices,
+  isShared: (hostId: ExecutionHostId) => boolean
+): Map<ExecutionHostId, ServerRows<E>> {
+  const mains = mainBotsByHost(entries, choices, isShared)
+  const servers = new Map<ExecutionHostId, ServerRows<E>>()
+  for (const [hostId, rows] of botEntriesByHost(entries)) {
+    const choice = choices[hostId]
+    const here = isThisComputer(hostId)
+    if (rows.length < 2 || isShared(hostId) || (here && choice === undefined)) {
+      continue
+    }
+    const now = mains.get(hostId)
+    const before = rows.find(({ id }) => choice === separateChoice(id))?.id
+    servers.set(hostId, {
+      hostId,
+      rows,
+      main: now ?? before ?? (here ? undefined : oldestGroup(rows)),
+      separate: now === undefined
+    })
+  }
+  return servers
+}
+
+/**
+ * Separate rows of one server stand together, right below its main one. Only rows in the same folder, or all
+ * loose ones, can; `placeOf` says where one is.
+ */
+export function keepServersTogether<R extends { id: string }>(
+  rows: readonly R[],
+  servers: Iterable<ServerRows>,
+  placeOf: (id: string) => string | undefined
+): readonly R[] {
+  let result = rows
+  for (const { rows: own, main, separate } of servers) {
+    if (!separate || main === undefined) {
+      continue
+    }
+    const ids = new Set(own.map(({ id }) => id))
+    const byPlace = new Map<string | undefined, R[]>()
+    for (const row of result) {
+      if (ids.has(row.id)) {
+        const place = placeOf(row.id)
+        byPlace.set(place, [...(byPlace.get(place) ?? []), row])
+      }
+    }
+    for (const block of byPlace.values()) {
+      const first = block.find(({ id }) => id === main) ?? block[0]
+      const rest = new Set(block.filter((row) => row !== first))
+      result = result.flatMap((row) =>
+        row === first ? [row, ...rest] : rest.has(row) ? [] : [row]
+      )
+    }
+  }
+  return result
 }
 
 /**

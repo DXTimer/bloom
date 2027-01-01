@@ -364,7 +364,7 @@ function BotRows({
         }
       }
       if (what === BLOOD_TOLD.finishedFilter) {
-        return { kind: 'botOptions', entries: savedEntries }
+        return { kind: 'finishedFilter' }
       }
       const kind =
         what === BLOOD_TOLD.botMenu || what === BLOOD_TOLD.folderMenu

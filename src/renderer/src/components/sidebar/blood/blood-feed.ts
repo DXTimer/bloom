@@ -6,6 +6,7 @@ import {
   repoMarkKey,
   type resolveRepoMarkAppearances
 } from '#shared/repository/appearance/repo-mark-appearance'
+import { finishedFilterTitle } from '@/components/bots/sidebar/finished-filter-labels'
 import type { BloodColors, BloodLook } from './blood-look'
 import { resolveBloodReviewId, type ReviewCaches } from './blood-review'
 import type { UnifiedSidebarView } from '#shared/settings/unified-sidebar-view'
@@ -284,7 +285,7 @@ export function buildBloodRows(args: {
       newBot: t('bots.section.newBot', 'New bot'),
       newBotMenu: t('bots.folders.createMenu', 'New bot, group chat or folder'),
       findBot: t('bots.search.open', 'Search bots'),
-      finishedFilter: t('bots.options.title', 'Bot options'),
+      finishedFilter: finishedFilterTitle(t),
       sessions: t('studio.sessions', 'Recent sessions')
     },
     titles: { bots: 0, sessions: 0, threads: 0 },

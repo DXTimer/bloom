@@ -14,8 +14,7 @@ import type { BotGroup } from '#shared/bots/groups/bot-group'
 import { useGroupItemCount } from './use-group-item-count'
 import type { FolderWorkspace } from '../../../../../../shared/folder-workspaces/folder-workspace-types'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
-import { BotAvatar } from '../../avatars/BotAvatar'
-import { BotsBehindMain, ShowAllBotsItem } from '../main-bots/BotsBehindMain'
+import { CardBots, ServerRowsItems } from '../main-bots/CardBots'
 import { behindLine, useRowsBehind } from '../main-bots/use-main-bots'
 import { useFolderAttention, type BotAskPanes } from '../../folders/bot-folder-attention'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
@@ -102,7 +101,6 @@ export function useBotGroupRowFacts({
     status: offline ? status : behind.statusWith(status),
     needsYou,
     behind,
-    listedMembers,
     isUnread: home.isUnread || (behind.markRead !== null && !offline),
     /** The room's newest post, which the hover card shows whole. */
     latest,
@@ -188,14 +186,8 @@ export function BotGroupRow({
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}
-          members={facts.listedMembers}
-          // Without a post the line only names the members, who stand under it already.
-          latest={
-            group.latest || behind.entries.length === 0 ? (
-              <BotHoverLatestLine line={facts.latest} now={now} />
-            ) : null
-          }
-          behind={<BotsBehindMain hostId={group.hostId} behind={behind} />}
+          members={members}
+          latest={group.latest ? <BotHoverLatestLine line={facts.latest} now={now} /> : null}
         />
       )}
       menuHeader={
@@ -208,7 +200,7 @@ export function BotGroupRow({
       }
       menuItems={
         <>
-          <ShowAllBotsItem hostId={group.hostId} behind={behind} />
+          <ServerRowsItems rowId={botSidebarEntryKey(group)} />
           <ContextMenuItem onSelect={onManageMembers}>
             <Users className="size-3.5" />
             {t('bots.groups.manageMembersMenu', 'Manage members…')}
@@ -229,17 +221,15 @@ export function BotGroupRow({
   )
 }
 
+/** The one card of every group: its name, the last news, then its bots with what they do. */
 function BotGroupHoverDetails({
   group,
   members,
-  latest,
-  behind
+  latest
 }: {
   group: BotGroup
-  /** Those with a row of their own; the ones behind this row stand in `behind`. */
   members: readonly Bot[]
   latest: React.ReactNode
-  behind: React.ReactNode
 }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2">
@@ -247,17 +237,9 @@ function BotGroupHoverDetails({
         <div className="break-words text-[13px] font-semibold leading-snug text-foreground">
           {group.name}
         </div>
-        <div className="mt-2 flex flex-col gap-1.5 empty:hidden">
-          {members.map((bot) => (
-            <div key={botRefKey(bot)} className="flex items-center gap-2 text-xs text-foreground">
-              <BotAvatar bot={bot} className="size-5 rounded text-2xs" />
-              <span className="min-w-0 truncate">{bot.name}</span>
-            </div>
-          ))}
-        </div>
         {latest}
       </div>
-      {behind}
+      <CardBots rowId={botSidebarEntryKey(group)} members={members} />
     </div>
   )
 }
