@@ -28,6 +28,7 @@ import {
   ORCHESTRATION_PERSON_APPROVALS_CLIENT_CAPABILITY
 } from '../../../../../../shared/orchestration/orchestration-runtime-capabilities'
 import { pairedHostClientCapabilities } from '@/runtime/rpc/targets/paired-host-client-capabilities'
+import { useServerOwnedDockWorkers } from './dock/use-server-owned-dock-workers'
 import { WorkerDockHost } from './dock/use-worker-dock-place'
 import { NativeChatBackgroundTasksStatus } from './NativeChatBackgroundTasksStatus'
 import { workerDockOpenerPane } from './dock/worker-dock-focus-return'
@@ -106,6 +107,7 @@ export function NativeChatStructuredSessionStatus(props: {
       ),
     [approvals]
   )
+  const serverOwned = useServerOwnedDockWorkers(feed.snapshot?.identities)
   const identityById = useMemo(
     () => new Map((feed.snapshot?.identities ?? []).map((row) => [row.id, row])),
     [feed.snapshot?.identities]
@@ -114,7 +116,10 @@ export function NativeChatStructuredSessionStatus(props: {
     () =>
       new Map(
         [...feed.rows].map(([id, detail]) => {
-          const row = withCurrentLifecycle(detail, identityById.get(id))
+          const row = {
+            ...withCurrentLifecycle(detail, identityById.get(id)),
+            ...serverOwned.get(id)
+          }
           const settled = workerDockRowSettled(row)
           const prompt = approvalLabels(row, settled)
             ? openApprovals.get(row.dispatchId)
@@ -134,11 +139,13 @@ export function NativeChatStructuredSessionStatus(props: {
           ]
         })
       ),
-    [feed.rows, identityById, feed.available, openApprovals]
+    [feed.rows, identityById, feed.available, openApprovals, serverOwned]
   )
   const workerIdentities = useMemo(
     () =>
-      feed.snapshot?.identities.map((row) => {
+      feed.snapshot?.identities.map((listed) => {
+        const live = serverOwned.get(listed.id)
+        const row = live ? { ...listed, state: live.state, changedAt: live.changedAt } : listed
         const settled = workerDockRowSettled(row)
         const prompt = approvalLabels(row, settled) ? openApprovals.get(row.dispatchId) : undefined
         return !feed.available && !settled
@@ -151,7 +158,7 @@ export function NativeChatStructuredSessionStatus(props: {
               }
             : row
       }),
-    [feed.snapshot?.identities, feed.available, openApprovals]
+    [feed.snapshot?.identities, feed.available, openApprovals, serverOwned]
   )
   const controlledWorkerRows = useMemo(
     () =>

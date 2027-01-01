@@ -15,9 +15,11 @@ function statusOf(
   return reused ? undefined : status
 }
 
-export function useWorkerDockStatus(row: WorkerDockRowView): AgentStatusEntry | undefined {
+export function useWorkerDockStatus(
+  row: WorkerDockRowView | undefined
+): AgentStatusEntry | undefined {
   return useAppStoreKeyWhen(
-    row.paneKey !== undefined,
+    row?.paneKey !== undefined,
     'agentStatusByPaneKey',
     useCallback((statuses) => statusOf(row, statuses), [row]),
     undefined

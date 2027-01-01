@@ -25,6 +25,7 @@ export class WorkerDockSourcePresence {
   private readonly sourcesWithoutProviderFailures = new Set<string>()
   private listener: (() => void) | undefined
   private readonly dispatchSources = new Map<string, string>()
+  private readonly serverOwnedSources = new Map<string, string>()
   private readonly fallbackByRun = new Map<string, Set<string>>()
   private readonly runs = new Map<string, string | null>()
 
@@ -105,6 +106,28 @@ export class WorkerDockSourcePresence {
     }
   }
 
+  /** A Dispatch a paired server runs, recorded for the chat that started it. */
+  recordedServerOwned(id: string, source: string | null): void {
+    if (source && this.serverOwnedSources.get(id) !== source) {
+      this.serverOwnedSources.set(id, source)
+      this.invalidate(source)
+    }
+  }
+
+  /** The ones a read listed, whose record may be from before this start. */
+  listedServerOwned(source: string, ids: Iterable<string>): void {
+    for (const id of ids) {
+      this.serverOwnedSources.set(id, source)
+    }
+  }
+
+  changedServerOwned(id: string, membership: boolean): void {
+    const source = this.serverOwnedSources.get(id)
+    if (source) {
+      this.invalidate(source, membership)
+    }
+  }
+
   changedDispatchProgress(id: string): void {
     const source = this.dispatchSources.get(id)
     if (source) {
@@ -136,6 +159,7 @@ export class WorkerDockSourcePresence {
   forgetWorkers(): void {
     this.changedHistory()
     this.dispatchSources.clear()
+    this.serverOwnedSources.clear()
     this.fallbackByRun.clear()
     this.elsewhereOpen.clear()
   }

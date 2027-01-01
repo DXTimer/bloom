@@ -108,5 +108,10 @@ export function ensureRemoteDispatchRecord(
       messages.bindBotGroupWorker(identity.dispatchId, operationId)
     }
   }
-  return writtenRow(getRemoteDispatch(db, identity.dispatchId), `Dispatch ${identity.dispatchId}`)
+  const record = writtenRow(
+    getRemoteDispatch(db, identity.dispatchId),
+    `Dispatch ${identity.dispatchId}`
+  )
+  db.workerDockSources.recordedServerOwned(record.dispatch_id, record.creator_orca_session_id)
+  return record
 }

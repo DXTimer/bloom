@@ -3,6 +3,7 @@ import type { OrchestrationDb } from '../db/orchestration-db'
 import type { WorkerDockAcknowledge } from '../../../../shared/orchestration/dock/worker-dock'
 import { runLifecycleWriteTransaction } from '../db/lifecycle-write-transaction-runner'
 import { workerDockSession } from './worker-dock-source'
+import { SERVER_OWNED_SETTLEMENT } from './worker-dock-server-owned'
 import { OrchestrationError } from '../orchestration-error'
 
 export function acknowledgeWorkerDock(
@@ -27,7 +28,13 @@ export function acknowledgeWorkerDock(
           SELECT source, dispatch_id, settlement FROM worker_dock_facts
           WHERE source = ? AND dispatch_id = ? AND settlement = ? AND state IN ('failed', 'stopped', 'abandoned')`)
           .run(source, dispatchId, settlement)
-        changed ||= worker.changes > 0
+        const serverOwned = db.db
+          .prepare(`INSERT OR IGNORE INTO worker_dock_acknowledgments(source, dispatch_id, settlement)
+          SELECT rd.creator_orca_session_id, rd.dispatch_id, ${SERVER_OWNED_SETTLEMENT}
+          FROM remote_dispatches rd
+          WHERE rd.creator_orca_session_id = ? AND rd.dispatch_id = ? AND ${SERVER_OWNED_SETTLEMENT} = ?`)
+          .run(source, dispatchId, settlement)
+        changed ||= worker.changes > 0 || serverOwned.changes > 0
         if (db.workerDockSources.hasProviderFailures(source)) {
           const provider = db.db
             .prepare(`INSERT OR IGNORE INTO worker_dock_acknowledgments(source, dispatch_id, settlement)

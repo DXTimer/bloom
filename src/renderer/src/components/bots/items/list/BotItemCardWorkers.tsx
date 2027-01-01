@@ -12,6 +12,7 @@ import type { Bot } from '#shared/bot-types'
 import { botItemWorkerRow } from '#shared/bots/items/bot-item-link-rows'
 import { ChatCardBody, LastMessage, TerminalCardBody } from '../../answer-card/AgentCardBody'
 import { ServerSign, useServerWords } from '../../answer-card/ServerSign'
+import { statusOfDispatch } from '../../answer-card/status-of-dispatch'
 import { useWorkerPlace } from '../../answer-card/use-worker-place'
 import type { WorkerCardState } from '../../answer-card/worker-card-state'
 import { lastStatusMessage } from '../../answer-card/worker-last-message'
@@ -42,9 +43,7 @@ function statusOfWorker(
   // A paired server's worker: the bot's host has no pane of it, its own server's status names its work.
   const isOpen = worker.state === 'working' || worker.state === 'unknown'
   return worker.hostEnvironmentId && isOpen
-    ? [...statuses.values()].find(
-        ({ orchestration }) => orchestration?.dispatchId === itemWorkerDispatch(worker)
-      )
+    ? statusOfDispatch(statuses, itemWorkerDispatch(worker))
     : undefined
 }
 

@@ -24,6 +24,7 @@ import {
   readProviderFailureIdentities,
   readProviderFailureRows
 } from './worker-dock-provider-failures'
+import { readServerOwnedDockWorkers } from './worker-dock-server-owned'
 import { workerDockCurrentRowsSql, workerDockEligibleSql } from '../db/worker-dock-eligibility'
 import { readWorkerDockActivity, workerDockActivityRevision } from './worker-dock-activity'
 import {
@@ -188,6 +189,17 @@ function readWorkerDockOnce(
     if (providerFailures?.length) {
       identities.push(...providerFailures)
     }
+    const serverOwned = current ? readServerOwnedDockWorkers(db, source, now) : null
+    if (serverOwned) {
+      identities.push(...serverOwned.identities)
+      db.workerDockSources.listedServerOwned(
+        source,
+        serverOwned.identities.map(({ dispatchId }) => dispatchId)
+      )
+      if (serverOwned.nextExpiry !== undefined) {
+        nextExpiry = Math.min(nextExpiry ?? serverOwned.nextExpiry, serverOwned.nextExpiry)
+      }
+    }
     identities.sort(compareWorkerDockEntries)
     const found = request.anchor ? identities.findIndex((row) => row.id === request.anchor) : 0
     const center = Math.max(0, found)
@@ -196,9 +208,9 @@ function readWorkerDockOnce(
         ? center
         : Math.max(0, center - (request.direction === 'before' ? 49 : 10))
     const selected = request.includeRows === false ? [] : identities.slice(start, start + 50)
-    const workers = providerFailures?.length
-      ? selected.filter((row) => !row.kind || row.kind === 'worker')
-      : selected
+    const workers = selected.filter(
+      (row) => (!row.kind || row.kind === 'worker') && !serverOwned?.entries.has(row.id)
+    )
     const details = new Map(
       workers.length
         ? db.db
@@ -248,7 +260,8 @@ function readWorkerDockOnce(
         ...(paneKey ? { paneKey } : {})
       })
     })
-    if (workers.length < selected.length) {
+    rows.push(...selected.flatMap(({ id }) => serverOwned?.entries.get(id) ?? []))
+    if (providerFailures?.length) {
       rows.push(
         ...readProviderFailureRows(
           db,

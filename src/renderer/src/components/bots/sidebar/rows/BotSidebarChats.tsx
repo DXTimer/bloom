@@ -1,4 +1,5 @@
 import { useBotHostDown } from '@/lib/bot-host-views'
+import { useUnreachedWorkerLines } from './use-unreached-worker-lines'
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useShallow } from '@/store/shallow'
 import { AttachedWorktreeCards } from '@/components/sidebar/AttachedWorktreeCards'
@@ -60,8 +61,8 @@ export function useBotSidebarChatFacts({
   bot,
   tree,
   ownChats,
-  workspaces,
-  allWorkspaces,
+  workspaces: shown,
+  allWorkspaces: all,
   lineageChildrenByParentIdentity,
   activeLine,
   lineLive,
@@ -82,6 +83,17 @@ export function useBotSidebarChatFacts({
   | 'showOlder'
 > & { held: boolean }) {
   const { chats, workspaceChats, workspaceChatsByHost: byHost, roomWorkspaces } = tree
+  const unreached = useUnreachedWorkerLines(chats, all)
+  const [workspaces, allWorkspaces] = useMemo(
+    () =>
+      unreached.length === 0
+        ? [shown, all]
+        : [
+            [...unreached, ...shown],
+            [...unreached, ...all]
+          ],
+    [unreached, shown, all]
+  )
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const listed = useMemo(() => botSidebarListedChats(chats, ownChats), [chats, ownChats])
