@@ -2,7 +2,7 @@ import { use } from 'react'
 import { mainBotEntryHost } from '#shared/bots/sidebar/bot-sidebar-main-bots'
 import type { BotSidebarSelectionEntry as Entry } from '../ordering/use-bot-sidebar-selection'
 import { separateRows, underOneRow } from './main-bot-choice'
-import { MainBotsContext } from './use-main-bots'
+import { MainBotsContext, NO_MAIN_BOTS } from './use-main-bots'
 
 const named = (entry: Entry): { id: string; name: string } => ({
   id: entry.id,
@@ -11,15 +11,18 @@ const named = (entry: Entry): { id: string; name: string } => ({
 
 /** The server a row belongs to, and what its card and menu can do with the rows there; null for any other row. */
 export function useServerRows(rowId: string) {
-  const all = use(MainBotsContext)
-  const entry = all?.saved.get(rowId)
-  const server = entry && all?.servers.get(mainBotEntryHost(entry))
+  const all = use(MainBotsContext) ?? NO_MAIN_BOTS
+  const entry = all.saved.get(rowId)
+  const server = entry && all.servers.get(mainBotEntryHost(entry))
   if (!entry || !server) {
     return null
   }
   const { hostId, rows, main, separate } = server
   const isMain = main === rowId
-  const mainEntry = main === undefined ? undefined : all?.saved.get(main)
+  // Under a row that a filter hides nothing would stand, so then it is a group that is listed.
+  const mainEntry =
+    rows.find(({ id }) => id === main && all.listed.has(id)) ??
+    rows.find(({ id, kind }) => kind === 'group' && all.listed.has(id))
   // What a server's work comes together in is a group; without one, any bot can be it.
   const canBeMain = entry.kind === 'group' || !rows.some(({ kind }) => kind === 'group')
   return {

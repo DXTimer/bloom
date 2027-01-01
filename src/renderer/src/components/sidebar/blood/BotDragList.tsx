@@ -62,17 +62,20 @@ export function BotDragList({
 }): React.JSX.Element {
   const t = useTranslate()
   const holder = useRef<HTMLDivElement>(null)
-  const { arranged, entries, rows, grouped, pinned, layout } = list
+  const { arranged, entries, rows, grouped, pinned, layout, savedPlaces } = list
   const drag = useBotSidebarReorder(
     entries,
     holder,
     true,
     list.manual,
     list.showOrder,
-    grouped ? { layout, rows, order, visibleEntries: arranged, ...NOT_SELECTED } : undefined,
+    grouped
+      ? { layout, rows, order, visibleEntries: arranged, savedPlaces, ...NOT_SELECTED }
+      : undefined,
     NOT_SELECTED,
     pinned ? allEntries : undefined,
-    pinned?.listed
+    pinned?.listed,
+    savedPlaces
   )
   const dragging = drag.state.draggingGroupId !== null
   const latest = useRef({ onEnd, offset })

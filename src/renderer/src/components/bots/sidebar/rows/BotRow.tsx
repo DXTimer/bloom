@@ -250,7 +250,7 @@ export function BotRow({
               showHostOnFocus={keyboardFocus}
               onOpenHome={() => openBotHomePanelFromSidebar(bot, onOpen)}
             />
-            {windowMarkerKey ? null : <CardBots rowId={botSidebarEntryKey(bot)} />}
+            <CardBots rowId={botSidebarEntryKey(bot)} />
           </div>
         )}
         menuHeader={

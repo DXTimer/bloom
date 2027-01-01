@@ -59,9 +59,11 @@ export type MainBots = {
   servers: ReadonlyMap<ExecutionHostId, ServerRows<Entry>>
   /** Every row by its key, listed or not. */
   saved: ReadonlyMap<string, Entry>
+  /** Those the filters leave in the list, also behind a main one. */
+  listed: ReadonlySet<string>
 }
 type Behind = ReturnType<typeof putBehindMain<Entry>> &
-  Pick<MainBots, 'folds' | 'front' | 'servers'>
+  Pick<MainBots, 'folds' | 'front' | 'servers' | 'listed'>
 
 const NOTHING_BEHIND: MainBots['behind'] = new Map()
 const NO_FOLDS: MainBots['folds'] = new Map()
@@ -81,7 +83,8 @@ export const NO_MAIN_BOTS: MainBots = {
   folds: NO_FOLDS,
   front: NO_FRONT,
   servers: NO_SERVERS,
-  saved: new Map()
+  saved: new Map(),
+  listed: new Set()
 }
 
 /** Set by the provider of the Bots section, for the rows and folders in it. */
@@ -119,9 +122,17 @@ export function useBehindMain(
   const front = useShallow((ids: ReadonlySet<string>) => ids)(
     new Set(room ? [...openIds, room.id] : openIds)
   )
+  const listedIds = useMemo(() => new Set(listed.map(({ id }) => id)), [listed])
   return useMemo(() => {
     if (!applies) {
-      return { shown: listed, behind: NOTHING_BEHIND, folds: NO_FOLDS, front, servers: NO_SERVERS }
+      return {
+        shown: listed,
+        behind: NOTHING_BEHIND,
+        folds: NO_FOLDS,
+        front,
+        servers: NO_SERVERS,
+        listed: listedIds
+      }
     }
     const isShared = (hostId: ExecutionHostId): boolean =>
       shared.length > 0 && isSharedBotHost(hostId)
@@ -151,7 +162,8 @@ export function useBehindMain(
       ...putBehindMain(listed, mains, new Set([...stays, ...listedToo])),
       folds,
       front,
-      servers
+      servers,
+      listed: listedIds
     }
   }, [
     applies,
@@ -166,13 +178,20 @@ export function useBehindMain(
     collapsed,
     live,
     poppedOut,
-    outOfSight
+    outOfSight,
+    listedIds
   ])
 }
 
 /** What the rows behind a main one say, for that main one. */
 export function useMainBots(
-  { behind, folds, front, servers }: Pick<MainBots, 'behind' | 'folds' | 'front' | 'servers'>,
+  {
+    behind,
+    folds,
+    front,
+    servers,
+    listed
+  }: Pick<MainBots, 'behind' | 'folds' | 'front' | 'servers' | 'listed'>,
   saved: readonly Entry[],
   factOf: ReadonlyMap<string, Pick<BotPreviewFacts, 'status'> & { hostDown: unknown }>,
   /** Bots with a worker that failed. */
@@ -250,12 +269,13 @@ export function useMainBots(
       front,
       servers,
       saved: byId,
+      listed,
       states,
       permissions: asks,
       groups: allGroups,
       mainBots
     }),
-    [behind, folds, front, servers, byId, states, asks, allGroups, mainBots]
+    [behind, folds, front, servers, byId, listed, states, asks, allGroups, mainBots]
   )
 }
 

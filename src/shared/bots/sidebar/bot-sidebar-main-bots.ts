@@ -139,7 +139,7 @@ export function serversByHost<E extends MainBotEntry>(
 export function keepServersTogether<R extends { id: string }>(
   rows: readonly R[],
   servers: Iterable<ServerRows>,
-  placeOf: (id: string) => string | undefined
+  placeOf: PlaceOf
 ): readonly R[] {
   let result = rows
   for (const { rows: own, main, separate } of servers) {
@@ -163,6 +163,55 @@ export function keepServersTogether<R extends { id: string }>(
     }
   }
   return result
+}
+
+type PlaceOf = (id: string) => string | undefined
+
+/** The main row whose place counts for this one, which only follows it; undefined for any other row. */
+function followedBy(
+  id: string,
+  servers: Iterable<ServerRows>,
+  moving: readonly string[],
+  placeOf: PlaceOf
+): string | undefined {
+  for (const { rows, main, separate } of servers) {
+    if (
+      separate &&
+      main !== undefined &&
+      rows.some((row) => row.id === id) &&
+      // Among themselves their own places count.
+      !rows.some((row) => moving.includes(row.id))
+    ) {
+      return placeOf(main) === placeOf(id) ? main : undefined
+    }
+  }
+  return undefined
+}
+
+/** This order as far as saved places go: without the rows that only follow their main one. */
+export function withoutFollowers(
+  ids: readonly string[],
+  servers: ReadonlyMap<ExecutionHostId, ServerRows>,
+  moving: readonly string[],
+  placeOf: PlaceOf
+): string[] {
+  const here = new Set(ids)
+  return ids.filter((id) => {
+    const main = followedBy(id, servers.values(), moving, placeOf)
+    return main === undefined || main === id || !here.has(main)
+  })
+}
+
+/** Where a drop beside a row is saved: anywhere among the rows of a server is right after its main one. */
+export function besideMain<T extends { relativeTo?: string; after?: boolean }>(
+  target: T,
+  servers: ReadonlyMap<ExecutionHostId, ServerRows>,
+  moving: readonly string[],
+  placeOf: PlaceOf
+): T {
+  const { relativeTo } = target
+  const main = relativeTo && followedBy(relativeTo, servers.values(), moving, placeOf)
+  return main && main !== relativeTo ? { ...target, relativeTo: main, after: true } : target
 }
 
 /**

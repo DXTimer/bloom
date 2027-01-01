@@ -16,6 +16,15 @@ import {
 } from '../sidebar/ordering/bot-manual-sort-switch'
 import type { BotSidebarSelectionEntry as Entry } from '../sidebar/ordering/use-bot-sidebar-selection'
 
+/** Where drops and orders are saved, which can differ from where the rows are shown. */
+export type SavedPlaces = {
+  beside: <T extends { relativeTo?: string; after?: boolean }>(
+    target: T,
+    moving: readonly string[]
+  ) => T
+  order: (ids: readonly string[], moved: string) => readonly string[]
+}
+
 export type FolderDrag = {
   layout: FolderLayout
   /** The entries a drop may place, also those in other windows, so it keeps their places. */
@@ -23,6 +32,7 @@ export type FolderDrag = {
   visibleEntries: readonly Entry[]
   selectedEntries: readonly Entry[]
   clearSelection: () => void
+  savedPlaces?: SavedPlaces
 }
 
 function targetAt(list: HTMLElement, point: PointerEvent, dragId: string, manual: boolean) {
@@ -279,7 +289,12 @@ export function saveFolderDrop(
     const { base, order } = switchesToManual
       ? manualDropBase(layout, dropOrder(drag))
       : { base: layout, order: drag.order }
-    const moved = moveToFolder(base, keys, plan.place, order)
+    const moved = moveToFolder(
+      base,
+      keys,
+      drag.savedPlaces?.beside(plan.place, keys) ?? plan.place,
+      order
+    )
     if (moved === base) {
       switchesToManual = false
       return layout

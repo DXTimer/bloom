@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
 import { BotSidebarViewParam } from '../../rpc-contract/client-ui/client-ui-bot-params'
 import {
+  besideMain,
   keepServersTogether,
   mainBotsByHost,
   mainBotStatus,
@@ -9,6 +10,7 @@ import {
   separateChoice,
   serversByHost,
   withBehindMain,
+  withoutFollowers,
   type MainBotEntry
 } from './bot-sidebar-main-bots'
 import { DEFAULT_BOT_SIDEBAR_VIEW, normalizeBotSidebarView } from './bot-sidebar-view'
@@ -109,6 +111,20 @@ describe('separate rows', () => {
     const servers = serversByHost(list, choices, nobody)
     expect(servers.get(RS2)).toMatchObject({ main: 'runtime:north-1/tester', separate: true })
     expect(servers.has('local')).toBe(false)
+    const none = () => undefined
+    const drop = { relativeTo: 'runtime:north-1/dev', after: false }
+    expect(besideMain(drop, servers, ['local/mine'], none)).toEqual({
+      relativeTo: 'runtime:north-1/tester',
+      after: true
+    })
+    expect(besideMain(drop, servers, ['runtime:north-1/coder'], none)).toBe(drop)
+    expect(withoutFollowers(ids(list), servers, ['local/mine'], none)).toEqual([
+      'local/mine',
+      'local/room',
+      'runtime:north-1/tester',
+      'runtime:north-2/a',
+      'runtime:north-2/b'
+    ])
     const folder = (id: string) => (id === 'runtime:north-1/coder' ? 'folder' : undefined)
     const together = (placeOf: (id: string) => string | undefined) =>
       ids(keepServersTogether(list, servers.values(), placeOf))

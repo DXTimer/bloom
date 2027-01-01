@@ -29,8 +29,10 @@ import {
 import { useBotPreviewFacts } from './rows/BotCollapsedPreview'
 import { useBehindMain, useMainBots } from './main-bots/use-main-bots'
 import {
+  besideMain,
   keepServersTogether,
-  withBehindMain
+  withBehindMain,
+  withoutFollowers
 } from '../../../../../shared/bots/sidebar/bot-sidebar-main-bots'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 
@@ -169,6 +171,10 @@ export function useBotSidebarList(
     (ids: readonly string[]) => setPreview({ ids, sortBy }),
     [setPreview, sortBy]
   )
+  const loosePlace = useCallback(
+    (id: string) => (pins.keys.includes(id) ? 'pinned' : undefined),
+    [pins]
+  )
   const arranged = useMemo(() => {
     const rank = new Map(
       preview?.sortBy === sortBy ? preview.ids.map((id, index) => [id, index]) : []
@@ -176,23 +182,40 @@ export function useBotSidebarList(
     const ordered = rank.size
       ? sorted.toSorted((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity))
       : sorted
-    return keepServersTogether(ordered, servers.values(), () => undefined)
-  }, [preview, sorted, sortBy, servers])
+    return keepServersTogether(ordered, servers.values(), loosePlace)
+  }, [preview, sorted, sortBy, servers, loosePlace])
   const grouped = useMemo(() => {
     if (!layout.folders.length && !layout.loose.length) {
       return null
     }
     const folders = arrangeFolders(arranged, shownLayout, manual)
+    const placeOf = (id: string): string | undefined => loosePlace(id) ?? folders.byKey.get(id)?.id
     const together = <R extends { id: string }>(rows: readonly R[]): R[] => [
-      ...keepServersTogether(rows, servers.values(), (id) => folders.byKey.get(id)?.id)
+      ...keepServersTogether(rows, servers.values(), placeOf)
     ]
     return {
       ...folders,
       all: together(folders.all),
       visible: together(folders.visible),
-      rows: together(folders.rows)
+      rows: together(folders.rows).map((row) =>
+        row.kind === 'folder' ? { ...row, members: together(row.members) } : row
+      ),
+      // What a folder moves past: a server as a whole.
+      rootIds: withoutFollowers(folders.rootIds, servers, [], placeOf)
     }
-  }, [arranged, layout, shownLayout, manual, servers])
+  }, [arranged, layout, shownLayout, manual, servers, loosePlace])
+  /** Saves a drop by the places that count, since the separate rows of a server only follow its main one. */
+  const savedPlaces = useMemo(() => {
+    const placeOf = (id: string): string | undefined => loosePlace(id) ?? grouped?.byKey.get(id)?.id
+    return {
+      beside: <T extends { relativeTo?: string; after?: boolean }>(
+        target: T,
+        moving: readonly string[]
+      ): T => besideMain(target, servers, moving, placeOf),
+      order: (ids: readonly string[], moved: string) =>
+        withoutFollowers(ids, servers, [moved], placeOf)
+    }
+  }, [servers, grouped, loosePlace])
   const all = grouped?.all ?? arranged
   const pinned = useMemo(
     () => (pins.keys.length ? arrangePins(grouped?.rows ?? arranged, all, pins) : null),
@@ -218,6 +241,7 @@ export function useBotSidebarList(
     waitingBehind: useShallow((rows: readonly BotSidebarSelectionEntry[]) => rows)(waitingBehind),
     mainBots,
     showOrder,
+    savedPlaces,
     layout: shownLayout,
     sharedLayout,
     entries,

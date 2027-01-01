@@ -1,7 +1,8 @@
 import {
   dropInBotFolders,
   saveFolderDrop,
-  useBotFolderDrag
+  useBotFolderDrag,
+  type SavedPlaces
 } from '../../folders/use-bot-folder-drag'
 import { useBotMultiDrag, type FolderListDrag } from './use-bot-multi-drag'
 import {
@@ -40,7 +41,8 @@ export function useBotSidebarReorder(
   selection?: Pick<FolderListDrag, 'selectedEntries' | 'clearSelection'>,
   /** In saved order, also what other windows hold, so a drop keeps their places. */
   everyEntry = entries,
-  pins = NO_KEYS
+  pins = NO_KEYS,
+  savedPlaces?: SavedPlaces
 ) {
   // A pin holds no place among the loose rows, whose order is saved on their hosts.
   const botIdsByBucket = useMemo(() => {
@@ -74,10 +76,12 @@ export function useBotSidebarReorder(
         return
       }
       const sortGuard = captureBotSortSwitchGuard()
-      const saved = saveBotOrder(order, everyEntry, manual ? dragged?.id : undefined)
+      const moved = manual ? dragged?.id : undefined
+      const places = moved === undefined ? order : (savedPlaces?.order(order, moved) ?? order)
+      const saved = saveBotOrder(places, everyEntry, moved)
       startTransition(() => previewBotOrder(order, saved, sortGuard, showOrder))
     },
-    [entries, everyEntry, manual, showOrder]
+    [entries, everyEntry, manual, savedPlaces, showOrder]
   )
   const [draggedKeys, setDraggedKeys] = useState<string[]>([])
   // The list as it was let go over another window, held until that drop is answered.
